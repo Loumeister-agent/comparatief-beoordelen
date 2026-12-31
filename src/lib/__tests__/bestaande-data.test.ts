@@ -3,9 +3,10 @@
 import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import ExcelJS from 'exceljs';
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { db } from '../db';
-import { importDataset, importResultsFromXLSX } from '../exportImport';
+import { importCSV, importDataset, importResultsFromXLSX } from '../exportImport';
+import { isReceived, openDataset, withReceivedCheck } from '../shared-file';
 import { calculateBradleyTerry } from '../bradley-terry';
 import { getEffectiveJudgements } from '../effective-judgements';
 
@@ -128,5 +129,75 @@ describe('samenvoegen van twee beoordelaars', () => {
     await importDataset(file('Andere ids', [vote('een', ids[2], ids[3], 'B', 6)], theirTexts));
     // Nieuwer oordeel van dezelfde beoordelaar over paar 2-3 vervangt het oude; paar 1-2 blijft staan.
     expect(getEffectiveJudgements(await stored('Andere ids')).map(j => j.createdAt.getHours()).sort()).toEqual([1, 6]);
+  });
+});
+
+describe('Stuur terug bij een ontvangen opdracht', () => {
+  const store = new Map<string, string>();
+  beforeAll(() => vi.stubGlobal('localStorage', {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => store.set(k, v),
+    removeItem: (k: string) => store.delete(k),
+  }));
+  afterAll(() => vi.unstubAllGlobals());
+
+  const shared = (title: string, prefix = 'verzonnen') => new File([JSON.stringify({
+    assignment: { ...assignment, title },
+    texts: texts.map(t => ({ ...t, originalFilename: `${prefix}${t.id}.txt` })),
+    judgements: [],
+  })], 'gedeeld.json');
+  const receive = async (title: string) => {
+    const { compareId } = await openDataset(shared(title));
+    expect(isReceived(compareId!)).toBe(true);
+    return compareId!;
+  };
+
+  it('blijft bij hetzelfde bestand', async () => {
+    const id = await receive('Zelfde');
+    expect((await openDataset(shared('Zelfde'))).compareId).toBe(id);
+    expect(isReceived(id)).toBe(true);
+  });
+
+  it('vervalt als een tweede collega dezelfde titel gebruikt, en komt niet terug', async () => {
+    const id = await receive('Dubbel');
+    expect((await openDataset(shared('Dubbel', 'ander'))).compareId).toBeUndefined();
+    expect(isReceived(id)).toBe(false);
+    expect((await openDataset(shared('Dubbel'))).compareId).toBeUndefined();
+    expect(isReceived(id)).toBe(false);
+  });
+
+  it('verschijnt niet bij een eigen opdracht met dezelfde titel', async () => {
+    const id = await db.assignments.add({ ...assignment, title: 'Eigen' });
+    expect((await openDataset(shared('Eigen'))).compareId).toBeUndefined();
+    expect(isReceived(id)).toBe(false);
+  });
+
+  it('vervalt als een CSV-bestand teksten toevoegt', async () => {
+    const id = await receive('Via CSV');
+    const csv = (name: string) => new File([`title,genre,originalFilename,anonymizedName\nVia CSV,Betoog,x.txt,${name}`], 'x.csv');
+    await withReceivedCheck(() => importCSV(csv('Tekst 1')));
+    expect(isReceived(id)).toBe(true);
+    await withReceivedCheck(() => importCSV(csv('Tekst 9')));
+    expect(isReceived(id)).toBe(false);
+  });
+
+  it('vervalt als een Excel-bestand teksten toevoegt', async () => {
+    const id = await receive('Via Excel');
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Resultaten');
+    ws.addRow(['Tekst', 'Rang', 'Label', 'Cijfer', 'Theta', 'SE', 'Betrouwbaarheid']);
+    ws.addRow(['Tekst 9', 1, 'Gemiddeld', 7, 0, 1, 'Resultaat betrouwbaar']);
+    const file = new File([await wb.xlsx.writeBuffer()], 'Via Excel_resultaten.xlsx');
+    await withReceivedCheck(() => importResultsFromXLSX(file));
+    expect(isReceived(id)).toBe(false);
+  });
+
+  it('vervalt ook als de import halverwege mislukt', async () => {
+    const id = await receive('Halverwege');
+    await expect(withReceivedCheck(async () => {
+      await db.texts.add({ ...texts[0], id: undefined, assignmentId: id });
+      throw new Error('mislukt');
+    })).rejects.toThrow('mislukt');
+    expect(isReceived(id)).toBe(false);
   });
 });

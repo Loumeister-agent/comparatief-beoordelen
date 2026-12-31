@@ -4,10 +4,10 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { db, Assignment } from "@/lib/db";
-import { type DatasetExport, importDataset, importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
+import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
 import { SE_RELIABLE } from "@/lib/constants";
-import { isReceived, markReceived, SEND_BACK_TOAST, SHARE_TOAST } from "@/lib/shared-file";
+import { openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
 
 export interface AssignmentStats {
@@ -164,25 +164,15 @@ export function useDashboardData() {
       const fileName = file.name.toLowerCase();
 
       if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
-        const result = await importResultsFromXLSX(file);
+        const result = await withReceivedCheck(() => importResultsFromXLSX(file));
         toast({ title: 'Excel-bestand geopend', description: `${result.assignmentTitle}: ${result.newTexts} teksten toegevoegd` });
       } else if (fileName.endsWith('.csv')) {
-        const result = await importCSV(file);
+        const result = await withReceivedCheck(() => importCSV(file));
         toast({ title: 'Bestand geopend', description: importSummary(result) });
       } else if (fileName.endsWith('.json')) {
-        // importDataset geeft geen id terug; zoek op dezelfde manier als de import zelf
-        const { assignment, judgements } = JSON.parse(await file.text()) as Partial<DatasetExport>;
-        const findAssignment = () => db.assignments.where('title').equals(assignment?.title ?? '')
-          .filter(a => a.genre === assignment?.genre).first();
-        const existing = await findAssignment();
-        const result = await importDataset(file);
-        // Bestaat er al een eigen opdracht met deze naam, dan hoort die niet als ontvangen te tellen:
-        // terugsturen zou dan ook de eigen leerlingteksten meesturen
-        const received = !existing || isReceived(existing.id!);
-        const imported = await findAssignment();
-        if (judgements?.length === 0 && imported && received) {
-          markReceived(imported.id!);
-          navigate(`/compare/${imported.id}`);
+        const { result, compareId } = await openDataset(file);
+        if (compareId) {
+          navigate(`/compare/${compareId}`);
           return;
         }
         toast({ title: 'Bestand geopend', description: importSummary(result) });
