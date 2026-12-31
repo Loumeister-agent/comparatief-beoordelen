@@ -14,6 +14,9 @@ interface BTResult {
   components?: number;
 }
 
+/** Theta's die minder verschillen zijn gelijk; de berekening zelf stopt bij stappen onder 1e-6 */
+const TIE_TOLERANCE = 1e-5;
+
 /**
  * Bradley-Terry with ridge regularization and full-Hessian standard errors.
  * Ties are represented as half-wins for each text.
@@ -166,8 +169,18 @@ export function calculateBradleyTerry(
   }));
   outBasic.sort((a, b) => b.theta - a.theta);
 
-  function labelFromRank(zeroBasedRank: number, total: number, topPct: number): string {
-    const pct = (zeroBasedRank + 1) / total;
+  // Gelijke uitkomst, gelijke rang: 1, 2, 2, 4. Het label volgt uit de middelste plek van zo'n groep.
+  const groups: { first: number; last: number }[] = [];
+  outBasic.forEach((r, i) => {
+    const group = groups[i - 1];
+    if (group && outBasic[group.first].theta - r.theta < TIE_TOLERANCE) {
+      group.last = i;
+      groups.push(group);
+    } else groups.push({ first: i, last: i });
+  });
+
+  function labelFromRank(rank: number, total: number, topPct: number): string {
+    const pct = rank / total;
     if (pct <= topPct) return "Topgroep";
     if (pct <= 0.5) return "Bovengemiddeld";
     if (pct <= 0.9) return "Gemiddeld";
@@ -189,8 +202,8 @@ export function calculateBradleyTerry(
     textId: r.textId,
     theta: r.theta,
     standardError: r.standardError,
-    rank: i + 1,
-    label: labelFromRank(i, n, topPct),
+    rank: groups[i].first + 1,
+    label: labelFromRank((groups[i].first + groups[i].last) / 2 + 1, n, topPct),
     grade: gradeFromTheta(r.theta, sigma),
     infit: r.infit,
     infitLabel: infitLabelFromValue(r.infit),

@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatGrade } from "@/lib/utils";
+import { formatGrade, parseDecimal } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import type { Anchor } from "@/lib/db";
 import type { GradingConfig } from "@/hooks/use-results-data";
@@ -25,13 +25,13 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
   useEffect(() => {
     if (target) {
       const existing = anchors.find(a => a.textId === target.textId);
-      setGradeInput(existing ? existing.grade.toFixed(1) : target.currentGrade.toFixed(1));
+      setGradeInput(formatGrade(existing ? existing.grade : target.currentGrade));
     }
   }, [target, anchors]);
 
   const handleSave = async () => {
     if (!target) return;
-    const grade = parseFloat(gradeInput);
+    const grade = parseDecimal(gradeInput);
     if (isNaN(grade) || grade < gradingConfig.min || grade > gradingConfig.max) {
       toast({ title: "Ongeldig cijfer", description: `Voer een cijfer in tussen ${gradingConfig.min} en ${gradingConfig.max}`, variant: "destructive" });
       return;
@@ -55,10 +55,7 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
             </p>
             <div className="flex items-center gap-3">
               <Input
-                type="number"
-                min={gradingConfig.min}
-                max={gradingConfig.max}
-                step="0.1"
+                inputMode="decimal"
                 value={gradeInput}
                 onChange={(e) => setGradeInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleSave(); }}

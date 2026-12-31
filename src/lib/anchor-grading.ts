@@ -37,6 +37,26 @@ export function calculateAnchoredGrades(
   });
 }
 
+/**
+ * Gaan vaste cijfers tegen de rangorde in? Dan een paar teksten waarbij de lagere het hogere cijfer kreeg.
+ * reversed: alle geijkte cijfers staan daardoor omgekeerd.
+ */
+export function findAnchorConflict<T extends { textId?: number; rank: number; theta: number }>(
+  results: T[],
+  anchors: Anchor[],
+): { better: T; worse: T; reversed: boolean } | null {
+  const fixed = anchors
+    .flatMap((a) => results.filter((r) => r.textId === a.textId).map((r) => ({ r, grade: a.grade })))
+    .sort((x, y) => x.r.rank - y.r.rank);
+  for (const [i, x] of fixed.entries()) {
+    const y = fixed.slice(i + 1).find((o) => o.r.rank > x.r.rank && o.grade > x.grade);
+    if (!y) continue;
+    const fit = fitAnchors(results.map((r) => ({ textId: r.textId!, theta: r.theta })), anchors, { scale: 1, sigma: 1 });
+    return { better: x.r, worse: y.r, reversed: fit!.b < 0 };
+  }
+  return null;
+}
+
 /** De lijn grade = a + b * theta door de ijkpunten, of null als er geen (geldige) ijkpunten zijn */
 export function fitAnchors(
   results: { textId: number; theta: number }[],

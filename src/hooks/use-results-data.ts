@@ -8,7 +8,7 @@ import { db, Assignment, Judgement } from "@/lib/db";
 import type { Anchor } from "@/lib/db";
 import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
-import { calculateAnchoredGrades } from "@/lib/anchor-grading";
+import { calculateAnchoredGrades, findAnchorConflict } from "@/lib/anchor-grading";
 import { getEffectiveJudgements, getOwnJudgements } from "@/lib/effective-judgements";
 import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
@@ -235,8 +235,12 @@ export function useResultsData() {
     const newAnchors = [...anchors.filter(a => a.textId !== textId), { textId, grade }];
     await saveAssignmentMeta(assignment.id, { anchors: newAnchors });
     setAnchors(newAnchors);
+    // De uitleg staat boven de tabel, bij een lange lijst dus buiten beeld
+    if (findAnchorConflict(results, newAnchors)) {
+      toast({ title: "Vaste cijfers gaan tegen de rangorde in", description: "Boven de tabel lees je om welke teksten het gaat.", variant: "destructive" });
+    }
     loadResults();
-  }, [assignment, anchors, loadResults]);
+  }, [assignment, anchors, results, toast, loadResults]);
 
   const removeAnchor = useCallback(async (textId: number) => {
     if (!assignment?.id) return;
