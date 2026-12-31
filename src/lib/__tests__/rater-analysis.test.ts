@@ -263,3 +263,19 @@ describe('countUniqueRaters', () => {
     expect(countUniqueRaters(judgements)).toBe(1);
   });
 });
+
+describe('meningsverschillen bij omgewisselde volgorde', () => {
+  const texts = [mkText(1), mkText(2)];
+  const run = (second: 'A' | 'B') => analyzeRaters([
+    mkJudgement({ textAId: 1, textBId: 2, raterId: 'r1', winner: 'A' }),
+    mkJudgement({ textAId: 2, textBId: 1, raterId: 'r2', winner: second }),
+  ], texts, new Map()).disagreements;
+
+  it('meldt niets als beiden dezelfde tekst kiezen', () => {
+    expect(run('B')).toHaveLength(0);
+  });
+
+  it('meldt een verschil als ze een andere tekst kiezen', () => {
+    expect(run('A')[0].raterVotes.map(v => v.winner)).toEqual(['A', 'B']);
+  });
+});

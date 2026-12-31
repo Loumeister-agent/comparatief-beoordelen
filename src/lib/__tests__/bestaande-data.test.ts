@@ -88,3 +88,45 @@ describe('bestaande gegevens', () => {
     expect(scores.map(s => [s.rank, s.grade, s.theta, s.standardError])).toEqual([[1, 8.4, 1.2, 0.6], [2, 5.6, -1.2, 0.6]]);
   });
 });
+
+describe('samenvoegen van twee beoordelaars', () => {
+  const date = (i: number) => new Date(2025, 1, 1, i);
+  const vote = (raterId: string, textAId: number, textBId: number, winner: 'A' | 'B', i: number) =>
+    ({ assignmentId: 1, textAId, textBId, winner, raterId, createdAt: date(i), pairKey: `${textAId}-${textBId}` });
+  const mine = [vote('een', 1, 2, 'A', 1), vote('een', 2, 3, 'A', 2)];
+  const theirs = [vote('twee', 1, 2, 'B', 3), vote('twee', 2, 3, 'B', 4), vote('twee', 1, 3, 'B', 5)];
+  const file = (title: string, list: object[], textList: object[] = texts) =>
+    new File([JSON.stringify({ assignment: { ...assignment, title }, texts: textList, judgements: list })], 'x.json');
+  const stored = async (title: string) => {
+    const a = await db.assignments.where('title').equals(title).first();
+    return db.judgements.where('assignmentId').equals(a!.id!).toArray();
+  };
+
+  it('houdt beide oordelen over hetzelfde paar en verdubbelt niet bij opnieuw importeren', async () => {
+    await importDataset(file('Samen', mine));
+    expect((await importDataset(file('Samen', theirs))).newJudgements).toBe(3);
+    expect((await importDataset(file('Samen', theirs))).newJudgements).toBe(0);
+    expect((await importDataset(file('Samen', mine))).newJudgements).toBe(0);
+    expect(getEffectiveJudgements(await stored('Samen'))).toHaveLength(5);
+  });
+
+  it('herstelt een teambestand volledig in een lege opdracht', async () => {
+    expect((await importDataset(file('Team', [...mine, ...theirs]))).newJudgements).toBe(5);
+  });
+
+  it('verdubbelt niet als createdAt ontbreekt', async () => {
+    const undated = mine.map(({ createdAt, ...j }) => j);
+    expect((await importDataset(file('Zonder datum', undated))).newJudgements).toBe(2);
+    expect((await importDataset(file('Zonder datum', undated))).newJudgements).toBe(0);
+  });
+
+  it('groepeert op tekst-ids, niet op de meegekomen pairKey van de collega', async () => {
+    // Bij de collega hebben dezelfde teksten andere ids; pairKey "1-2" hoort hier bij een ander paar.
+    const ids: Record<number, number> = { 1: 2, 2: 3, 3: 1 };
+    const theirTexts = texts.slice(0, 3).map(t => ({ ...t, id: ids[t.id] }));
+    await importDataset(file('Andere ids', mine, texts.slice(0, 3)));
+    await importDataset(file('Andere ids', [vote('een', ids[2], ids[3], 'B', 6)], theirTexts));
+    // Nieuwer oordeel van dezelfde beoordelaar over paar 2-3 vervangt het oude; paar 1-2 blijft staan.
+    expect(getEffectiveJudgements(await stored('Andere ids')).map(j => j.createdAt.getHours()).sort()).toEqual([1, 6]);
+  });
+});

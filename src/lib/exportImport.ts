@@ -1,5 +1,6 @@
 import { db, Assignment, Text, Judgement } from './db';
 import { isConnected } from './graph';
+import { pairKey } from './utils';
 
 export interface DatasetExport {
   assignment: Assignment;
@@ -145,7 +146,10 @@ export async function importDataset(file: File): Promise<{
           }
         }
 
-        // Import judgements - vermijd duplicaten op textAId + textBId combinatie
+        // Import judgements - dubbel is alleen hetzelfde paar, dezelfde beoordelaar en hetzelfde moment.
+        // createdAt is tekst in het bestand en een Date in de database; ontbreekt het, dan geldt 0.
+        const judgementKey = (a: number, b: number, j: Judgement) =>
+          `${pairKey(a, b)}|${j.raterId ?? ''}|${new Date(j.createdAt ?? 0).getTime()}`;
         let newJudgementsCount = 0;
         const judgedPairs = new Set<string>();
 
@@ -156,8 +160,7 @@ export async function importDataset(file: File): Promise<{
           .toArray();
 
         existingJudgements.forEach(j => {
-          const pairKey = [j.textAId, j.textBId].sort().join('-');
-          judgedPairs.add(pairKey);
+          judgedPairs.add(judgementKey(j.textAId, j.textBId, j));
         });
 
         for (const judgement of judgements) {
@@ -171,8 +174,8 @@ export async function importDataset(file: File): Promise<{
           }
 
           // Check duplicaat
-          const pairKey = [newTextAId, newTextBId].sort().join('-');
-          if (judgedPairs.has(pairKey)) {
+          const key = judgementKey(newTextAId, newTextBId, judgement);
+          if (judgedPairs.has(key)) {
             continue; // Skip duplicaat
           }
 
@@ -183,10 +186,10 @@ export async function importDataset(file: File): Promise<{
             assignmentId,
             textAId: newTextAId,
             textBId: newTextBId,
-            createdAt: judgementData.createdAt ? new Date(judgementData.createdAt) : new Date(),
+            createdAt: new Date(judgementData.createdAt ?? 0),
           });
           
-          judgedPairs.add(pairKey);
+          judgedPairs.add(key);
           newJudgementsCount++;
         }
 
