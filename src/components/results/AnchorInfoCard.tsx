@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Anchor as AnchorType } from "@/lib/db";
 import type { ExportData } from "@/lib/export";
-import { findAnchorConflict } from "@/lib/anchor-grading";
+import { findAnchorConflict, findFlatAnchors } from "@/lib/anchor-grading";
 
 interface AnchorInfoCardProps {
   anchors: AnchorType[];
@@ -15,6 +15,7 @@ interface AnchorInfoCardProps {
 export function AnchorInfoCard({ anchors, results, onClearAll }: AnchorInfoCardProps) {
   if (anchors.length === 0) return null;
   const conflict = findAnchorConflict(results, anchors);
+  const flat = findFlatAnchors(results, anchors);
 
   return (
     <Card className="bg-card">
@@ -30,15 +31,20 @@ export function AnchorInfoCard({ anchors, results, onClearAll }: AnchorInfoCardP
                   : `${anchors.length} teksten hebben een vast cijfer (ijkpunt). De app zoekt cijfers die daar samen zo goed mogelijk bij passen. Ook een vastgezet cijfer kan daardoor iets anders uitvallen.`}{" "}
                 Gebruik de kolom <strong>Geijkt cijfer</strong>.
               </p>
-              {conflict && (
+              {(conflict || flat) && (
                 <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-destructive p-3 text-sm">
                   <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
-                  <span>
+                  {flat ? <span>
+                    <strong>Iedereen krijgt hetzelfde geijkte cijfer.</strong>{" "}
+                    {flat.sameRank
+                      ? "De teksten die je vastzette, staan op dezelfde plek in de rangorde. Zet ook een tekst vast die hoger of lager staat, of vergelijk deze teksten verder."
+                      : "De vaste cijfers laten geen verschil zien tussen hogere en lagere teksten. Geef de hogere tekst een hoger vast cijfer dan de lagere."}
+                  </span> : conflict && <span>
                     <strong>{conflict.reversed ? "De geijkte cijfers staan omgekeerd." : "Vaste cijfers gaan tegen de rangorde in."}</strong>{" "}
                     {conflict.worse.anonymizedName} staat lager in de rangorde dan {conflict.better.anonymizedName}, maar kreeg een hoger vast cijfer.
                     {conflict.reversed && " Daardoor krijgen de zwakste teksten nu de hoogste cijfers."}{" "}
                     Pas een van de vaste cijfers aan of vergelijk deze teksten nog eens.
-                  </span>
+                  </span>}
                 </p>
               )}
             </div>

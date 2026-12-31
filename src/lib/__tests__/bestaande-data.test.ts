@@ -36,7 +36,7 @@ const judgements = ([[1, 2, 'A'], [2, 3, 'A'], [3, 4, 'A'], [1, 3, 'A'], [2, 4, 
 async function ranking(assignmentId: number) {
   const t = await db.texts.where('assignmentId').equals(assignmentId).toArray();
   const j = await db.judgements.where('assignmentId').equals(assignmentId).toArray();
-  return calculateBradleyTerry(t, getEffectiveJudgements(j), 0.1, 0.1)
+  return calculateBradleyTerry(t, getEffectiveJudgements(j), 0.1)
     .sort((a, b) => a.rank - b.rank)
     .map(r => `${r.rank}. ${t.find(x => x.id === r.textId)!.anonymizedName}: ${r.grade.toFixed(2)}`);
 }

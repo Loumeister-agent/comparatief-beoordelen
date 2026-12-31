@@ -283,7 +283,7 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 
 These plans were evaluated and removed:
 
-- **PLAN-5 (Smarter Labels)**: Over-engineering. Theta-gap detection is fragile and produces inconsistent results across cohort sizes. Fixed percentile labels are simple and predictable.
+- **PLAN-5 (Smarter Labels)**: Over-engineering. Theta-gap detection is fragile and produces inconsistent results across cohort sizes. Labels follow the shown grade and its distance to the average (`grade-label.ts`).
 - **PLAN-7 (Strict TypeScript)**: Not a plan — enable strictness incrementally as files are touched.
 - **PLAN-8 (Improved Reference Node SE)**: Micro-optimization with negligible real-world impact. Current average-variance approximation works well enough.
 - **PLAN-17 (Student Self-Review & Action Plans)**: Requires a new route, new DB table, and complex UX for a niche use case. Better served by exporting feedback PDF.

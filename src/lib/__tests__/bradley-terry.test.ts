@@ -143,34 +143,6 @@ describe('calculateBradleyTerry', () => {
     expect(avgSEMany).toBeLessThan(avgSEFew);
   });
 
-  it('assigns correct labels based on percentile', () => {
-    // 10 texts, clear ranking
-    const texts = Array.from({ length: 10 }, (_, i) => mkText(i + 1));
-    const judgements: Judgement[] = [];
-    // Create a clear linear order: 1 > 2 > ... > 10
-    for (let i = 0; i < 10; i++) {
-      for (let j = i + 1; j < 10; j++) {
-        // Text i+1 beats text j+1 (lower id is better)
-        judgements.push(mkJudgement(i + 1, j + 1, 'A'));
-        judgements.push(mkJudgement(i + 1, j + 1, 'A'));
-      }
-    }
-
-    const results = calculateBradleyTerry(texts, judgements);
-    const byRank = [...results].sort((a, b) => a.rank - b.rank);
-
-    // Top 10% (rank 1) = "Topgroep"
-    expect(byRank[0].label).toBe('Topgroep');
-    // Ranks 2-5 (11-50%) = "Bovengemiddeld"
-    expect(byRank[1].label).toBe('Bovengemiddeld');
-    expect(byRank[4].label).toBe('Bovengemiddeld');
-    // Ranks 6-9 (51-90%) = "Gemiddeld"
-    expect(byRank[5].label).toBe('Gemiddeld');
-    expect(byRank[8].label).toBe('Gemiddeld');
-    // Rank 10 (bottom 10%) = "Ondergemiddeld"
-    expect(byRank[9].label).toBe('Ondergemiddeld');
-  });
-
   it('computes grades within [min, max] range', () => {
     const texts = [mkText(1), mkText(2), mkText(3)];
     const judgements = [
@@ -178,7 +150,7 @@ describe('calculateBradleyTerry', () => {
       mkJudgement(2, 3, 'A'),
       mkJudgement(1, 3, 'A'),
     ];
-    const results = calculateBradleyTerry(texts, judgements, 0.1, 0.1, {
+    const results = calculateBradleyTerry(texts, judgements, 0.1, {
       base: 7,
       scale: 1.2,
       min: 1,
@@ -197,7 +169,7 @@ describe('calculateBradleyTerry', () => {
       mkJudgement(2, 3, 'A'),
       mkJudgement(1, 3, 'A'),
     ];
-    const results = calculateBradleyTerry(texts, judgements, 0.1, 0.1, {
+    const results = calculateBradleyTerry(texts, judgements, 0.1, {
       base: 5,
       scale: 2,
       min: 2,

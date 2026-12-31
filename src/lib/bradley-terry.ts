@@ -6,7 +6,6 @@ interface BTResult {
   theta: number;
   standardError: number;
   rank: number;
-  label: string;
   grade: number;
   infit?: number;
   infitLabel?: string;
@@ -25,7 +24,6 @@ export function calculateBradleyTerry(
   texts: Text[],
   judgements: Judgement[],
   lambda: number = 0.1,
-  topPct: number = 0.1,
   grading: { base?: number; scale?: number; min?: number; max?: number } = {},
 ): BTResult[] {
   const base = grading.base ?? 7;
@@ -169,23 +167,12 @@ export function calculateBradleyTerry(
   }));
   outBasic.sort((a, b) => b.theta - a.theta);
 
-  // Gelijke uitkomst, gelijke rang: 1, 2, 2, 4. Het label volgt uit de middelste plek van zo'n groep.
-  const groups: { first: number; last: number }[] = [];
+  // Gelijke uitkomst, gelijke rang: 1, 2, 2, 4.
+  const ranks: number[] = [];
   outBasic.forEach((r, i) => {
-    const group = groups[i - 1];
-    if (group && outBasic[group.first].theta - r.theta < TIE_TOLERANCE) {
-      group.last = i;
-      groups.push(group);
-    } else groups.push({ first: i, last: i });
+    const tied = i > 0 && outBasic[ranks[i - 1] - 1].theta - r.theta < TIE_TOLERANCE;
+    ranks.push(tied ? ranks[i - 1] : i + 1);
   });
-
-  function labelFromRank(rank: number, total: number, topPct: number): string {
-    const pct = rank / total;
-    if (pct <= topPct) return "Topgroep";
-    if (pct <= 0.5) return "Bovengemiddeld";
-    if (pct <= 0.9) return "Gemiddeld";
-    return "Ondergemiddeld";
-  }
 
   function gradeFromTheta(thetaCentered: number, stdTheta: number): number {
     const z = stdTheta > 1e-12 ? thetaCentered / stdTheta : 0;
@@ -202,8 +189,7 @@ export function calculateBradleyTerry(
     textId: r.textId,
     theta: r.theta,
     standardError: r.standardError,
-    rank: groups[i].first + 1,
-    label: labelFromRank((groups[i].first + groups[i].last) / 2 + 1, n, topPct),
+    rank: ranks[i],
     grade: gradeFromTheta(r.theta, sigma),
     infit: r.infit,
     infitLabel: infitLabelFromValue(r.infit),

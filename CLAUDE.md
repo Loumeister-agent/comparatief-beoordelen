@@ -58,6 +58,7 @@ npm run preview      # preview production build
 | `rater-analysis.ts` | Per-rater agreement stats, disagreement detection, tie rate, judge infit |
 | `split-half.ts` | Monte Carlo split-half reliability coefficient with Spearman-Brown correction |
 | `anchor-grading.ts` | Anchor-based grading: refit linear transform through teacher-set anchor points |
+| `grade-label.ts` | Label (Topgroep, Bovengemiddeld, ...) from the shown grade and its distance to the average |
 | `assignment-meta.ts` | Save per-assignment settings, also when the row does not exist yet |
 | `reliability-status.ts` | The one norm for "enough comparisons" on all screens: average 20 per text, none below 14, connected graph; also number left, per-person advice, which pairs still help (`helpfulPairs`) and what helps when they run out (`whatHelps`) |
 | `utils.ts` | Shared utilities (pairKey, kendallTau, cn) |
@@ -139,8 +140,8 @@ Total = texts x 10, from Kinnear, Jones & Davies (2025) and Verhavert et al. (20
 ### Grading is norm-referenced
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.
 
-### Labels are percentile-based
-Topgroep (top 10%), Bovengemiddeld (11-50%), Gemiddeld (51-90%), Ondergemiddeld (bottom 10%). Fixed cuts, not theta clusters. Texts with an equal outcome share one rank (1, 2, 2, 4) and one label, taken from the middle position of the tied group.
+### Labels follow the shown grade
+`gradeLabels()` in `grade-label.ts` compares the shown grade (calibrated if there are fixed grades, after rounding) with the shown average: above is Bovengemiddeld, at or below is Gemiddeld, and 1.28 standard deviations away (the outer 10% of a normal distribution) is Topgroep or Ondergemiddeld. So one grade never gets two labels, and nothing below the average is called Bovengemiddeld. Texts with an equal outcome share one rank (1, 2, 2, 4).
 
 ## Coding Guidelines
 
