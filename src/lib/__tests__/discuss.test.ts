@@ -67,6 +67,7 @@ it('toont keuzes pas na het eigen oordeel, bewaart het eindoordeel en laat eerde
   await click('Bewaar eindoordeel');
 
   await screen.findByText(/2 van 2/);
+  expect(document.activeElement?.textContent).toBe('Welke tekst is beter?');
   expect(document.body.textContent).not.toMatch(/Anna|Bram/); // tweede paar begint weer onbevangen
   expect(await finals()).toMatchObject([{ textAId: 1, textBId: 2, winner: 'B', raterName: 'Anna' }]);
   await click('Sla over');
@@ -83,6 +84,7 @@ it('wijzigt een eindoordeel; het nieuwste telt', async () => {
   open('/results/1');
   await click('Wijzig eindoordeel over Tekst 1 en Tekst 2');
   await click(/^Gelijkwaardig/);
+  expect(screen.getByText('Eindoordeel tot nu toe:').textContent).toContain('Tekst 1');
   await click('Bewaar eindoordeel');
   await screen.findByText('Eindoordeel: Gelijkwaardig');
   expect(await finals()).toHaveLength(2);
@@ -92,6 +94,13 @@ it('drukt het eindoordeel uit in dezelfde volgorde als de keuzes', async () => {
   await db.judgements.add({ ...vote('Cato', 2, 1, 'A', 10), isFinal: true });
   const [first] = findDisagreements(await db.judgements.toArray(), texts).filter(d => d.finalWinner);
   expect(first).toMatchObject({ textAId: 1, finalWinner: 'B' });
+});
+
+it('houdt een eindoordeel in de lijst als de keuzes later niet meer botsen', async () => {
+  await settle('B');
+  await db.judgements.add(vote('Bram', 1, 2, 'A', 20)); // Bram herzag op een ander apparaat
+  const pairs = findDisagreements(await db.judgements.toArray(), texts);
+  expect(pairs.find(d => d.textBId === 2)).toMatchObject({ finalWinner: 'B' });
 });
 
 it('houdt opmerkingen en laat zien wat niet meer meetelt', async () => {

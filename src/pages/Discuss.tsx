@@ -1,6 +1,6 @@
 // src/pages/Discuss.tsx
 // Meningsverschillen één voor één bespreken: eerst zelf kiezen, dan zien wie wat koos, dan het eindoordeel bewaren.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -37,8 +37,12 @@ const Discuss = () => {
 
   const choose = useCallback((s: Side) => { if (!saving) setSide(s); }, [saving]);
 
-  // Een nieuw paar begint bovenaan
-  useEffect(() => { window.scrollTo(0, 0); }, [index]);
+  // Een nieuw paar begint bovenaan, ook voor toetsenbord en schermlezer
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    headingRef.current?.focus();
+    window.scrollTo(0, 0);
+  }, [index]);
 
   if (loading || !data) {
     return (
@@ -122,7 +126,7 @@ const Discuss = () => {
           <div className="sm:sticky sm:top-0 z-10 bg-background pb-4 pt-1">
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
-                <h2 className="text-lg font-semibold">
+                <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold outline-none">
                   {side ? "Wat is jullie eindoordeel?" : "Welke tekst is beter?"}
                 </h2>
                 <p className="text-sm text-muted-foreground">
@@ -139,6 +143,9 @@ const Discuss = () => {
                 <Card className="mt-4">
                   <CardContent className="p-4 flex flex-wrap items-center justify-between gap-4">
                     <ul className="flex flex-wrap gap-x-6 gap-y-1">
+                      {current.finalWinner && (
+                        <li>Eindoordeel tot nu toe: <strong>{choiceName(current, current.finalWinner)}</strong></li>
+                      )}
                       {current.raterVotes.map((v, i) => (
                         <li key={i}>{v.raterName}: <strong>{choiceName(current, v.winner)}</strong></li>
                       ))}

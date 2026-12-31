@@ -57,10 +57,6 @@ export function findDisagreements(all: Judgement[], texts: Text[]): Disagreement
   }
 
   for (const [pk, pairJudgements] of byPair) {
-    // Only relevant if multiple raters judged this pair
-    const raterIds = new Set(pairJudgements.map(j => j.raterId ?? 'unknown'));
-    if (raterIds.size < 2) continue;
-
     // Welke tekst links of A was, verschilt per beoordelaar: druk elke keuze uit in de volgorde van het eerste oordeel
     const first = pairJudgements[0];
     const winnerOf = (j: Judgement) =>
@@ -73,8 +69,8 @@ export function findDisagreements(all: Judgement[], texts: Text[]): Disagreement
     const hasA = decisiveVotes.some(j => j.winner === 'A');
     const hasB = decisiveVotes.some(j => j.winner === 'B');
 
-    if (hasA && hasB) {
-      // Genuine disagreement
+    // Met een eindoordeel blijft het paar staan, ook als iemand zijn keuze later aanpast: anders is het niet meer te wijzigen
+    if (final || (hasA && hasB)) {
       const raterVotes = votes.map(j => ({
         raterName: j.raterName || j.raterId || 'unknown',
         winner: j.winner,
