@@ -447,7 +447,7 @@ export async function importResultsFromXLSX(file: File): Promise<{
           throw new Error('Excel bestand bevat geen sheets');
         }
 
-        const jsonData: any[] = [];
+        const jsonData: Record<string, unknown>[] = [];
         const headers: string[] = [];
         
         worksheet.eachRow((row, rowNumber) => {
@@ -458,7 +458,7 @@ export async function importResultsFromXLSX(file: File): Promise<{
             });
           } else {
             // Data rows
-            const rowData: any = {};
+            const rowData: Record<string, unknown> = {};
             row.eachCell((cell, colNumber) => {
               const header = headers[colNumber - 1];
               if (header) {

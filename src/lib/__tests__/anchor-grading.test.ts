@@ -19,7 +19,7 @@ describe('calculateAnchoredGrades', () => {
   });
 
   it('retourneert null als anchors undefined is', () => {
-    const result = calculateAnchoredGrades(results, undefined as any, defaultGrading);
+    const result = calculateAnchoredGrades(results, undefined!, defaultGrading);
     expect(result).toBeNull();
   });
 

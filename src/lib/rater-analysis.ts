@@ -12,7 +12,7 @@ export interface RaterStats {
   tieRate: number;          // fraction of EQUAL judgements
   modelAgreement: number;   // fraction that agree with BT predicted winner
   infit?: number;           // infit mean-square (1.0 = perfect fit); undefined if <10 judgements
-  infitLabel?: string;      // "Goed consistent" / "Inconsistent patroon" / "Mogelijk onzorgvuldig"
+  infitLabel?: string;      // "Consistent" / "Inconsistent patroon" / "Mogelijk onzorgvuldig"
 }
 
 /** A pair where raters explicitly disagree */

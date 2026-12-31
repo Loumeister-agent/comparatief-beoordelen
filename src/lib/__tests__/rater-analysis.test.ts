@@ -197,7 +197,7 @@ describe('analyzeRaters', () => {
       expect(Number.isFinite(r1!.infit!)).toBe(true);
     });
 
-    it('labels consistent rater as "Goed consistent"', () => {
+    it('labels consistent rater as "Consistent"', () => {
       const judgements: Judgement[] = [];
       // BT says 1 > 2 > 3, rater always agrees
       for (let k = 0; k < 4; k++) {
@@ -208,7 +208,7 @@ describe('analyzeRaters', () => {
 
       const result = analyzeRaters(judgements, texts, btPredictions);
       const r1 = result.raterStats.find(s => s.raterId === 'r1');
-      expect(r1!.infitLabel).toBe('Goed consistent');
+      expect(r1!.infitLabel).toBe('Consistent');
     });
 
     it('produces higher infit for contradictory rater', () => {
