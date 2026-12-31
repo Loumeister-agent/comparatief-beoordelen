@@ -105,7 +105,22 @@ it('stopt bij het eigen deel en laat wie dat wil toch verdergaan', async () => {
   expect((await screen.findAllByRole('button', { name: /is beter/ })).length).toBeGreaterThan(0);
   cleanup();
   show('/', '/', Dashboard);
-  await screen.findByText(/Jouw deel is klaar/);
+  await screen.findByRole('button', { name: 'Ga verder' }); // de keuze blijft gelden
+});
+
+it('noemt op elk scherm hetzelfde aantal voor jou nadat je deelde', async () => {
+  await setup(12, { comparisonsPerText: 10, together: true }, votes(12, 20));
+  show('/', '/', Dashboard);
+  await screen.findByText(/Nog ca. 10 keuzes/);
+  cleanup();
+  results();
+  await screen.findByText(/voor alle beoordelaars samen, waarvan ca. 10 voor jou/);
+});
+
+it('belooft geen groepen als de uitslag cijfers toont', async () => {
+  await setup(10, { comparisonsPerText: 9, gradesShown: true }, votes(10));
+  compare();
+  await screen.findByText(/Je krijgt: een volgorde met cijfers/);
 });
 
 it('spreekt bij delen de helft af, zonder de cijfers van de afzender mee te sturen', async () => {

@@ -150,7 +150,7 @@ Two phases: (1) **bridging** to connect disconnected graph components, (2) **int
 ### The teacher chooses the number of comparisons per text
 `Assignment.comparisonsPerText` (5 to 20, suggestion 7). Missing or invalid means 20: that was the fixed norm, so older assignments and back-ups keep their behaviour and grades. No index changed, so the schema stays v9. Total = texts x number / 2. Each rater judges a pair once, so raters x (texts - 1) < number means more raters are needed.
 
-`ratersPlanned` divides the work: more raters needed, or shared with a colleague (`Assignment.together`, set by "Deel met collega" and sent along). Until every planned rater's judgements are in, each rater stops at their share (`shareDone` in `getProgress`), because separate devices cannot see each other's work. "Toch alleen verder" lifts it for that visit. Assignments without a choice have no share.
+`ratersPlanned` divides the work: more raters needed, or shared with a colleague (`Assignment.together`, set by "Deel met collega" and sent along). Until every planned rater's judgements are in, each rater stops at their share (`shareDone` in `getProgress`), because separate devices cannot see each other's work. "Toch alleen verder" lifts it (`together: false`). Assignments without a choice have no share.
 
 A text that lags (added later) goes first: once the comparisons it needs use up all that is left, `helpfulPairs` offers only pairs with lagging or unconnected texts, so the number shown up front is the number it takes.
 

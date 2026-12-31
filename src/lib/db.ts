@@ -9,7 +9,7 @@ export interface Assignment {
   names?: string[]; // uit een deelbestand zonder bestandsnamen: woorden om in getypte tekst af te dekken
   comparisonsPerText?: number; // keuze van de docent; ontbreekt bij oudere opdrachten, lees via perTextOf (per-text.ts)
   gradesShown?: boolean; // heeft cijfers laten zien; die verdwijnen daarna niet meer (keep-grades.ts)
-  together?: boolean; // gedeeld met een collega: ieder doet een deel (ratersPlanned in per-text.ts)
+  together?: boolean; // gedeeld met een collega: ieder doet een deel; false: toch alleen verder (ratersPlanned in per-text.ts)
   practice?: boolean; // oefening met verzonnen teksten (practice.ts)
   numComparisons?: number; // staat nog in oude opdrachten en wordt niet gebruikt
   createdAt: Date;

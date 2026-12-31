@@ -48,10 +48,10 @@ export function workload(texts: number, perText: number) {
 
 /**
  * Met hoeveel mensen het werk wordt verdeeld: ieder stopt bij zijn deel, want wie los van elkaar werkt ziet niet wat de
- * ander al deed. Oudere opdrachten zonder keuze kennen geen deel.
+ * ander al deed. Oudere opdrachten zonder keuze kennen geen deel, en wie koos voor "Toch alleen verder" (together: false) ook niet.
  */
 export const ratersPlanned = (assignment: WithChoice | undefined, texts: number): number =>
-  hasNoChoice(assignment) ? 1 : Math.max(workload(texts, perTextOf(assignment, texts)).raters, assignment?.together ? 2 : 1);
+  hasNoChoice(assignment) || assignment?.together === false ? 1 : Math.max(workload(texts, perTextOf(assignment, texts)).raters, assignment?.together ? 2 : 1);
 
 /** Kunnen zoveel beoordelaars het gemiddelde voor cijfers halen? */
 export const canReachGrades = (texts: number, raters: number) => raters * mostAlone(texts) >= GRADES_FROM;

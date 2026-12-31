@@ -26,7 +26,7 @@ import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { knownNames } from "@/lib/known-names";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { comparisonCount, pairKey } from "@/lib/utils";
-import { canReachGrades, groupsOnly, outlook, perTextOf } from "@/lib/per-text";
+import { canReachGrades, GRADES_FROM, groupsOnly, outlook, perTextOf } from "@/lib/per-text";
 import { MARK_MS } from "@/lib/constants";
 import type { Judgement } from "@/lib/db";
 
@@ -57,7 +57,7 @@ const Compare = () => {
     guideline,
     raterCount,
     shareDone,
-    continueBeyondShare,
+    continueAlone,
     help,
     notBackedUp,
     setNotBackedUp,
@@ -447,7 +447,7 @@ const Compare = () => {
   // Net als het resultatenscherm op het echte gemiddelde: met een collega erbij kan dat hoger zijn dan het gekozen aantal
   const counts = textProgress.map(t => t.comparisons);
   const firstRound = groupsOnly(assignment ?? undefined, counts);
-  const expected = outlook(firstRound ? perText : counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length));
+  const expected = outlook(firstRound ? perText : Math.max(GRADES_FROM, counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length)));
 
   // ─── Klaar: geen paren meer voor deze beoordelaar ───
   if (!order) {
@@ -466,7 +466,7 @@ const Compare = () => {
                   ? "Maak nu het bestand met je oordelen en stuur het naar je collega."
                   : reliabilityAdvice?.isReliable
                     ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken. Je krijgt: ${expected.result.charAt(0).toLowerCase()}${expected.result.slice(1)}${firstRound && !canReachGrades(allTexts.length, raterCount) ? ` Met ${allTexts.length} teksten krijg je cijfers alleen als er een collega bij komt.` : ""}`
-                    : `${shareDone ? "Samen met je collega is het genoeg." : "Er is nog niet genoeg vergeleken."} ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
+                    : `${shareDone ? "Bij samen beoordelen doet ieder een deel." : "Er is nog niet genoeg vergeleken."} ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
               </p>
               {!received && !reliabilityAdvice?.isReliable && <p className="text-sm text-muted-foreground">{guideline}</p>}
               {assignment?.practice && <p>Zo eindigt een ronde ook met je eigen teksten. Bekijk nu de uitslag van de oefening.</p>}
@@ -478,7 +478,7 @@ const Compare = () => {
                   </Button>
                 )}
                 <Button variant={received ? "outline" : "default"} onClick={() => navigate(`/results/${assignment?.id}`)}>Bekijk resultaten</Button>
-                {shareDone && <Button variant="ghost" onClick={continueBeyondShare}>Toch alleen verder</Button>}
+                {shareDone && <Button variant="ghost" onClick={() => void continueAlone()}>Toch alleen verder</Button>}
               </div>
               {!received && !assignment?.practice && <BackupNote count={notBackedUp} onSave={() => saveFile(false)} />}
               {undo && <p className="text-sm text-muted-foreground">{undo}</p>}

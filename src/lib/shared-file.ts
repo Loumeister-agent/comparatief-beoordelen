@@ -2,6 +2,7 @@
 import { markBackedUp } from "@/lib/backup";
 import { db } from "@/lib/db";
 import { type DatasetExport, importDataset } from "@/lib/exportImport";
+import { keepGrades } from "@/lib/keep-grades";
 import { perTextOf } from "@/lib/per-text";
 import { senderKey } from "@/lib/rater-id";
 
@@ -19,6 +20,7 @@ const countTexts = (assignmentId: number) => db.texts.where("assignmentId").equa
 export async function withReceivedCheck<T>(runImport: () => Promise<T>): Promise<T> {
   const before = new Map<number, number>();
   for (const id of await db.assignments.toCollection().primaryKeys()) {
+    await keepGrades(id); // een bestand kan teksten toevoegen en zo het gemiddelde verlagen
     if (isReceived(id)) before.set(id, await countTexts(id));
   }
   try {

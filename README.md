@@ -65,7 +65,7 @@ Achtergrond: [Kinnear, Jones & Davies (2025)](https://doi.org/10.3758/s13428-025
 Met meer beoordelaars hangt de uitslag minder af van de smaak van één docent. Zo werkt het:
 
 **Stap 1 — Deel de teksten**
-Klik op het startscherm bij de opdracht op **"Deel met collega"**. Je downloadt een bestand met alleen de teksten (zonder jouw oordelen). Stuur dit bestand per e-mail of Teams naar je collega. Daarna doet ieder ongeveer de helft: is jouw deel klaar, dan stopt de app. Met "Toch alleen verder" ga je zelf door.
+Klik op het startscherm bij de opdracht op **"Deel met collega"**. Je downloadt een bestand met alleen de teksten (zonder jouw oordelen). Stuur dit bestand per e-mail of Teams naar je collega. Daarna doet ieder een deel, met twee beoordelaars ongeveer de helft. Is jouw deel klaar, dan stopt de app. Met "Toch alleen verder" ga je zelf door.
 
 **Stap 2 — Collega beoordeelt zelfstandig**
 Je collega opent de app, klikt op **"Bestand openen"** en kiest het ontvangen bestand. Bij het starten van de vergelijking vraagt de app om een naam — dit is belangrijk zodat later zichtbaar is wie wat beoordeeld heeft. Je collega beoordeelt de teksten op eigen apparaat.

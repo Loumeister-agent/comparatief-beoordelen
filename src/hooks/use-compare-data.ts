@@ -17,7 +17,7 @@ import { isConnected } from "@/lib/graph";
 import { isReceived } from "@/lib/shared-file";
 import { countNotBackedUp } from "@/lib/backup";
 import { leastPerText, perTextOf, ratersPlanned } from "@/lib/per-text";
-import { comparisonAdvice, comparisonsLeft, countRaters, getProgress, helpfulPairs, whatHelps } from "@/lib/reliability-status";
+import { comparisonAdvice, countRaters, freeChoices, getProgress, helpfulPairs, whatHelps } from "@/lib/reliability-status";
 import { DEFAULT_BATCH_SIZE } from "@/lib/constants";
 
 // ─── BT Maps helper ───
@@ -51,6 +51,7 @@ export function nextPairs(
   open: Pair[],
   donePairs: Set<string>,
   perText: number,
+  least = leastPerText(perText),
 ): Pair[] {
   const options = () => ({
     perText,
@@ -60,7 +61,7 @@ export function nextPairs(
   });
 
   const gap = (p: Pair) => Math.abs((bt.theta.get(p.textA.id!) ?? 0) - (bt.theta.get(p.textB.id!) ?? 0));
-  const byGap = helpfulPairs(texts, judgements, exposures, [...open].sort((a, b) => gap(a) - gap(b)), perText);
+  const byGap = helpfulPairs(texts, judgements, exposures, [...open].sort((a, b) => gap(a) - gap(b)), perText, least);
   const withTextBelow = (limit: number) => {
     const ids = new Set(texts.filter((_, i) => exposures[i] < limit).map((t) => t.id!));
     return (p: Pair) => ids.has(p.textA.id!) || ids.has(p.textB.id!);
@@ -68,12 +69,13 @@ export function nextPairs(
 
   if (byGap.length === 0) return [];
   const connected = isConnected(texts, judgements);
-  const left = Math.max(1, comparisonsLeft(exposures, perText)); // 1: alleen nog losse groepjes verbinden
 
   // Alleen nog paren met een tekst die achterblijft of losstaat
-  if (byGap.length < open.length || connected && exposures.reduce((a, b) => a + b, 0) >= texts.length * perText) {
-    return byGap.slice(0, Math.min(batch, left));
+  const undone = (texts.length * (texts.length - 1)) / 2 - donePairs.size; // open is al beperkt tot de paren die helpen
+  if (byGap.length < undone || connected && exposures.reduce((a, b) => a + b, 0) >= texts.length * perText) {
+    return byGap.slice(0, 1); // elke keuze verandert welke tekst het verst achterblijft
   }
+  const left = Math.max(1, freeChoices(exposures, perText, least));
 
   const pairs = generatePairs(texts, judgements, options());
   if (pairs.length > 0) return pairs.slice(0, left);
@@ -171,7 +173,6 @@ export function useCompareData(raterId: string, raterName: string) {
   const [notBackedUp, setNotBackedUp] = useState(0);
   const [raterCount, setRaterCount] = useState(1);
   const [shareDone, setShareDone] = useState(false); // bij samen beoordelen: het eigen deel is klaar
-  const [beyondShare, setBeyondShare] = useState(false); // en toch alleen verder
   const [help, setHelp] = useState<ReturnType<typeof whatHelps>>({ text: "" });
   const [reliabilityAdvice, setReliabilityAdvice] = useState<ReliabilityAssessment | null>(null);
   const [tieRate, setTieRate] = useState(0);
@@ -194,8 +195,8 @@ export function useCompareData(raterId: string, raterName: string) {
     const assign = await db.assignments.get(id);
     const perText = perTextOf(assign, texts.length);
 
-    const { counted, counts: exposures, donePairs, open, expected, shareDone: atShare } =
-      getProgress(texts, all, raterId, perText, beyondShare ? 1 : ratersPlanned(assign, texts.length));
+    const { counted, counts: exposures, donePairs, open, expected, goal, shareDone: atShare } =
+      getProgress(texts, all, raterId, perText, ratersPlanned(assign, texts.length));
     setShareDone(atShare);
     setTotalJudgements(counted.length);
     setExpectedTotal(expected);
@@ -204,7 +205,7 @@ export function useCompareData(raterId: string, raterName: string) {
     setNotBackedUp(await countNotBackedUp(id));
     setHelp(whatHelps(texts, all, raterId, isReceived(id), perText, assign?.together));
 
-    const batch = calculateDynamicBatchSize(exposures, perText);
+    const batch = calculateDynamicBatchSize(goal.counts, goal.perText);
     setReliabilityAdvice(assessReliability(finalFit, texts, counted, perText));
 
     // Per-text progress (PLAN-10)
@@ -245,13 +246,13 @@ export function useCompareData(raterId: string, raterName: string) {
     const fresh = (t: Text) => texts.find(x => x.id === t.id) ?? t;
     const kept = queue.filter(p => !donePairs.has(pairKey(p.textA.id!, p.textB.id!)))
       .map(p => ({ ...p, textA: fresh(p.textA), textB: fresh(p.textB) }));
-    const newPairs = kept.length > 0 ? kept : nextPairs(texts, counted, exposures, batch, { theta, se }, open, donePairs, perText)
+    const newPairs = kept.length > 0 ? kept : nextPairs(texts, goal.judgements, goal.counts, batch, { theta, se }, open, donePairs, goal.perText, goal.least)
       .slice(0, expected - counted.length); // niet voorbij het eigen deel
     setPairs(newPairs);
     setCurrentIndex(0);
 
     return { texts, myEffective };
-  }, [raterId, beyondShare]);
+  }, [raterId]);
 
   // Initial load
   const loadData = useCallback(async () => {
@@ -432,6 +433,12 @@ export function useCompareData(raterId: string, raterName: string) {
     }
   }, [allTexts, currentIndex, pairs, saving, reloadPairs, toast]);
 
+  // Wacht je niet op een collega, dan geldt dat ook op de andere schermen en een volgende keer
+  const continueAlone = useCallback(async () => {
+    await db.assignments.update(Number(assignmentId), { together: false });
+    await loadData();
+  }, [assignmentId, loadData]);
+
   return {
     assignment,
     allTexts,
@@ -444,7 +451,7 @@ export function useCompareData(raterId: string, raterName: string) {
     guideline,
     raterCount,
     shareDone,
-    continueBeyondShare: () => setBeyondShare(true),
+    continueAlone,
     help,
     notBackedUp,
     setNotBackedUp,

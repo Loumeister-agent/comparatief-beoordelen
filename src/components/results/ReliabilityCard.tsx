@@ -48,7 +48,7 @@ export function ReliabilityCard({ results, perText, graphConnected, allPairsJudg
     : message;
   const left = comparisonsLeft(counts, perText);
   // Anders lijkt dit getal in tegenspraak met de teller op het vergelijkscherm
-  const forAll = raterCount > 1 || needsMoreRaters(results.length, raterCount, perText)
+  const forAll = raterCount > 1 || (own.left > 0 && own.left < left) || needsMoreRaters(results.length, raterCount, perText)
     ? ` voor alle beoordelaars samen${own.left > 0 && own.left < left ? `, waarvan ca. ${own.left} voor jou` : ""}`
     : "";
   const guideline = comparisonAdvice(results.length, raterCount, perText);
