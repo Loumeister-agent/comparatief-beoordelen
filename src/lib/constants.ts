@@ -17,3 +17,5 @@ export const DEFAULT_COMPARISONS_PER_TEXT = 10;
 export const SHORT_TEXT_RATIO = 1 / 3;
 /** Twee teksten zijn mogelijk dubbel bij dit aandeel gedeelde reeksen van vijf woorden */
 export const NEAR_DUPLICATE_OVERLAP = 0.8;
+/** Een bestand met een afbeelding en minder woorden dan dit geldt als foto of scan */
+export const SCAN_MAX_WORDS = 20;

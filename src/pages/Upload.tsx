@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,7 +30,11 @@ const Upload = () => {
   const [parsed, setParsed] = useState(new Map<File, ParseResult | null>());
 
   const reading = files.some(f => !parsed.has(f));
-  const issues = reading ? [] : checkTexts(files.map(f => ({ name: f.name, parsed: parsed.get(f)! })));
+  // Alleen opnieuw als de bestanden veranderen, niet bij elke toetsaanslag in de titel
+  const issues = useMemo(
+    () => files.every(f => parsed.has(f)) ? checkTexts(files.map(f => ({ name: f.name, parsed: parsed.get(f)! }))) : [],
+    [files, parsed]
+  );
   const sameNames = [...new Set(names.filter((n, i) => names.findIndex(o => o.toLowerCase() === n.toLowerCase()) < i))];
   const count = (kind: PreflightIssue['kind']) => issues.filter(i => i.kind === kind).length;
   const summary = [
@@ -279,7 +283,7 @@ const Upload = () => {
                 </p>
                 {sameNames.length > 0 && (
                   <p className="text-sm font-medium" role="status">
-                    Twee keer dezelfde naam: {sameNames.join(', ')}. Zet er bijvoorbeeld een letter van de achternaam bij.
+                    Dezelfde naam komt vaker voor: {sameNames.join(', ')}. Zet er bijvoorbeeld een letter van de achternaam bij.
                   </p>
                 )}
               </TabsContent>

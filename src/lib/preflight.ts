@@ -1,4 +1,4 @@
-import { NEAR_DUPLICATE_OVERLAP, SHORT_TEXT_RATIO } from './constants';
+import { NEAR_DUPLICATE_OVERLAP, SCAN_MAX_WORDS, SHORT_TEXT_RATIO } from './constants';
 import type { ParseResult } from './document-parser';
 
 /** Controle van de gekozen teksten, vóór het vergelijken begint. */
@@ -33,9 +33,9 @@ export function checkTexts(items: { name: string; parsed: ParseResult | null }[]
     // Een nul-teken wijst op een bestand dat geen gewone tekst is
     const readable = parsed !== null && !parsed.text.includes('\0');
     const words = readable ? toWords(parsed.text) : [];
-    // Een Word-bestand met alleen een foto of scan is wel te vergelijken
-    const image = readable && !!parsed.html?.includes('<img');
-    return { name: nameKey(name), readable, image, words, joined: words.join(' '), shingles: shingles(words) };
+    // Een foto of scan met hooguit een naam erboven is wel te vergelijken, maar niet op woorden te controleren
+    const scan = readable && !!parsed.html?.includes('<img') && words.length < SCAN_MAX_WORDS;
+    return { name: nameKey(name), readable, scan, words, joined: words.join(' '), shingles: shingles(words) };
   });
 
   const counts = texts.map(t => t.words.length).filter(n => n > 0).sort((a, b) => a - b);
@@ -45,14 +45,14 @@ export function checkTexts(items: { name: string; parsed: ParseResult | null }[]
   const issues: PreflightIssue[] = [];
   texts.forEach((t, index) => {
     if (!t.readable) issues.push({ index, kind: 'unreadable' });
-    else if (!t.words.length && !t.image) issues.push({ index, kind: 'empty' });
-    else if (!t.image && counts.length >= 3 && t.words.length < median * SHORT_TEXT_RATIO) {
+    else if (!t.words.length && !t.scan) issues.push({ index, kind: 'empty' });
+    else if (!t.scan && counts.length >= 3 && t.words.length < median * SHORT_TEXT_RATIO) {
       issues.push({ index, kind: 'short', words: t.words.length, typicalWords: Math.round(median) });
     }
 
     const earlier = texts.slice(0, index);
-    const duplicate = t.joined && !t.image
-      ? earlier.findIndex(o => !o.image && (o.joined === t.joined || overlap(o.shingles, t.shingles) >= NEAR_DUPLICATE_OVERLAP))
+    const duplicate = t.joined && !t.scan
+      ? earlier.findIndex(o => !o.scan && (o.joined === t.joined || overlap(o.shingles, t.shingles) >= NEAR_DUPLICATE_OVERLAP))
       : -1;
     if (duplicate >= 0) issues.push({ index, kind: 'duplicate', other: duplicate });
 

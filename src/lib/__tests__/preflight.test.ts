@@ -20,6 +20,12 @@ describe('checkTexts', () => {
     expect(checkTexts([item('a.docx', '', scan), item('b.docx', '', scan)])).toEqual([]);
   });
 
+  it('herkent een dubbele tekst ook als er een plaatje in staat', () => {
+    const text = words('a', 100);
+    expect(checkTexts([item('a', text), item('b', text, '<p><img src="x"></p>')]))
+      .toEqual([{ index: 1, kind: 'duplicate', other: 0 }]);
+  });
+
   it('waarschuwt voor een opvallend korte tekst, zonder te blokkeren', () => {
     const issues = checkTexts([item('a', words('a', 90)), item('b', words('b', 120)), item('c', words('c', 20))]);
     expect(issues).toEqual([{ index: 2, kind: 'short', words: 20, typicalWords: 90 }]);
