@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Info, AlertTriangle, ChevronDown, ChevronRight, Shuffle, ClipboardList, RotateCcw, Pencil, Users } from "lucide-react";
+import { ArrowLeft, Info, AlertTriangle, ChevronDown, ChevronRight, Shuffle, ClipboardList, RotateCcw, Pencil } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ToastAction } from "@/components/ui/toast";
 import { HeaderNav } from "@/components/HeaderNav";
@@ -16,15 +16,13 @@ import { TextProgressCard } from "@/components/compare/TextProgressCard";
 import { MyJudgementsDialog } from "@/components/compare/MyJudgementsDialog";
 import { useCompareData, useRaterIdentification } from "@/hooks/use-compare-data";
 import { useToast } from "@/hooks/use-toast";
+import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 
 const Compare = () => {
   const navigate = useNavigate();
 
   // Rater identification
   const { raterName, raterId, raterNameInput, setRaterNameInput, showRaterPrompt, handleRaterNameSubmit, resetRaterPrompt } = useRaterIdentification();
-
-  // Prompt mode: 'solo' = individueel, 'team' = samen met collega's
-  const [promptMode, setPromptMode] = useState<'solo' | 'team'>('solo');
 
   const { toast } = useToast();
 
@@ -113,8 +111,7 @@ const Compare = () => {
       const textB = allTexts.find(t => t.id === bId);
       if (!textA || !textB) return;
 
-      const sorted = [textA, textB].sort((a, b) => a.anonymizedName.localeCompare(b.anonymizedName));
-      const leftIsA = sorted[0].id === aId;
+      const { leftIsA } = displayOrder(textA, textB);
 
       // Comments are always left/right in display; map to A/B
       const commentA = leftIsA ? commentLeft.trim() : commentRight.trim();
@@ -132,107 +129,76 @@ const Compare = () => {
     [manualTextAId, manualTextBId, allTexts, commentLeft, commentRight, isFinal, saveManualJudgement, supersedesId],
   );
 
-  // Keyboard shortcuts
+  // Welk paar staat op het scherm: zelf gekozen of voorgesteld
+  const manualTextA = manualActive ? allTexts.find(t => t.id === Number(manualTextAId)) : undefined;
+  const manualTextB = manualActive ? allTexts.find(t => t.id === Number(manualTextBId)) : undefined;
+  const isManualPair = !!manualTextA && !!manualTextB;
+  const displayPair = isManualPair ? { textA: manualTextA, textB: manualTextB } : pairs[currentIndex];
+  const order = displayPair && displayOrder(displayPair.textA, displayPair.textB);
+  const leftIsA = order?.leftIsA;
+
+  const choose = useCallback((side: Side) => {
+    if (leftIsA === undefined) return;
+    void (isManualPair ? handleManualJudgement : handleJudgement)(winnerForSide(side, leftIsA));
+  }, [leftIsA, isManualPair, handleManualJudgement, handleJudgement]);
+
+  // Een nieuw paar begint bovenaan, ook als je het vorige tot het eind las
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [displayPair?.textA.id, displayPair?.textB.id]);
+
+  // Sneltoetsen
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
+      if (showRaterPrompt || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement;
-      if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.tagName === "SELECT") return;
+      if (target?.closest?.("input, textarea, select, [role=dialog], [role=combobox], [role=listbox]")) return;
 
-      const handler = manualActive ? handleManualJudgement : handleJudgement;
-      if (e.key === "a" || e.key === "A") {
-        void handler("A");
-      } else if (e.key === "b" || e.key === "B") {
-        void handler("B");
-      } else if (e.key === "t" || e.key === "T" || e.key === "e" || e.key === "E") {
-        void handler("EQUAL");
-      }
+      const key = e.key.toLowerCase();
+      if (key === "a") choose("left");
+      else if (key === "b") choose("right");
+      else if (key === "t" || key === "e") choose("equal");
     };
 
     window.addEventListener("keydown", handleKeyPress);
     return () => window.removeEventListener("keydown", handleKeyPress);
-  }, [handleJudgement, handleManualJudgement, manualActive]);
+  }, [choose, showRaterPrompt]);
 
   // ─── Rater prompt ───
   if (showRaterPrompt) {
-    const isTeam = promptMode === 'team';
-    const canStart = isTeam ? raterNameInput.trim().length > 0 : true;
+    const name = raterNameInput.trim();
 
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="shadow-lg max-w-lg w-full">
-          <CardContent className="p-6 space-y-5">
-            <div>
-              <h2 className="text-2xl font-bold mb-1">Wie beoordeelt er?</h2>
-              <p className="text-sm text-muted-foreground">
-                Dit helpt de app bijhouden wie welk oordeel gegeven heeft.
-              </p>
-            </div>
-
-            {/* Mode selector — two equally prominent cards */}
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                className={`text-left p-4 border-2 rounded-lg transition-colors ${
-                  !isTeam
-                    ? 'border-primary bg-primary/5'
-                    : 'hover:border-muted-foreground/40'
-                }`}
-                onClick={() => setPromptMode('solo')}
-              >
-                <div className="font-semibold mb-1">Individueel</div>
-                <div className="text-xs text-muted-foreground">
-                  Ik beoordeel alleen
-                </div>
-              </button>
-
-              <button
-                className={`text-left p-4 border-2 rounded-lg transition-colors ${
-                  isTeam
-                    ? 'border-primary bg-primary/5'
-                    : 'hover:border-muted-foreground/40'
-                }`}
-                onClick={() => setPromptMode('team')}
-              >
-                <div className="font-semibold mb-1 flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5" />
-                  Samen
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  Met meerdere collega's
-                </div>
-              </button>
-            </div>
-
-            {/* Name field — always shown, required for team */}
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">
-                {isTeam ? 'Jouw naam (verplicht)' : 'Jouw naam (optioneel)'}
-              </label>
+        <Card className="shadow-lg max-w-md w-full">
+          <CardContent className="p-6">
+            <form
+              className="space-y-5"
+              onSubmit={(e) => { e.preventDefault(); if (name) handleRaterNameSubmit(name); }}
+            >
+              <div>
+                <h1 className="text-2xl font-bold mb-1">
+                  <label htmlFor="rater-name">Wat is je naam?</label>
+                </h1>
+                <p id="rater-name-help" className="text-sm text-muted-foreground">
+                  Werk je samen met collega's? Dan zie je later wie wat koos.
+                </p>
+              </div>
               <Input
+                id="rater-name"
+                aria-describedby="rater-name-help"
                 value={raterNameInput}
                 onChange={(e) => setRaterNameInput(e.target.value)}
-                placeholder={isTeam ? 'Vul je naam in, bijv. Jan' : 'Bijv. Jan — of laat leeg'}
+                placeholder="Bijv. Jan"
                 autoFocus
-                onKeyDown={(e) => { if (e.key === 'Enter' && canStart) handleRaterNameSubmit(raterNameInput.trim() || undefined); }}
               />
-              <p className="text-xs text-muted-foreground mt-1.5">
-                {isTeam
-                  ? 'Elke collega vult zijn eigen naam in op zijn eigen apparaat. Zo is later zichtbaar wie wat beoordeeld heeft.'
-                  : 'Je kunt later altijd een collega toevoegen via het potloodje naast je naam.'}
+              <Button type="submit" disabled={!name} className="w-full" size="lg">
+                Start met vergelijken
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Je naam blijft op dit apparaat. Hij gaat alleen mee in bestanden die je zelf deelt.
               </p>
-            </div>
-
-            <Button
-              onClick={() => handleRaterNameSubmit(raterNameInput.trim() || undefined)}
-              disabled={!canStart}
-              className="w-full"
-              size="lg"
-            >
-              Start met beoordelen
-            </Button>
-
-            <p className="text-xs text-muted-foreground text-center">
-              Je naam wordt alleen lokaal op dit apparaat opgeslagen.
-            </p>
+            </form>
           </CardContent>
         </Card>
       </div>
@@ -253,7 +219,7 @@ const Compare = () => {
   const manualPairValid = manualTextAId && manualTextBId && manualTextAId !== manualTextBId;
 
   const manualPairSelector = allTexts.length >= 2 && (
-    <Card className="mb-6">
+    <Card>
       <CardContent className="p-4">
         <button
           onClick={() => setManualOpen(!manualOpen)}
@@ -314,7 +280,7 @@ const Compare = () => {
   );
 
   // ─── No pairs ───
-  if (pairs.length === 0 && !manualActive) {
+  if (!order) {
     return (
       <div className="min-h-screen bg-background">
         <div className="border-b bg-card">
@@ -340,9 +306,10 @@ const Compare = () => {
               <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
                 beoordelaar: <strong>{raterName}</strong>
                 <button
-                  onClick={() => { resetRaterPrompt(); setPromptMode('solo'); }}
+                  onClick={resetRaterPrompt}
                   className="text-muted-foreground hover:text-foreground"
                   title="Naam wijzigen"
+                  aria-label="Naam wijzigen"
                 >
                   <Pencil className="w-3 h-3" />
                 </button>
@@ -396,79 +363,51 @@ const Compare = () => {
   }
 
   // ─── Main comparison UI ───
-  // Determine which pair to show: manual or algorithm
-  let displayTextA: typeof allTexts[0];
-  let displayTextB: typeof allTexts[0];
-  let isManualPair = false;
-
-  if (manualActive && manualPairValid) {
-    const a = allTexts.find(t => t.id === Number(manualTextAId));
-    const b = allTexts.find(t => t.id === Number(manualTextBId));
-    if (a && b) {
-      displayTextA = a;
-      displayTextB = b;
-      isManualPair = true;
-    } else {
-      displayTextA = pairs[currentIndex].textA;
-      displayTextB = pairs[currentIndex].textB;
-    }
-  } else {
-    displayTextA = pairs[currentIndex].textA;
-    displayTextB = pairs[currentIndex].textB;
-  }
-
-  const sortedAlphabetically = [displayTextA, displayTextB].sort((a, b) =>
-    a.anonymizedName.localeCompare(b.anonymizedName),
-  );
-  const leftText = sortedAlphabetically[0];
-  const rightText = sortedAlphabetically[1];
-  const leftIsA = leftText.id === displayTextA.id;
+  const { left: leftText, right: rightText } = order;
   const progress = expectedTotal > 0 ? Math.min((totalJudgements / expectedTotal) * 100, 100) : 0;
-  const activeHandler = isManualPair ? handleManualJudgement : handleJudgement;
 
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
       <div className="border-b bg-card">
-        <div className="max-w-7xl mx-auto p-4">
-          <div className="flex items-center justify-between mb-4 gap-2">
-            <Button variant="ghost" onClick={() => navigate("/")}>
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Terug
-            </Button>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+          <div className="flex items-center justify-between mb-3 gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Terug naar overzicht" title="Terug naar overzicht">
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+              <div className="min-w-0">
+                <h1 className="text-lg font-bold truncate">{assignment?.title}</h1>
+                <p className="text-sm text-muted-foreground flex items-center flex-wrap gap-x-1">
+                  {totalJudgements} van ca. {expectedTotal} vergelijkingen
+                  {raterName && (
+                    <span className="inline-flex items-center gap-1">
+                      • {raterName}
+                      <button
+                        onClick={resetRaterPrompt}
+                        className="p-1 text-muted-foreground hover:text-foreground"
+                        title="Naam wijzigen"
+                        aria-label="Naam wijzigen"
+                      >
+                        <Pencil className="w-3 h-3" />
+                      </button>
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
             <div className="flex items-center gap-2 flex-shrink-0">
               {myJudgements.length > 0 && (
-                <Button variant="outline" size="sm" onClick={() => setMyJudgementsOpen(true)}>
-                  <ClipboardList className="w-4 h-4 mr-1" />
-                  <span className="hidden sm:inline">Mijn oordelen </span>
-                  ({myJudgements.length})
+                <Button variant="outline" onClick={() => setMyJudgementsOpen(true)}>
+                  <ClipboardList className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Mijn oordelen</span>
+                  <span className="ml-1">({myJudgements.length})</span>
                 </Button>
               )}
               <HeaderNav />
             </div>
           </div>
-          <div className="mb-2">
-            <h1 className="text-xl sm:text-2xl font-bold">{assignment?.title}</h1>
-            <p className="text-sm text-muted-foreground flex items-center flex-wrap gap-x-1">
-              {totalJudgements} van ca. {expectedTotal} vergelijkingen gedaan
-              {raterName && (
-                <>
-                  <span>•</span>
-                  <span className="inline-flex items-center gap-1">
-                    beoordelaar: <strong>{raterName}</strong>
-                    <button
-                      onClick={() => { resetRaterPrompt(); setPromptMode('solo'); }}
-                      className="text-muted-foreground hover:text-foreground ml-0.5"
-                      title="Naam wijzigen"
-                    >
-                      <Pencil className="w-3 h-3" />
-                    </button>
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-          <Progress value={progress} className="h-2" />
+          <Progress value={progress} className="h-2 bg-muted" aria-label="Voortgang" />
         </div>
       </div>
 
@@ -477,7 +416,7 @@ const Compare = () => {
         {/* Reliability advice */}
         {reliabilityAdvice && reliabilityAdvice.corePercentage > 80 && (
           <Alert
-            className={`mb-6 ${reliabilityAdvice.isReliable ? "bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800" : "bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800"}`}
+            className={`mb-4 ${reliabilityAdvice.isReliable ? "bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800" : "bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800"}`}
           >
             <Info className="h-4 w-4" />
             <AlertDescription className="ml-2">
@@ -502,7 +441,7 @@ const Compare = () => {
 
         {/* Tie rate nudge (PLAN-9) */}
         {tieRate > 0.4 && (
-          <Alert className="mb-6 bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800">
+          <Alert className="mb-4 bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800">
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription className="ml-2">
               <div className="text-sm">
@@ -512,15 +451,9 @@ const Compare = () => {
           </Alert>
         )}
 
-        {/* Manual pair selector */}
-        {!isManualPair && manualPairSelector}
-
-        {/* Per-text progress (PLAN-10) */}
-        {textProgress.length > 0 && !isManualPair && <TextProgressCard items={textProgress} />}
-
         {/* Manual pair / revision indicator */}
         {isManualPair && (
-          <Alert className={`mb-6 ${supersedesId ? "bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800" : "bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800"}`}>
+          <Alert className={`mb-4 ${supersedesId ? "bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800" : "bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800"}`}>
             {supersedesId ? <RotateCcw className="h-4 w-4" /> : <Shuffle className="h-4 w-4" />}
             <AlertDescription className="ml-2 flex items-center justify-between">
               <span className="text-sm">
@@ -539,98 +472,83 @@ const Compare = () => {
           </Alert>
         )}
 
-        {/* Choice buttons + comments */}
-        <Card className="shadow-lg mb-6">
-          <CardContent className="p-6">
-            <p className="text-lg font-medium mb-2">Welke tekst is beter?</p>
-            <p className="text-sm text-muted-foreground mb-4">
-              Kies de <strong>betere</strong> tekst, ook als het verschil klein is. Alleen <em>Gelijkwaardig</em> (sneltoets T of E) als ze echt even goed zijn.
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-              <Button
-                size="lg"
-                onClick={() => activeHandler(leftIsA ? "A" : "B")}
-                disabled={saving}
-                className="h-16 sm:h-20 text-base sm:text-lg bg-primary hover:bg-primary/90"
-              >
-                <div>
-                  <div className="font-bold">{leftText.anonymizedName}</div>
-                  <div className="text-xs opacity-80 hidden sm:block">Sneltoets: A</div>
-                </div>
-              </Button>
-
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={() => activeHandler("EQUAL")}
-                disabled={saving}
-                className="h-14 sm:h-20 text-base sm:text-lg order-last sm:order-none"
-              >
-                <div>
-                  <div className="font-bold">Gelijkwaardig</div>
-                  <div className="text-xs opacity-80 hidden sm:block">Sneltoets: T / E</div>
-                </div>
-              </Button>
-
-              <Button
-                size="lg"
-                onClick={() => activeHandler(leftIsA ? "B" : "A")}
-                disabled={saving}
-                className="h-16 sm:h-20 text-base sm:text-lg bg-secondary hover:bg-secondary/90 text-secondary-foreground"
-              >
-                <div>
-                  <div className="font-bold">{rightText.anonymizedName}</div>
-                  <div className="text-xs opacity-80 hidden sm:block">Sneltoets: B</div>
-                </div>
-              </Button>
-            </div>
-
-            <div className="grid md:grid-cols-2 gap-4 pt-4 border-t">
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">
-                  Opmerking {leftText.anonymizedName} (optioneel)
-                </label>
-                <Textarea
-                  value={commentLeft}
-                  onChange={(e) => setCommentLeft(e.target.value)}
-                  placeholder="Bijv. 'goede opbouw' of 'veel spelfouten'..."
-                  rows={2}
-                  className="mt-2"
-                />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">
-                  Opmerking {rightText.anonymizedName} (optioneel)
-                </label>
-                <Textarea
-                  value={commentRight}
-                  onChange={(e) => setCommentRight(e.target.value)}
-                  placeholder="Bijv. 'goede opbouw' of 'veel spelfouten'..."
-                  rows={2}
-                  className="mt-2"
-                />
-              </div>
-              <p className="text-xs text-muted-foreground md:col-span-2">
-                Opmerkingen zijn voor jezelf — ze verschijnen later bij de resultaten per leerling. Ze tellen niet mee voor het cijfer.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Leerdoel — leidraad voor beoordelaars */}
+        {/* Leerdoel: leidraad voor beoordelaars */}
         {assignment?.leerdoel && (
-          <div className="rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+          <div className="mb-4 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
             <span className="font-medium">Leerdoel: </span>
             {assignment.leerdoel}
           </div>
         )}
 
-        {/* Text cards */}
-        <div className="grid md:grid-cols-2 gap-6">
-          <TextCard text={leftText} colorClass="bg-primary/10 text-primary" />
-          <TextCard text={rightText} colorClass="bg-secondary/10 text-secondary-foreground" />
+        {/* Keuze: blijft in beeld tijdens het lezen */}
+        <div className="sm:sticky sm:top-0 z-10 bg-background pb-4 pt-1">
+          <h2 className="text-lg font-semibold">Welke tekst is beter?</h2>
+          <p className="text-sm text-muted-foreground mb-3">
+            Lees beide teksten en kies de betere, ook als het verschil klein is.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3 sm:gap-6">
+            <Button
+              onClick={() => choose("left")}
+              disabled={saving}
+              className="h-14 text-base font-semibold bg-[hsl(var(--choice-a))] hover:bg-[hsl(var(--choice-a))] hover:opacity-90 text-white"
+            >
+              {leftText.anonymizedName} is beter
+              <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets A</kbd>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => choose("equal")}
+              disabled={saving}
+              className="h-14 text-base order-last sm:order-none"
+            >
+              Gelijkwaardig
+              <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets T</kbd>
+            </Button>
+            <Button
+              onClick={() => choose("right")}
+              disabled={saving}
+              className="h-14 text-base font-semibold bg-[hsl(var(--choice-b))] hover:bg-[hsl(var(--choice-b))] hover:opacity-90 text-white"
+            >
+              {rightText.anonymizedName} is beter
+              <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets B</kbd>
+            </Button>
+          </div>
         </div>
+
+        {/* Teksten, met de opmerking onder de tekst waar hij bij hoort */}
+        <div className="grid sm:grid-cols-2 gap-6">
+          {([
+            [leftText, "bg-[hsl(var(--choice-a))] text-white", commentLeft, setCommentLeft],
+            [rightText, "bg-[hsl(var(--choice-b))] text-white", commentRight, setCommentRight],
+          ] as const).map(([text, colorClass, comment, setComment]) => (
+            <div key={text.id} className="min-w-0 space-y-4">
+              <TextCard text={text} colorClass={colorClass} />
+              <div>
+                <label htmlFor={`comment-${text.id}`} className="text-sm font-medium">
+                  Opmerking bij {text.anonymizedName} <span className="font-normal text-muted-foreground">(optioneel)</span>
+                </label>
+                <Textarea
+                  id={`comment-${text.id}`}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="Bijv. 'goede opbouw' of 'veel spelfouten'"
+                  rows={2}
+                  className="mt-2"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Je ziet opmerkingen terug bij de resultaten en in de leerlingfeedback. Ze tellen niet mee voor het cijfer.
+        </p>
+
+        {!isManualPair && (
+          <div className="mt-8 space-y-4">
+            <TextProgressCard items={textProgress} />
+            {manualPairSelector}
+          </div>
+        )}
       </div>
 
       {/* My Judgements dialog (PLAN-19) */}

@@ -10,6 +10,7 @@ import { calculateBradleyTerry } from "@/lib/bradley-terry";
 import { getEffectiveJudgements } from "@/lib/effective-judgements";
 import { assessReliability, ReliabilityAssessment } from "@/lib/reliability";
 import { useToast } from "@/hooks/use-toast";
+import { displayOrder } from "@/lib/display-order";
 import { pairKey } from "@/lib/utils";
 import { MIN_BASE, SE_RELIABLE, DEFAULT_COMPARISONS_PER_TEXT, DEFAULT_BATCH_SIZE } from "@/lib/constants";
 
@@ -273,11 +274,7 @@ export function useCompareData(raterId: string, raterName: string) {
 
       const pair = pairs[currentIndex];
 
-      const sortedAlphabetically = [pair.textA, pair.textB].sort((a, b) =>
-        a.anonymizedName.localeCompare(b.anonymizedName),
-      );
-      const leftText = sortedAlphabetically[0];
-      const leftIsA = leftText.id === pair.textA.id;
+      const { leftIsA } = displayOrder(pair.textA, pair.textB);
 
       try {
         setSaving(true);
