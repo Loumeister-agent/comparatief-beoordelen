@@ -36,7 +36,7 @@ export function AssignmentCard({
 }: AssignmentCardProps) {
   const navigate = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
-  const isDone = stats.judgements > 0 && stats.reliableTexts === stats.texts;
+  const { isDone } = stats;
 
   return (
     <Card className="relative">
@@ -53,7 +53,7 @@ export function AssignmentCard({
           {stats.judgements > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
         </p>
         <div className="mt-4 mb-5 h-1 rounded-full bg-border" aria-hidden="true">
-          <div className="h-full rounded-full bg-primary" style={{ width: `${stats.texts ? (stats.reliableTexts / stats.texts) * 100 : 0}%` }} />
+          <div className="h-full rounded-full bg-primary" style={{ width: `${stats.judgements ? (stats.judgements / (stats.judgements + stats.comparisonsLeft)) * 100 : 0}%` }} />
         </div>
 
         <div className="flex flex-wrap gap-2">

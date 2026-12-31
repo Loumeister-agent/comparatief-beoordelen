@@ -13,6 +13,7 @@ import { getEffectiveJudgements, getOwnJudgements } from "@/lib/effective-judgem
 import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
 import { isConnected } from "@/lib/graph";
+import { comparisonLabel, countPerText, countRaters, getCountedJudgements, getReliabilityStatus } from "@/lib/reliability-status";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF } from "@/lib/export";
 import { exportDataset } from "@/lib/exportImport";
 import { useToast } from "@/hooks/use-toast";
@@ -47,6 +48,7 @@ export function useResultsData() {
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState<boolean | null>(null);
   const [allPairsJudged, setAllPairsJudged] = useState(false);
+  const [raterCount, setRaterCount] = useState(1);
   const [raterAnalysis, setRaterAnalysis] = useState<RaterAnalysis | null>(null);
   const [splitHalf, setSplitHalf] = useState<SplitHalfResult | null>(null);
   const [anchors, setAnchors] = useState<Anchor[]>([]);
@@ -77,12 +79,14 @@ export function useResultsData() {
       }
 
       // Connectedness check
-      setConnected(isConnected(texts, judgements));
+      const graphConnected = isConnected(texts, judgements);
+      setConnected(graphConnected);
       // Klaar is pas klaar als elke beoordelaar elk paar deed; een eindoordeel geldt voor iedereen
       const votes = judgements.filter(j => !j.isFinal);
       const finals = judgements.length - votes.length;
       const openPairs = (texts.length * (texts.length - 1)) / 2 - finals;
-      setAllPairsJudged(votes.length >= new Set(votes.map(j => j.raterId)).size * openPairs);
+      const raters = new Set(votes.map(j => j.raterId)).size;
+      setAllPairsJudged(votes.length >= raters * openPairs);
 
       // Meta + grading config
       const meta = await db.assignmentMeta.get(id);
@@ -109,14 +113,13 @@ export function useResultsData() {
       setSplitHalf(calculateSplitHalfReliability(texts, judgements, 20, 0.1));
 
       // Count judgements + aggregate comments/feedback per text
-      const judgementCounts = new Map<number, number>();
+      const counted = getCountedJudgements(allJudgements);
+      setRaterCount(countRaters(counted));
+      const counts = countPerText(texts, counted);
+      const groupDone = getReliabilityStatus(counts, graphConnected) === "reliable";
+      const judgementCounts = new Map(texts.map((t, i) => [t.id!, counts[i]]));
       const commentsMap = new Map<number, string[]>();
       const feedbackMap = new Map<number, { text: string; raterName?: string }[]>();
-
-      for (const j of judgements) {
-        judgementCounts.set(j.textAId, (judgementCounts.get(j.textAId) ?? 0) + 1);
-        judgementCounts.set(j.textBId, (judgementCounts.get(j.textBId) ?? 0) + 1);
-      }
 
       // Opmerkingen blijven staan, ook als een eindoordeel de keuze zelf vervangt
       for (const j of ownAndFinal) {
@@ -177,7 +180,7 @@ export function useResultsData() {
           anchoredGrade: anchoredRaw !== undefined ? roundGrade(anchoredRaw) : undefined,
           theta: r.theta,
           standardError: r.standardError,
-          reliability: r.reliability,
+          reliability: comparisonLabel(judgementCounts.get(r.textId) ?? 0, groupDone),
           judgementCount: judgementCounts.get(text.id!) ?? 0,
           comments: comments ? comments.join(' | ') : undefined,
           infit: r.infit,
@@ -198,7 +201,7 @@ export function useResultsData() {
           rank: r.rank,
           label: r.label,
           grade: r.grade,
-          reliability: r.reliability,
+          reliability: comparisonLabel(judgementCounts.get(r.textId) ?? 0, groupDone),
           calculatedAt: new Date(),
         });
       }
@@ -248,7 +251,7 @@ export function useResultsData() {
       if (format === "csv") {
         exportToCSV(results, assignment.title);
       } else if (format === "xlsx") {
-        await exportToXLSX(results, assignment.title, assignment.numComparisons);
+        await exportToXLSX(results, assignment.title);
       } else {
         exportToPDF(results, assignment.title);
       }
@@ -296,6 +299,7 @@ export function useResultsData() {
     loading,
     connected,
     allPairsJudged,
+    raterCount,
     raterAnalysis,
     splitHalf,
     anchors,

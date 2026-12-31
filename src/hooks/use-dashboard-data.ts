@@ -5,9 +5,9 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
-import { calculateBradleyTerry } from "@/lib/bradley-terry";
-import { SE_RELIABLE } from "@/lib/constants";
-import { getEffectiveJudgements } from "@/lib/effective-judgements";
+import { COMPARISONS_TARGET } from "@/lib/constants";
+import { isConnected } from "@/lib/graph";
+import { comparisonsLeft, countPerText, getCountedJudgements, getReliabilityStatus } from "@/lib/reliability-status";
 import { countUniqueRaters } from "@/lib/rater-analysis";
 import { clashKey, openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
@@ -16,6 +16,8 @@ export interface AssignmentStats {
   texts: number;
   judgements: number;
   reliableTexts: number;
+  isDone: boolean;
+  comparisonsLeft: number;
   raterCount: number;
 }
 
@@ -38,24 +40,23 @@ export function useDashboardData() {
 
     const statsMap = new Map<number, AssignmentStats>();
     for (const assign of allAssignments) {
-      const texts = await db.texts.where('assignmentId').equals(assign.id!).count();
+      const textsData = await db.texts.where('assignmentId').equals(assign.id!).toArray();
       const allJudgements = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
       // Zelfde telling als het vergelijk- en resultatenscherm
-      const judgementsData = getEffectiveJudgements(allJudgements);
+      const judgementsData = getCountedJudgements(allJudgements);
       const judgements = judgementsData.length;
 
-      let reliableTexts = 0;
-      let raterCount = 0;
-      if (judgements > 0 && texts > 0) {
-        const textsData = await db.texts.where('assignmentId').equals(assign.id!).toArray();
+      const counts = countPerText(textsData, judgementsData);
+      const isDone = getReliabilityStatus(counts, isConnected(textsData, judgementsData)) === 'reliable';
 
-        const results = calculateBradleyTerry(textsData, judgementsData);
-        reliableTexts = results.filter(r => r.standardError <= SE_RELIABLE).length;
-
-        raterCount = countUniqueRaters(allJudgements.filter(j => !j.isFinal));
-      }
-
-      statsMap.set(assign.id!, { texts, judgements, reliableTexts, raterCount });
+      statsMap.set(assign.id!, {
+        texts: textsData.length,
+        judgements,
+        reliableTexts: isDone ? counts.length : counts.filter(c => c >= COMPARISONS_TARGET).length,
+        isDone,
+        comparisonsLeft: comparisonsLeft(counts),
+        raterCount: countUniqueRaters(allJudgements.filter(j => !j.isFinal)),
+      });
     }
     setStats(statsMap);
   }, []);

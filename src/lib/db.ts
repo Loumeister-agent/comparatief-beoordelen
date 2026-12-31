@@ -5,7 +5,7 @@ export interface Assignment {
   title: string;
   genre: string;
   leerdoel?: string; // Optioneel leidraad voor beoordelaars
-  numComparisons?: number;
+  numComparisons?: number; // staat nog in oude opdrachten; de norm staat in constants.ts
   createdAt: Date;
   updatedAt: Date;
 }
