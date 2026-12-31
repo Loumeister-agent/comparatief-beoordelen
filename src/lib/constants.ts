@@ -1,16 +1,15 @@
 // src/lib/constants.ts
-export const MIN_BASE = 5;          // min. vergelijkingen per tekst vóór "klaar"
-export const SE_RELIABLE = 0.75;    // SE ≤ 0.75 = "Resultaat betrouwbaar"
-export const SE_SOME_MORE = 1.00;   // SE ≤ 1.00 = "Nog enkele vergelijkingen nodig"
+// Norm: hoe vaak elke tekst in een vergelijking voorkomt. Totaal voor een groep = teksten x 20 / 2.
+// 20 keer gaat in de meeste studies samen met een betrouwbaarheid (SSR) van .80 (Kinnear, Jones & Davies 2025,
+// doi 10.3758/s13428-025-02744-w), 10 tot 14 keer met .70 (Verhavert e.a. 2019, doi 10.1080/0969594X.2019.1602027).
+// Richtwaarde, geen garantie: Kinnear rekende met niet-adaptieve studies en deze app kiest de paren adaptief.
+export const COMPARISONS_TARGET = 20;
+export const COMPARISONS_MODERATE = 14;
+
+// Standaardfout: alleen voor de paarkeuze en als diagnose, niet om te bepalen of er genoeg vergeleken is
+export const SE_RELIABLE = 0.75;
 export const SE_REPEAT   = 1.00;    // >1.00: extra prioriteit / herhaal oké
-export const SE_MAX_CAP  = 1.40;    // uitersten mogen hoog, maar capped in stopregel
-export const SE_MAX_EDGE = 1.40;    // alias voor SE_MAX_CAP
-export const STOP_PCT_RELIABLE = 70; // % teksten met SE ≤ 0.75
-export const COHORT_PCT_RELIABLE = 70; // alias voor STOP_PCT_RELIABLE
-export const STOP_MEDIAN_OK    = 0.80; // mediaan(SE) drempel
-export const COHORT_MEDIAN_OK = 0.80; // alias voor STOP_MEDIAN_OK
 export const DEFAULT_BATCH_SIZE = 8;
-export const DEFAULT_COMPARISONS_PER_TEXT = 10;
 
 // Controle bij het uploaden (preflight.ts)
 /** Een tekst is opvallend kort onder dit deel van de mediane lengte (in woorden) */

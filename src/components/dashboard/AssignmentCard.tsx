@@ -35,7 +35,7 @@ export function AssignmentCard({
 }: AssignmentCardProps) {
   const navigate = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
-  const isDone = stats.judgements > 0 && stats.reliableTexts === stats.texts;
+  const { isDone } = stats;
 
   return (
     <Card className="hover:shadow-lg transition-shadow border-l-[3px] border-l-primary/40">

@@ -40,6 +40,7 @@ const Compare = () => {
     saving,
     totalJudgements,
     expectedTotal,
+    guideline,
     reliabilityAdvice,
     tieRate,
     textProgress,
@@ -366,14 +367,15 @@ const Compare = () => {
           <Card>
             <CardContent className="p-6 space-y-4">
               <h2 className="text-lg font-semibold">
-                {reliabilityAdvice?.isReliable ? "Klaar: de uitslag is betrouwbaar" : "Klaar: je hebt alle teksten met elkaar vergeleken"}
+                {reliabilityAdvice?.isReliable ? "Klaar: er is genoeg vergeleken" : "Klaar: je hebt alle teksten met elkaar vergeleken"}
               </h2>
               <p className="text-sm text-muted-foreground">
                 {received
                   ? "Maak nu het bestand met je oordelen en stuur het naar je collega."
                   : reliabilityAdvice?.isReliable
-                    ? "Je hoeft niets meer te vergelijken."
+                    ? "De teksten zijn gemiddeld 20 keer of vaker vergeleken. Volgens onderzoek is de rangorde dan meestal betrouwbaar. Een garantie is het niet."
                     : "De rangorde is nog voorlopig. Dezelfde teksten nog eens vergelijken helpt niet, een collega laten meebeoordelen wel. Klik daarvoor op het startscherm op \"Deel met collega\"."}
+                {!received && !reliabilityAdvice?.isReliable && ` ${guideline}`}
               </p>
               <div className="flex flex-wrap gap-2">
                 {received && (
@@ -421,7 +423,7 @@ const Compare = () => {
           <Alert className="mb-4 bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800">
             <Info className="h-4 w-4" />
             <AlertDescription className="ml-2">
-              <strong>De uitslag is betrouwbaar.</strong> Je kunt stoppen en de resultaten bekijken. Doorgaan mag ook.
+              <strong>Er is genoeg vergeleken.</strong> Je kunt stoppen en de resultaten bekijken.
             </AlertDescription>
           </Alert>
         )}
@@ -508,6 +510,7 @@ const Compare = () => {
 
         {!isManualPair && (
           <div className="mt-8 space-y-4">
+            <p className="text-sm text-muted-foreground">{guideline}</p>
             <TextProgressCard items={textProgress} />
             {manualPairSelector}
           </div>

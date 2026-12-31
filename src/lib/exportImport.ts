@@ -335,17 +335,14 @@ export async function importCSV(file: File): Promise<{
           .first();
 
         let assignmentId: number;
-        let numComparisons = 10; // default
 
         if (existing) {
           assignmentId = existing.id!;
-          numComparisons = existing.numComparisons;
         } else {
           // Create new assignment
           assignmentId = await db.assignments.add({
             title: assignmentTitle,
             genre,
-            numComparisons,
             createdAt: new Date(),
             updatedAt: new Date(),
           });
@@ -532,11 +529,6 @@ export async function importResultsFromXLSX(file: File): Promise<{
           throw new Error(`Excel mist de volgende kolommen: ${missingColumns.join(', ')}`);
         }
 
-        // Haal aantal vergelijkingen uit eerste rij (indien aanwezig)
-        const numComparisons = firstRow['Aantal vergelijkingen'] 
-          ? parseInt(String(firstRow['Aantal vergelijkingen'])) 
-          : 10;
-
         // Haal titel uit bestandsnaam (verwijder _resultaten.xlsx suffix)
         const assignmentTitle = file.name
           .replace(/_resultaten\.xlsx$/i, '')
@@ -562,7 +554,6 @@ export async function importResultsFromXLSX(file: File): Promise<{
           assignmentId = await db.assignments.add({
             title: assignmentTitle,
             genre: 'Geïmporteerd',
-            numComparisons,
             createdAt: new Date(),
             updatedAt: new Date(),
           });

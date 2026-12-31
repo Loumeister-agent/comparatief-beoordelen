@@ -47,8 +47,8 @@ npm run preview      # preview production build
 |------|----------------|
 | `bradley-terry.ts` | BT model fitting (Newton-Raphson), full Hessian SE via Cholesky |
 | `pairing.ts` | Smart pair generation: bridging phase + intra-component scoring |
-| `reliability.ts` | Cohort reliability: core SE check, ladder evidence, convergence (Kendall's tau) |
-| `constants.ts` | All thresholds (SE_RELIABLE=0.75, COHORT_MEDIAN_OK=0.80, etc.) |
+| `reliability.ts` | Stop advice on the compare screen (rule from `reliability-status.ts`), plus diagnostics: core SE, ladder evidence, convergence |
+| `constants.ts` | All thresholds (COMPARISONS_TARGET=20, COMPARISONS_MODERATE=14, etc.) |
 | `effective-judgements.ts` | Filters raw judgements: moderation overrides, per-rater dedup |
 | `db.ts` | Dexie schema v9 (6 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta) |
 | `graph.ts` | DFS connectivity check |
@@ -59,7 +59,7 @@ npm run preview      # preview production build
 | `split-half.ts` | Monte Carlo split-half reliability coefficient with Spearman-Brown correction |
 | `anchor-grading.ts` | Anchor-based grading: refit linear transform through teacher-set anchor points |
 | `assignment-meta.ts` | Save per-assignment settings, also when the row does not exist yet |
-| `reliability-status.ts` | Derive cohort reliability status (reliable/moderate/insufficient) from ExportData |
+| `reliability-status.ts` | The one norm for "enough comparisons" on all screens: average 20 per text, none below 14, connected graph; also number left, per-person advice |
 | `utils.ts` | Shared utilities (pairKey, kendallTau, cn) |
 
 ### Custom Hooks (src/hooks/)
@@ -97,7 +97,7 @@ npm run preview      # preview production build
 
 ```
 assignments:   ++id, title, createdAt
-                 fields: title, genre, numComparisons, createdAt, updatedAt
+                 fields: title, genre, createdAt, updatedAt, numComparisons? (old, not used)
 texts:         ++id, assignmentId, anonymizedName
                  fields: content, contentHtml?, originalFilename, anonymizedName, createdAt
 judgements:    ++id, assignmentId, pairKey, textAId, textBId, raterId, supersedesJudgementId, createdAt
@@ -128,7 +128,10 @@ When changing the schema, increment the version number in `db.ts` and add an `.u
 - Both `Results.tsx` and `Compare.tsx` use this filter. Never pass raw judgements to `calculateBradleyTerry`.
 
 ### Pairing strategy
-Two phases: (1) **bridging** to connect disconnected graph components, (2) **intra-component** scoring that considers Fisher information, SE priority, core/wing composition, exposure balance. The `underCap` gate requires at least one text in the pair to still need data (AND logic, not OR).
+Two phases: (1) **bridging** to connect disconnected graph components, (2) **intra-component** scoring that considers Fisher information, SE priority, core/wing composition, exposure balance. The `underCap` gate requires at least one text in the pair to be below `COMPARISONS_TARGET` (AND logic, not OR). `nextPairs` stops when the norm is met, not on SE.
+
+### Norm: 20 comparisons per text
+Total = texts x 10, from Kinnear, Jones & Davies (2025) and Verhavert et al. (2019). It is a guideline from non-adaptive studies, so the UI never promises a reliability of .80. Each rater judges a pair once, so raters x (texts - 1) < 20 means more raters are needed. A stored `numComparisons` is ignored.
 
 ### Grading is norm-referenced
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.
@@ -179,7 +182,7 @@ All of the following are live in the current codebase. See `ROADMAP.md` for pend
 | PLAN-4 | 113 unit tests across 10 files | `src/lib/__tests__/` |
 | PLAN-6 | Anchor-based grading: schema v9 `anchors`, single-anchor offset, multi-anchor least-squares | `anchor-grading.ts`, `AnchorDialog.tsx`, `AnchorInfoCard.tsx` |
 | PLAN-9 | Tie guidance: nudge shown when rater's tie rate exceeds 40% | `Compare.tsx` |
-| PLAN-10 | Per-text SE progress card on Compare page (worst-first, color-coded) | `compare/TextProgressCard.tsx` |
+| PLAN-10 | Per-text progress card on Compare page (worst-first, color-coded) | `compare/TextProgressCard.tsx` |
 | PLAN-11 | UX polish: 8 teacher-facing improvements (labels, hints, tooltips) | Various |
 | PLAN-12 | Judge infit per rater (requires ≥10 judgements; flags >1.2 / >1.5) | `rater-analysis.ts`, `RaterOverviewCard.tsx` |
 | PLAN-13 | Split-half reliability: 20 Monte Carlo splits, Spearman-Brown correction | `split-half.ts`, `ResultsTable.tsx` |

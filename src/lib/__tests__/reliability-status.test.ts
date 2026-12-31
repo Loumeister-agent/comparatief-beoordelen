@@ -1,119 +1,113 @@
-import { describe, it, expect } from 'vitest';
-import { getReliabilityStatus } from '../reliability-status';
-import type { ExportData } from '../export';
+// @vitest-environment jsdom
+// Norm voor genoeg vergelijkingen, en de paarkeuze die daar naartoe werkt. Alle gegevens zijn verzonnen.
+import 'fake-indexeddb/auto';
+import { describe, expect, it } from 'vitest';
+import { calculateDynamicBatchSize, nextPairs } from '@/hooks/use-compare-data';
+import { calculateBradleyTerry } from '../bradley-terry';
+import type { Judgement, Text } from '../db';
+import { isConnected } from '../graph';
+import {
+  comparisonAdvice, comparisonLabel, comparisonsLeft, countPerText, getCountedJudgements, getReliabilityStatus, needsMoreRaters,
+} from '../reliability-status';
+import { pairKey } from '../utils';
 
-function mkExportData(se: number): ExportData {
-  return {
-    anonymizedName: 'Tekst',
-    rank: 1,
-    label: 'Gemiddeld',
-    grade: 7,
-    theta: 0,
-    standardError: se,
-    reliability: 'Resultaat betrouwbaar',
-    judgementCount: 10,
-  };
+const times = (n: number, count: number) => new Array<number>(n).fill(count);
+const mkTexts = (n: number): Text[] => Array.from({ length: n }, (_, i) =>
+  ({ id: i + 1, assignmentId: 1, content: '', originalFilename: '', anonymizedName: `Tekst ${i + 1}`, createdAt: new Date() }));
+const vote = (raterId: string, textAId: number, textBId: number, isFinal = false): Judgement =>
+  ({ assignmentId: 1, textAId, textBId, winner: 'A', raterId, isFinal, createdAt: new Date() });
+
+describe('norm', () => {
+  it('vraagt gemiddeld 20 vergelijkingen per tekst: het aantal teksten keer 10', () => {
+    expect(comparisonsLeft(times(25, 0))).toBe(250);
+    expect(getReliabilityStatus(times(25, 19), true)).toBe('moderate');
+    expect(getReliabilityStatus(times(25, 20), true)).toBe('reliable');
+    expect(getReliabilityStatus([18, 22, 20], true)).toBe('reliable');
+    expect(getReliabilityStatus(times(25, 13), true)).toBe('insufficient');
+    expect(getReliabilityStatus([], true)).toBe('insufficient');
+  });
+
+  it('is niet gehaald zonder verbonden netwerk of met een tekst die achterblijft', () => {
+    expect(getReliabilityStatus(times(25, 30), false)).toBe('insufficient');
+    expect(getReliabilityStatus([13, 30, 30], true)).toBe('insufficient');
+    expect(comparisonsLeft([13, 30, 30])).toBe(1);
+  });
+
+  it('noemt elke tekst vaak genoeg vergeleken zodra de groep de norm haalt', () => {
+    expect([13, 14, 20].map(c => comparisonLabel(c, false)))
+      .toEqual(['Onvoldoende gegevens', 'Nog enkele vergelijkingen nodig', 'Vaak genoeg vergeleken']);
+    expect(comparisonLabel(17, true)).toBe('Vaak genoeg vergeleken');
+  });
+
+  it('zegt wanneer er collega\'s bij moeten en hoeveel ieder doet', () => {
+    expect([needsMoreRaters(20, 1), needsMoreRaters(21, 1), needsMoreRaters(11, 2), needsMoreRaters(10, 2)]).toEqual([true, false, false, true]);
+    expect(comparisonAdvice(6, 1)).toContain('minstens 4 beoordelaars voor nodig, ieder ca. 15 vergelijkingen');
+    expect(comparisonAdvice(25, 1)).toBe('Richtlijn: ca. 250 vergelijkingen. Met een collega erbij is dat ca. 125 per persoon.');
+    expect(comparisonAdvice(25, 2)).toBe('Richtlijn: samen ca. 250 vergelijkingen, met 2 beoordelaars ca. 125 per persoon.');
+  });
+
+  it('telt vergelijkingen niet lager door een eindoordeel', () => {
+    const own = [vote('sam', 1, 2), vote('robin', 2, 1), vote('sam', 2, 3)];
+    expect(countPerText(mkTexts(3), getCountedJudgements(own))).toEqual([2, 3, 1]);
+    const all = [...own, vote('sam', 1, 2, true), vote('sam', 1, 3, true), vote('robin', 1, 3, true)];
+    expect(countPerText(mkTexts(3), getCountedJudgements(all))).toEqual([3, 3, 2]);
+  });
+});
+
+/** Laat beoordelaars na elkaar de voorgestelde paren doen, tot de paarkeuze stopt of het maximum per persoon is bereikt */
+function judge(n: number, raters: string[], start: Judgement[] = [], max = Infinity) {
+  const texts = mkTexts(n);
+  const judgements = [...start];
+  for (const raterId of raters) {
+    const done = new Set(judgements.filter(j => j.raterId === raterId).map(j => pairKey(j.textAId, j.textBId)));
+    for (let pairs = [], mine = 0; mine < max;) {
+      const counts = countPerText(texts, judgements);
+      const fit = calculateBradleyTerry(texts, judgements, 0.3);
+      const bt = { theta: new Map(fit.map(r => [r.textId, r.theta])), se: new Map(fit.map(r => [r.textId, r.standardError])) };
+      const open = texts.flatMap((textA, i) => texts.slice(i + 1).map(textB => ({ textA, textB })))
+        .filter(p => !done.has(pairKey(p.textA.id!, p.textB.id!)));
+      pairs = nextPairs(texts, judgements, counts, calculateDynamicBatchSize(counts), bt, open, done);
+      if (pairs.length === 0) break;
+      for (const { textA, textB } of pairs.slice(0, max - mine)) {
+        const [a, b] = [textA.id!, textB.id!];
+        expect(done.has(pairKey(a, b))).toBe(false);
+        done.add(pairKey(a, b));
+        // De hoogste wint meestal; om de zoveel paren niet
+        judgements.push({ ...vote(raterId, a, b), winner: (a > b) === ((a * 7 + b * 3) % 5 > 0) ? 'A' : 'B' });
+        mine++;
+      }
+    }
+  }
+  const counts = countPerText(texts, judgements);
+  return { judgements, counts, status: getReliabilityStatus(counts, isConnected(texts, judgements)) };
 }
 
-describe('getReliabilityStatus', () => {
-  it('returns "insufficient" for empty results', () => {
-    expect(getReliabilityStatus([])).toBe('insufficient');
+describe('paarkeuze', () => {
+  it('gaat bij een klas van 25 door tot de norm en stopt daar', () => {
+    const { judgements, status } = judge(25, ['sam']);
+    expect(status).toBe('reliable');
+    expect(judgements.length).toBeGreaterThanOrEqual(250);
+    expect(judgements.length).toBeLessThanOrEqual(260);
   });
 
-  it('returns "insufficient" when the comparison graph is disconnected', () => {
-    const results = Array.from({ length: 5 }, () => mkExportData(0.3));
-    expect(getReliabilityStatus(results, false)).toBe('insufficient');
+  it('haalt de norm met een kleine groep pas met genoeg beoordelaars', () => {
+    expect(judge(6, ['a'])).toMatchObject({ status: 'insufficient', counts: times(6, 5) });
+    expect(judge(6, ['a', 'b', 'c']).status).toBe('moderate');
+    expect(judge(6, ['a', 'b', 'c', 'd'])).toMatchObject({ status: 'reliable', counts: times(6, 20) });
   });
 
-  it('returns "reliable" when enough texts have SE <= 0.75', () => {
-    // 8 out of 10 (80%) have SE <= 0.75 → exceeds COHORT_PCT_RELIABLE (70%)
-    const results = [
-      ...Array.from({ length: 8 }, () => mkExportData(0.5)),
-      mkExportData(0.9),
-      mkExportData(1.0),
-    ];
-    expect(getReliabilityStatus(results)).toBe('reliable');
+  it('laat twee collega\'s die los van elkaar de helft doen samen op de norm uitkomen', () => {
+    const half = (rater: string) => judge(25, [rater], [], 125).judgements;
+    const { judgements, status } = judge(25, ['a', 'b'], [...half('a'), ...half('b')]);
+    expect(status).toBe('reliable');
+    expect(judgements.length).toBeLessThanOrEqual(260);
   });
 
-  it('returns "reliable" when median SE <= 0.80 and max SE <= 1.40', () => {
-    // All SE = 0.78 → median=0.78 <= COHORT_MEDIAN_OK(0.80), max=0.78 <= SE_MAX_EDGE(1.40)
-    const results = Array.from({ length: 5 }, () => mkExportData(0.78));
-    expect(getReliabilityStatus(results)).toBe('reliable');
-  });
-
-  it('returns "moderate" when median SE <= 1.00 but criteria not met', () => {
-    // 50% have SE <= 0.75 → below COHORT_PCT_RELIABLE(70%)
-    // median SE = 0.9 → above COHORT_MEDIAN_OK(0.80) but below 1.00
-    const results = [
-      mkExportData(0.5),
-      mkExportData(0.5),
-      mkExportData(0.9),
-      mkExportData(0.9),
-      mkExportData(0.9),
-      mkExportData(1.5), // high max SE → cohort criterion fails
-    ];
-    expect(getReliabilityStatus(results)).toBe('moderate');
-  });
-
-  it('returns "insufficient" when median SE > 1.00', () => {
-    // All texts have very high SE
-    const results = Array.from({ length: 5 }, () => mkExportData(2.0));
-    expect(getReliabilityStatus(results)).toBe('insufficient');
-  });
-
-  it('handles single result', () => {
-    // 1 text with low SE → 100% reliable → meets percentage criterion
-    expect(getReliabilityStatus([mkExportData(0.3)])).toBe('reliable');
-  });
-
-  it('individual criterion alone is sufficient (even if cohort criterion fails)', () => {
-    // 80% have SE <= 0.75 (individual criterion met)
-    // But max SE > 1.40 (cohort criterion fails)
-    const results = [
-      ...Array.from({ length: 8 }, () => mkExportData(0.5)),
-      mkExportData(1.2),
-      mkExportData(2.0), // maxSE > 1.40
-    ];
-    expect(getReliabilityStatus(results)).toBe('reliable');
-  });
-
-  it('cohort criterion alone is sufficient (even if individual criterion fails)', () => {
-    // All SE = 0.76 → 0% have SE <= 0.75 (individual criterion fails)
-    // But median = 0.76 <= 0.80 and max = 0.76 <= 1.40 (cohort criterion met)
-    const results = Array.from({ length: 5 }, () => mkExportData(0.76));
-    expect(getReliabilityStatus(results)).toBe('reliable');
-  });
-
-  it('correctly computes median for even number of results', () => {
-    // 4 results: SE = [0.5, 0.9, 1.1, 1.5] → sorted, median = (0.9+1.1)/2 = 1.0
-    // individual: 1/4 = 25% <= 0.75 → fails
-    // cohort: median=1.0 > 0.80 → fails; but median <= 1.00 → moderate
-    const results = [mkExportData(0.5), mkExportData(0.9), mkExportData(1.1), mkExportData(1.5)];
-    expect(getReliabilityStatus(results)).toBe('moderate');
-  });
-
-  it('correctly computes median for odd number of results', () => {
-    // 5 results: SE = [0.5, 0.6, 0.7, 0.8, 0.9]
-    // median = 0.7 <= 0.80, maxSE = 0.9 <= 1.40 → cohort criterion met
-    const results = [
-      mkExportData(0.5),
-      mkExportData(0.6),
-      mkExportData(0.7),
-      mkExportData(0.8),
-      mkExportData(0.9),
-    ];
-    expect(getReliabilityStatus(results)).toBe('reliable');
-  });
-
-  it('sorts non-finite SE values without destabilizing the median', () => {
-    const results = [
-      mkExportData(Infinity),
-      mkExportData(Infinity),
-      mkExportData(0.5),
-      mkExportData(0.5),
-      mkExportData(0.5),
-    ];
-
-    expect(getReliabilityStatus(results)).toBe('moderate');
+  it('verbindt eerst losse groepjes, ook als elke tekst al vaak genoeg is vergeleken', () => {
+    const block = (from: number) => ['a', 'b', 'c', 'd'].flatMap(r =>
+      Array.from({ length: 6 }, (_, i) => Array.from({ length: 5 - i }, (_, k) => vote(r, from + i, from + i + k + 1))).flat());
+    const { judgements, status } = judge(12, ['a'], [...block(1), ...block(7)]);
+    expect(status).toBe('reliable');
+    expect(judgements.length).toBeGreaterThan(120);
   });
 });

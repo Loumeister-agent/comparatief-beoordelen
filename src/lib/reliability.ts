@@ -1,12 +1,8 @@
 import type { Text, Judgement } from "./db";
 import { isConnected } from "./graph";
 import { compareStandardErrors } from "./standard-error";
-import {
-  COHORT_MEDIAN_OK,
-  COHORT_PCT_RELIABLE,
-  SE_MAX_EDGE,
-  SE_RELIABLE,
-} from "@/lib/constants";
+import { comparisonsLeft, countPerText, getReliabilityStatus } from "./reliability-status";
+import { SE_RELIABLE } from "@/lib/constants";
 
 interface BTResult {
   textId: number;
@@ -67,7 +63,7 @@ function hasLadderEvidence(
 /**
  * Robuuste betrouwbaarheidscheck met:
  * 1. De vergelijkingsgraaf moet verbonden zijn
- * 2. Stopregel volgens constants: genoeg individuele SE's of cohort-SE ok
+ * 2. Genoeg vergelijkingen volgens getReliabilityStatus
  * 3. Optionele convergentie: Kendall's τ ≥ 0.98 én max grade Δ ≤ 0.1
  */
 export function assessReliability(
@@ -103,8 +99,7 @@ export function assessReliability(
   const medianSE = n % 2 === 1 ? seList[(n - 1) / 2] : (seList[n / 2 - 1] + seList[n / 2]) / 2;
   const maxSE = seList[n - 1];
   const pctReliable = (currentResults.filter((r) => r.standardError <= SE_RELIABLE).length / n) * 100;
-  const individualCriterionMet = pctReliable >= COHORT_PCT_RELIABLE;
-  const cohortCriterionMet = medianSE <= COHORT_MEDIAN_OK && maxSE <= SE_MAX_EDGE;
+  const counts = countPerText(texts, judgements);
 
   // KERNSET (middelste 80%, percentielen 10-90) blijft beschikbaar als diagnose.
   const sorted = [...currentResults].sort((a, b) => b.theta - a.theta);
@@ -115,7 +110,7 @@ export function assessReliability(
   const coreReliableCount = core.filter((r) => r.standardError <= seThreshold).length;
   const corePercentage = core.length > 0 ? (coreReliableCount / core.length) * 100 : 0;
   const coreReliable = corePercentage >= 80;
-  const stopCriterionMet = individualCriterionMet || cohortCriterionMet;
+  const stopCriterionMet = getReliabilityStatus(counts, true) === "reliable";
 
   // 2. UITERSTEN ladder-bewijs (top/bottom 10%, minstens 1 tekst per kant)
   let topHasLadder = true;
@@ -178,7 +173,7 @@ export function assessReliability(
     if (!graphConnected) issues.push("vergelijkingsnetwerk is nog niet verbonden");
     if (!stopCriterionMet) {
       issues.push(
-        `${Math.round(pctReliable)}% betrouwbaar, mediaan SE ${formatSE(medianSE)}, max SE ${formatSE(maxSE)}`
+        `nog ca. ${comparisonsLeft(counts)} vergelijkingen tot de richtlijn`
       );
     }
     if (!convergenceOk) issues.push("rangorde nog niet stabiel");
@@ -200,10 +195,6 @@ export function assessReliability(
     maxGradeDelta,
     message,
   };
-}
-
-function formatSE(value: number): string {
-  return Number.isFinite(value) ? value.toFixed(2) : "onbekend";
 }
 
 function calculateKendallTau(ranks1: number[], ranks2: number[]): number {

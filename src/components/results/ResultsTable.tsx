@@ -24,7 +24,7 @@ type SortDirection = 'asc' | 'desc';
 
 // Korte vorm op het scherm; de exports houden de volledige tekst
 const RELIABLE_SHORT: Record<string, string> = {
-  "Resultaat betrouwbaar": "Ja",
+  "Vaak genoeg vergeleken": "Ja",
   "Nog enkele vergelijkingen nodig": "Bijna",
 };
 
@@ -136,7 +136,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                           </span>
                         </TooltipTrigger>
                         <TooltipContent side="top">
-                          <p className="max-w-xs">Standaardfout: hoe zeker de score is. Lager = betrouwbaarder. Onder 0.75 is goed.</p>
+                          <p className="max-w-xs">Standaardfout: hoe zeker de score is. Lager = zekerder.</p>
                         </TooltipContent>
                       </Tooltip>
                     </TooltipProvider>
@@ -173,7 +173,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                   </TableHead>
                 </>
               )}
-              <TableHead className="hidden sm:table-cell">Betrouwbaar</TableHead>
+              <TableHead className="hidden sm:table-cell">Vaak genoeg vergeleken</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -197,7 +197,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                     {fileNameOf(r) && (
                       <div className="text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</div>
                     )}
-                    <div className="sm:hidden text-xs font-normal text-muted-foreground">Betrouwbaar: {reliable.toLowerCase()}</div>
+                    <div className="sm:hidden text-xs font-normal text-muted-foreground">Vaak genoeg vergeleken: {reliable.toLowerCase()}</div>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
                     {r.label}

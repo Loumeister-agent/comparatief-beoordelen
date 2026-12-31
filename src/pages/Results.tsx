@@ -25,6 +25,7 @@ const Results = () => {
     loading,
     connected,
     allPairsJudged,
+    raterCount,
     raterAnalysis,
     splitHalf,
     anchors,
@@ -81,6 +82,7 @@ const Results = () => {
           results={results}
           graphConnected={connected === true}
           allPairsJudged={allPairsJudged}
+          raterCount={raterCount}
           onContinue={() => navigate(`/compare/${assignment?.id}`)}
         />
 

@@ -49,7 +49,7 @@ describe('assessReliability', () => {
     const judgements: Judgement[] = [];
     for (let i = 0; i < 10; i++) {
       for (let j = i + 1; j < Math.min(i + 4, 10); j++) {
-        for (let k = 0; k < 4; k++) {
+        for (let k = 0; k < 5; k++) {
           judgements.push(mkJudgement(i + 1, j + 1, 'A'));
         }
       }
@@ -64,7 +64,7 @@ describe('assessReliability', () => {
     expect(assessment.isReliable).toBe(true);
   });
 
-  it('detects insufficient SE evidence when cohort and individual criteria both fail', () => {
+  it('is not reliable below the target number of comparisons', () => {
     const texts = Array.from({ length: 10 }, (_, i) => mkText(i + 1));
     const results = Array.from({ length: 10 }, (_, i) =>
       mkBTResult(i + 1, 2 - i * 0.4, 1.5, i + 1, 7)
@@ -81,7 +81,7 @@ describe('assessReliability', () => {
     const assessment = assessReliability(results, texts, judgements);
     expect(assessment.coreReliable).toBe(false);
     expect(assessment.isReliable).toBe(false);
-    expect(assessment.message).toContain('mediaan SE');
+    expect(assessment.message).toContain('vergelijkingen tot de richtlijn');
   });
 
   it('requires a connected comparison graph', () => {
@@ -208,7 +208,7 @@ describe('assessReliability', () => {
     const judgements: Judgement[] = [];
     for (let i = 0; i < 10; i++) {
       for (let j = i + 1; j < Math.min(i + 4, 10); j++) {
-        for (let k = 0; k < 4; k++) {
+        for (let k = 0; k < 5; k++) {
           judgements.push(mkJudgement(i + 1, j + 1, 'A'));
         }
       }
@@ -234,8 +234,6 @@ describe('assessReliability', () => {
 
     const assessment = assessReliability(results, texts, judgements);
     expect(assessment.isReliable).toBe(false);
-    expect(assessment.message).toContain('mediaan SE onbekend');
-    expect(assessment.message).toContain('max SE onbekend');
     expect(assessment.message).not.toContain('Infinity');
     expect(assessment.message).not.toContain('NaN');
   });

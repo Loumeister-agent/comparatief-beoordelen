@@ -79,7 +79,7 @@ export function TextProgressCard({ items }: { items: TextProgressItem[] }) {
           {/* Legend */}
           <div className="flex gap-4 text-xs text-muted-foreground mb-3">
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-green-500" /> Betrouwbaar
+              <span className="w-2 h-2 rounded-full bg-green-500" /> Genoeg
             </span>
             <span className="flex items-center gap-1">
               <span className="w-2 h-2 rounded-full bg-yellow-500" /> Bijna klaar
