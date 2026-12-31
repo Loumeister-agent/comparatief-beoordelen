@@ -40,7 +40,7 @@ const ReadMe = () => {
           <CardContent className="space-y-3">
             <p>In drie stappen van leerlingteksten naar cijfers:</p>
             <ol className="list-decimal list-inside space-y-2">
-              <li><strong>Maak een opdracht aan</strong> — klik op "Nieuwe Opdracht" en upload de teksten van je leerlingen.</li>
+              <li><strong>Maak een opdracht aan</strong> — klik op "Nieuwe opdracht" en upload de teksten van je leerlingen.</li>
               <li><strong>Vergelijk</strong> — je krijgt steeds twee teksten te zien. Klik op de betere. Herhaal dit tot het systeem aangeeft dat je kunt stoppen.</li>
               <li><strong>Bekijk resultaten</strong> — het systeem berekent automatisch een rangorde met cijfers. Download als Excel of PDF.</li>
             </ol>
@@ -99,17 +99,17 @@ const ReadMe = () => {
             <CardTitle>Stap 1: Opdracht aanmaken</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p>Klik op <strong>"Nieuwe Opdracht"</strong> op het startscherm.</p>
+            <p>Klik op <strong>"Nieuwe opdracht"</strong> op het startscherm.</p>
 
             <div>
               <h4 className="font-semibold mb-2">Teksten toevoegen</h4>
               <p className="text-muted-foreground mb-2">Er zijn twee manieren:</p>
               <ul className="list-disc list-inside space-y-2 text-muted-foreground">
                 <li>
-                  <strong>Bestanden uploaden</strong> — sleep Word-bestanden (.docx) of tekstbestanden (.txt) naar het uploadveld. Elk bestand wordt een aparte leerlingtekst.
+                  <strong>Word-bestanden</strong> — kies of sleep Word-bestanden (.docx) of tekstbestanden (.txt). Elk bestand wordt een aparte leerlingtekst.
                 </li>
                 <li>
-                  <strong>Alleen namen invoeren</strong> — handig als je papieren teksten beoordeelt. Typ de namen van de leerlingen (of anonieme codes zoals "Tekst 1", "Tekst 2"). Tijdens het vergelijken zie je dan een kaartje met de naam in plaats van de volledige tekst.
+                  <strong>Teksten op papier</strong> — typ de namen van de leerlingen, één per regel (of anonieme codes zoals "Tekst 1", "Tekst 2"). Tijdens het vergelijken zie je dan een kaartje met de naam in plaats van de volledige tekst.
                 </li>
               </ul>
             </div>
@@ -118,12 +118,13 @@ const ReadMe = () => {
               <h4 className="font-semibold mb-2">Instellingen</h4>
               <ul className="list-disc list-inside space-y-1 text-muted-foreground">
                 <li><strong>Titel</strong> — geef de opdracht een herkenbare naam (bijv. "Betoog 3V").</li>
-                <li><strong>Genre</strong> (optioneel) — bijv. "Betoog", "Verhaal", "Verslag". Puur voor je eigen overzicht.</li>
+                <li><strong>Leerdoel</strong> (optioneel, uitklapbaar) — staat tijdens het vergelijken boven de teksten.</li>
+                <li><strong>Genre</strong> (optioneel, uitklapbaar) — bijv. "Betoog", "Verhaal", "Verslag". Puur voor je eigen overzicht.</li>
               </ul>
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Je kunt later altijd leerlingen toevoegen of verwijderen via "Leerlingbeheer" op het startscherm.
+              Je kunt later altijd leerlingen toevoegen of verwijderen via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm.
             </p>
           </CardContent>
         </Card>
@@ -135,7 +136,7 @@ const ReadMe = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <p>
-              Klik op <strong>"Vergelijk"</strong> bij een opdracht. Je ziet twee teksten naast elkaar.
+              Klik op <strong>"Start met vergelijken"</strong> of <strong>"Ga verder"</strong> bij een opdracht. Je ziet twee teksten naast elkaar.
             </p>
 
             <div>
@@ -257,7 +258,7 @@ const ReadMe = () => {
                 <li className="flex gap-3">
                   <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">1</span>
                   <div>
-                    <p className="text-muted-foreground"><strong>Jij:</strong> maak de opdracht aan en upload de teksten. Ga dan naar de resultatenpagina en klik op <strong>"Deel met collega"</strong>. Er wordt een bestand gedownload naar je computer.</p>
+                    <p className="text-muted-foreground"><strong>Jij:</strong> maak de opdracht aan en upload de teksten. Klik dan op het startscherm bij de opdracht op <strong>"Deel met collega"</strong>. Er wordt een bestand gedownload naar je computer.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
@@ -269,19 +270,19 @@ const ReadMe = () => {
                 <li className="flex gap-3">
                   <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">3</span>
                   <div>
-                    <p className="text-muted-foreground"><strong>Collega:</strong> opent de app op zijn of haar eigen apparaat, klikt op <strong>"Importeer bestand"</strong> op het startscherm en kiest het ontvangen bestand. Vul bij het begin van het beoordelen je naam in — dat is belangrijk zodat de app kan bijhouden wie wie is.</p>
+                    <p className="text-muted-foreground"><strong>Collega:</strong> opent de app op zijn of haar eigen apparaat, klikt op <strong>"Bestand openen"</strong> op het startscherm en kiest het ontvangen bestand. Vul bij het begin van het beoordelen je naam in — dat is belangrijk zodat de app kan bijhouden wie wie is.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
                   <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">4</span>
                   <div>
-                    <p className="text-muted-foreground"><strong>Collega:</strong> beoordeelt de teksten zelfstandig en gaat daarna naar de resultatenpagina. Klik op <strong>"Maak back-up"</strong> en stuur het bestand terug.</p>
+                    <p className="text-muted-foreground"><strong>Collega:</strong> de app begint meteen met vergelijken. Klik als je klaar bent bovenaan op <strong>"Stuur terug"</strong> en stuur het gedownloade bestand naar je collega.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
                   <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">5</span>
                   <div>
-                    <p className="text-muted-foreground"><strong>Jij:</strong> importeer het bestand van je collega via <strong>"Importeer bestand"</strong> op het startscherm. De oordelen worden automatisch samengevoegd — je hoeft niets handmatig te doen.</p>
+                    <p className="text-muted-foreground"><strong>Jij:</strong> importeer het bestand van je collega via <strong>"Bestand openen"</strong> op het startscherm. De oordelen worden automatisch samengevoegd — je hoeft niets handmatig te doen.</p>
                   </div>
                 </li>
               </ol>
@@ -367,7 +368,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Worden mijn gegevens ergens opgeslagen?</p>
-              <p className="text-sm text-muted-foreground">Nee. Alle data staat alleen in je eigen browser. Er wordt niets naar een server gestuurd. Als je je browsergegevens wist, zijn je gegevens weg — maak dus regelmatig een back-up via "Volledige back-up" op de resultatenpagina.</p>
+              <p className="text-sm text-muted-foreground">Nee. Alle data staat alleen in je eigen browser. Er wordt niets naar een server gestuurd. Als je je browsergegevens wist, zijn je gegevens weg — maak dus regelmatig een back-up via "Maak back-up" op de resultatenpagina.</p>
             </div>
             <div>
               <p className="font-semibold">Kan ik de app op mijn telefoon gebruiken?</p>
@@ -375,7 +376,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Kan ik later nog leerlingen toevoegen?</p>
-              <p className="text-sm text-muted-foreground">Ja, via "Leerlingbeheer" op het startscherm. De nieuwe leerling moet dan wel voldoende keer vergeleken worden.</p>
+              <p className="text-sm text-muted-foreground">Ja, via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De nieuwe leerling moet dan wel voldoende keer vergeleken worden.</p>
             </div>
             <div>
               <p className="font-semibold">Waarom krijgt een leerling het label "Onvoldoende gegevens"?</p>
@@ -387,11 +388,11 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Mijn collega kan het bestand niet importeren — wat nu?</p>
-              <p className="text-sm text-muted-foreground">Controleer of je collega het juiste bestand heeft (het eindigt op <code>.json</code>). Klik op "Importeer bestand" op het startscherm en selecteer het bestand. Werkt het nog niet? Stuur het bestand eventueel als bijlage in een e-mail — soms blokkeert Teams bepaalde bestandstypen.</p>
+              <p className="text-sm text-muted-foreground">Controleer of je collega het juiste bestand heeft (het eindigt op <code>.json</code>). Klik op "Bestand openen" op het startscherm en selecteer het bestand. Werkt het nog niet? Stuur het bestand eventueel als bijlage in een e-mail — soms blokkeert Teams bepaalde bestandstypen.</p>
             </div>
             <div>
               <p className="font-semibold">Mijn collega is niet zo handig met computers. Hoe leg ik het uit?</p>
-              <p className="text-sm text-muted-foreground">Zeg gewoon: "Open de link die ik je stuur, klik op 'Importeer bestand', kies het bestand dat ik je gestuurd heb, vul je naam in en ga dan vergelijken. Als je klaar bent, klik je op 'Maak back-up' en stuur dat bestand naar mij terug." Meer hoeft je collega niet te weten.</p>
+              <p className="text-sm text-muted-foreground">Zeg gewoon: "Open de link die ik je stuur, klik op 'Bestand openen', kies het bestand dat ik je gestuurd heb, vul je naam in en ga dan vergelijken. Als je klaar bent, klik je op 'Stuur terug' en stuur dat bestand naar mij terug." Meer hoeft je collega niet te weten.</p>
             </div>
           </CardContent>
         </Card>

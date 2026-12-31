@@ -14,6 +14,7 @@ import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half
 import { isConnected } from "@/lib/graph";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF } from "@/lib/export";
 import { exportDataset, exportTextsOnly } from "@/lib/exportImport";
+import { SHARE_TOAST } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
 
 export interface GradingConfig {
@@ -256,7 +257,7 @@ export function useResultsData() {
     if (!assignment?.id) return;
     try {
       await exportDataset(assignment.id);
-      toast({ title: "Dataset geëxporteerd", description: "Volledige dataset geëxporteerd als JSON (met alle vergelijkingen)" });
+      toast({ title: "Back-up staat bij je downloads", description: "Met alle teksten en oordelen" });
     } catch (error) {
       console.error("Export dataset error:", error);
       toast({ title: "Export mislukt", variant: "destructive" });
@@ -267,7 +268,7 @@ export function useResultsData() {
     if (!assignment?.id) return;
     try {
       await exportTextsOnly(assignment.id);
-      toast({ title: "Opdracht gedeeld", description: "JSON met alleen teksten geëxporteerd — collega's kunnen hiermee starten" });
+      toast(SHARE_TOAST);
     } catch (error) {
       console.error("Share error:", error);
       toast({ title: "Export mislukt", variant: "destructive" });

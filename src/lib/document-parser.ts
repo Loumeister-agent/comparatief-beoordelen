@@ -40,3 +40,8 @@ export async function parseDocument(file: File): Promise<ParseResult> {
 export function generateAnonymizedName(index: number): string {
   return `Tekst ${index + 1}`;
 }
+
+/** Eén naam per regel, zodat voor- en achternaam bij elkaar blijven. */
+export function parseNames(input: string): string[] {
+  return input.split('\n').map(n => n.trim().replace(/\s+/g, ' ')).filter(Boolean);
+}

@@ -2,10 +2,12 @@
 // Data loading, CRUD operations, and file import for the Dashboard page.
 
 import { useEffect, useState, useRef, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { db, Assignment } from "@/lib/db";
-import { importDataset, importCSV, importResultsFromXLSX, exportDataset } from "@/lib/exportImport";
+import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
 import { SE_RELIABLE } from "@/lib/constants";
+import { openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
 
 export interface AssignmentStats {
@@ -15,8 +17,14 @@ export interface AssignmentStats {
   raterCount: number;
 }
 
+function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; isConnected: boolean }) {
+  const summary = `${result.assignmentTitle}: ${result.newTexts} teksten en ${result.newJudgements} oordelen toegevoegd.`;
+  return result.isConnected ? summary : `${summary} Vergelijk nog een paar teksten voor een volledige rangorde.`;
+}
+
 export function useDashboardData() {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [stats, setStats] = useState<Map<number, AssignmentStats>>(new Map());
@@ -70,10 +78,30 @@ export function useDashboardData() {
   const handleExport = useCallback(async (assignmentId: number, title: string) => {
     try {
       await exportDataset(assignmentId);
-      toast({ title: 'Export gelukt', description: `"${title}" is geëxporteerd als JSON` });
+      toast({ title: 'Back-up staat bij je downloads', description: `"${title}" met alle teksten en oordelen` });
     } catch (error) {
       console.error('Export error:', error);
-      toast({ title: 'Fout bij exporteren', variant: 'destructive' });
+      toast({ title: 'Back-up maken mislukt', variant: 'destructive' });
+    }
+  }, [toast]);
+
+  const handleSendBack = useCallback(async (assignmentId: number) => {
+    try {
+      await exportDataset(assignmentId);
+      toast(SEND_BACK_TOAST);
+    } catch (error) {
+      console.error('Send back error:', error);
+      toast({ title: 'Bestand maken mislukt', variant: 'destructive' });
+    }
+  }, [toast]);
+
+  const handleShare = useCallback(async (assignmentId: number) => {
+    try {
+      await exportTextsOnly(assignmentId);
+      toast(SHARE_TOAST);
+    } catch (error) {
+      console.error('Share error:', error);
+      toast({ title: 'Bestand maken mislukt', variant: 'destructive' });
     }
   }, [toast]);
 
@@ -136,20 +164,18 @@ export function useDashboardData() {
       const fileName = file.name.toLowerCase();
 
       if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
-        const result = await importResultsFromXLSX(file);
-        toast({ title: 'Excel resultaten geïmporteerd', description: `${result.assignmentTitle}: ${result.newTexts} teksten toegevoegd` });
+        const result = await withReceivedCheck(() => importResultsFromXLSX(file));
+        toast({ title: 'Excel-bestand geopend', description: `${result.assignmentTitle}: ${result.newTexts} teksten toegevoegd` });
       } else if (fileName.endsWith('.csv')) {
-        const result = await importCSV(file);
-        toast({ title: 'CSV dataset geïmporteerd', description: `${result.assignmentTitle}: ${result.newTexts} nieuwe teksten, ${result.newJudgements} nieuwe oordelen` });
-        if (!result.isConnected) {
-          toast({ title: 'Let op: grafiek niet verbonden', description: 'Sommige teksten zijn nog niet gekoppeld – voer extra vergelijkingen uit.', variant: 'default' });
-        }
+        const result = await withReceivedCheck(() => importCSV(file));
+        toast({ title: 'Bestand geopend', description: importSummary(result) });
       } else if (fileName.endsWith('.json')) {
-        const result = await importDataset(file);
-        toast({ title: 'JSON dataset geïmporteerd', description: `${result.assignmentTitle}: ${result.newTexts} nieuwe teksten, ${result.newJudgements} nieuwe oordelen` });
-        if (!result.isConnected) {
-          toast({ title: 'Let op: grafiek niet verbonden', description: 'Sommige teksten zijn nog niet gekoppeld – voer extra vergelijkingen uit.', variant: 'default' });
+        const { result, compareId } = await openDataset(file);
+        if (compareId) {
+          navigate(`/compare/${compareId}`);
+          return;
         }
+        toast({ title: 'Bestand geopend', description: importSummary(result) });
       } else {
         throw new Error('Ongeldig bestandsformaat. Gebruik .xlsx, .csv of .json');
       }
@@ -157,12 +183,12 @@ export function useDashboardData() {
       await loadAssignments();
     } catch (error) {
       console.error('Import error:', error);
-      toast({ title: 'Import mislukt', description: error instanceof Error ? error.message : 'Ongeldig bestandsformaat', variant: 'destructive' });
+      toast({ title: 'Bestand openen mislukt', description: error instanceof Error ? error.message : 'Ongeldig bestandsformaat', variant: 'destructive' });
     } finally {
       setImporting(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
-  }, [toast, loadAssignments]);
+  }, [toast, loadAssignments, navigate]);
 
   return {
     assignments,
@@ -172,6 +198,8 @@ export function useDashboardData() {
     loadAssignments,
     handleEdit,
     handleExport,
+    handleShare,
+    handleSendBack,
     handleDelete,
     handleDuplicate,
     handleImport,

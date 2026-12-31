@@ -2,8 +2,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Plus, FileText, Upload, BookOpen, Search, X } from 'lucide-react';
+import { Plus, FolderOpen, BookOpen, Search, X } from 'lucide-react';
 import { Assignment } from '@/lib/db';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -25,6 +24,8 @@ const Dashboard = () => {
     loadAssignments,
     handleEdit: saveEdit,
     handleExport,
+    handleShare,
+    handleSendBack,
     handleDelete,
     handleDuplicate,
     handleImport,
@@ -55,30 +56,29 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Hero Section */}
-      <div className="bg-gradient-to-br from-primary/[0.14] via-primary/[0.07] to-[hsl(var(--choice-b))]/[0.12] border-b">
-        <div className="max-w-6xl mx-auto p-8">
-          <div className="flex items-start justify-between mb-4">
-            <h1 className="text-5xl font-bold">Vergelijkende Beoordeling</h1>
+      <div className="border-b bg-card">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8">
+          <div className="flex items-start justify-between gap-4 mb-2">
+            <h1 className="text-3xl sm:text-4xl font-bold">Vergelijkende beoordeling</h1>
             <HeaderNav />
           </div>
-          <p className="text-xl text-muted-foreground mb-6">
-            Beoordeel leerlingteksten objectief door ze paarsgewijs te vergelijken
+          <p className="text-lg text-muted-foreground mb-6">
+            Vergelijk steeds twee leerlingteksten. De app maakt er een rangorde met cijfers van.
           </p>
           <div className="flex gap-3 flex-wrap">
             <Button size="lg" onClick={() => navigate('/upload')}>
               <Plus className="w-5 h-5 mr-2" />
-              Nieuwe Opdracht
+              Nieuwe opdracht
             </Button>
             <Button
               size="lg"
-              variant="secondary"
+              variant="outline"
               onClick={() => fileInputRef.current?.click()}
               disabled={importing}
-              title="Importeer een eerder geëxporteerd bestand (van jezelf of een collega)"
+              aria-describedby="open-help"
             >
-              <Upload className="w-5 h-5 mr-2" />
-              {importing ? 'Importeren...' : 'Importeer bestand'}
+              <FolderOpen className="w-5 h-5 mr-2" />
+              {importing ? 'Openen...' : 'Bestand openen'}
             </Button>
             <input
               ref={fileInputRef}
@@ -88,29 +88,31 @@ const Dashboard = () => {
               onChange={handleImport}
             />
           </div>
+          <p id="open-help" className="mt-3 text-sm text-muted-foreground">
+            Kreeg je een bestand van een collega of heb je een back-up? Kies <strong>Bestand openen</strong>.
+          </p>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="max-w-6xl mx-auto p-8">
+      <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8">
         {assignments.length === 0 ? (
-          <Card>
-            <CardContent className="p-12 text-center">
-              <FileText className="w-16 h-16 mx-auto mb-4 text-primary/40" />
-              <h3 className="text-xl font-semibold mb-2">Nog geen opdrachten</h3>
-              <p className="text-muted-foreground mb-6">
-                Begin met het uploaden van leerlingteksten om te vergelijken
-              </p>
-              <Button onClick={() => navigate('/upload')}>
-                <Plus className="w-4 h-4 mr-2" />
-                Maak je eerste opdracht
-              </Button>
-            </CardContent>
-          </Card>
+          <ol className="grid gap-6 sm:grid-cols-3">
+            {[
+              ['Voeg teksten toe', 'Kies Word-bestanden, of typ alleen namen als de teksten op papier staan.'],
+              ['Kies steeds de betere', 'Je ziet twee teksten naast elkaar en klikt op de betere.'],
+              ['Bekijk de uitslag', 'Je krijgt een rangorde met cijfers. Die kun je downloaden.'],
+            ].map(([step, explanation], i) => (
+              <li key={step}>
+                <h2 className="font-semibold mb-1">{i + 1}. {step}</h2>
+                <p className="text-sm text-muted-foreground">{explanation}</p>
+              </li>
+            ))}
+          </ol>
         ) : (
           <div>
             <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold">Je beoordelingen</h2>
+              <h2 className="text-xl font-bold">Je opdrachten</h2>
               {assignments.length >= 4 && (
                 <div className="relative">
                   <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
@@ -123,6 +125,7 @@ const Dashboard = () => {
                   {assignmentFilter && (
                     <button
                       onClick={() => setAssignmentFilter('')}
+                      aria-label="Zoekveld leegmaken"
                       className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
                     >
                       <X className="w-4 h-4" />
@@ -143,6 +146,8 @@ const Dashboard = () => {
                   onDelete={handleDelete}
                   onDuplicate={handleDuplicate}
                   onExport={handleExport}
+                  onShare={handleShare}
+                  onSendBack={handleSendBack}
                   onManageStudents={(id, title) => setManagingStudents({ id, title })}
                   onManageGrading={(id, title) => setManagingGrading({ id, title })}
                 />
@@ -150,108 +155,6 @@ const Dashboard = () => {
             </div>
           </div>
         )}
-
-        {/* Info Section */}
-        <Card className="mt-8">
-          <CardHeader>
-            <CardTitle>Hoe werkt vergelijkende beoordeling?</CardTitle>
-            <p className="text-sm text-muted-foreground">In drie stappen van leerlingteksten naar cijfers</p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex gap-4">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0 shadow-sm">
-                <span className="font-bold text-sm text-white">1</span>
-              </div>
-              <div>
-                <h4 className="font-semibold mb-1">Upload teksten</h4>
-                <p className="text-sm text-muted-foreground">
-                  Maak een opdracht aan en upload de leerlingteksten (Word-bestanden of platte tekst). Je kunt ook alleen namen invoeren als je papieren teksten beoordeelt.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0 shadow-sm">
-                <span className="font-bold text-sm text-white">2</span>
-              </div>
-              <div>
-                <h4 className="font-semibold mb-1">Vergelijk steeds twee teksten</h4>
-                <p className="text-sm text-muted-foreground">
-                  Je krijgt telkens twee teksten naast elkaar te zien. Klik op de betere tekst — dat is alles. Het systeem kiest slimme paren en geeft aan wanneer je genoeg hebt vergeleken.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0 shadow-sm">
-                <span className="font-bold text-sm text-white">3</span>
-              </div>
-              <div>
-                <h4 className="font-semibold mb-1">Bekijk rangorde en cijfers</h4>
-                <p className="text-sm text-muted-foreground">
-                  Uit alle vergelijkingen berekent het systeem automatisch een rangorde met cijfers. Je kunt de resultaten downloaden als Excel of PDF.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Collaboration Section */}
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>Samenwerken met collega's</CardTitle>
-            <p className="text-sm text-muted-foreground">Meerdere beoordelaars maken de uitslag nog betrouwbaarder</p>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex gap-4">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0 shadow-sm">
-                <span className="font-bold text-sm text-white">1</span>
-              </div>
-              <div>
-                <h4 className="font-semibold mb-1">Maak een deelbestand aan</h4>
-                <p className="text-sm text-muted-foreground">
-                  Ga naar de resultatenpagina van je opdracht en klik op <strong>"Deel met collega"</strong>. Je downloadt dan een bestand met alleen de teksten — nog zonder jouw oordelen.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0 shadow-sm">
-                <span className="font-bold text-sm text-white">2</span>
-              </div>
-              <div>
-                <h4 className="font-semibold mb-1">Stuur het bestand naar je collega</h4>
-                <p className="text-sm text-muted-foreground">
-                  Stuur het bestand per e-mail of via Teams/WhatsApp. Je collega klikt hier bovenaan op <strong>"Importeer bestand"</strong> en beoordeelt zelfstandig op zijn of haar eigen apparaat.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0 shadow-sm">
-                <span className="font-bold text-sm text-white">3</span>
-              </div>
-              <div>
-                <h4 className="font-semibold mb-1">Collega stuurt zijn oordelen terug</h4>
-                <p className="text-sm text-muted-foreground">
-                  Jouw collega gaat naar de resultatenpagina en klikt op <strong>"Maak back-up"</strong>. Dat bestand stuurt hij of zij terug naar jou.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-4">
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0 shadow-sm">
-                <span className="font-bold text-sm text-white">4</span>
-              </div>
-              <div>
-                <h4 className="font-semibold mb-1">Importeer en bekijk samen</h4>
-                <p className="text-sm text-muted-foreground">
-                  Klik hier bovenaan op <strong>"Importeer bestand"</strong> en open het bestand van je collega. De oordelen worden automatisch samengevoegd. Op de resultatenpagina zie je wie wat beoordeeld heeft en waar jullie het oneens zijn.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
 
         {/* README Link */}
         <div className="mt-8 text-center">
@@ -261,7 +164,7 @@ const Dashboard = () => {
             className="text-muted-foreground"
           >
             <BookOpen className="w-4 h-4 mr-2" />
-            Bekijk de volledige handleiding
+            Handleiding
           </Button>
         </div>
       </div>
