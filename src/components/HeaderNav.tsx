@@ -27,7 +27,8 @@ export const HeaderNav = ({ className }: { className?: string }) => {
         variant="outline"
         size="icon"
         onClick={toggleDark}
-        aria-label="Toggle dark mode"
+        aria-label={isDark ? "Lichte weergave" : "Donkere weergave"}
+        title={isDark ? "Lichte weergave" : "Donkere weergave"}
       >
         {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
       </Button>

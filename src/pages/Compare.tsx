@@ -26,7 +26,7 @@ const Compare = () => {
   const navigate = useNavigate();
 
   // Rater identification
-  const { raterName, raterId, raterNameInput, setRaterNameInput, showRaterPrompt, handleRaterNameSubmit, resetRaterPrompt } = useRaterIdentification();
+  const { raterName, raterId, isAnonymous, raterNameInput, setRaterNameInput, showRaterPrompt: promptOpen, handleRaterNameSubmit, resetRaterPrompt } = useRaterIdentification();
 
   const { toast } = useToast();
 
@@ -50,6 +50,10 @@ const Compare = () => {
     saveManualJudgement,
     undoLastJudgement,
   } = useCompareData(raterId, raterName);
+
+  // Je collega moet kunnen zien van wie een teruggestuurd bestand is, ook als je eerder geen naam invulde
+  const received = !!assignment && isReceived(assignment.id!);
+  const showRaterPrompt = promptOpen || (received && isAnonymous && !loading && myJudgements.length === 0);
 
   // Local UI state for comments
   // Per tekst, zodat een opmerking bij haar tekst blijft als het paar wisselt
@@ -85,7 +89,7 @@ const Compare = () => {
     const { dismiss } = toast({
       title: "Oordeel opgeslagen",
       action: (
-        <ToastAction altText="Ongedaan maken" onClick={() => {
+        <ToastAction altText="Ongedaan maken" className="hover:bg-accent" onClick={() => {
           if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
           void undoLastJudgement(judgementId);
         }}>
@@ -161,6 +165,8 @@ const Compare = () => {
   // ─── Rater prompt ───
   if (showRaterPrompt) {
     const name = raterNameInput.trim();
+    const nameOptional = !!assignment && !received && (!raterName || isAnonymous);
+    const nameMissing = received && isAnonymous && name.toLowerCase() === 'docent';
 
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -168,7 +174,7 @@ const Compare = () => {
           <CardContent className="p-6">
             <form
               className="space-y-5"
-              onSubmit={(e) => { e.preventDefault(); if (name) handleRaterNameSubmit(name); }}
+              onSubmit={(e) => { e.preventDefault(); if ((name && !nameMissing) || nameOptional) handleRaterNameSubmit(name); }}
             >
               <div>
                 {assignment && <p className="text-sm font-medium text-primary mb-2">{assignment.title}</p>}
@@ -176,7 +182,10 @@ const Compare = () => {
                   <label htmlFor="rater-name">Wat is je naam?</label>
                 </h1>
                 <p id="rater-name-help" className="text-sm text-muted-foreground">
-                  Werk je samen met collega's? Dan zie je later wie wat koos.
+                  {nameOptional
+                    ? "Werk je alleen? Dan kun je dit leeg laten. Werk je samen met collega's, vul dan je naam in. Dan zie je later wie wat koos."
+                    : "Werk je samen met collega's? Dan zie je later wie wat koos."}
+                  {isAnonymous && " Wat je eerder zonder naam koos, hoort dan ook bij deze naam."}
                 </p>
               </div>
               <Input
@@ -187,7 +196,7 @@ const Compare = () => {
                 placeholder="Bijv. Jan"
                 autoFocus
               />
-              <Button type="submit" disabled={!name} className="w-full" size="lg">
+              <Button type="submit" disabled={(!name && !nameOptional) || nameMissing} className="w-full" size="lg">
                 Start met vergelijken
               </Button>
               <p className="text-xs text-muted-foreground">
@@ -289,7 +298,6 @@ const Compare = () => {
       toast({ title: "Bestand maken mislukt", variant: "destructive" });
     }
   };
-  const received = !!assignment && isReceived(assignment.id!);
   const sendBackButton = received && myJudgements.length > 0 && (
     <Button variant="outline" onClick={handleSendBack} title="Maak een bestand met je oordelen voor je collega">
       <Send className="w-4 h-4 sm:mr-2" />
@@ -407,7 +415,7 @@ const Compare = () => {
       {header}
 
       {/* Comparison Area */}
-      <div className="max-w-7xl mx-auto p-3 sm:p-6">
+      <div className="max-w-7xl mx-auto p-3 pb-36 sm:p-6">
         {/* Reliability advice */}
         {reliabilityAdvice?.isReliable && (
           <Alert className="mb-4 bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800">
@@ -459,13 +467,15 @@ const Compare = () => {
           </div>
         )}
 
-        {/* Keuze: blijft vanaf tabletbreedte in beeld tijdens het lezen */}
+        {/* Keuze: blijft in beeld tijdens het lezen; op een telefoon onderaan, waar je duim zit */}
         <div className="sm:sticky sm:top-0 z-10 bg-background pb-4 pt-1">
           <h2 className="text-lg font-semibold">Welke tekst is beter?</h2>
           <p className="text-sm text-muted-foreground mb-3">
             Lees beide teksten en kies de betere, ook als het verschil klein is.
           </p>
-          <ChoiceButtons left={leftText} right={rightText} onChoose={choose} disabled={saving} />
+          <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:bg-background max-sm:p-3">
+            <ChoiceButtons left={leftText} right={rightText} onChoose={choose} disabled={saving} />
+          </div>
         </div>
 
         {/* Teksten, met de opmerking onder de tekst waar hij bij hoort */}

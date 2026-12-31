@@ -14,11 +14,12 @@ export function Toaster() {
               {description && <ToastDescription>{description}</ToastDescription>}
             </div>
             {action}
-            <ToastClose />
+            <ToastClose aria-label="Melding sluiten" />
           </Toast>
         );
       })}
-      <ToastViewport />
+      {/* Op een telefoon boven de keuzeknoppen, zodat kop en knoppen vrij blijven */}
+      <ToastViewport className="max-sm:top-auto max-sm:bottom-28" />
     </ToastProvider>
   );
 }

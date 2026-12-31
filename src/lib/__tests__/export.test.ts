@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+// Alle gegevens zijn verzonnen.
+import 'fake-indexeddb/auto';
+import ExcelJS from 'exceljs';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { db } from '../db';
+import { exportToCSV, exportToXLSX, type ExportData } from '../export';
+import { importResultsFromXLSX } from '../exportImport';
+
+const row = (n: number, originalFilename: string, grade: number): ExportData => ({
+  textId: n, anonymizedName: `Tekst ${n}`, originalFilename, rank: n, label: 'Gemiddeld', grade,
+  theta: 1.23456, standardError: 0.7, reliability: 'Resultaat betrouwbaar', judgementCount: 5,
+});
+const rows = [row(1, 'verzonnen, a.docx', 7.5), row(2, 'verzonnen-b.docx', 6)];
+
+let blob: Blob;
+beforeEach(() => {
+  URL.createObjectURL = vi.fn((b: Blob) => { blob = b; return 'blob:x'; });
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+});
+afterEach(() => { vi.restoreAllMocks(); });
+
+const read = (b: Blob) => new Promise<ArrayBuffer>((ok) => {
+  const reader = new FileReader();
+  reader.onload = () => ok(reader.result as ArrayBuffer);
+  reader.readAsArrayBuffer(b);
+});
+
+it('zet in CSV de bestandsnaam naast de tekst, ook met een komma erin', async () => {
+  exportToCSV(rows, 'Verzonnen');
+  const lines = new TextDecoder().decode(await read(blob)).split('\n');
+  expect(lines[0]).toMatch(/^Tekst,Bestandsnaam,Rang,/);
+  expect(lines[1]).toMatch(/^Tekst 1,"verzonnen, a",1,Gemiddeld,7.5,/);
+});
+
+it('laat de kolom weg als de naam al in de tekst staat', async () => {
+  exportToCSV([row(1, 'Tekst 1', 7)], 'Verzonnen');
+  expect(new TextDecoder().decode(await read(blob))).toMatch(/^Tekst,Rang,/);
+});
+
+it('zet in Excel getallen, bestandsnamen en uitleg, en blijft te importeren', async () => {
+  await exportToXLSX(rows, 'Verzonnen');
+  const buffer = await read(blob);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer);
+  const [results, explanation] = wb.worksheets;
+  expect((results.getRow(1).values as string[]).slice(1, 8))
+    .toEqual(['Tekst', 'Bestandsnaam', 'Rang', 'Label', 'Cijfer', 'Theta', 'SE']);
+  expect((results.getRow(2).values as unknown[]).slice(1, 8))
+    .toEqual(['Tekst 1', 'verzonnen, a', 1, 'Gemiddeld', 7.5, 1.235, 0.7]);
+  expect(results.getCell('E2').numFmt).toBe('0.0');
+  expect(explanation.getColumn(1).values).toEqual(expect.arrayContaining(['Theta', 'SE']));
+
+  await importResultsFromXLSX(new File([buffer], 'Verzonnen_resultaten.xlsx'));
+  expect((await db.scores.orderBy('rank').toArray()).map(s => [s.grade, s.theta, s.standardError]))
+    .toEqual([[7.5, 1.235, 0.7], [6, 1.235, 0.7]]);
+});

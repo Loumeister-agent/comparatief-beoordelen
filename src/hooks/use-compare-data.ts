@@ -83,35 +83,42 @@ function nextPairs(
 }
 
 // ─── Rater identification ───
+const slug = (name: string) => name.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+const ownIdKey = (name: string) => `raterId:${name.trim().toLowerCase()}`;
+
 export function useRaterIdentification() {
   const [raterName, setRaterName] = useState<string>(() => localStorage.getItem('raterName') || '');
   const [raterNameInput, setRaterNameInput] = useState('');
   const [showRaterPrompt, setShowRaterPrompt] = useState(() => !localStorage.getItem('raterName'));
 
-  const raterId = raterName
-    ? `rater-${raterName.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`
-    : 'rater-anon';
+  // Een eigen id per naam gaat voor. Wie geen naam invult krijgt er een, zodat twee naamloze docenten
+  // niet als één tellen; bij een latere naam verhuist het mee, anders telt dezelfde docent dubbel.
+  const ownId = localStorage.getItem(ownIdKey(raterName));
+  const isAnonymous = slug(raterName) === 'docent' && !!ownId;
+  const raterId = !raterName ? 'rater-anon' : ownId ?? `rater-${slug(raterName)}`;
 
   const handleRaterNameSubmit = useCallback((nameOverride?: string) => {
-    const name = (nameOverride ?? raterNameInput).trim();
-    if (name) {
-      setRaterName(name);
-      localStorage.setItem('raterName', name);
-    } else {
-      setRaterName('Docent');
-      localStorage.setItem('raterName', 'Docent');
+    const name = (nameOverride ?? raterNameInput).trim() || 'Docent';
+    if (!raterName && !(nameOverride ?? raterNameInput).trim()) {
+      if (!localStorage.getItem(ownIdKey(name))) localStorage.setItem(ownIdKey(name), `rater-docent-${crypto.randomUUID()}`);
+    } else if (isAnonymous && slug(name) !== 'docent') {
+      localStorage.setItem(ownIdKey(name), raterId);
+      localStorage.removeItem(ownIdKey('Docent'));
+      db.judgements.where('raterId').equals(raterId).modify({ raterName: name })
+        .catch((error) => console.error('Rename judgements error:', error));
     }
+    setRaterName(name);
+    localStorage.setItem('raterName', name);
     setShowRaterPrompt(false);
-  }, [raterNameInput]);
+  }, [raterNameInput, raterName, raterId, isAnonymous]);
 
+  // De huidige naam blijft gelden tot er een andere is ingevuld
   const resetRaterPrompt = useCallback(() => {
-    localStorage.removeItem('raterName');
-    setRaterName('');
-    setRaterNameInput('');
+    setRaterNameInput(isAnonymous ? '' : raterName);
     setShowRaterPrompt(true);
-  }, []);
+  }, [raterName, isAnonymous]);
 
-  return { raterName, raterId, raterNameInput, setRaterNameInput, showRaterPrompt, handleRaterNameSubmit, resetRaterPrompt };
+  return { raterName, raterId, isAnonymous, raterNameInput, setRaterNameInput, showRaterPrompt, handleRaterNameSubmit, resetRaterPrompt };
 }
 
 // ─── Main Compare data hook ───

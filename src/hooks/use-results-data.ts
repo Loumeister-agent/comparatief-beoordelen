@@ -274,6 +274,7 @@ export function useResultsData() {
     if (!assignment) return;
     const students: StudentFeedback[] = results.map(r => ({
       anonymizedName: r.anonymizedName,
+      originalFilename: r.originalFilename,
       grade: r.grade,
       anchoredGrade: r.anchoredGrade,
       label: r.label,

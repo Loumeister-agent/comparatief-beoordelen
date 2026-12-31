@@ -9,7 +9,7 @@ import { Eye, EyeOff, ArrowUpDown, ArrowUp, ArrowDown, Lock, MessageSquare, Help
 import { ExportData } from "@/lib/export";
 import type { Anchor as AnchorType } from "@/lib/db";
 import type { SplitHalfResult } from "@/lib/split-half";
-import { formatGrade } from "@/lib/utils";
+import { fileNameOf, formatGrade } from "@/lib/utils";
 
 interface ResultsTableProps {
   results: ExportData[];
@@ -100,7 +100,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
         <Table>
           <TableHeader>
             <TableRow>
-              {sortHeader('rank', 'Rang', 'w-16 sm:w-20')}
+              {sortHeader('rank', 'Rang', 'w-16 px-2 sm:w-20 sm:px-4')}
               {sortHeader('name', 'Tekst')}
               <TableHead className="hidden sm:table-cell">Label</TableHead>
               <TableHead className="text-right">
@@ -173,15 +173,16 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                   </TableHead>
                 </>
               )}
-              <TableHead>Betrouwbaar</TableHead>
+              <TableHead className="hidden sm:table-cell">Betrouwbaar</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {sortedResults.map((r) => {
               const isAnchor = anchors.some(a => a.textId === r.textId);
+              const reliable = RELIABLE_SHORT[r.reliability] ?? 'Nog niet';
               return (
                 <TableRow key={r.textId} className="cursor-pointer hover:bg-muted/50" onClick={() => onSelectStudent(r)}>
-                  <TableCell className="font-bold text-lg">{r.rank}</TableCell>
+                  <TableCell className="font-bold text-lg px-2 sm:px-4">{r.rank}</TableCell>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
                       <button
@@ -193,9 +194,10 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                       </button>
                       {r.comments && <MessageSquare className="w-4 h-4 text-muted-foreground" aria-label="Met opmerkingen" />}
                     </div>
-                    {r.originalFilename && r.originalFilename !== r.anonymizedName && (
-                      <div className="text-xs font-normal text-muted-foreground break-all">{r.originalFilename}</div>
+                    {fileNameOf(r) && (
+                      <div className="text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</div>
                     )}
+                    <div className="sm:hidden text-xs font-normal text-muted-foreground">Betrouwbaar: {reliable.toLowerCase()}</div>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
                     {r.label}
@@ -229,15 +231,15 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                       <TableCell className="text-right font-mono text-sm">{r.theta.toFixed(3)}</TableCell>
                       <TableCell className="text-right font-mono text-sm">{r.standardError.toFixed(3)}</TableCell>
                       <TableCell className="text-right font-mono text-sm">
-                        <span className={r.infit != null && (r.infit > 1.3 || r.infit < 0.7) ? 'text-amber-600 dark:text-amber-400 font-medium' : ''}>
+                        <span className={r.infit != null && (r.infit > 1.3 || r.infit < 0.7) ? 'text-amber-700 dark:text-amber-400 font-medium' : ''}>
                           {r.infit != null ? r.infit.toFixed(2) : '–'}
                         </span>
                       </TableCell>
                       <TableCell className="text-right font-mono text-sm">{r.judgementCount}</TableCell>
                     </>
                   )}
-                  <TableCell>
-                    {RELIABLE_SHORT[r.reliability] ?? 'Nog niet'}
+                  <TableCell className="hidden sm:table-cell">
+                    {reliable}
                   </TableCell>
                 </TableRow>
               );
@@ -247,7 +249,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
 
         <p className="mt-4 text-sm text-muted-foreground">
           De cijfers vergelijken leerlingen met elkaar: de gemiddelde tekst krijgt standaard een 7,0. Met het potlood zet je een cijfer vast.
-          Klik op een tekst om de vergelijkingen en opmerkingen te zien.
+          Klik op een tekst om de vergelijkingen en opmerkingen te zien, en de tekst zelf als die in de app staat.
         </p>
         <Button variant="ghost" size="sm" onClick={() => setShowDetails(!showDetails)} aria-expanded={showDetails} className="mt-2 -ml-3 text-muted-foreground no-print">
           {showDetails ? <EyeOff className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}

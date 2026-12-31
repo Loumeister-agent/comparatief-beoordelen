@@ -36,15 +36,15 @@ export function ChoiceButtons({ left, right, onChoose, disabled, selected }: Cho
   const ring = (side: Side) => (selected === side ? "ring-2 ring-offset-2 ring-foreground" : "");
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 sm:gap-6">
+    <div className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-6">
       <Button
         onClick={() => onChoose("left")}
         disabled={disabled}
         aria-pressed={pressed("left")}
-        className={`h-14 text-base font-semibold bg-[hsl(var(--choice-a))] hover:bg-[hsl(var(--choice-a))] hover:opacity-90 text-white ${ring("left")}`}
+        className={`h-14 px-2 sm:px-4 text-base font-semibold bg-[hsl(var(--choice-a))] hover:bg-[hsl(var(--choice-a))] hover:opacity-90 text-white ${ring("left")}`}
       >
         {mark("left")}
-        <span className="truncate">{left.anonymizedName} is beter</span>
+        <span className="truncate max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight max-sm:[overflow-wrap:anywhere]">{left.anonymizedName} is beter</span>
         <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets A</kbd>
       </Button>
       <Button
@@ -52,7 +52,7 @@ export function ChoiceButtons({ left, right, onChoose, disabled, selected }: Cho
         onClick={() => onChoose("equal")}
         disabled={disabled}
         aria-pressed={pressed("equal")}
-        className={`h-14 text-base order-last sm:order-none ${ring("equal")}`}
+        className={`h-10 sm:h-14 text-base order-last col-span-2 sm:order-none sm:col-span-1 ${ring("equal")}`}
       >
         {mark("equal")}
         Gelijkwaardig
@@ -62,10 +62,10 @@ export function ChoiceButtons({ left, right, onChoose, disabled, selected }: Cho
         onClick={() => onChoose("right")}
         disabled={disabled}
         aria-pressed={pressed("right")}
-        className={`h-14 text-base font-semibold bg-[hsl(var(--choice-b))] hover:bg-[hsl(var(--choice-b))] hover:opacity-90 text-white ${ring("right")}`}
+        className={`h-14 px-2 sm:px-4 text-base font-semibold bg-[hsl(var(--choice-b))] hover:bg-[hsl(var(--choice-b))] hover:opacity-90 text-white ${ring("right")}`}
       >
         {mark("right")}
-        <span className="truncate">{right.anonymizedName} is beter</span>
+        <span className="truncate max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight max-sm:[overflow-wrap:anywhere]">{right.anonymizedName} is beter</span>
         <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets B</kbd>
       </Button>
     </div>
