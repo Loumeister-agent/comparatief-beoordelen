@@ -33,7 +33,7 @@ const WORD_HTML = {
   ALLOWED_ATTR: ["href", "src", "alt", "id", "colspan", "rowspan", "type", "checked"],
 };
 DOMPurify.addHook("uponSanitizeAttribute", (_node, attribute) => {
-  if (attribute.attrName === "src" && !attribute.attrValue.startsWith("data:image/")) attribute.keepAttr = false;
+  if (attribute.attrName === "src" && !attribute.attrValue.startsWith("data:")) attribute.keepAttr = false;
 });
 
 export function TextBody({ text }: { text: Pick<Text, "content" | "contentHtml" | "pages"> & { anonymizedName?: string } }) {
