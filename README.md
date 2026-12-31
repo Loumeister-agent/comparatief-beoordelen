@@ -39,7 +39,7 @@ Onderzoek laat zien dat vergelijkende beoordeling betrouwbaardere en eerlijkere 
 1. Klik op **"Nieuwe opdracht"** op het startscherm
 2. Upload de teksten van je leerlingen (of typ alleen hun namen, één per regel, als je papieren teksten beoordeelt)
 3. Klik op **"Start met vergelijken"** en kies steeds de betere tekst
-4. Het systeem geeft aan wanneer je genoeg hebt gedaan — je ziet een groene melding bovenaan
+4. Het systeem geeft aan wanneer je genoeg hebt gedaan — je ziet een melding met een rode krul bovenaan
 5. Klik op **"Resultaten"** om de rangorde en cijfers te bekijken
 6. Download de resultaten als Excel of PDF
 
@@ -70,7 +70,7 @@ Jij klikt op **"Bestand openen"** en opent het bestand van je collega. De oordel
 - Een **meningsverschillen-overzicht**: welke paren hebben jullie anders beoordeeld? Precies de teksten om samen te bespreken.
 
 **Stap 5 — Meningsverschillen bespreken**
-Klik op de resultatenpagina op **"Bespreek meningsverschillen"**. Je ziet één paar tegelijk en kiest eerst zelf. Pas daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie **eindoordeel**. Dat telt voor dit paar in plaats van de eerdere keuzes. Die blijven wel bewaard en je kunt het eindoordeel later wijzigen.
+Klik op de resultatenpagina op **"Bespreek meningsverschillen"**. Je ziet één paar tegelijk en kiest eerst zelf. Pas daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie **eindoordeel**. Voor de rangorde telt dat in plaats van de eerdere keuzes. Die blijven wel bewaard en je kunt het eindoordeel later wijzigen.
 
 > **Tip voor niet-techneuten:** vertel je collega simpelweg: "Open de link, klik op 'Bestand openen', kies het bestand dat ik gestuurd heb, vul je naam in en ga beoordelen. Als je klaar bent, klik op 'Stuur terug' en stuur dat bestand naar mij." Meer hoeft je collega niet te weten.
 

@@ -8,21 +8,21 @@ const ReadMe = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       {/* Header */}
-      <div className="bg-gradient-to-br from-primary/10 to-[hsl(var(--choice-b))]/10 border-b">
-        <div className="max-w-4xl mx-auto p-8">
+      <div>
+        <div className="max-w-4xl mx-auto px-4 sm:px-8 pt-4 pb-6">
           <div className="flex items-start justify-between mb-4">
             <Button
               variant="ghost"
               onClick={() => navigate('/')}
             >
-              <ArrowLeft className="w-4 h-4 mr-2" />
+              <ArrowLeft className="w-4 h-4" />
               Terug naar overzicht
             </Button>
             <HeaderNav />
           </div>
-          <h1 className="text-4xl font-bold mb-4">Handleiding</h1>
+          <h1 className="text-4xl sm:text-5xl font-extrabold leading-none tracking-tight mb-3">Handleiding</h1>
           <p className="text-xl text-muted-foreground">
             Stap voor stap uitleg over vergelijkende beoordeling
           </p>
@@ -30,10 +30,10 @@ const ReadMe = () => {
       </div>
 
       {/* Content */}
-      <div className="max-w-4xl mx-auto p-8 space-y-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-8 pb-12 space-y-6">
 
         {/* Quick Start */}
-        <Card className="border-primary/30 bg-primary/5">
+        <Card>
           <CardHeader>
             <CardTitle>Snel aan de slag</CardTitle>
           </CardHeader>
@@ -169,7 +169,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Wanneer stoppen?</h4>
               <p className="text-muted-foreground">
-                Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, krijg je geen nieuwe paren meer en zie je: <strong>"Klaar: er is genoeg vergeleken"</strong>. Je krijgt elk paar maar één keer. Bij minder dan 21 teksten zijn de paren op voordat er genoeg is vergeleken; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
+                Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, krijg je geen nieuwe paren meer en zie je een rode krul met <strong>"Klaar: er is genoeg vergeleken"</strong>. Je krijgt elk paar maar één keer. Bij minder dan 21 teksten zijn de paren op voordat er genoeg is vergeleken; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
               </p>
             </div>
 
@@ -205,6 +205,12 @@ const ReadMe = () => {
                   <strong>Cijfer</strong> — automatisch berekend. De gemiddelde leerling krijgt standaard een 7,0. Dit kun je aanpassen via "Cijferinstellingen" op het startscherm.
                 </li>
                 <li>
+                  <strong>De cijferlijn</strong>: elke tekst ligt als een blad op de plek van het cijfer. Zo zie je welke teksten dicht bij elkaar liggen en waar een gat zit.
+                </li>
+                <li>
+                  <strong>Plek</strong>: de veeg laat zien hoeveel een cijfer nog kan verschuiven. Hoe breder de veeg, hoe minder zeker het cijfer.
+                </li>
+                <li>
                   <strong>Label</strong> — Topgroep (beste 10%), Bovengemiddeld, Gemiddeld, of Onder gemiddeld (onderste 10%).
                 </li>
               </ul>
@@ -215,15 +221,15 @@ const ReadMe = () => {
               <p className="text-muted-foreground mb-2">Bovenaan zie je of er genoeg is vergeleken. De richtlijn van 20 keer per tekst komt uit onderzoek: de rangorde is dan meestal betrouwbaar, maar een garantie is het niet.</p>
               <ul className="space-y-2">
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+                  <CheckCircle className="w-5 h-5 text-secondary flex-shrink-0 mt-0.5" />
                   <span className="text-muted-foreground"><strong>Er is genoeg vergeleken</strong> — de teksten zijn gemiddeld 20 keer of vaker vergeleken en alle teksten hangen via vergelijkingen met elkaar samen.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 text-foreground flex-shrink-0 mt-0.5" />
                   <span className="text-muted-foreground"><strong>Redelijke uitslag</strong> — elke tekst is minstens 14 keer vergeleken. De rangorde is bruikbaar, maar met meer vergelijkingen wordt hij zekerder.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 text-foreground flex-shrink-0 mt-0.5" />
                   <span className="text-muted-foreground"><strong>Voorlopige uitslag</strong> — er zijn nog te weinig vergelijkingen. Klik op "Verder vergelijken".</span>
                 </li>
               </ul>
@@ -305,7 +311,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Meningsverschillen</h4>
               <p className="text-muted-foreground">
-                Als collega's het bij bepaalde paren oneens zijn, verschijnt het overzicht <strong>"Meningsverschillen"</strong>. Klik op <strong>"Bespreek meningsverschillen"</strong> om ze één voor één langs te lopen. Je kiest eerst zelf; daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie eindoordeel. Dat telt voor dit paar in plaats van de eerdere keuzes. Die blijven wel bewaard, en je kunt het eindoordeel later wijzigen.
+                Als collega's het bij bepaalde paren oneens zijn, verschijnt het overzicht <strong>"Meningsverschillen"</strong>. Klik op <strong>"Bespreek meningsverschillen"</strong> om ze één voor één langs te lopen. Je kiest eerst zelf; daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie eindoordeel. Voor de rangorde telt dat in plaats van de eerdere keuzes. Die blijven wel bewaard, en je kunt het eindoordeel later wijzigen.
               </p>
             </div>
           </CardContent>

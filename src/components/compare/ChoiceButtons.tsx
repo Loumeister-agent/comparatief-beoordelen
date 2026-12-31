@@ -32,42 +32,38 @@ export function ChoiceButtons({ left, right, onChoose, disabled, selected }: Cho
   }, [onChoose]);
 
   const pressed = (side: Side) => (selected ? selected === side : undefined);
-  const mark = (side: Side) => selected === side && <Check className="w-5 h-5 mr-2 flex-shrink-0" />;
+  const mark = (side: Side) => selected === side && <Check className="w-5 h-5" />;
   const ring = (side: Side) => (selected === side ? "ring-2 ring-offset-2 ring-foreground" : "");
 
+  const choice = (side: "left" | "right", text: Text, key: string) => (
+    <Button
+      onClick={() => onChoose(side)}
+      disabled={disabled}
+      aria-pressed={pressed(side)}
+      className={`h-auto min-h-14 px-2 sm:px-4 text-base sm:text-lg font-semibold whitespace-normal ${ring(side)}`}
+    >
+      {mark(side)}
+      <span className="line-clamp-3 sm:line-clamp-2 leading-tight [overflow-wrap:anywhere]">{text.anonymizedName} is beter</span>
+      <kbd className="hidden lg:inline text-sm font-normal whitespace-nowrap">toets {key}</kbd>
+    </Button>
+  );
+
+  // Links en rechts dezelfde kleur, zodat kleur de keuze niet stuurt
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-6">
-      <Button
-        onClick={() => onChoose("left")}
-        disabled={disabled}
-        aria-pressed={pressed("left")}
-        className={`h-14 px-2 sm:px-4 text-base font-semibold bg-[hsl(var(--choice-a))] hover:bg-[hsl(var(--choice-a))] hover:opacity-90 text-white ${ring("left")}`}
-      >
-        {mark("left")}
-        <span className="truncate max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight max-sm:[overflow-wrap:anywhere]">{left.anonymizedName} is beter</span>
-        <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets A</kbd>
-      </Button>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-4 lg:gap-6">
+      {choice("left", left, "A")}
       <Button
         variant="outline"
         onClick={() => onChoose("equal")}
         disabled={disabled}
         aria-pressed={pressed("equal")}
-        className={`h-10 sm:h-14 text-base order-last col-span-2 sm:order-none sm:col-span-1 ${ring("equal")}`}
+        className={`h-auto min-h-14 px-2 sm:px-4 text-sm sm:text-lg ${ring("equal")}`}
       >
         {mark("equal")}
         Gelijkwaardig
-        <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets T</kbd>
+        <kbd className="hidden lg:inline text-sm font-normal">toets T</kbd>
       </Button>
-      <Button
-        onClick={() => onChoose("right")}
-        disabled={disabled}
-        aria-pressed={pressed("right")}
-        className={`h-14 px-2 sm:px-4 text-base font-semibold bg-[hsl(var(--choice-b))] hover:bg-[hsl(var(--choice-b))] hover:opacity-90 text-white ${ring("right")}`}
-      >
-        {mark("right")}
-        <span className="truncate max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight max-sm:[overflow-wrap:anywhere]">{right.anonymizedName} is beter</span>
-        <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets B</kbd>
-      </Button>
+      {choice("right", right, "B")}
     </div>
   );
 }

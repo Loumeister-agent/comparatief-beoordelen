@@ -137,7 +137,7 @@ export function StudentDetailsDialog({
         </DialogHeader>
 
         {!loading && (
-          <div className="space-y-6 overflow-y-auto flex-1 min-h-0">
+          <div className="space-y-6 overflow-y-auto flex-1 min-h-0" tabIndex={0}>
             {(text?.content || text?.contentHtml) && (
               <div className="border rounded-lg p-4">
                 <TextBody text={text} />
@@ -175,7 +175,7 @@ export function StudentDetailsDialog({
                                 <span className="ml-2 text-primary">• {j.raterName}</span>
                               )}
                               {j.isFinal && <span className="ml-2 font-semibold text-foreground">• Eindoordeel</span>}
-                              {j.overruled && <span className="ml-2">• Het eindoordeel bepaalt de rangorde</span>}
+                              {j.overruled && <span className="ml-2">• Voor de rangorde telt het eindoordeel</span>}
                             </div>
                           </div>
                         </div>

@@ -13,10 +13,10 @@ export function AnchorInfoCard({ anchors, onClearAll }: AnchorInfoCardProps) {
   if (anchors.length === 0) return null;
 
   return (
-    <Card className="border-primary/30 bg-primary/5">
+    <Card className="bg-card">
       <CardContent className="p-6">
-        <div className="flex items-start justify-between">
-          <div className="flex items-start gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-1 min-w-60 items-start gap-3">
             <Anchor className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
             <div>
               <h2 className="font-semibold mb-1">Je hebt cijfers vastgezet</h2>

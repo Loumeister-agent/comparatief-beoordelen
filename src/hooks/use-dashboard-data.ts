@@ -7,9 +7,9 @@ import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
 import { COMPARISONS_TARGET } from "@/lib/constants";
 import { isConnected } from "@/lib/graph";
-import { countPerText, getCountedJudgements, getReliabilityStatus } from "@/lib/reliability-status";
+import { comparisonsLeft, countPerText, getCountedJudgements, getReliabilityStatus } from "@/lib/reliability-status";
 import { countUniqueRaters } from "@/lib/rater-analysis";
-import { openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
+import { clashKey, openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
 
 export interface AssignmentStats {
@@ -17,6 +17,7 @@ export interface AssignmentStats {
   judgements: number;
   reliableTexts: number;
   isDone: boolean;
+  comparisonsLeft: number;
   raterCount: number;
 }
 
@@ -29,7 +30,7 @@ export function useDashboardData() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[] | null>(null); // null: nog niet gelezen
   const [stats, setStats] = useState<Map<number, AssignmentStats>>(new Map());
   const [importing, setImporting] = useState(false);
 
@@ -53,6 +54,7 @@ export function useDashboardData() {
         judgements,
         reliableTexts: isDone ? counts.length : counts.filter(c => c >= COMPARISONS_TARGET).length,
         isDone,
+        comparisonsLeft: comparisonsLeft(counts),
         raterCount: countUniqueRaters(allJudgements.filter(j => !j.isFinal)),
       });
     }
@@ -60,8 +62,12 @@ export function useDashboardData() {
   }, []);
 
   useEffect(() => {
-    void loadAssignments();
-  }, [loadAssignments]);
+    loadAssignments().catch((error) => {
+      console.error('Load assignments error:', error);
+      setAssignments(prev => prev ?? []);
+      toast({ title: 'Je opdrachten konden niet worden gelezen', description: 'Ze zijn niet verwijderd. Laad de pagina opnieuw.', variant: 'destructive', duration: Infinity });
+    });
+  }, [loadAssignments, toast]);
 
   // ─── CRUD ───
 
@@ -172,21 +178,28 @@ export function useDashboardData() {
         toast({ title: 'Bestand geopend', description: importSummary(result) });
       } else if (fileName.endsWith('.json')) {
         const { result, compareId } = await openDataset(file);
+        const separate = result.sameTitle ? ' Er stond al een opdracht met deze titel, maar met andere teksten. Dit is een aparte opdracht geworden.' : '';
         if (compareId) {
+          if (separate) toast({ title: 'Aparte opdracht gemaakt', description: separate.trim(), duration: 15000 });
           navigate(`/compare/${compareId}`);
           return;
         }
-        const kept = result.settingsSkipped ? ' Je eigen cijferinstellingen en vaste cijfers blijven gelden; die uit het bestand zijn niet overgenomen.' : '';
+        const kept = result.settingsSkipped ? ' De cijferberekening die deze opdracht al had, blijft gelden; die uit het bestand is niet overgenomen. Wil je die uit het bestand? Maak eerst een back-up, verwijder dan de opdracht, open dit bestand opnieuw en daarna je back-up.'
+          : result.settingsMissing ? ' Dit bestand bevat geen cijferinstellingen, dus de standaardcijfers gelden. Had je eigen instellingen of vaste cijfers, stel die dan opnieuw in.' : '';
         const { pairs, names } = result.sameName;
         if (pairs > 0) {
+          const clash = `Bij ${pairs} ${pairs === 1 ? 'paar' : 'paren'} stond al een oordeel onder de naam ${names.join(', ')}. Per naam telt alleen het nieuwste. Was dit een andere docent? Dan telt nu maar één van jullie bij ${pairs === 1 ? 'dat paar' : 'die paren'}. Spreek voortaan ieder een andere naam af; al gegeven oordelen verandert dat niet.`;
+          // De melding verdwijnt bij de volgende; het resultatenscherm toont haar daarom ook
+          const earlier = localStorage.getItem(clashKey(result.assignmentId));
+          localStorage.setItem(clashKey(result.assignmentId), earlier ? `${earlier} ${clash}` : clash);
           toast({
             title: 'Let op: niet alle oordelen tellen mee',
-            description: `${importSummary(result)}${kept} Bij ${pairs} ${pairs === 1 ? 'paar' : 'paren'} stond al een oordeel onder de naam ${names.join(', ')}. Per naam telt alleen het nieuwste. Was dit een andere docent? Dan telt nu maar één van jullie bij ${pairs === 1 ? 'dat paar' : 'die paren'}. Spreek voortaan ieder een andere naam af; al gegeven oordelen verandert dat niet.`,
+            description: `${importSummary(result)}${separate}${kept} ${clash}`,
             variant: 'destructive',
             duration: Infinity,
           });
         } else {
-          toast({ title: 'Bestand geopend', description: importSummary(result) + kept });
+          toast({ title: 'Bestand geopend', description: importSummary(result) + separate + kept, duration: separate || kept ? 15000 : undefined });
         }
       } else {
         throw new Error('Ongeldig bestandsformaat. Gebruik .xlsx, .csv of .json');

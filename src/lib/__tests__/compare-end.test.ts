@@ -79,7 +79,7 @@ it('biedt elk paar één keer aan, telt door en eindigt met een weg naar de resu
   screen.getByRole('button', { name: 'Bekijk resultaten' });
   const pairs = (await db.judgements.toArray()).map(j => pairKey(j.textAId, j.textBId));
   expect(new Set(pairs).size).toBe(15);
-});
+}, 20_000); // na elke keuze staat de krul even op het blad
 
 it('laat een collega dezelfde paren wel beoordelen, maar geen paar met een eindoordeel', async () => {
   await setup(3, [vote('rater-robin', 1, 2, 'A', 1), vote('rater-robin', 2, 3, 'A', 2), { ...vote('rater-robin', 1, 3, 'A', 3), isFinal: true }]);
@@ -132,7 +132,7 @@ it('noemt een groep pas betrouwbaar als het resultatenscherm dat ook doet', asyn
   expect(seen.size).toBe(2);
 });
 
-it('houdt de uitslag na eindoordelen even zeker: de keuzes van beide docenten blijven meetellen', async () => {
+it('verlaagt het aantal vergelijkingen niet na eindoordelen: de keuzes van beide docenten blijven meetellen', async () => {
   // Elf teksten en twee docenten: ieder deed alle 55 paren, precies de norm
   const pairs = Array.from({ length: 11 }, (_, a) => Array.from({ length: 10 - a }, (_, k) => [a + 1, a + k + 2])).flat();
   await setup(11, ['sam', 'robin'].flatMap((r, n) => pairs.map(([a, b], i) => vote(`rater-${r}`, a, b, n && i % 6 === 0 ? 'B' : 'A', i))));

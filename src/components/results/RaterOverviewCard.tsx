@@ -28,7 +28,7 @@ export function RaterOverviewCard({ raterAnalysis }: RaterOverviewCardProps) {
           aria-expanded={expanded}
         >
           <Users className="w-5 h-5 text-primary" />
-          <h2 className="font-semibold text-lg flex-1">
+          <h2 className="font-extrabold text-xl flex-1">
             Beoordelaars ({raterAnalysis.uniqueRaterCount})
           </h2>
           {expanded ? <ChevronUp className="w-4 h-4 no-print" /> : <ChevronDown className="w-4 h-4 no-print" />}
@@ -38,13 +38,13 @@ export function RaterOverviewCard({ raterAnalysis }: RaterOverviewCardProps) {
         <div className={`mt-4 space-y-4 ${expanded ? "" : "hidden print:block"}`}>
           {/* Summary callouts */}
           {lowAgreementRaters.length > 0 && (
-            <div className="text-sm bg-destructive/10 border border-destructive/20 rounded-lg p-3">
+            <div className="text-sm border-2 border-destructive rounded-lg p-3">
               <strong>Let op:</strong>{" "}
               {lowAgreementRaters.map(r => r.raterName).join(", ")} wijk{lowAgreementRaters.length === 1 ? "t" : "en"} vaak af van de gezamenlijke rangorde. Bespreek dit samen.
             </div>
           )}
           {highTieRaters.length > 0 && lowAgreementRaters.length === 0 && (
-            <div className="text-sm bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
+            <div className="text-sm bg-muted rounded-lg p-3">
               <strong>Tip:</strong>{" "}
               {highTieRaters.map(r => r.raterName).join(", ")} kiest{highTieRaters.length === 1 ? "" : "en"} vaak &ldquo;Gelijkwaardig&rdquo;. Vaker een keuze maken geeft een nauwkeuriger uitslag.
             </div>

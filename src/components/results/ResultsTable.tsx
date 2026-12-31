@@ -9,12 +9,16 @@ import { Eye, EyeOff, ArrowUpDown, ArrowUp, ArrowDown, Lock, MessageSquare, Help
 import { ExportData } from "@/lib/export";
 import type { Anchor as AnchorType } from "@/lib/db";
 import type { SplitHalfResult } from "@/lib/split-half";
+import { fitAnchors } from "@/lib/anchor-grading";
+import type { GradingConfig } from "@/hooks/use-results-data";
+import { gradePosition, gradeRange } from "@/lib/grade-line";
 import { fileNameOf, formatGrade } from "@/lib/utils";
 
 interface ResultsTableProps {
   results: ExportData[];
   anchors: AnchorType[];
   splitHalf: SplitHalfResult | null;
+  gradingConfig: GradingConfig;
   onSelectStudent: (student: ExportData) => void;
   onOpenAnchorDialog: (textId: number, name: string, currentGrade: number) => void;
 }
@@ -28,7 +32,7 @@ const RELIABLE_SHORT: Record<string, string> = {
   "Nog enkele vergelijkingen nodig": "Bijna",
 };
 
-export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onOpenAnchorDialog }: ResultsTableProps) {
+export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSelectStudent, onOpenAnchorDialog }: ResultsTableProps) {
   const [showDetails, setShowDetails] = useState(false);
   const [sortColumn, setSortColumn] = useState<SortColumn>('rank');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
@@ -72,10 +76,29 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
 
   const hasAnchors = anchors.length > 0;
 
+  // Dezelfde lijn als boven de tabel; de veeg is één standaardfout naar elke kant, omgerekend naar cijfers
+  const range = gradeRange(results.map(r => r.anchoredGrade ?? r.grade));
+  const slope = Math.abs(
+    fitAnchors(results.map(r => ({ textId: r.textId!, theta: r.theta })), anchors, gradingConfig)?.b
+      ?? gradingConfig.scale / gradingConfig.sigma,
+  );
+  const place = (r: ExportData) => {
+    const grade = r.anchoredGrade ?? r.grade;
+    const from = gradePosition(grade - slope * r.standardError, range);
+    const to = gradePosition(grade + slope * r.standardError, range);
+    return (
+      <div className="relative h-5 min-w-24" aria-hidden="true">
+        <div className="absolute inset-x-0 top-1/2 border-t" />
+        <div className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-smear [print-color-adjust:exact]" style={{ left: `${from}%`, width: `${to - from}%` }} />
+        <div className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary [print-color-adjust:exact]" style={{ left: `${gradePosition(grade, range)}%` }} />
+      </div>
+    );
+  };
+
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-        <CardTitle className="text-xl">Rangorde</CardTitle>
+        <CardTitle className="font-extrabold tracking-normal">Rangorde</CardTitle>
         {results.length > 10 && (
           <div className="flex items-center gap-2 no-print">
             {query && (
@@ -96,13 +119,14 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
           </div>
         )}
       </CardHeader>
-      <CardContent>
-        <Table>
+      <CardContent className="max-sm:px-3">
+        <Table className="text-base max-lg:[&_td]:px-2 max-lg:[&_th]:px-2">
           <TableHeader>
             <TableRow>
-              {sortHeader('rank', 'Rang', 'w-16 px-2 sm:w-20 sm:px-4')}
+              {sortHeader('rank', 'Rang', 'w-16 sm:w-20')}
               {sortHeader('name', 'Tekst')}
-              <TableHead className="hidden sm:table-cell">Label</TableHead>
+              <TableHead className="hidden md:table-cell">Label</TableHead>
+              {!showDetails && <TableHead className="hidden sm:table-cell w-[28%]">Plek</TableHead>}
               <TableHead className="text-right">
                 {hasAnchors ? 'Berekend cijfer' : 'Cijfer'}
               </TableHead>
@@ -182,12 +206,12 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
               const reliable = RELIABLE_SHORT[r.reliability] ?? 'Nog niet';
               return (
                 <TableRow key={r.textId} className="cursor-pointer hover:bg-muted/50" onClick={() => onSelectStudent(r)}>
-                  <TableCell className="font-bold text-lg px-2 sm:px-4">{r.rank}</TableCell>
+                  <TableCell className="font-extrabold text-xl">{r.rank}</TableCell>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        className="text-left whitespace-nowrap underline-offset-4 hover:underline"
+                        className="min-w-16 sm:min-w-32 text-left underline-offset-4 hover:underline"
                         onClick={(e) => { e.stopPropagation(); onSelectStudent(r); }}
                       >
                         {r.anonymizedName}
@@ -198,13 +222,15 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                       <div className="text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</div>
                     )}
                     <div className="sm:hidden text-xs font-normal text-muted-foreground">Genoeg vergeleken: {reliable.toLowerCase()}</div>
+                    <div className="sm:hidden mt-1">{place(r)}</div>
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">
+                  <TableCell className="hidden md:table-cell">
                     {r.label}
                   </TableCell>
+                  {!showDetails && <TableCell className="hidden sm:table-cell">{place(r)}</TableCell>}
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
-                      <span className={`font-bold text-lg ${hasAnchors ? 'text-muted-foreground' : ''}`}>
+                      <span className={`font-extrabold text-xl lining-nums tabular-nums ${hasAnchors ? 'text-muted-foreground' : ''}`}>
                         {formatGrade(r.grade)}
                       </span>
                       <button
@@ -222,7 +248,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                     </div>
                   </TableCell>
                   {hasAnchors && (
-                    <TableCell className="text-right font-bold text-lg text-primary">
+                    <TableCell className="text-right font-extrabold text-xl lining-nums tabular-nums">
                       {r.anchoredGrade != null ? formatGrade(r.anchoredGrade) : '–'}
                     </TableCell>
                   )}
@@ -248,11 +274,11 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
         </Table>
 
         <p className="mt-4 text-sm text-muted-foreground">
-          De cijfers vergelijken leerlingen met elkaar: de gemiddelde tekst krijgt standaard een 7,0. Met het potlood zet je een cijfer vast.
+          De cijfers vergelijken leerlingen met elkaar: de gemiddelde tekst krijgt standaard een 7,0. Hoe breder de veeg bij <strong>Plek</strong>, hoe meer het cijfer nog kan verschuiven. Met het potlood zet je een cijfer vast.
           Klik op een tekst om de vergelijkingen en opmerkingen te zien, en de tekst zelf als die in de app staat.
         </p>
         <Button variant="ghost" size="sm" onClick={() => setShowDetails(!showDetails)} aria-expanded={showDetails} className="mt-2 -ml-3 text-muted-foreground no-print">
-          {showDetails ? <EyeOff className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
+          {showDetails ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           {showDetails ? 'Verberg achtergrondscores' : 'Toon achtergrondscores'}
         </Button>
         {showDetails && splitHalf && (

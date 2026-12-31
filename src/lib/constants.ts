@@ -18,3 +18,7 @@ export const SHORT_TEXT_RATIO = 1 / 3;
 export const NEAR_DUPLICATE_OVERLAP = 0.8;
 /** Een bestand met een afbeelding en minder woorden dan dit geldt als foto of scan */
 export const SCAN_MAX_WORDS = 20;
+
+// Vergelijkscherm
+/** Zo lang (ms) staat de krul op het gekozen blad voordat het volgende paar komt */
+export const MARK_MS = 600;

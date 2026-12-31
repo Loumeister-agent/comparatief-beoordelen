@@ -159,12 +159,13 @@ describe('Stuur terug bij een ontvangen opdracht', () => {
     expect(isReceived(id)).toBe(true);
   });
 
-  it('vervalt als een tweede collega dezelfde titel gebruikt, en komt niet terug', async () => {
+  it('houdt een tweede collega met dezelfde titel maar andere teksten apart', async () => {
     const id = await receive('Dubbel');
-    expect((await openDataset(shared('Dubbel', 'ander'))).compareId).toBeUndefined();
-    expect(isReceived(id)).toBe(false);
-    expect((await openDataset(shared('Dubbel'))).compareId).toBeUndefined();
-    expect(isReceived(id)).toBe(false);
+    const other = (await openDataset(shared('Dubbel', 'ander'))).compareId;
+    expect(other).not.toBe(id);
+    expect(isReceived(other!)).toBe(true);
+    expect(isReceived(id)).toBe(true);
+    expect(await db.texts.where('assignmentId').equals(id).count()).toBe(texts.length);
   });
 
   it('verschijnt niet bij een eigen opdracht met dezelfde titel', async () => {
@@ -277,5 +278,108 @@ describe('instellingen in de back-up', () => {
     expect((await importDataset(file(3))).sameName.pairs).toBe(0); // zelfde bestand nog eens
     expect((await importDataset(file(3, [revision]))).sameName.pairs).toBe(0); // eigen herziening
     expect((await importDataset(file(4))).sameName).toEqual({ pairs: 6, names: ['Docent'] });
+  });
+});
+
+describe('gelijke namen en oude back-ups', () => {
+  let blob: Blob;
+  beforeAll(() => {
+    vi.stubGlobal('document', { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } });
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { blob = b as Blob; return 'blob:x'; });
+  });
+  afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  const names = ['Sam', 'Sam', 'Kim', 'Bo'];
+  // Teksten op papier: geen inhoud, bestandsnaam = naam, soms op dezelfde milliseconde
+  const paper = names.map((name, i) => ({ id: i + 1, assignmentId: 1, content: '', originalFilename: name, anonymizedName: name, createdAt: new Date(2025, 0, 1) }));
+  const file = (title: string, textList: object[] = paper, list: object[] = judgements) =>
+    new File([JSON.stringify({ assignment: { ...assignment, title }, texts: textList, judgements: list })], 'x.json');
+  const find = async (title: string) => (await db.assignments.where('title').equals(title).first())!.id!;
+  const own = (id: number) => db.texts.where('assignmentId').equals(id).toArray();
+  const backup = async (id: number) => { await exportDataset(id); return JSON.parse(await blob.text()); };
+
+  it('houdt twee leerlingen met dezelfde naam uit elkaar bij terugzetten, met elk hun vaste cijfer', async () => {
+    await importDataset(file('Sam bron'));
+    const id = await find('Sam bron');
+    const [sam1, sam2] = await own(id);
+    await saveAssignmentMeta(id, { anchors: [{ textId: sam1.id!, grade: 9 }, { textId: sam2.id!, grade: 4 }] });
+    const data = await backup(id);
+    data.assignment.title = 'Sam hersteld';
+    await importDataset(new File([JSON.stringify(data)], 'x.json'));
+    const restored = await find('Sam hersteld');
+    expect((await own(restored)).map(t => t.anonymizedName)).toEqual(names);
+    expect(await ranking(restored)).toEqual(await ranking(id));
+    const { anchors } = (await db.assignmentMeta.get(restored))!;
+    expect(new Set(anchors!.map(a => a.textId)).size).toBe(2);
+  });
+
+  it('voegt bij opnieuw openen niets toe', async () => {
+    await importDataset(file('Sam nogmaals'));
+    expect(await importDataset(file('Sam nogmaals'))).toMatchObject({ newTexts: 0, newJudgements: 0 });
+  });
+
+  it('koppelt op uploadmoment als een van de twee gelijke namen al verwijderd is', async () => {
+    const dated = paper.map((t, i) => ({ ...t, createdAt: new Date(2025, 0, 1, i) }));
+    await importDataset(file('Sam weg', dated, []));
+    const id = await find('Sam weg');
+    const [first, second] = await own(id);
+    await db.texts.delete(first.id!);
+    await importDataset(file('Sam weg', dated, [judgements[3]])); // paar 1-3: de eerste Sam tegen Kim
+    const [judgement] = await db.judgements.where('assignmentId').equals(id).toArray();
+    expect(judgement.textAId).not.toBe(second.id);
+  });
+
+  it('meldt ontbrekende instellingen bij een oude back-up, niet bij een nieuwe of een deelbestand', async () => {
+    expect((await importDataset(file('Oud zonder'))).settingsMissing).toBe(true);
+    const data = await backup(await find('Oud zonder')); // nooit iets ingesteld
+    data.assignment.title = 'Nieuw met';
+    expect((await importDataset(new File([JSON.stringify(data)], 'x.json'))).settingsMissing).toBe(false);
+    expect((await importDataset(file('Deelbestand', paper, []))).settingsMissing).toBe(false);
+  });
+});
+
+describe('andere klas met dezelfde titel', () => {
+  const list = (names: string[], content: (n: string) => string, day = 1) => names.map((n, i) =>
+    ({ id: i + 1, assignmentId: 1, content: content(n), originalFilename: `${n}.txt`, anonymizedName: n, createdAt: new Date(2025, 0, day) }));
+  const file = (title: string, textList: object[]) =>
+    new File([JSON.stringify({ assignment: { ...assignment, title }, texts: textList, judgements: [] })], 'x.json');
+  const count = (id: number) => db.texts.where('assignmentId').equals(id).count();
+
+  it('wordt een aparte opdracht, en opnieuw openen komt weer daar uit', async () => {
+    const first = await importDataset(file('Betoog 4', list(['Sam', 'Kim'], n => `klas a ${n}`)));
+    const other = file('Betoog 4', list(['Sam', 'Kim'], n => `klas b ${n}`, 2));
+    const second = await importDataset(other);
+    expect(second).toMatchObject({ isNew: true, sameTitle: true, newTexts: 2 });
+    expect(await count(first.assignmentId)).toBe(2);
+    expect(await importDataset(other)).toMatchObject({ isNew: false, assignmentId: second.assignmentId, newTexts: 0 });
+  });
+
+  it('voegt samen met een aangevulde opdracht en met dezelfde papieren klas', async () => {
+    const grown = await importDataset(file('Aangevuld', list(['Sam', 'Kim'], n => n)));
+    expect(await importDataset(file('Aangevuld', list(['Sam', 'Kim', 'Bo'], n => n, 2))))
+      .toMatchObject({ assignmentId: grown.assignmentId, newTexts: 1 });
+    const paper = await importDataset(file('Papier', list(['Sam', 'Kim'], () => '')));
+    expect(await importDataset(file('Papier', list(['Sam', 'Kim'], () => '', 2))))
+      .toMatchObject({ assignmentId: paper.assignmentId, newTexts: 0 });
+    expect(await importDataset(file('Papier', list(['Bo', 'Lux'], () => '', 3)))).toMatchObject({ isNew: true });
+  });
+});
+
+describe('instellingen uit een ouder bestand alsnog overnemen', () => {
+  it('via back-up, verwijderen, oud bestand en back-up openen blijft alles bewaard', async () => {
+    const data = (gradeBase: number, textList: object[], list: object[]) => new File([JSON.stringify({
+      assignment: { ...assignment, title: 'Uitweg' }, texts: textList, judgements: list, assignmentMeta: { assignmentId: 1, gradeBase },
+    })], 'x.json');
+    const old = () => data(6, texts.slice(0, 3), judgements.slice(0, 2));
+    const newer = data(8, texts, judgements); // de back-up met later toegevoegde leerling en oordelen
+    const first = await importDataset(old());
+    await db.texts.where('assignmentId').equals(first.assignmentId).delete();
+    await db.judgements.where('assignmentId').equals(first.assignmentId).delete();
+    await db.assignments.delete(first.assignmentId);
+    const { assignmentId } = await importDataset(old());
+    await importDataset(newer);
+    expect(await db.texts.where('assignmentId').equals(assignmentId).count()).toBe(4);
+    expect(await db.judgements.where('assignmentId').equals(assignmentId).count()).toBe(judgements.length);
+    expect(await db.assignmentMeta.get(assignmentId)).toMatchObject({ gradeBase: 6 });
   });
 });
