@@ -36,7 +36,7 @@ export function ReliabilityCard({ results, perText, graphConnected, allPairsJudg
   const exhausted = !own.canContinue && !isReliable;
   const groups = results.some(r => r.place);
   const doubtful = results.filter(r => r.place?.doubt.length).length;
-  const doubts = doubtful === 0 ? "" : ` Bij ${doubtful} ${doubtful === 1 ? "tekst" : "teksten"} twijfelt de app tussen twee groepen.`;
+  const doubts = doubtful === 0 ? "" : ` Bij ${doubtful} ${doubtful === 1 ? "tekst" : "teksten"} is de groep onzeker.`;
   const [title, message] = !groups
     ? [MESSAGES[status][0], isReliable ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken, zoals gekozen. ${gradeCaution(counts) ? "Dat geeft een redelijk beeld. De cijfers geven alleen een richting." : MESSAGES.reliable[1]}` : MESSAGES[status][1]]
     : isReliable

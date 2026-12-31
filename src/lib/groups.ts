@@ -38,5 +38,5 @@ export const byGroup = <T extends { place?: GroupPlace; anonymizedName: string }
 
 /** "Bovenste of middelste groep", voor scherm en downloads; leeg zonder twijfel */
 export const doubtText = ({ group, doubt }: GroupPlace) =>
-  doubt.length === 0 ? "" : [group, ...doubt].sort((a, b) => a - b)
+  doubt.length === 0 ? "" : doubt.length > 1 ? "Alle drie de groepen" : [group, ...doubt].sort((a, b) => a - b)
     .map((g, i) => (i === 0 ? GROUPS[g] : GROUPS[g].toLowerCase()).replace(" groep", "")).join(" of ") + " groep";

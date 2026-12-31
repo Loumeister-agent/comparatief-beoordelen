@@ -42,6 +42,7 @@ it('maakt drie even grote groepen en merkt teksten bij een grens als twijfel', (
   expect(places.map(p => p.doubt)).toEqual([[], [1], [0], [], [], []]);
   expect(doubtText(places[1])).toBe('Bovenste of middelste groep');
   expect(doubtText(places[0])).toBe('');
+  expect(doubtText({ group: 1, doubt: [0, 2] })).toBe('Alle drie de groepen');
 });
 
 it('houdt teksten met dezelfde rang bij elkaar en kan met heel kleine groepen om', () => {
