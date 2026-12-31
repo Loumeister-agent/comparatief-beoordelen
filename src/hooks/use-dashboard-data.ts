@@ -176,7 +176,17 @@ export function useDashboardData() {
           return;
         }
         const kept = result.settingsSkipped ? ' Je eigen cijferinstellingen en vaste cijfers blijven gelden; die uit het bestand zijn niet overgenomen.' : '';
-        toast({ title: 'Bestand geopend', description: importSummary(result) + kept });
+        const { pairs, names } = result.sameName;
+        if (pairs > 0) {
+          toast({
+            title: 'Let op: niet alle oordelen tellen mee',
+            description: `${importSummary(result)}${kept} Bij ${pairs} ${pairs === 1 ? 'paar' : 'paren'} stond al een oordeel onder de naam ${names.join(', ')}. Per naam telt alleen het nieuwste. Was dit een andere docent? Dan telt nu maar één van jullie bij ${pairs === 1 ? 'dat paar' : 'die paren'}. Spreek voortaan ieder een andere naam af; al gegeven oordelen verandert dat niet.`,
+            variant: 'destructive',
+            duration: Infinity,
+          });
+        } else {
+          toast({ title: 'Bestand geopend', description: importSummary(result) + kept });
+        }
       } else {
         throw new Error('Ongeldig bestandsformaat. Gebruik .xlsx, .csv of .json');
       }

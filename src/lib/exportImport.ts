@@ -90,6 +90,8 @@ export async function importDataset(file: File): Promise<{
   assignmentTitle: string;
   isConnected: boolean;
   settingsSkipped: boolean;
+  /** Paren waar een oordeel onder dezelfde naam maar van een ander moment stond: daarvan telt alleen het nieuwste. */
+  sameName: { pairs: number; names: string[] };
 }> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -186,9 +188,20 @@ export async function importDataset(file: File): Promise<{
           .equals(assignmentId)
           .toArray();
 
+        // Per paar en naam telt alleen het nieuwste oordeel (getEffectiveJudgements); eindoordelen vallen daarbuiten.
+        const raterPair = (a: number, b: number, j: Judgement) => `${pairKey(a, b)}|${j.raterId ?? ''}`;
+        const before = new Set<string>();
+        const raterPairsBefore = new Set<string>();
         existingJudgements.forEach(j => {
           judgedPairs.add(judgementKey(j.textAId, j.textBId, j));
+          before.add(judgementKey(j.textAId, j.textBId, j));
+          if (!j.isFinal) raterPairsBefore.add(raterPair(j.textAId, j.textBId, j));
         });
+        // Bevat het bestand een oordeel dat er al stond, dan is het dezelfde docent die iets herzag.
+        // shortcut: wie jouw back-up opent en onder jouw naam oordeelt, krijgt geen waarschuwing;
+        // uit elkaar houden kan pas met een eigen id per apparaat in de opslag.
+        const sameHistory = new Set<string>();
+        const added = new Map<string, string>(); // paar+naam -> naam
 
         for (const judgement of judgements) {
           // Map oude text IDs naar nieuwe IDs
@@ -202,6 +215,9 @@ export async function importDataset(file: File): Promise<{
 
           // Check duplicaat
           const key = judgementKey(newTextAId, newTextBId, judgement);
+          const group = raterPair(newTextAId, newTextBId, judgement);
+          if (before.has(key)) sameHistory.add(group);
+          else if (!judgement.isFinal && raterPairsBefore.has(group)) added.set(group, judgement.raterName || 'onbekend');
           if (judgedPairs.has(key)) {
             continue; // Skip duplicaat
           }
@@ -225,7 +241,10 @@ export async function importDataset(file: File): Promise<{
         const allJudgements = await db.judgements.where('assignmentId').equals(assignmentId).toArray();
         const connected = isConnected(allTexts, allJudgements);
 
+        const clashes = [...added].filter(([group]) => !sameHistory.has(group));
+
         resolve({
+          sameName: { pairs: clashes.length, names: [...new Set(clashes.map(([, name]) => name))] },
           newTexts: newTextsCount,
           newJudgements: newJudgementsCount,
           assignmentTitle: assignment.title,
