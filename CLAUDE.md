@@ -45,7 +45,7 @@ npm run preview      # preview production build
 
 | File | Responsibility |
 |------|----------------|
-| `bradley-terry.ts` | BT model fitting (Newton-Raphson), full Hessian SE via Cholesky |
+| `bradley-terry.ts` | BT model fitting (damped Newton, `fitThetas`, shared with `split-half.ts`), full Hessian SE via Cholesky |
 | `pairing.ts` | Smart pair generation: bridging phase + intra-component scoring |
 | `reliability.ts` | Stop advice on the compare screen (rule from `reliability-status.ts`), plus diagnostics: core SE, ladder evidence, convergence |
 | `constants.ts` | All thresholds (COMPARISONS_TARGET=20, COMPARISONS_MODERATE=14, etc.) |
