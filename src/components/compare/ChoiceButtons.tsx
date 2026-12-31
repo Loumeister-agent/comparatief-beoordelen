@@ -44,7 +44,7 @@ export function ChoiceButtons({ left, right, onChoose, disabled, selected }: Cho
         className={`h-14 px-2 sm:px-4 text-base font-semibold bg-[hsl(var(--choice-a))] hover:bg-[hsl(var(--choice-a))] hover:opacity-90 text-white ${ring("left")}`}
       >
         {mark("left")}
-        <span className="truncate">{left.anonymizedName} is beter</span>
+        <span className="truncate max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight max-sm:[overflow-wrap:anywhere]">{left.anonymizedName} is beter</span>
         <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets A</kbd>
       </Button>
       <Button
@@ -65,7 +65,7 @@ export function ChoiceButtons({ left, right, onChoose, disabled, selected }: Cho
         className={`h-14 px-2 sm:px-4 text-base font-semibold bg-[hsl(var(--choice-b))] hover:bg-[hsl(var(--choice-b))] hover:opacity-90 text-white ${ring("right")}`}
       >
         {mark("right")}
-        <span className="truncate">{right.anonymizedName} is beter</span>
+        <span className="truncate max-sm:whitespace-normal max-sm:line-clamp-2 max-sm:leading-tight max-sm:[overflow-wrap:anywhere]">{right.anonymizedName} is beter</span>
         <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets B</kbd>
       </Button>
     </div>

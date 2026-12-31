@@ -247,7 +247,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
 
         <p className="mt-4 text-sm text-muted-foreground">
           De cijfers vergelijken leerlingen met elkaar: de gemiddelde tekst krijgt standaard een 7,0. Met het potlood zet je een cijfer vast.
-          Klik op een tekst om hem te lezen en de vergelijkingen en opmerkingen te zien.
+          Klik op een tekst om de vergelijkingen en opmerkingen te zien, en de tekst zelf als die in de app staat.
         </p>
         <Button variant="ghost" size="sm" onClick={() => setShowDetails(!showDetails)} aria-expanded={showDetails} className="mt-2 -ml-3 text-muted-foreground no-print">
           {showDetails ? <EyeOff className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}

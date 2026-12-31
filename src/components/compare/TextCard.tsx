@@ -1,5 +1,6 @@
 // src/components/compare/TextCard.tsx
 import { useState } from "react";
+import DOMPurify from "dompurify";
 import { Maximize2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,11 +11,12 @@ interface TextCardProps {
   colorClass: string; // e.g. "bg-primary/10 text-primary" or "bg-secondary/10 text-secondary-foreground"
 }
 
+// Tekst van een leerling of uit een gedeeld bestand: eerst scripts en javascript-links eruit
 export function TextBody({ text }: { text: Pick<Text, "content" | "contentHtml"> }) {
   return text.contentHtml ? (
     <div
       className="docx-content prose prose-sm max-w-none text-foreground leading-relaxed"
-      dangerouslySetInnerHTML={{ __html: text.contentHtml }}
+      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(text.contentHtml) }}
     />
   ) : (
     <div className="whitespace-pre-wrap text-foreground leading-relaxed">{text.content}</div>
