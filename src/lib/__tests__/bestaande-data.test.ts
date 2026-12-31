@@ -265,4 +265,17 @@ describe('instellingen in de back-up', () => {
     expect(await exported(exportDataset(id, { settings: false }))).not.toHaveProperty('assignmentMeta');
     expect(await exported(exportTextsOnly(id))).not.toHaveProperty('assignmentMeta');
   });
+
+  it('waarschuwt als een andere docent onder dezelfde naam oordeelde, niet bij een herziening', async () => {
+    const file = (hour: number, extra: object[] = []) => {
+      const own = judgements.map(j => ({ ...j, raterId: 'rater-docent', raterName: 'Docent', createdAt: new Date(2025, 0, hour, j.id) }));
+      return new File([JSON.stringify({ assignment: { ...assignment, id: 1, title: 'Verzonnen dubbele naam' }, texts, judgements: [...own, ...extra] })], 'x.json');
+    };
+    const revision = { ...judgements[0], id: 7, winner: 'B', raterId: 'rater-docent', raterName: 'Docent', createdAt: new Date(2025, 0, 9) };
+
+    expect((await importDataset(file(3))).sameName.pairs).toBe(0);
+    expect((await importDataset(file(3))).sameName.pairs).toBe(0); // zelfde bestand nog eens
+    expect((await importDataset(file(3, [revision]))).sameName.pairs).toBe(0); // eigen herziening
+    expect((await importDataset(file(4))).sameName).toEqual({ pairs: 6, names: ['Docent'] });
+  });
 });
