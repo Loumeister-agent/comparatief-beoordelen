@@ -37,6 +37,9 @@ export async function openDataset(file: File) {
   return { result, compareId: result.assignmentId };
 }
 
+/** Bewaarde waarschuwing over twee docenten met dezelfde naam. */
+export const clashKey = (assignmentId: number) => `dubbele-naam-${assignmentId}`;
+
 export const SHARE_TOAST = {
   title: "Bestand voor je collega staat bij je downloads",
   description: "Stuur het per mail of Teams. Je collega opent de app en kiest 'Bestand openen'. Er staan geen oordelen in.",
