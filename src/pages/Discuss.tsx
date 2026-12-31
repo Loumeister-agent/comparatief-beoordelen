@@ -22,7 +22,7 @@ const Discuss = () => {
   const pair = searchParams.get("pair"); // één paar opnieuw; anders alles wat nog open staat
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { raterName, raterId } = useRaterIdentification();
+  const { raterName, raterId } = useRaterIdentification(Number(assignmentId) || undefined);
   const { data, loading } = useAssignmentData(assignmentId);
 
   const [index, setIndex] = useState(0);

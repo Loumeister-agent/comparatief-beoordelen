@@ -220,6 +220,7 @@ describe('instellingen in de back-up', () => {
   beforeAll(() => {
     vi.stubGlobal('document', { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } });
     vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { blob = b as Blob; return 'blob:x'; });
+    vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'raterName' ? 'Verzonnen Afzender' : null) });
   });
   afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -264,7 +265,9 @@ describe('instellingen in de back-up', () => {
   it('stuurt geen instellingen mee bij Stuur terug of Deel met collega', async () => {
     const id = await make('Delen');
     expect(await exported(exportDataset(id, { settings: false }))).not.toHaveProperty('assignmentMeta');
-    expect(await exported(exportTextsOnly(id))).not.toHaveProperty('assignmentMeta');
+    const shared = await exported(exportTextsOnly(id));
+    expect(shared).not.toHaveProperty('assignmentMeta');
+    expect(shared.sharedBy).toBe('Verzonnen Afzender');
   });
 
   it('waarschuwt als een andere docent onder dezelfde naam oordeelde, niet bij een herziening', async () => {
@@ -381,5 +384,20 @@ describe('instellingen uit een ouder bestand alsnog overnemen', () => {
     expect(await db.texts.where('assignmentId').equals(assignmentId).count()).toBe(4);
     expect(await db.judgements.where('assignmentId').equals(assignmentId).count()).toBe(judgements.length);
     expect(await db.assignmentMeta.get(assignmentId)).toMatchObject({ gradeBase: 6 });
+  });
+});
+
+describe('eindoordeel van een collega en de telling na samenvoegen', () => {
+  const vote = (raterId: string, textAId: number, textBId: number, winner: 'A' | 'B', hour: number, isFinal = false) =>
+    ({ assignmentId: 1, textAId, textBId, winner, raterId, isFinal, createdAt: new Date(2025, 5, 1, hour) });
+  const file = (list: object[]) =>
+    new File([JSON.stringify({ assignment: { ...assignment, title: 'Eindoordeel' }, texts, judgements: list })], 'x.json');
+
+  it('meldt een vervangen eindoordeel en wat niet meetelt', async () => {
+    await importDataset(file([vote('een', 1, 2, 'A', 1), vote('een', 1, 2, 'A', 2, true)]));
+    // Zelfde keuze, andersom opgeslagen: niets vervangen
+    expect(await importDataset(file([vote('twee', 2, 1, 'B', 3, true)]))).toMatchObject({ replacedFinals: 0, notCounted: 0 });
+    expect(await importDataset(file([vote('twee', 1, 2, 'B', 4, true), vote('drie', 1, 2, 'B', 5), vote('drie', 2, 3, 'A', 6)])))
+      .toMatchObject({ newJudgements: 3, replacedFinals: 1, notCounted: 1 });
   });
 });

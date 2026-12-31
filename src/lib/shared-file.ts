@@ -1,6 +1,7 @@
 // Delen met een collega: wie een bestand zonder oordelen opent, stuurt later zijn oordelen terug.
 import { db } from "@/lib/db";
 import { type DatasetExport, importDataset } from "@/lib/exportImport";
+import { senderKey } from "@/lib/rater-id";
 
 const key = (assignmentId: number) => `terugsturen-${assignmentId}`;
 
@@ -30,10 +31,14 @@ export async function withReceivedCheck<T>(runImport: () => Promise<T>): Promise
 
 /** Opent een JSON-bestand; compareId is gevuld als het een ontvangen opdracht is om te vergelijken. */
 export async function openDataset(file: File) {
-  const { judgements } = JSON.parse(await file.text()) as Partial<DatasetExport>;
+  const { judgements, sharedBy } = JSON.parse(await file.text()) as Partial<DatasetExport>;
   const result = await withReceivedCheck(() => importDataset(file));
   if (judgements?.length !== 0 || (!result.isNew && !isReceived(result.assignmentId))) return { result };
   markReceived(result.assignmentId);
+  // Alleen zolang je nog niets koos: daarna zou een andere naam je eigen oordelen dubbel laten tellen
+  if (sharedBy && await db.judgements.where("assignmentId").equals(result.assignmentId).count() === 0) {
+    localStorage.setItem(senderKey(result.assignmentId), sharedBy);
+  }
   return { result, compareId: result.assignmentId };
 }
 

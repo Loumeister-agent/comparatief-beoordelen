@@ -2,12 +2,15 @@ import { db, Assignment, AssignmentMeta, Text, Judgement } from './db';
 import { isConnected } from './graph';
 import { pairKey } from './utils';
 import { saveAssignmentMeta } from './assignment-meta';
+import { currentName, slug } from './rater-id';
+import { getEffectiveJudgements } from './effective-judgements';
 
 export interface DatasetExport {
   assignment: Assignment;
   texts: Text[];
   judgements: Judgement[];
   assignmentMeta?: AssignmentMeta; // cijferinstellingen en vaste cijfers; ontbreekt in oudere bestanden
+  sharedBy?: string; // alleen in een deelbestand: de naam van de afzender
 }
 
 /** True als het bestand een andere cijferberekening heeft dan de opdracht die er al staat. */
@@ -69,6 +72,8 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
     texts,
     judgements: [], // geen oordelen — collega start blanco
   };
+  const name = currentName(assignmentId);
+  if (name && slug(name) !== 'docent') data.sharedBy = name;
 
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
@@ -112,6 +117,10 @@ export async function importDataset(file: File): Promise<{
   settingsSkipped: boolean;
   /** Een nieuwe opdracht uit een bestand met oordelen maar zonder cijferinstellingen: de standaardcijfers gelden. */
   settingsMissing: boolean;
+  /** Toegevoegde oordelen die niet meetellen: er is een eindoordeel of een nieuwer oordeel van dezelfde docent. */
+  notCounted: number;
+  /** Paren waar een later eindoordeel uit het bestand een ander eindoordeel verving. */
+  replacedFinals: number;
   /** Paren waar een oordeel onder dezelfde naam maar van een ander moment stond: daarvan telt alleen het nieuwste. */
   sameName: { pairs: number; names: string[] };
 }> {
@@ -237,6 +246,7 @@ export async function importDataset(file: File): Promise<{
         // shortcut: wie jouw back-up opent en onder jouw naam oordeelt, krijgt geen waarschuwing;
         // uit elkaar houden kan pas met een eigen id per apparaat in de opslag.
         const sameHistory = new Set<string>();
+        const addedIds = new Set<number>();
         const added = new Map<string, string>(); // paar+naam -> naam
 
         for (const judgement of judgements) {
@@ -260,7 +270,7 @@ export async function importDataset(file: File): Promise<{
 
           // Voeg oordeel toe
           const { id, ...judgementData } = judgement;
-          await db.judgements.add({
+          const newId = await db.judgements.add({
             ...judgementData,
             assignmentId,
             textAId: newTextAId,
@@ -269,6 +279,7 @@ export async function importDataset(file: File): Promise<{
           });
           
           judgedPairs.add(key);
+          addedIds.add(newId);
           newJudgementsCount++;
         }
 
@@ -278,6 +289,13 @@ export async function importDataset(file: File): Promise<{
         const connected = isConnected(allTexts, allJudgements);
 
         const clashes = [...added].filter(([group]) => !sameHistory.has(group));
+
+        const counting = getEffectiveJudgements(allJudgements);
+        const notCounted = addedIds.size - counting.filter(j => addedIds.has(j.id!)).length;
+        const choice = (j: Judgement) => (j.winner === 'A' ? j.textAId : j.winner === 'B' ? j.textBId : 0);
+        const finalsBefore = getEffectiveJudgements(existingJudgements.filter(j => j.isFinal));
+        const replacedFinals = finalsBefore.filter(old => counting.some(now => addedIds.has(now.id!) &&
+          pairKey(now.textAId, now.textBId) === pairKey(old.textAId, old.textBId) && choice(now) !== choice(old))).length;
 
         resolve({
           sameName: { pairs: clashes.length, names: [...new Set(clashes.map(([, name]) => name))] },
@@ -290,6 +308,8 @@ export async function importDataset(file: File): Promise<{
           isConnected: connected,
           settingsSkipped,
           settingsMissing: !existing && !data.assignmentMeta && judgements.length > 0,
+          notCounted,
+          replacedFinals,
         });
       } catch (error) {
         reject(error);
