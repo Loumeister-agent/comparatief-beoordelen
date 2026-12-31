@@ -177,7 +177,8 @@ export function useDashboardData() {
           navigate(`/compare/${compareId}`);
           return;
         }
-        const kept = result.settingsSkipped ? ' Je eigen cijferinstellingen en vaste cijfers blijven gelden; die uit het bestand zijn niet overgenomen.' : '';
+        const kept = result.settingsSkipped ? ' Je eigen cijferinstellingen en vaste cijfers blijven gelden; die uit het bestand zijn niet overgenomen.'
+          : result.settingsMissing ? ' Dit bestand bevat geen cijferinstellingen, dus de standaardcijfers gelden. Had je eigen instellingen of vaste cijfers, stel die dan opnieuw in.' : '';
         const { pairs, names } = result.sameName;
         if (pairs > 0) {
           toast({
@@ -187,7 +188,7 @@ export function useDashboardData() {
             duration: Infinity,
           });
         } else {
-          toast({ title: 'Bestand geopend', description: importSummary(result) + kept });
+          toast({ title: 'Bestand geopend', description: importSummary(result) + kept, duration: kept ? 15000 : undefined });
         }
       } else {
         throw new Error('Ongeldig bestandsformaat. Gebruik .xlsx, .csv of .json');
