@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Trash2, UserPlus } from 'lucide-react';
+import { ADDED_BY_HAND } from '@/lib/constants';
 import { fileNameOf } from '@/lib/utils';
 import { db, Text } from '@/lib/db';
 import { useToast } from '@/hooks/use-toast';
@@ -55,7 +56,7 @@ export function ManageStudentsDialog({
         assignmentId,
         anonymizedName: newStudentName.trim(),
         content: '',
-        originalFilename: 'Handmatig toegevoegd',
+        originalFilename: ADDED_BY_HAND,
         createdAt: new Date()
       });
 

@@ -67,7 +67,7 @@ const Compare = () => {
   const received = !!assignment && isReceived(assignment.id!);
   const showRaterPrompt = promptOpen || (received && isAnonymous && !loading && myJudgements.length === 0);
 
-  const names = useMemo(() => knownNames(allTexts), [allTexts]);
+  const names = useMemo(() => knownNames(allTexts, assignment?.names), [allTexts, assignment]);
 
   // Local UI state for comments
   // Per tekst, zodat een opmerking bij haar tekst blijft als het paar wisselt

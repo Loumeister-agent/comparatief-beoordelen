@@ -36,7 +36,7 @@ const Discuss = () => {
       .filter(d => pair ? pairKey(d.textAId, d.textBId) === pair : !d.finalWinner);
   }, [data, pair]);
 
-  const names = useMemo(() => knownNames(data?.texts ?? []), [data]);
+  const names = useMemo(() => knownNames(data?.texts ?? [], data?.assignment.names), [data]);
 
   const choose = useCallback((s: Side) => { if (!saving) setSide(s); }, [saving]);
 

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { boxesFor, COVER_COLOR, stripOf, type Box, type Covers } from "@/lib/photos";
+import { boxesFor, COVER_COLOR, hasStrip, stripOf, type Box, type Covers } from "@/lib/photos";
 
 export interface Sheet {
   page: Blob;
@@ -88,7 +88,7 @@ export function CoverCheck({ sheets, covers, onChange, onRotate }: CoverCheckPro
       <div className="max-w-prose space-y-2">
         <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold leading-tight outline-none">Kijk na of er nog namen zichtbaar zijn</h2>
         <p>
-          {covers.stripOn && "Bovenaan het eerste blad van elke tekst is een strook afgedekt, want daar staat vaak de naam. Kijk of de strook hoog genoeg is. "}
+          {covers.stripOn && `Bovenaan ${covers.everySheet ? "elk blad" : "het eerste blad van elke tekst"} is een strook afgedekt, want daar staat vaak de naam. Kijk of de strook hoog genoeg is. `}
           Staat er {covers.stripOn && "ergens anders "}een naam? Kies het blad en sleep een vak over de naam.
         </p>
         <p className="text-sm text-muted-foreground">
@@ -107,6 +107,12 @@ export function CoverCheck({ sheets, covers, onChange, onRotate }: CoverCheckPro
           />
           <Label htmlFor="strip">Bovenste strook afdekken</Label>
         </div>
+        {covers.stripOn && sheets.some(s => !s.first) && (
+          <div className="flex items-center gap-2">
+            <Checkbox id="every-sheet" checked={covers.everySheet} onCheckedChange={(on) => onChange({ ...covers, everySheet: on === true })} />
+            <Label htmlFor="every-sheet">Ook op de volgende bladen</Label>
+          </div>
+        )}
         {covers.stripOn && <StripSlider value={covers.strip} onChange={(strip) => onChange({ ...covers, strip })} />}
       </div>
 
@@ -154,7 +160,7 @@ export function CoverCheck({ sheets, covers, onChange, onRotate }: CoverCheckPro
                   <RotateCw className="w-4 h-4" />
                   Draaien
                 </Button>
-                {sheet.first && <StripSlider value={stripOf(covers, sheet.page)} onChange={(strip) => change({ strip })} />}
+                {hasStrip(covers, sheet.first) && <StripSlider value={stripOf(covers, sheet.page)} onChange={(strip) => change({ strip })} />}
               </div>
 
               <div
@@ -171,7 +177,7 @@ export function CoverCheck({ sheets, covers, onChange, onRotate }: CoverCheckPro
               >
                 {/* Met een vinger kun je niet tegelijk scrollen en slepen: dan past het hele blad in beeld */}
                 <PageImage page={sheet.page} alt={sheet.name} className="max-w-full [@media(pointer:coarse)]:max-h-[60svh]" />
-                {sheet.first && <div className="absolute" style={place({ x: 0, y: 0, w: 1, h: stripOf(covers, sheet.page) })} />}
+                {hasStrip(covers, sheet.first) && <div className="absolute" style={place({ x: 0, y: 0, w: 1, h: stripOf(covers, sheet.page) })} />}
                 {own.boxes.map((b, i) => (
                   <div
                     key={i}

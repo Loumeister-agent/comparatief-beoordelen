@@ -106,7 +106,7 @@ npm run preview      # preview production build
 
 ```
 assignments:   ++id, title, createdAt
-                 fields: title, genre, createdAt, updatedAt, numComparisons? (old, not used)
+                 fields: title, genre, createdAt, updatedAt, numComparisons? (old, not used), names? (from a shared file)
 texts:         ++id, assignmentId, anonymizedName
                  fields: content, contentHtml?, pages? (JPEG blobs), originalFilename, anonymizedName, createdAt
 judgements:    ++id, assignmentId, pairKey, textAId, textBId, raterId, supersedesJudgementId, createdAt
@@ -143,7 +143,7 @@ Two phases: (1) **bridging** to connect disconnected graph components, (2) **int
 Total = texts x 10, from Kinnear, Jones & Davies (2025) and Verhavert et al. (2019). It is a guideline from non-adaptive studies, so the UI never promises a reliability of .80. Each rater judges a pair once, so raters x (texts - 1) < 20 means more raters are needed. A stored `numComparisons` is ignored.
 
 ### Photos live on the text row
-`Text.pages` holds JPEG blobs (max 2000 px); no table or index changed, so the schema stays v9 and deleting a text deletes its photos. In JSON files each page is a `data:image/jpeg` URL. Covers are painted into the image before it is stored, so a covered name is in no back-up or shared file. The UI never promises anonymity.
+`Text.pages` holds JPEG blobs (max 2000 px); no table or index changed, so the schema stays v9 and deleting a text deletes its photos. In JSON files each page is a `data:image/jpeg` URL. Covers are painted into the image before it is stored, so a covered name is in no back-up or shared file. "Deel met collega" leaves out `originalFilename` and sends `assignment.names` (only words already in the texts, to cover on screen); merging treats a missing file name as a match. The UI never promises anonymity.
 
 ### Grading is norm-referenced
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.
