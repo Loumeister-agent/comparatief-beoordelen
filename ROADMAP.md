@@ -69,6 +69,8 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 
 ### PLAN-24: Randomized Left/Right Presentation
 
+**Status**: gebouwd (volgorde per paar en beoordelaar, in `src/lib/display-order.ts`)
+
 **Priority**: Highest — methodological safeguard
 
 **Complexity**: Low

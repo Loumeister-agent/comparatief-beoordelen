@@ -69,7 +69,7 @@ const Compare = () => {
   const manualTextB = manualActive ? allTexts.find(t => t.id === Number(manualTextBId)) : undefined;
   const isManualPair = !!manualTextA && !!manualTextB;
   const displayPair = isManualPair ? { textA: manualTextA, textB: manualTextB } : pairs[currentIndex];
-  const order = displayPair && displayOrder(displayPair.textA, displayPair.textB);
+  const order = displayPair && displayOrder(displayPair.textA, displayPair.textB, raterId);
   const leftIsA = order?.leftIsA;
   const commentLeft = comments[order?.left.id ?? -1] ?? "";
   const commentRight = comments[order?.right.id ?? -1] ?? "";
@@ -125,14 +125,13 @@ const Compare = () => {
       const bId = Number(manualTextBId);
       if (!aId || !bId || aId === bId) return;
 
-      // Map winner relative to display order (left/right sorted alphabetically)
+      // Opmerkingen staan op het scherm links en rechts
       const textA = allTexts.find(t => t.id === aId);
       const textB = allTexts.find(t => t.id === bId);
       if (!textA || !textB) return;
 
-      const { leftIsA } = displayOrder(textA, textB);
+      const { leftIsA } = displayOrder(textA, textB, raterId);
 
-      // Comments are always left/right in display; map to A/B
       const commentA = leftIsA ? commentLeft.trim() : commentRight.trim();
       const commentB = leftIsA ? commentRight.trim() : commentLeft.trim();
 
@@ -144,7 +143,7 @@ const Compare = () => {
       setManualTextBId("");
       setSupersedesId(undefined);
     },
-    [manualTextAId, manualTextBId, allTexts, commentLeft, commentRight, isFinal, saveManualJudgement, supersedesId, clearJudgedComments],
+    [manualTextAId, manualTextBId, allTexts, commentLeft, commentRight, isFinal, saveManualJudgement, supersedesId, clearJudgedComments, raterId],
   );
 
   const choose = useCallback((side: Side) => {
