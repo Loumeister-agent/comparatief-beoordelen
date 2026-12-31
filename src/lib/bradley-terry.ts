@@ -173,7 +173,7 @@ export function calculateBradleyTerry(
     if (pct <= topPct) return "Topgroep";
     if (pct <= 0.5) return "Bovengemiddeld";
     if (pct <= 0.9) return "Gemiddeld";
-    return "Onder gemiddeld";
+    return "Ondergemiddeld";
   }
 
   function gradeFromTheta(thetaCentered: number, stdTheta: number): number {

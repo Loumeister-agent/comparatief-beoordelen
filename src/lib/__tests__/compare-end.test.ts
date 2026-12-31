@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testin
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { useResultsData } from '@/hooks/use-results-data';
 import Compare from '@/pages/Compare';
+import Dashboard from '@/pages/Dashboard';
 import Results from '@/pages/Results';
 import { db, type Judgement } from '../db';
 import { pairKey } from '../utils';
@@ -129,4 +130,27 @@ it('noemt een groep pas betrouwbaar als het resultatenscherm dat ook doet', asyn
     cleanup();
   }
   expect(seen.size).toBe(2);
+});
+
+it('telt op het startscherm hetzelfde als op het vergelijkscherm, ook met een collega erbij', async () => {
+  const pairs = [[1, 2], [3, 4], [5, 6], [1, 3], [2, 5], [4, 6], [1, 4], [2, 6]];
+  await setup(6, [...pairs.map(([a, b], i) => vote('rater-sam', a, b, 'A', i)), vote('rater-robin', 1, 2, 'B', 20)]);
+  render(at('/', '/', createElement(Dashboard)));
+  await screen.findByText(/9 van ca\. 16 vergelijkingen/);
+  expect(screen.queryByText(/^0 van de/)).toBeNull();
+  cleanup();
+  openCompare();
+  await waitFor(() => expect(counter()).toBe('9 van ca. 16 vergelijkingen'));
+});
+
+it('houdt ongedaan maken bereikbaar tot de volgende keuze, ook op het eindscherm', async () => {
+  await setup(2);
+  openCompare();
+  await waitFor(() => expect(screen.getAllByRole('button', { name: /is beter/ })[0]).toHaveProperty('disabled', false));
+  fireEvent.keyDown(window, { key: 'a' });
+  await screen.findByText(/^Klaar:/);
+  fireEvent.click(screen.getByRole('button', { name: 'Ongedaan maken' }));
+  await screen.findByText('Welke tekst is beter?');
+  expect(await db.judgements.count()).toBe(0);
+  expect(screen.queryByRole('button', { name: 'Ongedaan maken' })).toBeNull();
 });

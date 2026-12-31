@@ -167,8 +167,8 @@ describe('calculateBradleyTerry', () => {
     // Ranks 6-9 (51-90%) = "Gemiddeld"
     expect(byRank[5].label).toBe('Gemiddeld');
     expect(byRank[8].label).toBe('Gemiddeld');
-    // Rank 10 (bottom 10%) = "Onder gemiddeld"
-    expect(byRank[9].label).toBe('Onder gemiddeld');
+    // Rank 10 (bottom 10%) = "Ondergemiddeld"
+    expect(byRank[9].label).toBe('Ondergemiddeld');
   });
 
   it('computes grades within [min, max] range', () => {

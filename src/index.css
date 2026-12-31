@@ -127,6 +127,17 @@
     font-size: 112.5%;
   }
 
+  /* De spatie van Alegreya Sans is smal (0,15em), op een gewoon scherm lopen woorden in elkaar.
+     Per element, want een geërfde em rekent met de lettergrootte van de ouder. */
+  * {
+    word-spacing: 0.08em;
+  }
+
+  .font-read,
+  .font-read * {
+    word-spacing: normal;
+  }
+
   body {
     @apply bg-desk text-foreground;
     font-variant-numeric: lining-nums;

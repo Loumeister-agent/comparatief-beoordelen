@@ -211,7 +211,7 @@ const ReadMe = () => {
                   <strong>Plek</strong>: de veeg laat zien hoeveel een cijfer nog kan verschuiven. Hoe breder de veeg, hoe minder zeker het cijfer.
                 </li>
                 <li>
-                  <strong>Label</strong> — Topgroep (beste 10%), Bovengemiddeld, Gemiddeld, of Onder gemiddeld (onderste 10%).
+                  <strong>Label</strong> — Topgroep (beste 10%), Bovengemiddeld, Gemiddeld, of Ondergemiddeld (onderste 10%).
                 </li>
               </ul>
             </div>

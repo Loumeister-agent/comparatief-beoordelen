@@ -7,7 +7,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { db, Assignment, AssignmentMeta, Text, Judgement } from "@/lib/db";
 import { generatePairs, type Pair } from "@/lib/pairing";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
-import { getEffectiveJudgements } from "@/lib/effective-judgements";
+import { getEffectiveJudgements, getProgress } from "@/lib/effective-judgements";
 import { assessReliability, ReliabilityAssessment } from "@/lib/reliability";
 import { useToast } from "@/hooks/use-toast";
 import { displayOrder } from "@/lib/display-order";
@@ -15,7 +15,7 @@ import { pairKey } from "@/lib/utils";
 import { MIN_BASE, SE_RELIABLE, DEFAULT_COMPARISONS_PER_TEXT, DEFAULT_BATCH_SIZE } from "@/lib/constants";
 
 // ─── BT Maps helper ───
-async function buildBTMaps(assignmentId: number, raterId: string) {
+async function buildBTMaps(assignmentId: number) {
   const texts = await db.texts.where("assignmentId").equals(assignmentId).toArray();
   const all = await db.judgements.where("assignmentId").equals(assignmentId).toArray();
   const judgements = getEffectiveJudgements(all);
@@ -24,11 +24,6 @@ async function buildBTMaps(assignmentId: number, raterId: string) {
   const se = new Map<number, number>(bt.map((r) => [r.textId, r.standardError]));
   // Advies en voortgang rekenen zoals het resultatenscherm, anders spreken de schermen elkaar tegen
   const finalFit = calculateBradleyTerry(texts, judgements, 0.1);
-
-  // Per beoordelaar telt alleen het nieuwste oordeel en een eindoordeel gaat voor: nog eens kiezen voegt niets toe
-  const donePairs = new Set(
-    all.filter((j) => j.raterId === raterId || j.isFinal).map((j) => pairKey(j.textAId, j.textBId)),
-  );
 
   const exposures = new Array(texts.length).fill(0);
   const id2idx = new Map<number, number>(texts.map((t, i) => [t.id!, i]));
@@ -39,7 +34,7 @@ async function buildBTMaps(assignmentId: number, raterId: string) {
     if (ib != null) exposures[ib]++;
   }
 
-  return { texts, judgements, all, theta, se, donePairs, exposures, finalFit };
+  return { texts, judgements, all, theta, se, exposures, finalFit };
 }
 
 function calculateDynamicBatchSize(texts: Text[], seMap: Map<number, number>, exposures: number[]): number {
@@ -86,16 +81,19 @@ function nextPairs(
 const slug = (name: string) => name.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
 const ownIdKey = (name: string) => `raterId:${name.trim().toLowerCase()}`;
 
+/** Een eigen id per naam gaat voor. */
+export const raterIdFor = (name: string) => !name ? 'rater-anon' : localStorage.getItem(ownIdKey(name)) ?? `rater-${slug(name)}`;
+
 export function useRaterIdentification() {
   const [raterName, setRaterName] = useState<string>(() => localStorage.getItem('raterName') || '');
   const [raterNameInput, setRaterNameInput] = useState('');
   const [showRaterPrompt, setShowRaterPrompt] = useState(() => !localStorage.getItem('raterName'));
 
-  // Een eigen id per naam gaat voor. Wie geen naam invult krijgt er een, zodat twee naamloze docenten
+  // Wie geen naam invult krijgt er een, zodat twee naamloze docenten
   // niet als één tellen; bij een latere naam verhuist het mee, anders telt dezelfde docent dubbel.
   const ownId = localStorage.getItem(ownIdKey(raterName));
   const isAnonymous = slug(raterName) === 'docent' && !!ownId;
-  const raterId = !raterName ? 'rater-anon' : ownId ?? `rater-${slug(raterName)}`;
+  const raterId = raterIdFor(raterName);
 
   const handleRaterNameSubmit = useCallback((nameOverride?: string) => {
     const name = (nameOverride ?? raterNameInput).trim() || 'Docent';
@@ -151,17 +149,13 @@ export function useCompareData(raterId: string, raterName: string) {
 
   // Shared logic for loading BT maps, reliability, tie rate, and generating pairs
   const loadPairsFromBT = useCallback(async (id: number, assign: Assignment) => {
-    const { texts, judgements, all, theta, se, donePairs, exposures, finalFit } = await buildBTMaps(id, raterId);
+    const { texts, judgements, all, theta, se, exposures, finalFit } = await buildBTMaps(id);
     setAllTexts(texts);
 
-    const open = texts
-      .flatMap((textA, i) => texts.slice(i + 1).map((textB) => ({ textA, textB })))
-      .filter((p) => !donePairs.has(pairKey(p.textA.id!, p.textB.id!)));
-
-    // Elke vergelijking telt voor twee teksten, en meer dan de overgebleven paren kan niet
     const targetPerText = assign.numComparisons || DEFAULT_COMPARISONS_PER_TEXT;
-    setTotalJudgements(judgements.length);
-    setExpectedTotal(Math.min(Math.ceil((texts.length * targetPerText) / 2), judgements.length + open.length));
+    const { donePairs, open, total, expected } = getProgress(texts, all, raterId, targetPerText);
+    setTotalJudgements(total);
+    setExpectedTotal(expected);
 
     const batch = calculateDynamicBatchSize(texts, se, exposures);
     const advice = assessReliability(finalFit, texts, judgements);
@@ -213,6 +207,7 @@ export function useCompareData(raterId: string, raterName: string) {
 
   // Initial load
   const loadData = useCallback(async () => {
+    setLastJudgementId(null); // een andere beoordelaar maakt niet jouw oordeel ongedaan
     try {
       const id = Number(assignmentId);
       if (!Number.isFinite(id)) {

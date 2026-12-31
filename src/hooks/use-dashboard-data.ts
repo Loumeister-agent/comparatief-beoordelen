@@ -6,8 +6,9 @@ import { useNavigate } from "react-router-dom";
 import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
-import { SE_RELIABLE } from "@/lib/constants";
-import { getEffectiveJudgements } from "@/lib/effective-judgements";
+import { DEFAULT_COMPARISONS_PER_TEXT, SE_RELIABLE } from "@/lib/constants";
+import { getEffectiveJudgements, getProgress } from "@/lib/effective-judgements";
+import { raterIdFor } from "@/hooks/use-compare-data";
 import { countUniqueRaters } from "@/lib/rater-analysis";
 import { clashKey, openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
@@ -15,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 export interface AssignmentStats {
   texts: number;
   judgements: number;
+  expected: number; // hetzelfde totaal als op het vergelijkscherm
   reliableTexts: number;
   raterCount: number;
 }
@@ -38,7 +40,8 @@ export function useDashboardData() {
 
     const statsMap = new Map<number, AssignmentStats>();
     for (const assign of allAssignments) {
-      const texts = await db.texts.where('assignmentId').equals(assign.id!).count();
+      const textsData = await db.texts.where('assignmentId').equals(assign.id!).toArray();
+      const texts = textsData.length;
       const allJudgements = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
       // Zelfde telling als het vergelijk- en resultatenscherm
       const judgementsData = getEffectiveJudgements(allJudgements);
@@ -47,15 +50,15 @@ export function useDashboardData() {
       let reliableTexts = 0;
       let raterCount = 0;
       if (judgements > 0 && texts > 0) {
-        const textsData = await db.texts.where('assignmentId').equals(assign.id!).toArray();
-
         const results = calculateBradleyTerry(textsData, judgementsData);
         reliableTexts = results.filter(r => r.standardError <= SE_RELIABLE).length;
 
         raterCount = countUniqueRaters(allJudgements.filter(j => !j.isFinal));
       }
 
-      statsMap.set(assign.id!, { texts, judgements, reliableTexts, raterCount });
+      const raterId = raterIdFor(localStorage.getItem('raterName') || '');
+      const { expected } = getProgress(textsData, allJudgements, raterId, assign.numComparisons || DEFAULT_COMPARISONS_PER_TEXT);
+      statsMap.set(assign.id!, { texts, judgements, expected, reliableTexts, raterCount });
     }
     setStats(statsMap);
   }, []);

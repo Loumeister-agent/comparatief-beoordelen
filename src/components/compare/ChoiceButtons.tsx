@@ -44,7 +44,7 @@ export function ChoiceButtons({ left, right, onChoose, disabled, selected }: Cho
     >
       {mark(side)}
       <span className="line-clamp-3 sm:line-clamp-2 leading-tight [overflow-wrap:anywhere]">{text.anonymizedName} is beter</span>
-      <kbd className="hidden lg:inline text-sm font-normal whitespace-nowrap">toets {key}</kbd>
+      <kbd className="hidden lg:inline font-sans text-sm font-normal whitespace-nowrap">toets {key}</kbd>
     </Button>
   );
 
@@ -61,7 +61,7 @@ export function ChoiceButtons({ left, right, onChoose, disabled, selected }: Cho
       >
         {mark("equal")}
         Gelijkwaardig
-        <kbd className="hidden lg:inline text-sm font-normal">toets T</kbd>
+        <kbd className="hidden lg:inline font-sans text-sm font-normal whitespace-nowrap">toets T</kbd>
       </Button>
       {choice("right", right, "B")}
     </div>
