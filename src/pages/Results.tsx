@@ -113,7 +113,7 @@ const Results = () => {
                 <>
                   <li>De app verdeelt de teksten over drie groepen. Kijk eerst of je het daar ongeveer mee eens bent.</li>
                   <li>Bij "Twijfel" ligt een tekst dicht bij een grens. Klik erop en lees die nog eens.</li>
-                  <li>Download de uitslag onderaan. Er staan geen cijfers in, want daarvoor is nog te weinig vergeleken. Wil je zien hoe cijfers eruitzien, kies dan "Doorgaan voor cijfers".</li>
+                  <li>Download de uitslag onderaan. Er staan geen cijfers in, want daarvoor is nog te weinig vergeleken. Cijfers zie je pas na ongeveer 18 extra keuzes.</li>
                 </>
               ) : (
                 <>
@@ -195,6 +195,7 @@ const Results = () => {
         textId={selectedStudent?.textId ?? null}
         studentName={selectedStudent?.anonymizedName ?? ''}
         assignmentId={assignment?.id || 0}
+        practice={assignment?.practice}
         open={!!selectedStudent}
         onOpenChange={(open) => !open && setSelectedStudent(null)}
       />

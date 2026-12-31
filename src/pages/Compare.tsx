@@ -346,7 +346,7 @@ const Compare = () => {
             </div>
             {manualPairSettled && (
               <p className="text-sm" role="status">
-                Over deze teksten is al een eindoordeel gegeven. Dat wijzig je bij de resultaten, onder "Meningsverschillen".
+                {assignment?.practice ? "Dit paar is al ingevuld als voorbeeld." : 'Over deze teksten is al een eindoordeel gegeven. Dat wijzig je bij de resultaten, onder "Meningsverschillen".'}
               </p>
             )}
           </div>
@@ -508,7 +508,7 @@ const Compare = () => {
           <div className="mb-4 max-w-3xl mx-auto">
             <PracticeNote title="Oefening met verzonnen teksten">
               <p>
-                {EXAMPLES} keuzes zijn al ingevuld als voorbeeld. Jij maakt de laatste paar. Lees beide teksten en kies welke volgens jou beter is.
+                {EXAMPLES} keuzes zijn al ingevuld als voorbeeld. Jij maakt er nog {expectedTotal - totalJudgements}. Lees beide teksten en kies welke volgens jou beter is.
                 Er is geen goed of fout antwoord: soms heeft de ene tekst betere argumenten en de andere minder fouten.
               </p>
             </PracticeNote>

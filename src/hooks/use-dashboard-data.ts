@@ -144,7 +144,6 @@ export function useDashboardData() {
           genre: original?.genre ?? '',
           leerdoel: original?.leerdoel,
           names: original?.names,
-          practice: original?.practice,
           comparisonsPerText: original?.comparisonsPerText,
           createdAt: new Date(),
           updatedAt: new Date(),

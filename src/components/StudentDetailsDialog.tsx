@@ -11,6 +11,7 @@ interface StudentDetailsDialogProps {
   textId: number | null;
   studentName: string;
   assignmentId: number;
+  practice?: boolean; // voorbeeldkeuzes zijn geen eindoordeel van een overleg
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -32,6 +33,7 @@ export function StudentDetailsDialog({
   textId,
   studentName,
   assignmentId,
+  practice,
   open,
   onOpenChange
 }: StudentDetailsDialogProps) {
@@ -174,7 +176,7 @@ export function StudentDetailsDialog({
                               {j.raterName && hasMultipleRaters && (
                                 <span className="ml-2 text-primary">• {j.raterName}</span>
                               )}
-                              {j.isFinal && <span className="ml-2 font-semibold text-foreground">• Eindoordeel</span>}
+                              {j.isFinal && !practice && <span className="ml-2 font-semibold text-foreground">• Eindoordeel</span>}
                               {j.overruled && <span className="ml-2">• Voor de rangorde telt het eindoordeel</span>}
                             </div>
                           </div>

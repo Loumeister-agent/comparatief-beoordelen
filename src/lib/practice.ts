@@ -143,7 +143,8 @@ export async function startPractice(): Promise<number> {
     };
     await db.judgements.bulkAdd(examplePairs().map(({ a, b, winner }) => ({
       assignmentId, textAId: ids[a], textBId: ids[b], winner, commentA: comment(a), commentB: comment(b),
-      raterId: "rater-voorbeeld", raterName: "Voorbeeld", source: "human" as const, isFinal: false,
+      raterId: "rater-voorbeeld", raterName: "Voorbeeld", source: "human" as const,
+      isFinal: true, // telt mee zonder dat "Voorbeeld" een tweede beoordelaar wordt, en het paar komt niet nog eens langs
       pairKey: pairKey(ids[a], ids[b]), createdAt: now,
     })));
     return assignmentId;

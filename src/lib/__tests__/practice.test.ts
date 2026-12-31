@@ -47,10 +47,14 @@ it('gaat van het startscherm in zes keuzes naar drie groepen, met uitleg en zond
   fireEvent.click(screen.getByRole('button', { name: 'Bekijk resultaten' }));
   await screen.findByText('Zo lees je deze uitslag');
   screen.getByText('Bovenste groep');
+  // Doorgaan voor cijfers: nog 18 keuzes, en "Voorbeeld" telt nergens als collega
+  await db.assignments.update((await db.assignments.toCollection().first())!.id!, { comparisonsPerText: 10 });
   expect(screen.queryByText(/^Beoordelaars/)).toBeNull();
   cleanup();
   app('/');
   await screen.findByText('Oefening: school later beginnen');
+  await screen.findByText(/^Nog ca\. 18 keuzes, naar/);
+  expect(screen.queryByText(/beoordelaars/)).toBeNull();
   expect(screen.queryByRole('button', { name: /12 verzonnen teksten/ })).toBeNull();
   expect(screen.queryByText(/nog niet in een back-up/)).toBeNull();
 }, 15_000);
