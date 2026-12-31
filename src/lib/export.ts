@@ -1,6 +1,6 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { SE_RELIABLE } from './constants';
+import { COMPARISONS_TARGET } from './constants';
 import { fileNameOf } from './utils';
 
 export interface ExportData {
@@ -57,7 +57,7 @@ export function exportToCSV(data: ExportData[], assignmentTitle: string) {
 /**
  * Export results to Excel
  */
-export async function exportToXLSX(data: ExportData[], assignmentTitle: string, numComparisons?: number) {
+export async function exportToXLSX(data: ExportData[], assignmentTitle: string) {
   const ExcelJS = (await import('exceljs')).default;
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Resultaten');
@@ -105,8 +105,8 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string, 
     ['Cijfer', 'Vergelijkt de teksten met elkaar: de gemiddelde tekst krijgt standaard een 7,0.'],
     ...(hasAnchored ? [['Geijkt cijfer', 'Cijfer omgerekend met de cijfers die je hebt vastgezet.']] : []),
     ['Theta', 'Score waaruit het cijfer is berekend. Hoger is beter; het gemiddelde is 0.'],
-    ['SE', `Onzekerheid van die score. Lager is zekerder; tot en met ${SE_RELIABLE.toLocaleString('nl-NL')} heet het resultaat betrouwbaar.`],
-    ['Betrouwbaarheid', 'Of de tekst vaak genoeg is vergeleken.'],
+    ['SE', 'Onzekerheid van die score. Lager is zekerder.'],
+    ['Betrouwbaarheid', `Of de tekst vaak genoeg is vergeleken. De richtlijn uit onderzoek is ${COMPARISONS_TARGET} keer; dat is geen garantie.`],
   ]);
 
   const buffer = await workbook.xlsx.writeBuffer();

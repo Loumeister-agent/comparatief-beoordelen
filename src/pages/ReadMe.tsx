@@ -88,7 +88,7 @@ const ReadMe = () => {
             </div>
 
             <p className="text-sm bg-muted/50 p-3 rounded-lg">
-              <strong>Vuistregel:</strong> elke tekst moet ongeveer 7 tot 10 keer vergeleken worden voor een betrouwbaar resultaat. Het systeem geeft aan wanneer je genoeg hebt gedaan.
+              <strong>Vuistregel:</strong> elke tekst moet gemiddeld ongeveer 20 keer vergeleken worden. Reken op tien keer zoveel vergelijkingen als er teksten zijn. Het systeem geeft aan wanneer er genoeg zijn gedaan.
             </p>
           </CardContent>
         </Card>
@@ -169,7 +169,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Wanneer stoppen?</h4>
               <p className="text-muted-foreground">
-                Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, verschijnt een bericht met een rode krul: <strong>"De uitslag is betrouwbaar"</strong>. Je kunt dan stoppen, maar doorgaan mag. Je krijgt elk paar maar één keer. Bij een kleine groep zijn de paren op voordat de uitslag betrouwbaar is; laat dan een collega meebeoordelen. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
+                Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, krijg je geen nieuwe paren meer en zie je een rode krul met <strong>"Klaar: er is genoeg vergeleken"</strong>. Je krijgt elk paar maar één keer. Bij minder dan 21 teksten zijn de paren op voordat er genoeg is vergeleken; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
               </p>
             </div>
 
@@ -218,15 +218,15 @@ const ReadMe = () => {
 
             <div>
               <h4 className="font-semibold mb-2">Betrouwbaarheid</h4>
-              <p className="text-muted-foreground mb-2">Bovenaan zie je of de uitslag betrouwbaar is:</p>
+              <p className="text-muted-foreground mb-2">Bovenaan zie je of er genoeg is vergeleken. De richtlijn van 20 keer per tekst komt uit onderzoek: de rangorde is dan meestal betrouwbaar, maar een garantie is het niet.</p>
               <ul className="space-y-2">
                 <li className="flex items-start gap-2">
                   <CheckCircle className="w-5 h-5 text-secondary flex-shrink-0 mt-0.5" />
-                  <span className="text-muted-foreground"><strong>De uitslag is betrouwbaar</strong> — er zijn genoeg vergelijkingen gedaan. Je kunt de cijfers gebruiken.</span>
+                  <span className="text-muted-foreground"><strong>Er is genoeg vergeleken</strong> — de teksten zijn gemiddeld 20 keer of vaker vergeleken en alle teksten hangen via vergelijkingen met elkaar samen.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <AlertCircle className="w-5 h-5 text-foreground flex-shrink-0 mt-0.5" />
-                  <span className="text-muted-foreground"><strong>Bijna klaar</strong> — nog een paar vergelijkingen nodig. De rangorde is al grotendeels stabiel.</span>
+                  <span className="text-muted-foreground"><strong>Redelijke uitslag</strong> — elke tekst is minstens 14 keer vergeleken. De rangorde is bruikbaar, maar met meer vergelijkingen wordt hij zekerder.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <AlertCircle className="w-5 h-5 text-foreground flex-shrink-0 mt-0.5" />
@@ -311,7 +311,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Meningsverschillen</h4>
               <p className="text-muted-foreground">
-                Als collega's het bij bepaalde paren oneens zijn, verschijnt het overzicht <strong>"Meningsverschillen"</strong>. Klik op <strong>"Bespreek meningsverschillen"</strong> om ze één voor één langs te lopen. Je kiest eerst zelf; daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie eindoordeel. Dat telt voor dit paar in plaats van de eerdere keuzes. Die blijven wel bewaard, en je kunt het eindoordeel later wijzigen.
+                Als collega's het bij bepaalde paren oneens zijn, verschijnt het overzicht <strong>"Meningsverschillen"</strong>. Klik op <strong>"Bespreek meningsverschillen"</strong> om ze één voor één langs te lopen. Je kiest eerst zelf; daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie eindoordeel. Voor de rangorde telt dat in plaats van de eerdere keuzes. Die blijven wel bewaard, en je kunt het eindoordeel later wijzigen.
               </p>
             </div>
           </CardContent>
@@ -366,7 +366,7 @@ const ReadMe = () => {
           <CardContent className="space-y-4">
             <div>
               <p className="font-semibold">Hoeveel vergelijkingen moet ik doen?</p>
-              <p className="text-sm text-muted-foreground">Ongeveer 7-10 per tekst. Bij 20 leerlingen zijn dat zo'n 70-100 vergelijkingen totaal. Het systeem geeft automatisch aan wanneer je kunt stoppen.</p>
+              <p className="text-sm text-muted-foreground">Gemiddeld ongeveer 20 per tekst. Elke vergelijking telt voor twee teksten, dus bij 25 leerlingen zijn dat er samen zo'n 250. Met twee beoordelaars doet ieder er ongeveer 125. Bij 1 à 2 minuten per vergelijking is dat 2 tot 4 uur per persoon. Het systeem geeft automatisch aan wanneer je kunt stoppen.</p>
             </div>
             <div>
               <p className="font-semibold">Wat als ik per ongeluk de verkeerde kies?</p>
@@ -385,12 +385,12 @@ const ReadMe = () => {
               <p className="text-sm text-muted-foreground">Ja, via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De nieuwe leerling moet dan wel voldoende keer vergeleken worden.</p>
             </div>
             <div>
-              <p className="font-semibold">Waarom staat er "Nog niet" bij Betrouwbaar?</p>
-              <p className="text-sm text-muted-foreground">Die tekst is nog niet vaak genoeg vergeleken. Klik op "Verder vergelijken" en doe nog een paar vergelijkingen. In Excel en CSV heet dit "Onvoldoende gegevens". Het systeem kiest automatisch de teksten die het meest nodig zijn.</p>
+              <p className="font-semibold">Waarom staat er "Nog niet" bij "Genoeg vergeleken"?</p>
+              <p className="text-sm text-muted-foreground">Die tekst is nog niet vaak genoeg vergeleken. Klik op "Verder vergelijken" of laat een collega meebeoordelen. In Excel en CSV heet dit "Onvoldoende gegevens". Het systeem kiest automatisch de teksten die het meest nodig zijn.</p>
             </div>
             <div>
               <p className="font-semibold">Hoe nauwkeurig zijn de cijfers?</p>
-              <p className="text-sm text-muted-foreground">Na voldoende vergelijkingen is de rangorde zeer betrouwbaar (vergelijkbaar met 2-3 onafhankelijke beoordelaars). De precieze cijfers (bijv. 7,2 vs 7,3) zijn minder exact — kijk vooral naar de rangorde en de labels.</p>
+              <p className="text-sm text-muted-foreground">Na genoeg vergelijkingen is de rangorde meestal betrouwbaar. De precieze cijfers (bijv. 7,2 vs 7,3) zijn minder exact — kijk vooral naar de rangorde en de labels.</p>
             </div>
             <div>
               <p className="font-semibold">Mijn collega kan het bestand niet importeren — wat nu?</p>
@@ -413,8 +413,8 @@ const ReadMe = () => {
               <li><strong>Wees consistent</strong> — beoordeel alle paren op dezelfde criteria. Bedenk van tevoren wat je belangrijk vindt (bijv. inhoud, structuur, taalgebruik).</li>
               <li><strong>Kies altijd</strong> — probeer altijd een voorkeur aan te geven, ook als het verschil klein is. "Gelijkwaardig" is alleen voor teksten die echt even goed zijn.</li>
               <li><strong>Niet te lang nadenken</strong> — je eerste indruk is vaak de juiste. Besteed niet meer dan 1-2 minuten per vergelijking.</li>
-              <li><strong>Doe het in één of twee sessies</strong> — zo blijf je consistent. Je kunt tussendoor pauzeren; je voortgang wordt bewaard.</li>
-              <li><strong>Werk samen</strong> — meerdere beoordelaars maken het resultaat betrouwbaarder. Al met twee collega's heb je een sterk resultaat.</li>
+              <li><strong>Verdeel het over meerdere sessies</strong> — zo blijf je scherp. Je kunt tussendoor pauzeren; je voortgang wordt bewaard.</li>
+              <li><strong>Werk samen</strong> — meerdere beoordelaars maken het resultaat betrouwbaarder. Met twee beoordelaars doet ieder de helft van de vergelijkingen.</li>
             </ul>
           </CardContent>
         </Card>

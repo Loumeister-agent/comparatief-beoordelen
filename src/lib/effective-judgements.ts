@@ -1,5 +1,5 @@
 // src/lib/effective-judgements.ts
-import type { Judgement, Text } from './db';
+import { Judgement } from './db';
 import { pairKey } from './utils';
 
 /** Wat beoordelaars zelf kozen, ook over een paar waar later een eindoordeel over viel. */
@@ -40,19 +40,4 @@ export function getEffectiveJudgements(all: Judgement[]): Judgement[] {
   }
 
   return effective;
-}
-
-/** De paren die deze beoordelaar nog kan doen, en het totaal waar de teller naartoe loopt. Zo tellen start- en vergelijkscherm gelijk. */
-export function getProgress(texts: Text[], all: Judgement[], raterId: string, targetPerText: number) {
-  // Per beoordelaar telt alleen het nieuwste oordeel en een eindoordeel gaat voor: nog eens kiezen voegt niets toe
-  const donePairs = new Set(
-    all.filter(j => j.raterId === raterId || j.isFinal).map(j => pairKey(j.textAId, j.textBId)),
-  );
-  const open = texts
-    .flatMap((textA, i) => texts.slice(i + 1).map(textB => ({ textA, textB })))
-    .filter(p => !donePairs.has(pairKey(p.textA.id!, p.textB.id!)));
-  const total = getEffectiveJudgements(all).length;
-  // Elke vergelijking telt voor twee teksten, en meer dan de overgebleven paren kan niet
-  const expected = Math.min(Math.ceil((texts.length * targetPerText) / 2), total + open.length);
-  return { donePairs, open, total, expected };
 }

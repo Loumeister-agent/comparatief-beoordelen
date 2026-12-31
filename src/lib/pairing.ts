@@ -1,6 +1,6 @@
 // src/lib/pairing.ts
 import { Text, Judgement } from "./db";
-import { MIN_BASE, SE_RELIABLE, SE_REPEAT, DEFAULT_BATCH_SIZE } from "@/lib/constants";
+import { COMPARISONS_TARGET, SE_REPEAT, DEFAULT_BATCH_SIZE } from "@/lib/constants";
 import { pairKey } from "@/lib/utils";
 
 export interface Pair {
@@ -14,7 +14,6 @@ type BTInfo = {
 };
 
 type Options = {
-  targetComparisonsPerText?: number;
   batchSize?: number;
   bt?: BTInfo;
   judgedPairsCounts?: Map<string, number>;
@@ -55,7 +54,6 @@ function median(arr: number[]): number {
 }
 
 export function generatePairs(texts: Text[], existing: Judgement[], opts: Options = {}): Pair[] {
-  const target = opts.targetComparisonsPerText ?? 10;
   const batchSize = Math.max(2, opts.batchSize ?? DEFAULT_BATCH_SIZE);
   const allowRepeats = opts.allowRepeats ?? false;
   const maxRejudgements = Math.max(1, opts.maxPairRejudgements ?? 3);
@@ -118,14 +116,7 @@ export function generatePairs(texts: Text[], existing: Judgement[], opts: Option
   // wie heeft nog werk?
   const underCap = (iIdx: number): boolean => {
     if (!allInOneComponent(dsu, n)) return true; // bridging eerst
-    if (exposure[iIdx] < MIN_BASE) return true; // fair floor
-    if (exposure[iIdx] < expMedian) return true; // balans t.o.v. mediaan
-    if (hasBT) {
-      const se = seOf(texts[iIdx].id!);
-      if (!Number.isFinite(se)) return true; // cold-start
-      if (se > SE_RELIABLE) return true; // nog niet betrouwbaar
-    }
-    return false; // anders klaar
+    return exposure[iIdx] < COMPARISONS_TARGET;
   };
 
   // score voor kandidaat
@@ -241,9 +232,7 @@ export function generatePairs(texts: Text[], existing: Judgement[], opts: Option
   if (!allInOneComponent(dsu, n)) {
     const bridges: Array<{ iIdx: number; jIdx: number; score: number }> = [];
     for (let i = 0; i < n; i++) {
-      if (!underCap(i)) continue;
       for (let j = i + 1; j < n; j++) {
-        if (!underCap(j)) continue;
         if (dsu.find(i) === dsu.find(j)) continue;
         if (!canUsePair(i, j)) continue;
         const sc = scoreOpp(i, j, "bridge");
@@ -268,9 +257,7 @@ export function generatePairs(texts: Text[], existing: Judgement[], opts: Option
   if (selected.length < batchSize) {
     const cands: Array<{ iIdx: number; jIdx: number; score: number }> = [];
     for (let i = 0; i < n; i++) {
-      if (!underCap(i)) continue;
       for (let j = i + 1; j < n; j++) {
-        if (!underCap(j)) continue;
         if (!canUsePair(i, j)) continue;
         const sc = scoreOpp(i, j, "intra");
         if (sc > -Infinity) cands.push({ iIdx: i, jIdx: j, score: sc });

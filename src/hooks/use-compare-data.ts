@@ -7,12 +7,14 @@ import { useNavigate, useParams } from "react-router-dom";
 import { db, Assignment, AssignmentMeta, Text, Judgement } from "@/lib/db";
 import { generatePairs, type Pair } from "@/lib/pairing";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
-import { getEffectiveJudgements, getProgress } from "@/lib/effective-judgements";
+import { getEffectiveJudgements } from "@/lib/effective-judgements";
 import { assessReliability, ReliabilityAssessment } from "@/lib/reliability";
 import { useToast } from "@/hooks/use-toast";
 import { displayOrder } from "@/lib/display-order";
 import { pairKey } from "@/lib/utils";
-import { MIN_BASE, SE_RELIABLE, DEFAULT_COMPARISONS_PER_TEXT, DEFAULT_BATCH_SIZE } from "@/lib/constants";
+import { isConnected } from "@/lib/graph";
+import { comparisonAdvice, comparisonsLeft, countRaters, getProgress } from "@/lib/reliability-status";
+import { COMPARISONS_MODERATE, COMPARISONS_TARGET, DEFAULT_BATCH_SIZE } from "@/lib/constants";
 
 // ─── BT Maps helper ───
 async function buildBTMaps(assignmentId: number) {
@@ -25,56 +27,60 @@ async function buildBTMaps(assignmentId: number) {
   // Advies en voortgang rekenen zoals het resultatenscherm, anders spreken de schermen elkaar tegen
   const finalFit = calculateBradleyTerry(texts, judgements, 0.1);
 
-  const exposures = new Array(texts.length).fill(0);
-  const id2idx = new Map<number, number>(texts.map((t, i) => [t.id!, i]));
-  for (const j of judgements) {
-    const ia = id2idx.get(j.textAId);
-    const ib = id2idx.get(j.textBId);
-    if (ia != null) exposures[ia]++;
-    if (ib != null) exposures[ib]++;
-  }
-
-  return { texts, judgements, all, theta, se, exposures, finalFit };
+  return { texts, all, theta, se, finalFit };
 }
 
-function calculateDynamicBatchSize(texts: Text[], seMap: Map<number, number>, exposures: number[]): number {
-  const needWork = texts.filter((t, idx) => {
-    const se = seMap.get(t.id!) ?? Infinity;
-    return exposures[idx] < MIN_BASE || se > SE_RELIABLE;
-  }).length;
-  const ratio = needWork / texts.length;
+export function calculateDynamicBatchSize(exposures: number[]): number {
+  const needWork = exposures.filter((count) => count < COMPARISONS_TARGET).length;
+  const ratio = needWork / exposures.length;
   if (ratio <= 0.3) return Math.max(2, Math.ceil(needWork * 2));
   return DEFAULT_BATCH_SIZE;
 }
 
 /** Nooit een paar uit donePairs; leeg betekent dat deze beoordelaar klaar is */
-function nextPairs(
+export function nextPairs(
   texts: Text[],
   judgements: Judgement[],
-  targetPerText: number,
+  exposures: number[],
   batch: number,
   bt: { theta: Map<number, number>; se: Map<number, number> },
   open: Pair[],
   donePairs: Set<string>,
-  isReliable: boolean,
 ): Pair[] {
   const options = () => ({
-    targetComparisonsPerText: targetPerText,
     batchSize: batch,
     bt,
     judgedPairsCounts: new Map([...donePairs].map((k) => [k, Infinity])),
   });
 
+  const gap = (p: Pair) => Math.abs((bt.theta.get(p.textA.id!) ?? 0) - (bt.theta.get(p.textB.id!) ?? 0));
+  const byGap = [...open].sort((a, b) => gap(a) - gap(b));
+  const withTextBelow = (limit: number) => {
+    const ids = new Set(texts.filter((_, i) => exposures[i] < limit).map((t) => t.id!));
+    return (p: Pair) => ids.has(p.textA.id!) || ids.has(p.textB.id!);
+  };
+
+  // Niet verder dan de norm, behalve om losse groepjes te verbinden
+  const connected = isConnected(texts, judgements);
+  const left = connected ? comparisonsLeft(exposures) : batch;
+  if (left === 0) return [];
+
+  // Het gemiddelde is gehaald, maar een tekst blijft achter (bijvoorbeeld later toegevoegd): alleen paren met die tekst helpen
+  if (connected && exposures.reduce((a, b) => a + b, 0) >= texts.length * COMPARISONS_TARGET) {
+    return byGap.filter(withTextBelow(COMPARISONS_MODERATE)).slice(0, Math.min(batch, left));
+  }
+
   const pairs = generatePairs(texts, judgements, options());
-  if (pairs.length > 0) return pairs;
+  if (pairs.length > 0) return pairs.slice(0, left);
 
   // Paren die alleen collega's al beoordeelden
   const shared = generatePairs(texts, judgements, { ...options(), allowRepeats: true, maxPairRejudgements: Infinity });
-  if (shared.length > 0 || isReliable) return shared;
+  if (shared.length > 0) return shared.slice(0, left);
 
-  // De paarkeuze is klaar maar de uitslag nog niet betrouwbaar: de overige paren, de spannendste eerst
-  const gap = (p: Pair) => Math.abs((bt.theta.get(p.textA.id!) ?? 0) - (bt.theta.get(p.textB.id!) ?? 0));
-  return [...open].sort((a, b) => gap(a) - gap(b)).slice(0, batch);
+  // De paarkeuze slaat uitersten tegen elkaar over. Is de norm dan nog niet gehaald: de overige paren, eerst die met
+  // een tekst die achterblijft, dan de spannendste
+  const short = withTextBelow(COMPARISONS_TARGET);
+  return [...byGap.filter(short), ...byGap.filter((p) => !short(p))].slice(0, Math.min(batch, left));
 }
 
 // ─── Rater identification ───
@@ -134,6 +140,7 @@ export function useCompareData(raterId: string, raterName: string) {
   const [saving, setSaving] = useState(false);
   const [totalJudgements, setTotalJudgements] = useState(0);
   const [expectedTotal, setExpectedTotal] = useState(0);
+  const [guideline, setGuideline] = useState("");
   const [reliabilityAdvice, setReliabilityAdvice] = useState<ReliabilityAssessment | null>(null);
   const [tieRate, setTieRate] = useState(0);
   const [textProgress, setTextProgress] = useState<Array<{
@@ -148,18 +155,17 @@ export function useCompareData(raterId: string, raterName: string) {
   const [settledPairs, setSettledPairs] = useState<Set<string>>(new Set()); // paren met een eindoordeel
 
   // Shared logic for loading BT maps, reliability, tie rate, and generating pairs
-  const loadPairsFromBT = useCallback(async (id: number, assign: Assignment) => {
-    const { texts, judgements, all, theta, se, exposures, finalFit } = await buildBTMaps(id);
+  const loadPairsFromBT = useCallback(async (id: number) => {
+    const { texts, all, theta, se, finalFit } = await buildBTMaps(id);
     setAllTexts(texts);
 
-    const targetPerText = assign.numComparisons || DEFAULT_COMPARISONS_PER_TEXT;
-    const { donePairs, open, total, expected } = getProgress(texts, all, raterId, targetPerText);
-    setTotalJudgements(total);
+    const { counted, counts: exposures, donePairs, open, expected } = getProgress(texts, all, raterId);
+    setTotalJudgements(counted.length);
     setExpectedTotal(expected);
+    setGuideline(comparisonAdvice(texts.length, countRaters(counted)));
 
-    const batch = calculateDynamicBatchSize(texts, se, exposures);
-    const advice = assessReliability(finalFit, texts, judgements);
-    setReliabilityAdvice(advice);
+    const batch = calculateDynamicBatchSize(exposures);
+    setReliabilityAdvice(assessReliability(finalFit, texts, counted));
 
     // Per-text progress (PLAN-10)
     const id2idx = new Map<number, number>(texts.map((t, i) => [t.id!, i]));
@@ -169,12 +175,9 @@ export function useCompareData(raterId: string, raterName: string) {
         const tSE = finalSE.get(t.id!) ?? Infinity;
         const idx = id2idx.get(t.id!)!;
         const comps = exposures[idx] ?? 0;
-        let status: 'reliable' | 'almost' | 'needsWork';
-        if (Number.isFinite(tSE) && tSE <= SE_RELIABLE) status = 'reliable';
-        else if (Number.isFinite(tSE) && tSE <= 1.0) status = 'almost';
-        else status = 'needsWork';
+        const status = comps >= COMPARISONS_TARGET ? 'reliable' as const : comps >= COMPARISONS_MODERATE ? 'almost' as const : 'needsWork' as const;
         return { textId: t.id!, name: t.anonymizedName, comparisons: comps, se: tSE, status };
-      }).sort((a, b) => b.se - a.se) // worst first
+      }).sort((a, b) => a.comparisons - b.comparisons || b.se - a.se) // worst first
     );
 
     // My judgements for review dialog + tie rate (PLAN-9, PLAN-19)
@@ -198,7 +201,7 @@ export function useCompareData(raterId: string, raterName: string) {
       Array.from(myEffective.values()).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     );
 
-    const newPairs = nextPairs(texts, judgements, targetPerText, batch, { theta, se }, open, donePairs, advice.isReliable);
+    const newPairs = nextPairs(texts, counted, exposures, batch, { theta, se }, open, donePairs);
     setPairs(newPairs);
     setCurrentIndex(0);
 
@@ -231,7 +234,7 @@ export function useCompareData(raterId: string, raterName: string) {
       }
       setAssignmentMeta(meta);
 
-      const { texts } = await loadPairsFromBT(id, assign);
+      const { texts } = await loadPairsFromBT(id);
 
       if (!texts || texts.length < 2) {
         toast({ title: "Onvoldoende teksten", description: "Minimaal twee teksten nodig om te vergelijken.", variant: "destructive" });
@@ -250,7 +253,7 @@ export function useCompareData(raterId: string, raterName: string) {
   // Reload pairs after a judgement
   const reloadPairs = useCallback(async () => {
     if (!assignment) return;
-    await loadPairsFromBT(assignment.id!, assignment);
+    await loadPairsFromBT(assignment.id!);
   }, [assignment, loadPairsFromBT]);
 
   useEffect(() => {
@@ -384,6 +387,7 @@ export function useCompareData(raterId: string, raterName: string) {
     saving,
     totalJudgements,
     expectedTotal,
+    guideline,
     reliabilityAdvice,
     tieRate,
     textProgress,

@@ -277,16 +277,6 @@ describe('calculateBradleyTerry', () => {
     expect(rConnected[0].components).toBe(1);
   });
 
-  it('sets reliability labels based on SE thresholds', () => {
-    const texts = [mkText(1), mkText(2), mkText(3)];
-    // Few comparisons -> high SE -> "Onvoldoende gegevens"
-    const fewJudgements = [mkJudgement(1, 2, 'A')];
-    const fewResults = calculateBradleyTerry(texts, fewJudgements);
-    // Text 3 has no comparisons, should be unreliable
-    const text3 = fewResults.find(r => r.textId === 3);
-    expect(text3?.reliability).toBe('Onvoldoende gegevens');
-  });
-
   it('handles lambda = 0.3 (stronger regularization) without errors', () => {
     const texts = [mkText(1), mkText(2), mkText(3)];
     const judgements = [mkJudgement(1, 2, 'A'), mkJudgement(2, 3, 'B')];

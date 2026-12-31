@@ -5,9 +5,9 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
-import { calculateBradleyTerry } from "@/lib/bradley-terry";
-import { DEFAULT_COMPARISONS_PER_TEXT, SE_RELIABLE } from "@/lib/constants";
-import { getEffectiveJudgements, getProgress } from "@/lib/effective-judgements";
+import { COMPARISONS_TARGET } from "@/lib/constants";
+import { isConnected } from "@/lib/graph";
+import { getProgress, getReliabilityStatus } from "@/lib/reliability-status";
 import { raterIdFor } from "@/hooks/use-compare-data";
 import { countUniqueRaters } from "@/lib/rater-analysis";
 import { clashKey, openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
@@ -18,6 +18,8 @@ export interface AssignmentStats {
   judgements: number;
   expected: number; // hetzelfde totaal als op het vergelijkscherm
   reliableTexts: number;
+  isDone: boolean;
+  allPairsJudged: boolean; // deze beoordelaar heeft geen paren meer over
   raterCount: number;
 }
 
@@ -41,24 +43,21 @@ export function useDashboardData() {
     const statsMap = new Map<number, AssignmentStats>();
     for (const assign of allAssignments) {
       const textsData = await db.texts.where('assignmentId').equals(assign.id!).toArray();
-      const texts = textsData.length;
       const allJudgements = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
       // Zelfde telling als het vergelijk- en resultatenscherm
-      const judgementsData = getEffectiveJudgements(allJudgements);
-      const judgements = judgementsData.length;
-
-      let reliableTexts = 0;
-      let raterCount = 0;
-      if (judgements > 0 && texts > 0) {
-        const results = calculateBradleyTerry(textsData, judgementsData);
-        reliableTexts = results.filter(r => r.standardError <= SE_RELIABLE).length;
-
-        raterCount = countUniqueRaters(allJudgements.filter(j => !j.isFinal));
-      }
-
       const raterId = raterIdFor(localStorage.getItem('raterName') || '');
-      const { expected } = getProgress(textsData, allJudgements, raterId, assign.numComparisons || DEFAULT_COMPARISONS_PER_TEXT);
-      statsMap.set(assign.id!, { texts, judgements, expected, reliableTexts, raterCount });
+      const { counted, counts, open, expected } = getProgress(textsData, allJudgements, raterId);
+      const isDone = getReliabilityStatus(counts, isConnected(textsData, counted)) === 'reliable';
+
+      statsMap.set(assign.id!, {
+        texts: textsData.length,
+        judgements: counted.length,
+        expected,
+        allPairsJudged: open.length === 0,
+        reliableTexts: isDone ? counts.length : counts.filter(c => c >= COMPARISONS_TARGET).length,
+        isDone,
+        raterCount: countUniqueRaters(allJudgements.filter(j => !j.isFinal)),
+      });
     }
     setStats(statsMap);
   }, []);

@@ -1,6 +1,5 @@
 // src/lib/bradley-terry.ts
 import type { Judgement, Text } from "@/lib/db";
-import { SE_RELIABLE, SE_SOME_MORE } from "@/lib/constants";
 
 interface BTResult {
   textId: number;
@@ -9,7 +8,6 @@ interface BTResult {
   rank: number;
   label: string;
   grade: number;
-  reliability: string;
   infit?: number;
   infitLabel?: string;
   isGraphConnected?: boolean;
@@ -182,12 +180,6 @@ export function calculateBradleyTerry(
     return Math.max(gmin, Math.min(gmax, Math.round(raw * 10) / 10));
   }
 
-  function reliabilityFromSE(s: number): string {
-    if (s <= SE_RELIABLE) return "Resultaat betrouwbaar";
-    if (s <= SE_SOME_MORE) return "Nog enkele vergelijkingen nodig";
-    return "Onvoldoende gegevens";
-  }
-
   function infitLabelFromValue(v: number): string {
     if (v > 1.3 || v < 0.7) return "Afwijkend patroon";
     return "Goed passend";
@@ -200,7 +192,6 @@ export function calculateBradleyTerry(
     rank: i + 1,
     label: labelFromRank(i, n, topPct),
     grade: gradeFromTheta(r.theta, sigma),
-    reliability: reliabilityFromSE(r.standardError),
     infit: r.infit,
     infitLabel: infitLabelFromValue(r.infit),
     isGraphConnected: compCount === 1,

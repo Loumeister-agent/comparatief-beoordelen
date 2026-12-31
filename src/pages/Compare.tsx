@@ -42,6 +42,7 @@ const Compare = () => {
     saving,
     totalJudgements,
     expectedTotal,
+    guideline,
     reliabilityAdvice,
     tieRate,
     textProgress,
@@ -298,7 +299,7 @@ const Compare = () => {
       <button
         type="button"
         onClick={() => void undoLastJudgement(lastJudgementId)}
-        className="rounded-md px-1 py-0.5 font-medium text-foreground underline underline-offset-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="rounded-md px-1 font-medium text-foreground underline underline-offset-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         Ongedaan maken
       </button>
@@ -367,14 +368,15 @@ const Compare = () => {
             <CardContent className="p-6 sm:p-10 space-y-5">
               {(received || reliabilityAdvice?.isReliable) && <Krul draw className="float-right ml-4 h-28 sm:h-40" />}
               <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight text-balance">
-                {reliabilityAdvice?.isReliable ? "Klaar: de uitslag is betrouwbaar" : "Klaar: je hebt alle teksten met elkaar vergeleken"}
+                {reliabilityAdvice?.isReliable ? "Klaar: er is genoeg vergeleken" : "Klaar: er zijn geen paren meer voor jou"}
               </h2>
               <p className="text-muted-foreground">
                 {received
                   ? "Maak nu het bestand met je oordelen en stuur het naar je collega."
                   : reliabilityAdvice?.isReliable
-                    ? "Je hoeft niets meer te vergelijken."
+                    ? "De teksten zijn gemiddeld 20 keer of vaker vergeleken. Volgens onderzoek is de rangorde dan meestal betrouwbaar. Een garantie is het niet."
                     : "De rangorde is nog voorlopig. Dezelfde teksten nog eens vergelijken helpt niet, een collega laten meebeoordelen wel. Klik daarvoor op het startscherm op \"Deel met collega\"."}
+                {!received && !reliabilityAdvice?.isReliable && ` ${guideline}`}
               </p>
               <div className="flex flex-wrap gap-2">
                 {received && (
@@ -423,7 +425,7 @@ const Compare = () => {
           <Alert className="mb-4">
             <Krul className="!top-2.5 h-8" />
             <AlertDescription className="ml-2">
-              <strong>De uitslag is betrouwbaar.</strong> Je kunt stoppen en de resultaten bekijken. Doorgaan mag ook.
+              <strong>Er is genoeg vergeleken.</strong> Je kunt stoppen en de resultaten bekijken.
             </AlertDescription>
           </Alert>
         )}
@@ -514,6 +516,7 @@ const Compare = () => {
 
         {!showManual && (
           <div className="mt-8 space-y-4">
+            <p className="text-sm text-muted-foreground">{guideline}</p>
             <TextProgressCard items={textProgress} />
             {manualPairSelector}
           </div>

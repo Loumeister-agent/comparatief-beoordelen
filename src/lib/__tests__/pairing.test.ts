@@ -93,7 +93,7 @@ describe('generatePairs', () => {
       mkJudgement(1, 3, 'A'),
       mkJudgement(2, 3, 'A'),
     ];
-    // Still needs more data (exposure < MIN_BASE=5), so should generate pairs
+    // Still needs more data (exposure < COMPARISONS_TARGET), so should generate pairs
     const pairs = generatePairs(texts, existing, {
       batchSize: 4,
       allowRepeats: true,
