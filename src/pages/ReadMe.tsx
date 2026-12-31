@@ -140,7 +140,7 @@ const ReadMe = () => {
                 <li><strong>14 tot 20 keer: vrij stevig beeld.</strong> Ook dan zegt een klein verschil in cijfer weinig.</li>
               </ul>
               <p className="mt-2 text-muted-foreground">
-                Dit zijn schattingen uit onderzoek en een simulatie, geen belofte. Je krijgt elk paar maar één keer. Met 8 teksten kom je dus alleen tot 7 keer; voor meer heb je collega's nodig. Het aantal verander je later via "Meer" en dan "Aantal vergelijkingen" op het startscherm. Je keuzes blijven meetellen.
+                Dit zijn schattingen uit onderzoek en een simulatie, geen belofte. Je krijgt elk paar maar één keer. Met 8 teksten kom je dus alleen tot 7 keer; voor meer heb je collega's nodig. Met minder dan 11 teksten krijg je in je eentje nooit cijfers: daarvoor moet er een collega bij. Het aantal verander je later via "Meer" en dan "Aantal vergelijkingen" op het startscherm. Je keuzes blijven meetellen.
               </p>
             </div>
 
@@ -154,7 +154,7 @@ const ReadMe = () => {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Je kunt later altijd leerlingen toevoegen of verwijderen via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm.
+              Je kunt later altijd leerlingen toevoegen of verwijderen via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De uitslag kan daardoor verschuiven. Cijfers die je al had, blijven staan.
             </p>
           </CardContent>
         </Card>
@@ -199,7 +199,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Wanneer stoppen?</h4>
               <p className="text-muted-foreground">
-                Bovenaan zie je een voortgangsbalk. Is het gekozen aantal gehaald, dan krijg je geen nieuwe paren meer en zie je een rode krul met <strong>"Klaar"</strong>. Na een eerste ronde kun je echt stoppen, of bij de resultaten kiezen voor "Doorgaan voor cijfers". Je krijgt elk paar maar één keer. Bij een kleine groep kunnen de paren op zijn voordat het gekozen aantal is gehaald; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
+                Bovenaan zie je een voortgangsbalk. Is het gekozen aantal gehaald, dan krijg je geen nieuwe paren meer en zie je een rode krul met <strong>"Klaar"</strong>. Na een eerste ronde kun je echt stoppen, of bij de resultaten kiezen voor "Doorgaan voor cijfers". Je krijgt elk paar maar één keer. Bij een kleine groep kunnen de paren op zijn voordat het gekozen aantal is gehaald; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Kies je "Deel met collega", dan doet ieder een deel: met twee beoordelaars ongeveer de helft. Is jouw deel klaar, dan stopt de app en wacht je op het bestand van je collega. Met "Toch alleen verder" ga je zelf door. Bij opdrachten van voor deze keuze stopt de app niet bij een deel. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
               </p>
               <p className="mt-2 text-muted-foreground">
                 Ben je klaar en wil je een keuze herzien? Dat kan met "Mijn oordelen" bij de opdracht op het startscherm.
@@ -231,7 +231,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Na een eerste ronde: drie groepen</h4>
               <p className="text-muted-foreground">
-                Is elke tekst gemiddeld minder dan 10 keer vergeleken, dan zie je een bovenste, middelste en onderste groep, zonder cijfers. Bij "Twijfel" ligt de tekst dicht bij de grens met een andere groep: lees die nog eens. In nagespeelde klassen stonden ongeveer 6 van de 10 teksten in de goede groep, met gokken zijn dat er 3. Gebruik de groepen dus als startpunt, bijvoorbeeld om te kiezen welke teksten je nog eens leest. Opdrachten van voor deze keuze houden hun cijfers, zolang je het aantal niet wijzigt.
+                Is elke tekst gemiddeld minder dan 10 keer vergeleken, dan zie je een bovenste, middelste en onderste groep, zonder cijfers. Bij "Twijfel" ligt de tekst dicht bij de grens met een andere groep: lees die nog eens. In nagespeelde klassen stonden ongeveer 6 van de 10 teksten in de goede groep, met gokken zijn dat er 3. Gebruik de groepen dus als startpunt, bijvoorbeeld om te kiezen welke teksten je nog eens leest. Opdrachten van voor deze keuze houden hun cijfers, zolang je het aantal niet wijzigt. Had een opdracht al cijfers, dan blijven die staan, ook als je een leerling toevoegt of verwijdert.
               </p>
             </div>
 
@@ -430,7 +430,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Hoe nauwkeurig zijn de cijfers?</p>
-              <p className="text-sm text-muted-foreground">Niet op de tiende. In nagespeelde klassen zat bij 10 keer per tekst ongeveer 1 op de 6 cijfers er meer dan een heel punt naast, bij 20 keer ongeveer 1 op de 11. Kijk vooral naar de rangorde en de labels en houd je eigen oordeel ernaast.</p>
+              <p className="text-sm text-muted-foreground">Niet op de tiende. In nagespeelde klassen zat bij 10 keer per tekst ongeveer 1 op de 6 cijfers er meer dan een heel punt naast. Bij 20 keer was dat ongeveer 1 op de 11 met twee docenten, en 1 op de 8 als je alleen beoordeelt. Kijk vooral naar de rangorde en de labels en houd je eigen oordeel ernaast.</p>
             </div>
             <div>
               <p className="font-semibold">Mijn collega kan het bestand niet importeren — wat nu?</p>

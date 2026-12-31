@@ -17,7 +17,8 @@ import { FeedbackDialog } from "@/components/results/FeedbackDialog";
 import { GroupsCard } from "@/components/results/GroupsCard";
 import { PracticeNote } from "@/components/PracticeNote";
 import { PerTextDialog } from "@/components/PerTextDialog";
-import { perTextOf } from "@/lib/per-text";
+import { GRADES_FROM, perTextOf } from "@/lib/per-text";
+import { comparisonsLeft } from "@/lib/reliability-status";
 import { GradeLine } from "@/components/results/GradeLine";
 import { clashKey } from "@/lib/shared-file";
 
@@ -85,7 +86,7 @@ const Results = () => {
               <ArrowLeft className="w-4 h-4" />
             </Button>
             <div className="min-w-0">
-              <h1 className="text-lg font-extrabold leading-tight truncate">{assignment?.title}</h1>
+              <h1 className="text-lg font-extrabold leading-tight line-clamp-2 [overflow-wrap:anywhere]">{assignment?.title}</h1>
               <p className="text-sm text-muted-foreground">Resultaten</p>
             </div>
           </div>
@@ -113,7 +114,7 @@ const Results = () => {
                 <>
                   <li>De app verdeelt de teksten over drie groepen. Kijk eerst of je het daar ongeveer mee eens bent.</li>
                   <li>Bij "Twijfel" ligt een tekst dicht bij een grens. Klik erop en lees die nog eens.</li>
-                  <li>Download de uitslag onderaan. Er staan geen cijfers in, want daarvoor is nog te weinig vergeleken. Cijfers zie je pas na ongeveer 18 extra keuzes.</li>
+                  <li>Download de uitslag onderaan. Er staan geen cijfers in, want daarvoor is nog te weinig vergeleken. Cijfers zie je pas na ongeveer {comparisonsLeft(results.map(r => r.judgementCount), GRADES_FROM)} extra keuzes.</li>
                 </>
               ) : (
                 <>

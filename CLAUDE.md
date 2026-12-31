@@ -52,6 +52,7 @@ npm run preview      # preview production build
 | `per-text.ts` | The teacher's choice per assignment (`comparisonsPerText`): default, workload, time and what to expect, and from which average grades are shown (`GRADES_FROM`) |
 | `backup.ts` | Which judgements are in no file yet (last judgement id per assignment in localStorage); every back-up and "Stuur terug" goes through `saveToFile` |
 | `practice.ts` | Practice assignment (`Assignment.practice`): twelve invented texts and 36 example judgements by "Voorbeeld"; `PracticeNote.tsx` explains the normal screens |
+| `keep-grades.ts` | Marks an assignment once it shows grades (`Assignment.gradesShown`), so they never disappear when the average drops |
 | `groups.ts` | First round: three groups with doubtful texts instead of grades |
 | `effective-judgements.ts` | Filters raw judgements: moderation overrides, per-rater dedup |
 | `db.ts` | Dexie schema v9 (6 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta) |
@@ -113,7 +114,7 @@ npm run preview      # preview production build
 
 ```
 assignments:   ++id, title, createdAt
-                 fields: title, genre, createdAt, updatedAt, comparisonsPerText?, numComparisons? (old, not used), names? (from a shared file)
+                 fields: title, genre, createdAt, updatedAt, comparisonsPerText?, gradesShown?, together?, numComparisons? (old, not used), names? (from a shared file)
 texts:         ++id, assignmentId, anonymizedName
                  fields: content, contentHtml?, pages? (JPEG blobs), originalFilename, anonymizedName, createdAt
 judgements:    ++id, assignmentId, pairKey, textAId, textBId, raterId, supersedesJudgementId, createdAt
@@ -149,7 +150,11 @@ Two phases: (1) **bridging** to connect disconnected graph components, (2) **int
 ### The teacher chooses the number of comparisons per text
 `Assignment.comparisonsPerText` (5 to 20, suggestion 7). Missing or invalid means 20: that was the fixed norm, so older assignments and back-ups keep their behaviour and grades. No index changed, so the schema stays v9. Total = texts x number / 2. Each rater judges a pair once, so raters x (texts - 1) < number means more raters are needed.
 
-Below an average of `GRADES_FROM` (10) an assignment with a choice shows three groups and doubtful texts: no grades, rank, order or scores on screen or in any export (`ExportData.place` switches all of them). The expectation shown up front is an estimate from research (Kinnear, Jones & Davies 2025; Verhavert et al. 2019) and simulation. Keep it coarse and never promise a reliability.
+`ratersPlanned` divides the work: more raters needed, or shared with a colleague (`Assignment.together`, set by "Deel met collega" and sent along). Until every planned rater's judgements are in, each rater stops at their share (`shareDone` in `getProgress`), because separate devices cannot see each other's work. "Toch alleen verder" lifts it (`together: false`). Assignments without a choice have no share.
+
+A text that lags (added later) goes first: once the comparisons it needs use up all that is left, `helpfulPairs` offers only pairs with lagging or unconnected texts, so the number shown up front is the number it takes.
+
+Below an average of `GRADES_FROM` (10) an assignment with a choice that never showed grades (`gradesShown`) shows three groups and doubtful texts: no grades, rank, order or scores on screen or in any export (`ExportData.place` switches all of them). The expectation shown up front is an estimate from research (Kinnear, Jones & Davies 2025; Verhavert et al. 2019) and simulation. Keep it coarse and never promise a reliability.
 
 ### Photos live on the text row
 `Text.pages` holds JPEG blobs (max 2000 px); no table or index changed, so the schema stays v9 and deleting a text deletes its photos. In JSON files each page is a `data:image/jpeg` URL. Covers are painted into the image before it is stored, so a covered name is in no back-up or shared file. "Deel met collega" leaves out `originalFilename` and sends `assignment.names` (only words already in the texts, to cover on screen); merging treats a missing file name as a match. The UI never promises anonymity.

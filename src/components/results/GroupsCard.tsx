@@ -10,6 +10,7 @@ interface GroupsCardProps {
 
 /** Uitslag van de eerste ronde: drie groepen met twijfelgevallen, zonder volgorde en zonder cijfers */
 export function GroupsCard({ results, onSelectStudent }: GroupsCardProps) {
+  const sizes = GROUPS.map((_, group) => results.filter((r) => r.place?.group === group).length);
   return (
     <section aria-label="Drie groepen">
       <div className="grid gap-4 lg:grid-cols-3 items-start">
@@ -42,6 +43,7 @@ export function GroupsCard({ results, onSelectStudent }: GroupsCardProps) {
         })}
       </div>
       <p className="mt-4 text-sm text-muted-foreground max-w-prose">
+        {Math.max(...sizes) - Math.min(...sizes) > 1 && "De groepen zijn niet even groot, want teksten met dezelfde uitslag blijven bij elkaar. "}
         Binnen een groep staan de teksten op naam, niet op volgorde. De groepen vergelijken de teksten met elkaar: ook in een sterke klas is er een onderste groep.
         Bij "Twijfel" ligt de tekst dicht bij de grens. Lees die nog eens. Ook een tekst zonder twijfel kan in de verkeerde groep staan.
         Klik op een tekst om de vergelijkingen en opmerkingen te zien.

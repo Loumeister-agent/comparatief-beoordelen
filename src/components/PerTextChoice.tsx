@@ -1,14 +1,16 @@
 import { Label } from "@/components/ui/label";
-import { GRADES_FROM, minPerText, outlook, PER_TEXT_MAX, timeFor, workload } from "@/lib/per-text";
+import { canReachGrades, GRADES_FROM, minPerText, outlook, PER_TEXT_MAX, timeFor, workload } from "@/lib/per-text";
 
 interface PerTextChoiceProps {
   texts: number;
   value: number;
   onChange: (perText: number) => void;
+  /** Deze opdracht heeft al cijfers en houdt die */
+  graded?: boolean;
 }
 
 /** Kies hoe vaak elke tekst aan de beurt komt en zie vooraf wat dat kost en oplevert */
-export function PerTextChoice({ texts, value, onChange }: PerTextChoiceProps) {
+export function PerTextChoice({ texts, value, onChange, graded }: PerTextChoiceProps) {
   const { total, raters, each } = workload(texts, value);
   const expected = outlook(value);
   const alone = raters === 1;
@@ -60,7 +62,9 @@ export function PerTextChoice({ texts, value, onChange }: PerTextChoiceProps) {
       </dl>
 
       <div className="space-y-2" aria-live="polite">
-        <p><strong>Dit krijg je:</strong> {expected.result}{value < GRADES_FROM && ` Cijfers krijg je vanaf gemiddeld ${GRADES_FROM} keer; je kunt later altijd doorgaan.`}</p>
+        <p><strong>Dit krijg je:</strong> {graded && value < GRADES_FROM ? "Deze opdracht heeft al cijfers. Die blijven staan, maar geven alleen een richting." : expected.result}{!graded && value < GRADES_FROM && (canReachGrades(texts, 1)
+          ? ` Cijfers krijg je vanaf gemiddeld ${GRADES_FROM} keer; je kunt later altijd doorgaan.`
+          : ` Cijfers krijg je vanaf gemiddeld ${GRADES_FROM} keer. Met ${texts} teksten lukt dat alleen samen met een collega.`)}</p>
         {!alone && (
           <p>
             <strong>Dit lukt niet alleen.</strong> Je krijgt elk paar maar één keer, dus met {texts} teksten kom je in je eentje tot {texts - 1} keer.
@@ -75,7 +79,7 @@ export function PerTextChoice({ texts, value, onChange }: PerTextChoiceProps) {
           Doe je dat bij elk kind {value} keer? {expected.child}
         </p>
         <p className="text-muted-foreground">
-          Dit is een schatting uit onderzoek en een simulatie, geen belofte. {value >= 5 && `In nagespeelde klassen stonden bij dit aantal ${expected.thirds} teksten in het goede derde deel; met gokken zijn dat er 3. `}
+          Dit is een schatting uit onderzoek en een simulatie, geen belofte. {/* Nagespeeld vanaf 12 teksten */ value >= 5 && texts >= 12 && `In nagespeelde klassen stonden bij dit aantal ${expected.thirds} teksten in het goede derde deel; met gokken zijn dat er 3. `}
           Lijken je teksten sterk op elkaar, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
         </p>
       </div>

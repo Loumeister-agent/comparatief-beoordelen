@@ -8,7 +8,7 @@ import { importCSV, importResultsFromXLSX, exportTextsOnly } from "@/lib/exportI
 import { BACKUP_TOAST, countNotBackedUp, saveToFile } from "@/lib/backup";
 import { startPractice } from "@/lib/practice";
 import { isConnected } from "@/lib/graph";
-import { perTextOf } from "@/lib/per-text";
+import { perTextOf, ratersPlanned } from "@/lib/per-text";
 import { getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { currentName, raterIdFor } from "@/lib/rater-id";
 import { countUniqueRaters } from "@/lib/rater-analysis";
@@ -23,6 +23,7 @@ export interface AssignmentStats {
   reliableTexts: number;
   isDone: boolean;
   canContinue: boolean; // deze beoordelaar heeft nog paren die helpen
+  shareDone: boolean; // bij samen beoordelen: het eigen deel is klaar
   hasOwn: boolean; // en gaf zelf al oordelen
   help: string; // wat nog helpt als je klaar bent
   raterCount: number;
@@ -53,16 +54,17 @@ export function useDashboardData() {
       // Zelfde telling als het vergelijk- en resultatenscherm
       const raterId = raterIdFor(currentName(assign.id));
       const perText = perTextOf(assign, textsData.length);
-      const { counted, counts, open, expected } = getProgress(textsData, allJudgements, raterId, perText);
+      const { counted, counts, open, expected, shareDone } = getProgress(textsData, allJudgements, raterId, perText, ratersPlanned(assign, textsData.length));
       const isDone = getReliabilityStatus(counts, isConnected(textsData, counted), perText) === 'reliable';
 
       statsMap.set(assign.id!, {
         texts: textsData.length,
         judgements: counted.length,
         expected,
-        canContinue: open.length > 0,
+        canContinue: open.length > 0 && !shareDone,
+        shareDone,
         hasOwn: allJudgements.some(j => j.raterId === raterId && !j.isFinal),
-        help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!), perText).text,
+        help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!), perText, assign.together).text,
         reliableTexts: isDone ? counts.length : counts.filter(c => c >= perText).length,
         isDone,
         notBackedUp: assign.practice ? 0 : await countNotBackedUp(assign.id!),
@@ -127,12 +129,15 @@ export function useDashboardData() {
   const handleShare = useCallback(async (assignmentId: number) => {
     try {
       await exportTextsOnly(assignmentId);
+      // In de oefening is er geen deel: de voorbeeldkeuzes gaan niet mee
+      if (!(await db.assignments.get(assignmentId))?.practice) await db.assignments.update(assignmentId, { together: true });
       toast(SHARE_TOAST);
+      await loadAssignments();
     } catch (error) {
       console.error('Share error:', error);
       toast({ title: 'Bestand maken mislukt', variant: 'destructive' });
     }
-  }, [toast]);
+  }, [toast, loadAssignments]);
 
   const handleDuplicate = useCallback(async (id: number, title: string) => {
     try {

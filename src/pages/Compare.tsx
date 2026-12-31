@@ -26,7 +26,7 @@ import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { knownNames } from "@/lib/known-names";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { comparisonCount, pairKey } from "@/lib/utils";
-import { groupsOnly, outlook, perTextOf } from "@/lib/per-text";
+import { canReachGrades, GRADES_FROM, groupsOnly, outlook, perTextOf } from "@/lib/per-text";
 import { MARK_MS } from "@/lib/constants";
 import type { Judgement } from "@/lib/db";
 
@@ -55,6 +55,9 @@ const Compare = () => {
     totalJudgements,
     expectedTotal,
     guideline,
+    raterCount,
+    shareDone,
+    continueAlone,
     help,
     notBackedUp,
     setNotBackedUp,
@@ -398,7 +401,7 @@ const Compare = () => {
               <ArrowLeft className="w-4 h-4" />
             </Button>
             <div className="min-w-0">
-              <h1 className="text-lg font-extrabold leading-tight truncate">{assignment?.title}</h1>
+              <h1 className="text-lg font-extrabold leading-tight line-clamp-2 [overflow-wrap:anywhere]">{assignment?.title}</h1>
               <p className="text-sm text-muted-foreground flex items-center flex-wrap gap-x-1">
                 {comparisonCount(totalJudgements, expectedTotal)}
                 {raterName && (
@@ -444,7 +447,7 @@ const Compare = () => {
   // Net als het resultatenscherm op het echte gemiddelde: met een collega erbij kan dat hoger zijn dan het gekozen aantal
   const counts = textProgress.map(t => t.comparisons);
   const firstRound = groupsOnly(assignment ?? undefined, counts);
-  const expected = outlook(firstRound ? perText : counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length));
+  const expected = outlook(firstRound ? perText : Math.max(GRADES_FROM, counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length)));
 
   // ─── Klaar: geen paren meer voor deze beoordelaar ───
   if (!order) {
@@ -454,16 +457,16 @@ const Compare = () => {
         <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8 sm:py-14">
           <Card>
             <CardContent className="p-6 sm:p-10 space-y-5">
-              {(received || reliabilityAdvice?.isReliable) && <Krul draw className="float-right ml-4 h-28 sm:h-40" />}
+              {(received || shareDone || reliabilityAdvice?.isReliable) && <Krul draw className="float-right ml-4 h-28 sm:h-40" />}
               <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight text-balance">
-                {reliabilityAdvice?.isReliable ? firstRound ? "Klaar: de eerste ronde zit erop" : "Klaar met vergelijken" : "Klaar: er zijn geen paren meer voor jou"}
+                {reliabilityAdvice?.isReliable ? firstRound ? "Klaar: de eerste ronde zit erop" : "Klaar met vergelijken" : shareDone ? "Klaar: jouw deel zit erop" : "Klaar: er zijn geen paren meer voor jou"}
               </h2>
               <p className="text-muted-foreground">
                 {received
                   ? "Maak nu het bestand met je oordelen en stuur het naar je collega."
                   : reliabilityAdvice?.isReliable
-                    ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken. Je krijgt: ${expected.result.charAt(0).toLowerCase()}${expected.result.slice(1)}`
-                    : `Er is nog niet genoeg vergeleken. ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
+                    ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken. Je krijgt: ${expected.result.charAt(0).toLowerCase()}${expected.result.slice(1)}${firstRound && !canReachGrades(allTexts.length, raterCount) ? ` Met ${allTexts.length} teksten krijg je cijfers alleen als er een collega bij komt.` : ""}`
+                    : `${shareDone ? "Bij samen beoordelen doet ieder een deel." : "Er is nog niet genoeg vergeleken."} ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
               </p>
               {!received && !reliabilityAdvice?.isReliable && <p className="text-sm text-muted-foreground">{guideline}</p>}
               {assignment?.practice && <p>Zo eindigt een ronde ook met je eigen teksten. Bekijk nu de uitslag van de oefening.</p>}
@@ -475,6 +478,7 @@ const Compare = () => {
                   </Button>
                 )}
                 <Button variant={received ? "outline" : "default"} onClick={() => navigate(`/results/${assignment?.id}`)}>Bekijk resultaten</Button>
+                {shareDone && <Button variant="ghost" onClick={() => void continueAlone()}>Toch alleen verder</Button>}
               </div>
               {!received && !assignment?.practice && <BackupNote count={notBackedUp} onSave={() => saveFile(false)} />}
               {undo && <p className="text-sm text-muted-foreground">{undo}</p>}

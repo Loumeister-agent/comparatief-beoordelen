@@ -52,9 +52,9 @@ Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 ke
 
 \* Uit een simulatie met de rekenkern van deze app; met gokken zijn het er 3 van de 10. Lijken de teksten sterk op elkaar of zijn docenten het vaak oneens, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
 
-Onder gemiddeld 10 keer toont de app geen cijfers, ook niet in Excel, CSV en PDF. Opdrachten van voor deze keuze houden 20 keer en hun cijfers, zolang je het aantal niet wijzigt. Je past het aantal aan via "Meer" en dan "Aantal vergelijkingen"; je keuzes blijven meetellen.
+Onder gemiddeld 10 keer toont de app geen cijfers, ook niet in Excel, CSV en PDF. Opdrachten van voor deze keuze houden 20 keer en hun cijfers, zolang je het aantal niet wijzigt. Had een opdracht al cijfers, dan blijven die staan, ook als je een leerling toevoegt of verwijdert. Je past het aantal aan via "Meer" en dan "Aantal vergelijkingen"; je keuzes blijven meetellen.
 
-Je krijgt elk paar maar één keer. Met 8 teksten kom je alleen dus tot 7 keer per tekst. Wil je meer, dan zegt de app hoeveel beoordelaars nodig zijn.
+Je krijgt elk paar maar één keer. Met 8 teksten kom je alleen dus tot 7 keer per tekst. Wil je meer, dan zegt de app hoeveel beoordelaars nodig zijn. Met minder dan 11 teksten krijg je in je eentje nooit cijfers: daarvoor moet er een collega bij.
 
 Achtergrond: [Kinnear, Jones & Davies (2025)](https://doi.org/10.3758/s13428-025-02744-w) en [Verhavert e.a. (2019)](https://doi.org/10.1080/0969594X.2019.1602027) vinden bij 20 vergelijkingen per tekst meestal een betrouwbaarheid van minstens 0,80, en bij 10 tot 14 ongeveer 0,70. Dat is geen garantie: het komt uit studies met meer beoordelaars, waarin de paren niet zoals hier werden gekozen op basis van eerdere oordelen.
 
@@ -65,7 +65,7 @@ Achtergrond: [Kinnear, Jones & Davies (2025)](https://doi.org/10.3758/s13428-025
 Met meer beoordelaars hangt de uitslag minder af van de smaak van één docent. Zo werkt het:
 
 **Stap 1 — Deel de teksten**
-Klik op het startscherm bij de opdracht op **"Deel met collega"**. Je downloadt een bestand met alleen de teksten (zonder jouw oordelen). Stuur dit bestand per e-mail of Teams naar je collega.
+Klik op het startscherm bij de opdracht op **"Deel met collega"**. Je downloadt een bestand met alleen de teksten (zonder jouw oordelen). Stuur dit bestand per e-mail of Teams naar je collega. Daarna doet ieder een deel, met twee beoordelaars ongeveer de helft. Is jouw deel klaar, dan stopt de app. Met "Toch alleen verder" ga je zelf door.
 
 **Stap 2 — Collega beoordeelt zelfstandig**
 Je collega opent de app, klikt op **"Bestand openen"** en kiest het ontvangen bestand. Bij het starten van de vergelijking vraagt de app om een naam — dit is belangrijk zodat later zichtbaar is wie wat beoordeeld heeft. Je collega beoordeelt de teksten op eigen apparaat.
@@ -100,7 +100,7 @@ Eén foutje verandert de uitslag meestal weinig. Je kunt oordelen herzien via de
 De gemiddelde leerling krijgt standaard een 7,0. Via **"Cijferinstellingen"** kun je het basiscijfer en de spreiding aanpassen. Je kunt ook ijkpunten instellen: wijs een tekst een vast cijfer toe (bijv. 6,0) en de rest wordt automatisch herschaald.
 
 **Hoe nauwkeurig zijn de cijfers?**
-Niet op de tiende. In een simulatie zat bij 10 keer per tekst ongeveer 1 op de 6 cijfers er meer dan een heel punt naast, bij 20 keer ongeveer 1 op de 11. Kijk vooral naar de rangorde en de labels (Topgroep, Bovengemiddeld, enzovoort) en houd je eigen oordeel ernaast.
+Niet op de tiende. In een simulatie zat bij 10 keer per tekst ongeveer 1 op de 6 cijfers er meer dan een heel punt naast. Bij 20 keer was dat ongeveer 1 op de 11 met twee docenten, en 1 op de 8 als je alleen beoordeelt. Kijk vooral naar de rangorde en de labels (Topgroep, Bovengemiddeld, enzovoort) en houd je eigen oordeel ernaast.
 
 **Werkt de app ook offline?**
 Nee, reken daar niet op. Voor het openen van de app heb je internet nodig.

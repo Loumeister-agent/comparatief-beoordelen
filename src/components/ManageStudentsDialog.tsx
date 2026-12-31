@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,6 +7,7 @@ import { Trash2, UserPlus } from 'lucide-react';
 import { ADDED_BY_HAND } from '@/lib/constants';
 import { fileNameOf } from '@/lib/utils';
 import { db, Text } from '@/lib/db';
+import { keepGrades } from '@/lib/keep-grades';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -52,6 +53,7 @@ export function ManageStudentsDialog({
 
     setLoading(true);
     try {
+      await keepGrades(assignmentId);
       await db.texts.add({
         assignmentId,
         anonymizedName: newStudentName.trim(),
@@ -86,6 +88,7 @@ export function ManageStudentsDialog({
 
     setLoading(true);
     try {
+      await keepGrades(student.assignmentId);
       // Verwijder alle judgements die deze tekst bevatten
       await db.judgements
         .where('textAId')
@@ -123,6 +126,7 @@ export function ManageStudentsDialog({
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>Leerlingbeheer - {assignmentTitle}</DialogTitle>
+          <DialogDescription>De uitslag vergelijkt de leerlingen met elkaar. Voeg je iemand toe of verwijder je iemand, dan kan die van de anderen ook verschuiven.</DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4">

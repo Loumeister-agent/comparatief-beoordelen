@@ -61,7 +61,7 @@ export function AssignmentCard({
           {stats.raterCount > 1 && ` · ${stats.raterCount} beoordelaars`}
           {started && left > 0 && <span className="block font-medium text-foreground">Nog ca. {left} {left === 1 ? 'keuze' : 'keuzes'}{stats.raterCount > 1 && ' voor jou'}, naar schatting {timeFor(left)}</span>}
           {stats.reliableTexts > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
-          {!canCompare && !isDone && <span className="block">Nog niet genoeg vergeleken. {stats.help}</span>}
+          {!canCompare && !isDone && <span className="block">{stats.shareDone ? 'Jouw deel is klaar.' : 'Nog niet genoeg vergeleken.'} {stats.help}</span>}
         </p>
         {/* Geen volle balk als jij klaar bent maar er nog niet genoeg is vergeleken */}
         {(canCompare || isDone) && <div className="mt-4 h-1 rounded-full bg-border" aria-hidden="true">

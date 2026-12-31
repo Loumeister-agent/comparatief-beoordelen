@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Krul } from "@/components/Krul";
 import type { ExportData } from "@/lib/export";
-import { gradeCaution, GRADES_FROM } from "@/lib/per-text";
+import { canReachGrades, gradeCaution, GRADES_FROM } from "@/lib/per-text";
 import { comparisonAdvice, comparisonsLeft, getReliabilityStatus, needsMoreRaters, type whatHelps } from "@/lib/reliability-status";
 
 interface ReliabilityCardProps {
@@ -13,7 +13,7 @@ interface ReliabilityCardProps {
   allPairsJudged: boolean;
   raterCount: number;
   /** Wat de beoordelaar op dit apparaat nog kan doen */
-  own: { canContinue: boolean; left: number; judged: boolean; help: ReturnType<typeof whatHelps> };
+  own: { canContinue: boolean; shareDone: boolean; left: number; judged: boolean; help: ReturnType<typeof whatHelps> };
   onContinue: () => void;
   onOwnJudgements: () => void;
   /** Na een eerste ronde: een hoger aantal kiezen */
@@ -33,21 +33,22 @@ export function ReliabilityCard({ results, perText, graphConnected, allPairsJudg
   const status = getReliabilityStatus(counts, graphConnected, perText);
   const isReliable = status === "reliable";
   // Alle paren zijn op: verder vergelijken helpt dezelfde beoordelaar niet
-  const exhausted = !own.canContinue && !isReliable;
+  const exhausted = (!own.canContinue || own.shareDone) && !isReliable;
+  const alone = !canReachGrades(results.length, raterCount);
   const groups = results.some(r => r.place);
   const doubtful = results.filter(r => r.place?.doubt.length).length;
   const doubts = doubtful === 0 ? "" : ` Bij ${doubtful} ${doubtful === 1 ? "tekst" : "teksten"} is de groep onzeker.`;
   const [title, message] = !groups
     ? [MESSAGES[status][0], isReliable ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken. ${gradeCaution(counts) ? "Dat geeft een redelijk beeld. De cijfers geven alleen een richting." : MESSAGES.reliable[1]}` : MESSAGES[status][1]]
     : isReliable
-      ? ["Eerste ronde klaar", `Je hebt drie groepen.${doubts} Je kunt hier stoppen. Wil je een volgorde met cijfers? Dan is gemiddeld minstens ${GRADES_FROM} keer per tekst nodig; je keuzes tot nu toe blijven meetellen.`]
+      ? ["Eerste ronde klaar", `Je hebt drie groepen.${doubts} Je kunt hier stoppen. Wil je een volgorde met cijfers? Dan is gemiddeld minstens ${GRADES_FROM} keer per tekst nodig${alone ? `. Met ${results.length} teksten lukt dat alleen als er een collega bij komt` : ""}; je keuzes tot nu toe blijven meetellen.`]
       : ["Tussenstand", `Dit zijn voorlopige groepen, ze kunnen nog flink veranderen.${perText >= GRADES_FROM ? ` Cijfers zie je vanaf gemiddeld ${GRADES_FROM} vergelijkingen per tekst.` : ""}`];
   const advice = exhausted
-    ? `${allPairsJudged ? "Alle teksten zijn met elkaar vergeleken." : "Er zijn geen paren meer voor jou."} ${own.help.text}${own.help.button ? ` Klik daarvoor op het startscherm op "${own.help.button}".` : ""}`
+    ? `${own.shareDone ? "Jouw deel is klaar." : allPairsJudged ? "Alle teksten zijn met elkaar vergeleken." : "Er zijn geen paren meer voor jou."} ${own.help.text}${own.help.button ? ` Klik daarvoor op het startscherm op "${own.help.button}".` : ""}`
     : message;
   const left = comparisonsLeft(counts, perText);
   // Anders lijkt dit getal in tegenspraak met de teller op het vergelijkscherm
-  const forAll = raterCount > 1 || needsMoreRaters(results.length, raterCount, perText)
+  const forAll = raterCount > 1 || (own.left > 0 && own.left < left) || needsMoreRaters(results.length, raterCount, perText)
     ? ` voor alle beoordelaars samen${own.left > 0 && own.left < left ? `, waarvan ca. ${own.left} voor jou` : ""}`
     : "";
   const guideline = comparisonAdvice(results.length, raterCount, perText);
@@ -60,7 +61,7 @@ export function ReliabilityCard({ results, perText, graphConnected, allPairsJudg
           {title}
         </h2>
         <p className="mt-2 text-muted-foreground max-w-prose">
-          {!graphConnected
+          {!graphConnected && !own.shareDone
             ? "Sommige teksten zijn nog niet met de rest vergeleken. Vergelijk verder voor een volledige rangorde."
             : isReliable ? advice
               : exhausted ? advice
@@ -69,7 +70,7 @@ export function ReliabilityCard({ results, perText, graphConnected, allPairsJudg
         {!isReliable && <p className="mt-2 text-sm text-muted-foreground max-w-prose">{guideline}</p>}
       </div>
       <div className="flex flex-wrap gap-2 no-print">
-      {groups && isReliable && <Button onClick={onMore}>Doorgaan voor cijfers</Button>}
+      {groups && isReliable && <Button onClick={onMore}>{alone ? "Cijfers met een collega" : "Doorgaan voor cijfers"}</Button>}
       {own.canContinue ? (
         <Button onClick={onContinue}>
           Verder vergelijken

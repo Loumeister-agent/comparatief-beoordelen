@@ -1,0 +1,151 @@
+// @vitest-environment jsdom
+// Fouten uit de producttest: cijfers die verdwenen, een dood spoor naar cijfers en het deel per persoon. Alles is verzonnen.
+import 'fake-indexeddb/auto';
+import { createElement, type ReactNode } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
+import Compare from '@/pages/Compare';
+import Dashboard from '@/pages/Dashboard';
+import Results from '@/pages/Results';
+import { db, type Assignment, type Judgement } from '../db';
+import { exportTextsOnly } from '../exportImport';
+
+const date = (i: number) => new Date(2025, 0, 1, 0, i);
+/** Alle paren van n teksten, of de eerste count; de laagste wint */
+const votes = (n: number, count = Infinity, raterId = 'rater-sam'): Judgement[] => {
+  const pairs: Judgement[] = [];
+  for (let gap = 1; gap < n; gap++) for (let a = 1; a + gap <= n; a++) {
+    pairs.push({ assignmentId: 1, textAId: a, textBId: a + gap, winner: 'A', raterId, createdAt: date(pairs.length) });
+  }
+  return pairs.slice(0, count);
+};
+const setup = async (n: number, extra: Partial<Assignment>, judgements: Judgement[]) => {
+  await db.assignments.add({ id: 1, title: 'Verzonnen', genre: 'Betoog', createdAt: date(0), updatedAt: date(0), ...extra });
+  await db.texts.bulkAdd(Array.from({ length: n }, (_, i) => ({
+    id: i + 1, assignmentId: 1, content: `Verzonnen ${i + 1}`, originalFilename: `v${i + 1}.txt`, anonymizedName: `Tekst ${i + 1}`, createdAt: date(0),
+  })));
+  await db.judgements.bulkAdd(judgements);
+};
+const show = (path: string, route: string, page: () => ReactNode) => render(createElement(MemoryRouter, { initialEntries: [path] },
+  createElement(Routes, null, createElement(Route, { path: route, element: createElement(page) }))));
+const results = () => show('/results/1', '/results/:assignmentId', Results);
+const compare = () => show('/compare/1', '/compare/:assignmentId', Compare);
+const manage = () => render(createElement(ManageStudentsDialog, { assignmentId: 1, assignmentTitle: 'Verzonnen', open: true, onOpenChange() {}, onUpdate() {} }));
+
+beforeAll(() => {
+  window.scrollTo = vi.fn();
+  window.confirm = () => true;
+  URL.createObjectURL = vi.fn(() => 'blob:x');
+  URL.revokeObjectURL = vi.fn();
+  window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as never;
+});
+beforeEach(async () => {
+  await Promise.all(db.tables.map(t => t.clear()));
+  localStorage.setItem('raterName', 'Sam');
+});
+afterEach(() => { cleanup(); localStorage.clear(); });
+
+it('houdt cijfers en vaste cijfers na het verwijderen van een leerling', async () => {
+  await setup(11, { comparisonsPerText: 10 }, votes(11));
+  await db.assignmentMeta.add({ assignmentId: 1, anchors: [{ textId: 1, grade: 9 }] } as never);
+  manage();
+  fireEvent.click(await screen.findByRole('button', { name: 'Tekst 11 verwijderen' }));
+  await waitFor(async () => expect(await db.texts.count()).toBe(10));
+  await waitFor(async () => expect(await db.judgements.count()).toBe(45)); // gemiddeld nog 9
+  cleanup();
+  results();
+  await screen.findByRole('table');
+  expect(screen.queryByText('Onderste groep')).toBeNull();
+});
+
+it('houdt cijfers na het toevoegen van een leerling', async () => {
+  await setup(11, { comparisonsPerText: 10 }, votes(11));
+  manage();
+  fireEvent.change(await screen.findByLabelText('Nieuwe leerling toevoegen'), { target: { value: 'Nieuw' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Toevoegen' }));
+  await waitFor(async () => expect(await db.texts.count()).toBe(12));
+  cleanup();
+  results();
+  await screen.findByRole('table');
+});
+
+it('onthoudt dat er cijfers waren, maar maakt van een eerste ronde geen cijfers', async () => {
+  await setup(11, { comparisonsPerText: 10 }, votes(11));
+  results();
+  await screen.findByRole('table');
+  expect((await db.assignments.get(1))!.gradesShown).toBe(true);
+  cleanup();
+  await Promise.all(db.tables.map(t => t.clear()));
+  await setup(12, { comparisonsPerText: 7 }, votes(12, 42));
+  results();
+  await screen.findByText('Onderste groep');
+  expect((await db.assignments.get(1))!.gradesShown).toBeUndefined();
+});
+
+it('zegt bij een kleine groep dat cijfers een collega vragen', async () => {
+  await setup(8, { comparisonsPerText: 7 }, votes(8));
+  results();
+  await screen.findByRole('button', { name: 'Cijfers met een collega' });
+  expect(screen.queryByRole('button', { name: 'Doorgaan voor cijfers' })).toBeNull();
+  cleanup();
+  compare();
+  await screen.findByText(/Met 8 teksten krijg je cijfers alleen als er een collega bij komt/);
+});
+
+it('stopt bij het eigen deel en laat wie dat wil toch verdergaan', async () => {
+  await setup(12, { comparisonsPerText: 14 }, votes(12, 42));
+  compare();
+  await screen.findByText('Klaar: jouw deel zit erop');
+  screen.getByText(/^42 vergelijkingen/);
+  fireEvent.click(screen.getByRole('button', { name: 'Toch alleen verder' }));
+  await screen.findByText(/42 van ca. 66/);
+  expect((await screen.findAllByRole('button', { name: /is beter/ })).length).toBeGreaterThan(0);
+  cleanup();
+  show('/', '/', Dashboard);
+  await screen.findByRole('button', { name: 'Ga verder' }); // de keuze blijft gelden
+});
+
+it('noemt op elk scherm hetzelfde aantal voor jou nadat je deelde', async () => {
+  await setup(12, { comparisonsPerText: 10, together: true }, votes(12, 20));
+  show('/', '/', Dashboard);
+  await screen.findByText(/Nog ca. 10 keuzes/);
+  cleanup();
+  results();
+  await screen.findByText(/voor alle beoordelaars samen, waarvan ca. 10 voor jou/);
+});
+
+it('belooft geen groepen als de uitslag cijfers toont', async () => {
+  await setup(10, { comparisonsPerText: 9, gradesShown: true }, votes(10));
+  compare();
+  await screen.findByText(/Je krijgt: een volgorde met cijfers/);
+});
+
+it('spreekt bij delen de helft af, zonder de cijfers van de afzender mee te sturen', async () => {
+  await setup(25, { comparisonsPerText: 10, gradesShown: true }, votes(25, 5));
+  let file: Blob | undefined;
+  URL.createObjectURL = vi.fn((b: Blob) => { file = b; return 'blob:x'; }) as never;
+  await exportTextsOnly(1);
+  const text = await new Promise<string>(r => { const f = new FileReader(); f.onload = () => r(f.result as string); f.readAsText(file!); });
+  const { assignment } = JSON.parse(text);
+  expect(assignment.together).toBe(true);
+  expect(assignment.gradesShown).toBeUndefined();
+  show('/', '/', Dashboard);
+  fireEvent.click(await screen.findByRole('button', { name: /Deel met collega/ }));
+  await screen.findByText(/5 van ca. 63/);
+});
+
+it('laat opdrachten zonder eigen keuze doorgaan zoals ze deden', async () => {
+  await setup(12, {}, votes(12, 60));
+  compare();
+  await screen.findByText(/60 van ca. 66/);
+});
+
+it('stuurt wie zijn deel deed niet naar "vergelijk verder" als een nieuwe tekst nog losstaat', async () => {
+  await setup(13, { comparisonsPerText: 10, together: true }, votes(12, 60));
+  results();
+  await screen.findByText(/Jouw deel is klaar\. Open het bestand van je collega/);
+  expect(screen.queryByText(/Sommige teksten zijn nog niet met de rest vergeleken/)).toBeNull();
+});
