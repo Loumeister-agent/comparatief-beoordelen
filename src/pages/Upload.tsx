@@ -152,14 +152,14 @@ const Upload = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="border-b bg-card">
+    <div className="min-h-screen">
+      <div>
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" onClick={() => navigate('/')} disabled={uploading} aria-label="Terug naar overzicht" title="Terug naar overzicht">
               <ArrowLeft className="w-4 h-4" />
             </Button>
-            <h1 className="text-lg font-bold">Nieuwe opdracht</h1>
+            <h1 className="text-lg font-extrabold">Nieuwe opdracht</h1>
           </div>
           <HeaderNav />
         </div>
@@ -167,7 +167,7 @@ const Upload = () => {
 
       <form onSubmit={handleSubmit} className="max-w-3xl mx-auto px-4 sm:px-6 py-6">
         <Card>
-          <CardContent className="p-6 space-y-6">
+          <CardContent className="p-5 sm:p-10 space-y-6">
             <div className="space-y-2">
               <Label htmlFor="title">Titel</Label>
               <Input
@@ -207,7 +207,7 @@ const Upload = () => {
                   onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                   onDragLeave={() => setDragOver(false)}
                   onDrop={(e) => { e.preventDefault(); setDragOver(false); addFiles(e.dataTransfer.files); }}
-                  className={`block border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors hover:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 ${dragOver ? 'border-primary bg-primary/5' : ''}`}
+                  className={`block border-2 border-dashed border-input rounded-md p-6 sm:p-9 text-center cursor-pointer transition-colors hover:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 ${dragOver ? 'border-primary bg-primary/5' : ''}`}
                 >
                   <UploadIcon className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
                   <span className="block font-medium">Kies de teksten of sleep ze hierheen</span>
@@ -231,7 +231,7 @@ const Upload = () => {
                               <span className="min-w-0 break-words">
                                 <strong className="font-medium">{generateAnonymizedName(issue.index)}</strong>{' '}
                                 <span className="text-muted-foreground">{files[issue.index].name}</span>
-                                <span className={`block ${isBlocking(issue) ? 'text-red-700 dark:text-red-400' : ''}`}>
+                                <span className={`block ${isBlocking(issue) ? 'text-destructive dark:text-red-400' : ''}`}>
                                   {describe(issue)}
                                 </span>
                               </span>

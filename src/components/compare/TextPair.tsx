@@ -1,0 +1,64 @@
+import type { ReactNode } from "react";
+import { hasBody, TextCard } from "@/components/compare/TextCard";
+import type { Text } from "@/lib/db";
+import type { Side } from "@/lib/display-order";
+import { cn } from "@/lib/utils";
+
+interface TextPairProps {
+  left: Text;
+  right: Text;
+  chosen?: Side;
+  /** De keuze is gemaakt en het volgende paar komt eraan: het andere blad treedt terug */
+  leaving?: boolean;
+  /** Onderaan elk blad, bijvoorbeeld een opmerkingveld */
+  footer?: (text: Text) => ReactNode;
+}
+
+/**
+ * Twee bladen naast elkaar, ook op een telefoon: daar schuif of tik je naar het andere blad.
+ * Elk blad scrolt daar apart, zodat je bij beide teksten blijft waar je was.
+ */
+export function TextPair({ left, right, chosen, leaving, footer }: TextPairProps) {
+  const swipe = hasBody(left) || hasBody(right);
+
+  return (
+    <div className="relative">
+      {chosen === "equal" && (
+        <div className="sticky top-24 sm:top-56 z-[5] h-0 pointer-events-none">
+          <svg viewBox="0 0 92 56" aria-hidden="true" className="pen pen-draw absolute left-1/2 top-20 w-28 -translate-x-1/2">
+            <path pathLength="1" d="M10 18C32 12 58 14 82 12" />
+            <path pathLength="1" d="M12 42C36 36 60 40 80 36" />
+          </svg>
+        </div>
+      )}
+      <div
+        key={`${left.id}-${right.id}`}
+        className={cn(
+          "relative grid sm:grid-cols-2 gap-4 lg:gap-6 items-start animate-in fade-in-0 duration-200",
+          swipe && "max-sm:flex max-sm:gap-3 max-sm:-mx-3 max-sm:px-3 max-sm:pb-4 max-sm:overflow-x-auto max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-smooth",
+        )}
+      >
+        {([["left", left], ["right", right]] as const).map(([side, text]) => (
+          <div
+            key={side}
+            className={cn(
+              "min-w-0 transition duration-200",
+              swipe && "max-sm:w-[calc(100%-1.75rem)] max-sm:flex-none max-sm:snap-center",
+              leaving && chosen && chosen !== "equal" && (chosen === side ? "-translate-y-1.5" : "translate-y-1.5 opacity-60"),
+            )}
+            // Telefoon: een tik op het blad dat half in beeld ligt, haalt het naar voren
+            onClick={swipe ? (e) => { e.currentTarget.parentElement!.scrollLeft = side === "left" ? 0 : e.currentTarget.offsetLeft; } : undefined}
+          >
+            <TextCard
+              text={text}
+              chosen={chosen === side}
+              className={swipe ? "max-sm:h-[calc(100svh-21rem)] max-sm:min-h-72 max-sm:overflow-y-auto" : undefined}
+            >
+              {footer?.(text)}
+            </TextCard>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

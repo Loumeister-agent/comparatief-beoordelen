@@ -39,7 +39,7 @@ Onderzoek laat zien dat vergelijkende beoordeling betrouwbaardere en eerlijkere 
 1. Klik op **"Nieuwe opdracht"** op het startscherm
 2. Upload de teksten van je leerlingen (of typ alleen hun namen, één per regel, als je papieren teksten beoordeelt)
 3. Klik op **"Start met vergelijken"** en kies steeds de betere tekst
-4. Het systeem geeft aan wanneer je genoeg hebt gedaan — je ziet een groene melding bovenaan
+4. Het systeem geeft aan wanneer je genoeg hebt gedaan — je ziet een melding met een rode krul bovenaan
 5. Klik op **"Resultaten"** om de rangorde en cijfers te bekijken
 6. Download de resultaten als Excel of PDF
 

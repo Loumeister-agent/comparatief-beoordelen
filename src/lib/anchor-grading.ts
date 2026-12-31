@@ -26,6 +26,23 @@ export function calculateAnchoredGrades(
   anchors: Anchor[],
   grading: { scale: number; sigma: number; min: number; max: number },
 ): AnchoredGradeResult[] | null {
+  const fit = fitAnchors(results, anchors, grading);
+  if (!fit) return null;
+
+  // Bereken geijkt cijfer voor elke tekst
+  return results.map((r) => {
+    const raw = fit.a + fit.b * r.theta;
+    const clamped = Math.max(grading.min, Math.min(grading.max, Math.round(raw * 10) / 10));
+    return { textId: r.textId, anchoredGrade: clamped };
+  });
+}
+
+/** De lijn grade = a + b * theta door de ijkpunten, of null als er geen (geldige) ijkpunten zijn */
+export function fitAnchors(
+  results: { textId: number; theta: number }[],
+  anchors: Anchor[],
+  grading: { scale: number; sigma: number },
+): { a: number; b: number } | null {
   if (!anchors || anchors.length === 0) return null;
 
   const thetaMap = new Map(results.map((r) => [r.textId, r.theta]));
@@ -68,10 +85,5 @@ export function calculateAnchoredGrades(
     a = meanGrade - b * meanTheta;
   }
 
-  // Bereken geijkt cijfer voor elke tekst
-  return results.map((r) => {
-    const raw = a + b * r.theta;
-    const clamped = Math.max(grading.min, Math.min(grading.max, Math.round(raw * 10) / 10));
-    return { textId: r.textId, anchoredGrade: clamped };
-  });
+  return { a, b };
 }
