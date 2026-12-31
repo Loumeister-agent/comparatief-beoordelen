@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportTextsOnly } from "@/lib/exportImport";
 import { BACKUP_TOAST, countNotBackedUp, saveToFile } from "@/lib/backup";
+import { startPractice } from "@/lib/practice";
 import { isConnected } from "@/lib/graph";
 import { perTextOf } from "@/lib/per-text";
 import { getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
@@ -64,7 +65,7 @@ export function useDashboardData() {
         help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!), perText).text,
         reliableTexts: isDone ? counts.length : counts.filter(c => c >= perText).length,
         isDone,
-        notBackedUp: await countNotBackedUp(assign.id!),
+        notBackedUp: assign.practice ? 0 : await countNotBackedUp(assign.id!),
         raterCount: countUniqueRaters(allJudgements.filter(j => !j.isFinal)),
       });
     }
@@ -103,6 +104,15 @@ export function useDashboardData() {
     }
   }, [toast, loadAssignments]);
 
+  const handlePractice = useCallback(async () => {
+    try {
+      navigate(`/compare/${await startPractice()}`);
+    } catch (error) {
+      console.error('Practice error:', error);
+      toast(isStorageFull(error) ? STORAGE_FULL_TOAST : { title: 'Oefening klaarzetten mislukt', variant: 'destructive' });
+    }
+  }, [navigate, toast]);
+
   const handleSendBack = useCallback(async (assignmentId: number) => {
     try {
       await saveToFile(assignmentId, { settings: false });
@@ -134,6 +144,7 @@ export function useDashboardData() {
           genre: original?.genre ?? '',
           leerdoel: original?.leerdoel,
           names: original?.names,
+          practice: original?.practice,
           comparisonsPerText: original?.comparisonsPerText,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -244,6 +255,7 @@ export function useDashboardData() {
     handleExport,
     handleShare,
     handleSendBack,
+    handlePractice,
     handleDelete,
     handleDuplicate,
     handleImport,

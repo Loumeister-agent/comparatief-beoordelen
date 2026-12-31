@@ -38,6 +38,9 @@ const ReadMe = () => {
             <CardTitle>Snel aan de slag</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
+            <p>
+              <strong>Eerst oefenen?</strong> Kies op het startscherm "Probeer het met 12 verzonnen teksten". Een deel van de keuzes is al ingevuld als voorbeeld. Jij maakt de laatste zes en ziet daarna een uitslag met uitleg. De oefening verwijder je via "Meer".
+            </p>
             <p>In drie stappen van leerlingteksten naar een uitslag:</p>
             <ol className="list-decimal list-inside space-y-2">
               <li><strong>Maak een opdracht aan</strong>: klik op "Nieuwe opdracht", kies de teksten en kies hoe vaak je elke tekst wilt vergelijken. Je ziet vooraf hoeveel werk dat is.</li>

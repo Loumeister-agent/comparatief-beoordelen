@@ -8,6 +8,7 @@ export interface Assignment {
   leerdoel?: string; // Optioneel leidraad voor beoordelaars
   names?: string[]; // uit een deelbestand zonder bestandsnamen: woorden om in getypte tekst af te dekken
   comparisonsPerText?: number; // keuze van de docent; ontbreekt bij oudere opdrachten, lees via perTextOf (per-text.ts)
+  practice?: boolean; // oefening met verzonnen teksten (practice.ts)
   numComparisons?: number; // staat nog in oude opdrachten en wordt niet gebruikt
   createdAt: Date;
   updatedAt: Date;
