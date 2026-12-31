@@ -4,12 +4,14 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { RotateCcw } from 'lucide-react';
 import type { Judgement, Text } from '@/lib/db';
+import { pairKey } from '@/lib/utils';
 
 interface MyJudgementsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   judgements: Judgement[];
   allTexts: Text[];
+  settledPairs: Set<string>;
   onRevise: (textAId: number, textBId: number, oldJudgementId: number) => void;
 }
 
@@ -18,6 +20,7 @@ export function MyJudgementsDialog({
   onOpenChange,
   judgements,
   allTexts,
+  settledPairs,
   onRevise,
 }: MyJudgementsDialogProps) {
   const textMap = new Map(allTexts.map(t => [t.id!, t.anonymizedName]));
@@ -71,18 +74,22 @@ export function MyJudgementsDialog({
                           )}
                         </div>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="shrink-0 text-xs"
-                        onClick={() => {
-                          onRevise(j.textAId, j.textBId, j.id!);
-                          onOpenChange(false);
-                        }}
-                      >
-                        <RotateCcw className="w-3 h-3 mr-1" />
-                        Herzie
-                      </Button>
+                      {settledPairs.has(pairKey(j.textAId, j.textBId)) ? (
+                        <Badge variant="outline" className="shrink-0 text-xs">Eindoordeel gegeven</Badge>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="shrink-0 text-xs"
+                          onClick={() => {
+                            onRevise(j.textAId, j.textBId, j.id!);
+                            onOpenChange(false);
+                          }}
+                        >
+                          <RotateCcw className="w-3 h-3 mr-1" />
+                          Herzie
+                        </Button>
+                      )}
                     </div>
                   </div>
                 );

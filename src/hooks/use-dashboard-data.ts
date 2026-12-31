@@ -6,8 +6,9 @@ import { useNavigate } from "react-router-dom";
 import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
-import { getEffectiveJudgements } from "@/lib/effective-judgements";
 import { SE_RELIABLE } from "@/lib/constants";
+import { getEffectiveJudgements } from "@/lib/effective-judgements";
+import { countUniqueRaters } from "@/lib/rater-analysis";
 import { openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
 
@@ -51,8 +52,7 @@ export function useDashboardData() {
         const results = calculateBradleyTerry(textsData, judgementsData);
         reliableTexts = results.filter(r => r.standardError <= SE_RELIABLE).length;
 
-        const raters = new Set(judgementsData.map(j => j.raterId ?? 'unknown'));
-        raterCount = raters.size;
+        raterCount = countUniqueRaters(allJudgements.filter(j => !j.isFinal));
       }
 
       statsMap.set(assign.id!, { texts, judgements, reliableTexts, raterCount });

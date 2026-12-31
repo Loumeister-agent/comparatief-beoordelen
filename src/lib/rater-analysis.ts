@@ -2,6 +2,7 @@
 // Rater consistency metrics and disagreement analysis for team judgement mode.
 
 import { Judgement, Text } from './db';
+import { getEffectiveJudgements, getOwnJudgements } from './effective-judgements';
 import { pairKey } from './utils';
 
 /** Per-rater summary statistics */
@@ -23,7 +24,12 @@ export interface Disagreement {
   textBName: string;
   raterVotes: { raterName: string; winner: 'A' | 'B' | 'EQUAL' }[];
   disagreementCount: number; // number of conflicting decisive votes
+  finalWinner?: 'A' | 'B' | 'EQUAL'; // eindoordeel; ontbreekt zolang het paar niet besproken is
 }
+
+/** Naam van de gekozen tekst, of "Gelijkwaardig" */
+export const choiceName = (d: Disagreement, winner: 'A' | 'B' | 'EQUAL') =>
+  winner === 'A' ? d.textAName : winner === 'B' ? d.textBName : 'Gelijkwaardig';
 
 /** Full rater analysis result */
 export interface RaterAnalysis {
@@ -33,18 +39,78 @@ export interface RaterAnalysis {
 }
 
 /**
+ * Paren waarover beoordelaars verschillend kozen, ook als er al een eindoordeel is.
+ *
+ * @param all Alle oordelen, ongefilterd
+ */
+export function findDisagreements(all: Judgement[], texts: Text[]): Disagreement[] {
+  const textNameMap = new Map(texts.map(t => [t.id!, t.anonymizedName]));
+  const finals = new Map(getEffectiveJudgements(all.filter(j => j.isFinal)).map(j => [pairKey(j.textAId, j.textBId), j]));
+  const disagreements: Disagreement[] = [];
+
+  // Group judgements by pair
+  const byPair = new Map<string, Judgement[]>();
+  for (const j of getOwnJudgements(all)) {
+    const pk = pairKey(j.textAId, j.textBId);
+    if (!byPair.has(pk)) byPair.set(pk, []);
+    byPair.get(pk)!.push(j);
+  }
+
+  for (const [pk, pairJudgements] of byPair) {
+    // Welke tekst links of A was, verschilt per beoordelaar: druk elke keuze uit in de volgorde van het eerste oordeel
+    const first = pairJudgements[0];
+    const winnerOf = (j: Judgement) =>
+      j.textAId === first.textAId || j.winner === 'EQUAL' ? j.winner : j.winner === 'A' ? 'B' : 'A';
+    const votes = pairJudgements.map(j => ({ ...j, winner: winnerOf(j) }));
+    const final = finals.get(pk);
+
+    // Collect decisive votes (A or B, not EQUAL)
+    const decisiveVotes = votes.filter(j => j.winner !== 'EQUAL');
+    const hasA = decisiveVotes.some(j => j.winner === 'A');
+    const hasB = decisiveVotes.some(j => j.winner === 'B');
+
+    // Met een eindoordeel blijft het paar staan, ook als iemand zijn keuze later aanpast: anders is het niet meer te wijzigen
+    if (final || (hasA && hasB)) {
+      const raterVotes = votes.map(j => ({
+        raterName: j.raterName || j.raterId || 'unknown',
+        winner: j.winner,
+      }));
+
+      // Count the number of conflicting decisive votes
+      const aCount = decisiveVotes.filter(j => j.winner === 'A').length;
+      const bCount = decisiveVotes.filter(j => j.winner === 'B').length;
+
+      disagreements.push({
+        textAId: first.textAId,
+        textBId: first.textBId,
+        textAName: textNameMap.get(first.textAId) || 'Onbekend',
+        textBName: textNameMap.get(first.textBId) || 'Onbekend',
+        raterVotes,
+        disagreementCount: Math.min(aCount, bCount),
+        finalWinner: final ? winnerOf(final) : undefined,
+      });
+    }
+  }
+
+  // Sort disagreements by count (most contested first)
+  disagreements.sort((a, b) => b.disagreementCount - a.disagreementCount);
+
+  return disagreements;
+}
+
+/**
  * Compute per-rater statistics and disagreement analysis.
  *
- * @param judgements Effective judgements (already filtered via getEffectiveJudgements)
+ * @param all Per beoordelaar het nieuwste oordeel (getOwnJudgements), plus eindoordelen; die tellen niet als keuze van een beoordelaar
  * @param texts All texts for the assignment
  * @param btPredictions Map from textId -> theta (BT model fit)
  */
 export function analyzeRaters(
-  judgements: Judgement[],
+  all: Judgement[],
   texts: Text[],
   btPredictions: Map<number, number>,
 ): RaterAnalysis {
-  const textNameMap = new Map(texts.map(t => [t.id!, t.anonymizedName]));
+  const judgements = all.filter(j => !j.isFinal);
 
   // Group judgements by raterId
   const byRater = new Map<string, Judgement[]>();
@@ -118,62 +184,9 @@ export function analyzeRaters(
   // Sort raters by judgement count (descending)
   raterStats.sort((a, b) => b.judgementCount - a.judgementCount);
 
-  // Disagreement analysis: find pairs where raters disagree
-  const disagreements: Disagreement[] = [];
-
-  // Group judgements by pair
-  const byPair = new Map<string, Judgement[]>();
-  for (const j of judgements) {
-    const pk = pairKey(j.textAId, j.textBId);
-    if (!byPair.has(pk)) byPair.set(pk, []);
-    byPair.get(pk)!.push(j);
-  }
-
-  for (const [, pairJudgements] of byPair) {
-    // Only relevant if multiple raters judged this pair
-    const raterIds = new Set(pairJudgements.map(j => j.raterId ?? 'unknown'));
-    if (raterIds.size < 2) continue;
-
-    // Welke tekst links of A was, verschilt per beoordelaar: druk elke keuze uit in de volgorde van het eerste oordeel
-    const first = pairJudgements[0];
-    const votes = pairJudgements.map(j =>
-      j.textAId === first.textAId || j.winner === 'EQUAL'
-        ? j
-        : { ...j, winner: j.winner === 'A' ? 'B' as const : 'A' as const });
-
-    // Collect decisive votes (A or B, not EQUAL)
-    const decisiveVotes = votes.filter(j => j.winner !== 'EQUAL');
-    const hasA = decisiveVotes.some(j => j.winner === 'A');
-    const hasB = decisiveVotes.some(j => j.winner === 'B');
-
-    if (hasA && hasB) {
-      // Genuine disagreement
-      const raterVotes = votes.map(j => ({
-        raterName: j.raterName || j.raterId || 'unknown',
-        winner: j.winner,
-      }));
-
-      // Count the number of conflicting decisive votes
-      const aCount = decisiveVotes.filter(j => j.winner === 'A').length;
-      const bCount = decisiveVotes.filter(j => j.winner === 'B').length;
-
-      disagreements.push({
-        textAId: first.textAId,
-        textBId: first.textBId,
-        textAName: textNameMap.get(first.textAId) || 'Onbekend',
-        textBName: textNameMap.get(first.textBId) || 'Onbekend',
-        raterVotes,
-        disagreementCount: Math.min(aCount, bCount),
-      });
-    }
-  }
-
-  // Sort disagreements by count (most contested first)
-  disagreements.sort((a, b) => b.disagreementCount - a.disagreementCount);
-
   return {
     raterStats,
-    disagreements,
+    disagreements: findDisagreements(all, texts),
     uniqueRaterCount: byRater.size,
   };
 }

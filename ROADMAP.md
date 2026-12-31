@@ -89,6 +89,8 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 
 ### PLAN-25: Guided Moderation Mode
 
+**Status**: gebouwd (`src/pages/Discuss.tsx`; het eindoordeel is een oordeel met `isFinal`)
+
 **Priority**: Highest — core departmental workflow
 
 **Complexity**: Medium
