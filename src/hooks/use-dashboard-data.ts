@@ -180,7 +180,7 @@ export function useDashboardData() {
         if (pairs > 0) {
           toast({
             title: 'Let op: niet alle oordelen tellen mee',
-            description: `${importSummary(result)}${kept} Bij ${pairs} ${pairs === 1 ? 'paar' : 'paren'} stond al een oordeel onder de naam ${names.join(', ')}. Per naam telt alleen het nieuwste. Was dit een andere docent? Dan telt nu maar één van jullie bij ${pairs === 1 ? 'dat paar' : 'die paren'}. Gebruik ieder een eigen naam.`,
+            description: `${importSummary(result)}${kept} Bij ${pairs} ${pairs === 1 ? 'paar' : 'paren'} stond al een oordeel onder de naam ${names.join(', ')}. Per naam telt alleen het nieuwste. Was dit een andere docent? Dan telt nu maar één van jullie bij ${pairs === 1 ? 'dat paar' : 'die paren'}. Spreek voortaan ieder een andere naam af; al gegeven oordelen verandert dat niet.`,
             variant: 'destructive',
             duration: Infinity,
           });
