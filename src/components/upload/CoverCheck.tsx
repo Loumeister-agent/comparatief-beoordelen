@@ -87,8 +87,8 @@ export function CoverCheck({ sheets, covers, onChange, onRotate }: CoverCheckPro
       <div className="max-w-prose space-y-2">
         <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold leading-tight outline-none">Kijk na of er nog namen zichtbaar zijn</h2>
         <p>
-          Bovenaan het eerste blad van elke tekst is een strook afgedekt, want daar staat vaak de naam.
-          Staat er ergens anders een naam? Kies het blad en sleep een vak over de naam.
+          {covers.stripOn && "Bovenaan het eerste blad van elke tekst is een strook afgedekt, want daar staat vaak de naam. Kijk of de strook hoog genoeg is. "}
+          Staat er {covers.stripOn && "ergens anders "}een naam? Kies het blad en sleep een vak over de naam.
         </p>
         <p className="text-sm text-muted-foreground">
           De app herkent zelf geen namen op een foto. Wat je niet afdekt, blijft zichtbaar, en je kunt een leerling ook aan het handschrift herkennen.
