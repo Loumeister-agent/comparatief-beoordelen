@@ -18,7 +18,8 @@ export function Toaster() {
           </Toast>
         );
       })}
-      <ToastViewport />
+      {/* Op een telefoon boven de keuzeknoppen, zodat kop en knoppen vrij blijven */}
+      <ToastViewport className="max-sm:top-auto max-sm:bottom-28" />
     </ToastProvider>
   );
 }

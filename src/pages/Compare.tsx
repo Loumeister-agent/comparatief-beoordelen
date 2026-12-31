@@ -442,7 +442,7 @@ const Compare = () => {
       </div>
 
       {/* Comparison Area */}
-      <div className="max-w-7xl mx-auto p-3 sm:p-6">
+      <div className="max-w-7xl mx-auto p-3 pb-36 sm:p-6">
         {/* Reliability advice */}
         {reliabilityAdvice && reliabilityAdvice.corePercentage > 80 && (
           <Alert
@@ -510,13 +510,15 @@ const Compare = () => {
           </div>
         )}
 
-        {/* Keuze: blijft vanaf tabletbreedte in beeld tijdens het lezen */}
+        {/* Keuze: blijft in beeld tijdens het lezen; op een telefoon onderaan, waar je duim zit */}
         <div className="sm:sticky sm:top-0 z-10 bg-background pb-4 pt-1">
           <h2 className="text-lg font-semibold">Welke tekst is beter?</h2>
           <p className="text-sm text-muted-foreground mb-3">
             Lees beide teksten en kies de betere, ook als het verschil klein is.
           </p>
-          <ChoiceButtons left={leftText} right={rightText} onChoose={choose} disabled={saving} />
+          <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:bg-background max-sm:p-3">
+            <ChoiceButtons left={leftText} right={rightText} onChoose={choose} disabled={saving} />
+          </div>
         </div>
 
         {/* Teksten, met de opmerking onder de tekst waar hij bij hoort */}

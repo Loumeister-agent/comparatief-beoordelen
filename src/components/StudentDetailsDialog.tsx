@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { db } from '@/lib/db';
+import { TextBody } from '@/components/compare/TextCard';
+import { db, type Text } from '@/lib/db';
 import { getEffectiveJudgements, getOwnJudgements } from '@/lib/effective-judgements';
 import { CheckCircle, XCircle, Equal } from 'lucide-react';
 
@@ -35,6 +35,7 @@ export function StudentDetailsDialog({
   onOpenChange
 }: StudentDetailsDialogProps) {
   const [judgements, setJudgements] = useState<JudgementDetail[]>([]);
+  const [text, setText] = useState<Text>();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({ wins: 0, losses: 0, ties: 0 });
   const [hasMultipleRaters, setMultipleRaters] = useState(false);
@@ -62,6 +63,7 @@ export function StudentDetailsDialog({
         .equals(assignmentId)
         .toArray();
 
+      setText(allTexts.find(t => t.id === textId));
       const textMap = new Map(allTexts.map(t => [t.id!, t.anonymizedName]));
 
       // Process judgements
@@ -123,7 +125,7 @@ export function StudentDetailsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh]">
+      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="text-xl">{studentName}</DialogTitle>
           <DialogDescription>
@@ -132,75 +134,79 @@ export function StudentDetailsDialog({
         </DialogHeader>
 
         {!loading && (
-          <div className="space-y-4">
+          <div className="space-y-6 overflow-y-auto flex-1 min-h-0">
+            {(text?.content || text?.contentHtml) && (
+              <div className="border rounded-lg p-4">
+                <TextBody text={text} />
+              </div>
+            )}
+
             {/* Judgements List */}
             <div>
               <h3 className="font-semibold mb-3">Vergelijkingen ({judgements.filter(j => !j.overruled).length})</h3>
-              <ScrollArea className="h-[300px] border rounded-lg">
-                <div className="p-4 space-y-2">
-                  {judgements.length === 0 ? (
-                    <p className="text-center text-muted-foreground py-8">
-                      Nog geen vergelijkingen
-                    </p>
-                  ) : (
-                    judgements.map((j) => (
-                      <div key={j.id} className="space-y-2">
-                        <div className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors">
-                          <div className="flex items-center gap-3 flex-1">
-                            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-muted">
-                              {j.winner === 'student' && <CheckCircle className="w-4 h-4 text-secondary" />}
-                              {j.winner === 'opponent' && <XCircle className="w-4 h-4 text-muted-foreground" />}
-                              {j.winner === 'tie' && <Equal className="w-4 h-4 text-muted-foreground" />}
-                            </div>
-                            <div className="flex-1">
-                              <div className="font-medium">Vergeleken met {j.opponent}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {j.createdAt.toLocaleDateString('nl-NL', {
-                                  day: 'numeric',
-                                  month: 'short',
-                                  hour: '2-digit',
-                                  minute: '2-digit'
-                                })}
-                                {j.raterName && hasMultipleRaters && (
-                                  <span className="ml-2 text-primary">• {j.raterName}</span>
-                                )}
-                                {j.isFinal && <span className="ml-2 font-semibold text-foreground">• Eindoordeel</span>}
-                                {j.overruled && <span className="ml-2">• Telt niet mee: er is een eindoordeel</span>}
-                              </div>
+              <div className="space-y-2">
+                {judgements.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8">
+                    Nog geen vergelijkingen
+                  </p>
+                ) : (
+                  judgements.map((j) => (
+                    <div key={j.id} className="space-y-2">
+                      <div className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors">
+                        <div className="flex items-center gap-3 flex-1">
+                          <div className="flex items-center justify-center w-8 h-8 rounded-full bg-muted">
+                            {j.winner === 'student' && <CheckCircle className="w-4 h-4 text-secondary" />}
+                            {j.winner === 'opponent' && <XCircle className="w-4 h-4 text-muted-foreground" />}
+                            {j.winner === 'tie' && <Equal className="w-4 h-4 text-muted-foreground" />}
+                          </div>
+                          <div className="flex-1">
+                            <div className="font-medium">Vergeleken met {j.opponent}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {j.createdAt.toLocaleDateString('nl-NL', {
+                                day: 'numeric',
+                                month: 'short',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                              {j.raterName && hasMultipleRaters && (
+                                <span className="ml-2 text-primary">• {j.raterName}</span>
+                              )}
+                              {j.isFinal && <span className="ml-2 font-semibold text-foreground">• Eindoordeel</span>}
+                              {j.overruled && <span className="ml-2">• Telt niet mee: er is een eindoordeel</span>}
                             </div>
                           </div>
-                          <Badge variant="outline">
-                            {j.winner === 'student' && 'Gekozen'}
-                            {j.winner === 'opponent' && 'Niet gekozen'}
-                            {j.winner === 'tie' && 'Gelijkwaardig'}
-                          </Badge>
                         </div>
-                        {(j.commentStudent || j.commentOpponent || j.comment) && (
-                          <div className="ml-11 space-y-2">
-                            {j.commentStudent && (
-                              <div className="p-3 bg-secondary/10 rounded-lg text-sm">
-                                <div className="font-medium text-xs text-muted-foreground mb-1">{studentName}:</div>
-                                <div className="text-foreground">{j.commentStudent}</div>
-                              </div>
-                            )}
-                            {j.commentOpponent && (
-                              <div className="p-3 bg-muted/50 rounded-lg text-sm">
-                                <div className="font-medium text-xs text-muted-foreground mb-1">{j.opponent}:</div>
-                                <div className="text-muted-foreground">{j.commentOpponent}</div>
-                              </div>
-                            )}
-                            {j.comment && !j.commentStudent && !j.commentOpponent && (
-                              <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
-                                {j.comment}
-                              </div>
-                            )}
-                          </div>
-                        )}
+                        <Badge variant="outline">
+                          {j.winner === 'student' && 'Gekozen'}
+                          {j.winner === 'opponent' && 'Niet gekozen'}
+                          {j.winner === 'tie' && 'Gelijkwaardig'}
+                        </Badge>
                       </div>
-                    ))
-                  )}
-                </div>
-              </ScrollArea>
+                      {(j.commentStudent || j.commentOpponent || j.comment) && (
+                        <div className="ml-11 space-y-2">
+                          {j.commentStudent && (
+                            <div className="p-3 bg-secondary/10 rounded-lg text-sm">
+                              <div className="font-medium text-xs text-muted-foreground mb-1">{studentName}:</div>
+                              <div className="text-foreground">{j.commentStudent}</div>
+                            </div>
+                          )}
+                          {j.commentOpponent && (
+                            <div className="p-3 bg-muted/50 rounded-lg text-sm">
+                              <div className="font-medium text-xs text-muted-foreground mb-1">{j.opponent}:</div>
+                              <div className="text-muted-foreground">{j.commentOpponent}</div>
+                            </div>
+                          )}
+                          {j.comment && !j.commentStudent && !j.commentOpponent && (
+                            <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
+                              {j.comment}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         )}
