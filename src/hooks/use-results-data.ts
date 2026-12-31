@@ -258,7 +258,7 @@ export function useResultsData() {
     if (!assignment?.id) return;
     try {
       await exportDataset(assignment.id);
-      toast({ title: "Back-up staat bij je downloads", description: "Met alle teksten en oordelen" });
+      toast({ title: "Back-up staat bij je downloads", description: "Met alle teksten, oordelen en cijferinstellingen" });
     } catch (error) {
       console.error("Export dataset error:", error);
       toast({ title: "Bestand maken mislukt", variant: "destructive" });
