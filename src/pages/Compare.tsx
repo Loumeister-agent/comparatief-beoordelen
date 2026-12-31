@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Info, AlertTriangle, ChevronDown, ChevronRight, Shuffle, ClipboardList, RotateCcw, Pencil } from "lucide-react";
+import { ArrowLeft, Info, AlertTriangle, ChevronDown, ChevronRight, Shuffle, ClipboardList, RotateCcw, Pencil, Send } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ToastAction } from "@/components/ui/toast";
 import { HeaderNav } from "@/components/HeaderNav";
@@ -16,6 +16,8 @@ import { TextProgressCard } from "@/components/compare/TextProgressCard";
 import { MyJudgementsDialog } from "@/components/compare/MyJudgementsDialog";
 import { useCompareData, useRaterIdentification } from "@/hooks/use-compare-data";
 import { useToast } from "@/hooks/use-toast";
+import { exportDataset } from "@/lib/exportImport";
+import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 
 const Compare = () => {
@@ -93,14 +95,21 @@ const Compare = () => {
     undoTimerRef.current = setTimeout(() => { dismiss(); undoTimerRef.current = null; }, 5000);
   }, [toast, undoLastJudgement]);
 
+  // Alleen de beoordeelde teksten; een opmerking bij een andere tekst blijft staan
+  const leftId = order?.left.id;
+  const rightId = order?.right.id;
+  const clearJudgedComments = useCallback(() => {
+    setComments(prev => ({ ...prev, [leftId!]: "", [rightId!]: "" }));
+  }, [leftId, rightId]);
+
   // Wrap handleJudgement to include local comment state
   const handleJudgement = useCallback(
     async (winner: "A" | "B" | "EQUAL") => {
       await rawHandleJudgement(winner, commentLeft, commentRight, isFinal);
-      setComments({});
+      clearJudgedComments();
       setIsFinal(false);
     },
-    [rawHandleJudgement, commentLeft, commentRight, isFinal],
+    [rawHandleJudgement, commentLeft, commentRight, isFinal, clearJudgedComments],
   );
 
   // Show undo toast when a new judgement is saved
@@ -127,14 +136,14 @@ const Compare = () => {
       const commentB = leftIsA ? commentRight.trim() : commentLeft.trim();
 
       await saveManualJudgement(aId, bId, winner, commentA, commentB, isFinal, supersedesId);
-      setComments({});
+      clearJudgedComments();
       setIsFinal(false);
       setManualActive(false);
       setManualTextAId("");
       setManualTextBId("");
       setSupersedesId(undefined);
     },
-    [manualTextAId, manualTextBId, allTexts, commentLeft, commentRight, isFinal, saveManualJudgement, supersedesId],
+    [manualTextAId, manualTextBId, allTexts, commentLeft, commentRight, isFinal, saveManualJudgement, supersedesId, clearJudgedComments],
   );
 
   const choose = useCallback((side: Side) => {
@@ -177,6 +186,7 @@ const Compare = () => {
               onSubmit={(e) => { e.preventDefault(); if (name) handleRaterNameSubmit(name); }}
             >
               <div>
+                {assignment && <p className="text-sm font-medium text-primary mb-2">{assignment.title}</p>}
                 <h1 className="text-2xl font-bold mb-1">
                   <label htmlFor="rater-name">Wat is je naam?</label>
                 </h1>
@@ -279,6 +289,22 @@ const Compare = () => {
     </Card>
   );
 
+  const handleSendBack = async () => {
+    try {
+      await exportDataset(assignment!.id!);
+      toast(SEND_BACK_TOAST);
+    } catch (error) {
+      console.error("Send back error:", error);
+      toast({ title: "Bestand maken mislukt", variant: "destructive" });
+    }
+  };
+  const sendBackButton = assignment && isReceived(assignment.id!) && myJudgements.length > 0 && (
+    <Button variant="outline" onClick={handleSendBack} title="Maak een bestand met je oordelen voor je collega">
+      <Send className="w-4 h-4 sm:mr-2" />
+      <span className="sr-only sm:not-sr-only">Stuur terug</span>
+    </Button>
+  );
+
   // ─── No pairs ───
   if (!order) {
     return (
@@ -298,6 +324,7 @@ const Compare = () => {
                     ({myJudgements.length})
                   </Button>
                 )}
+                {sendBackButton}
                 <HeaderNav />
               </div>
             </div>
@@ -404,6 +431,7 @@ const Compare = () => {
                   <span className="ml-1">({myJudgements.length})</span>
                 </Button>
               )}
+              {sendBackButton}
               <HeaderNav />
             </div>
           </div>

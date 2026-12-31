@@ -104,7 +104,7 @@ const Results = () => {
               </Button>
               <Button variant="outline" onClick={handleExportDataset} title="Exporteer alles (teksten + oordelen) als back-up of om samen te voegen">
                 <Database className="w-4 h-4 mr-2" />
-                Volledige back-up
+                Maak back-up
               </Button>
             </div>
           </div>

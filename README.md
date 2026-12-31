@@ -36,9 +36,9 @@ Onderzoek laat zien dat vergelijkende beoordeling betrouwbaardere en eerlijkere 
 
 ### Alleen beoordelen
 
-1. Klik op **"Nieuwe Opdracht"** op het startscherm
-2. Upload de teksten van je leerlingen (of voer alleen hun namen in als je papieren teksten beoordeelt)
-3. Klik op **"Vergelijk"** bij de opdracht en begin met beoordelen
+1. Klik op **"Nieuwe opdracht"** op het startscherm
+2. Upload de teksten van je leerlingen (of typ alleen hun namen, één per regel, als je papieren teksten beoordeelt)
+3. Klik op **"Start met vergelijken"** en kies steeds de betere tekst
 4. Het systeem geeft aan wanneer je genoeg hebt gedaan — je ziet een groene melding bovenaan
 5. Klik op **"Resultaten"** om de rangorde en cijfers te bekijken
 6. Download de resultaten als Excel of PDF
@@ -52,20 +52,20 @@ Onderzoek laat zien dat vergelijkende beoordeling betrouwbaardere en eerlijkere 
 Meerdere beoordelaars maken de uitslag nog betrouwbaarder. Zo werkt het:
 
 **Stap 1 — Deel de teksten**
-Ga naar de resultatenpagina en klik op **"Deel met collega"**. Je downloadt een bestand met alleen de teksten (zonder jouw oordelen). Stuur dit bestand per e-mail of Teams naar je collega.
+Klik op het startscherm bij de opdracht op **"Deel met collega"**. Je downloadt een bestand met alleen de teksten (zonder jouw oordelen). Stuur dit bestand per e-mail of Teams naar je collega.
 
 **Stap 2 — Collega beoordeelt zelfstandig**
-Je collega opent de app, klikt op **"Importeer bestand"** en kiest het ontvangen bestand. Bij het starten van de vergelijking vraagt de app om een naam — dit is belangrijk zodat later zichtbaar is wie wat beoordeeld heeft. Je collega beoordeelt de teksten op eigen apparaat.
+Je collega opent de app, klikt op **"Bestand openen"** en kiest het ontvangen bestand. Bij het starten van de vergelijking vraagt de app om een naam — dit is belangrijk zodat later zichtbaar is wie wat beoordeeld heeft. Je collega beoordeelt de teksten op eigen apparaat.
 
 **Stap 3 — Collega stuurt terug**
-Als je collega klaar is, gaat hij/zij naar de resultatenpagina en klikt op **"Maak back-up"**. Dat bestand stuurt je collega naar jou terug.
+Als je collega klaar is, klikt die bovenaan het vergelijkscherm op **"Stuur terug"**. Het gedownloade bestand stuurt je collega naar jou terug.
 
 **Stap 4 — Samenvoegen**
-Jij klikt op **"Importeer bestand"** en opent het bestand van je collega. De oordelen worden automatisch samengevoegd. Op de resultatenpagina zie je:
+Jij klikt op **"Bestand openen"** en opent het bestand van je collega. De oordelen worden automatisch samengevoegd. Op de resultatenpagina zie je:
 - Een **beoordelaarsoverzicht**: wie heeft hoeveel beoordeeld, en hoe goed komen de oordelen overeen?
 - Een **meningsverschillen-overzicht**: welke paren hebben jullie anders beoordeeld? Precies de teksten om samen te bespreken.
 
-> **Tip voor niet-techneuten:** vertel je collega simpelweg: "Open de link, klik op 'Importeer bestand', kies het bestand dat ik gestuurd heb, vul je naam in en ga beoordelen. Als je klaar bent, klik op 'Maak back-up' en stuur dat terug." Meer hoeft je collega niet te weten.
+> **Tip voor niet-techneuten:** vertel je collega simpelweg: "Open de link, klik op 'Bestand openen', kies het bestand dat ik gestuurd heb, vul je naam in en ga beoordelen. Als je klaar bent, klik op 'Stuur terug' en stuur dat bestand naar mij." Meer hoeft je collega niet te weten.
 
 ---
 

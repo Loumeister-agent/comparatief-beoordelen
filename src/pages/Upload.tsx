@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { Upload as UploadIcon, FileText, X, ListOrdered } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight, Upload as UploadIcon, X } from 'lucide-react';
 import { db } from '@/lib/db';
-import { parseDocument, generateAnonymizedName } from '@/lib/document-parser';
+import { parseDocument, generateAnonymizedName, parseNames } from '@/lib/document-parser';
 import { useToast } from '@/hooks/use-toast';
 import { HeaderNav } from '@/components/HeaderNav';
 
@@ -21,14 +21,21 @@ const Upload = () => {
   const [leerdoel, setLeerdoel] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const [namesText, setNamesText] = useState('');
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const names = parseNames(namesText);
   const [uploading, setUploading] = useState(false);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const newFiles = Array.from(e.target.files).filter(
-        f => f.name.endsWith('.docx') || f.name.endsWith('.doc') || f.name.endsWith('.txt')
-      );
-      setFiles(prev => [...prev, ...newFiles]);
+  const addFiles = (list: FileList) => {
+    const chosen = Array.from(list);
+    const readable = chosen.filter(f => /\.(docx?|txt)$/i.test(f.name));
+    setFiles(prev => [...prev, ...readable]);
+    if (readable.length < chosen.length) {
+      toast({
+        title: 'Niet alle bestanden zijn toegevoegd',
+        description: `Kies Word- of tekstbestanden. Overgeslagen: ${chosen.filter(f => !readable.includes(f)).map(f => f.name).join(', ')}`,
+        variant: 'destructive'
+      });
     }
   };
 
@@ -41,98 +48,66 @@ const Upload = () => {
     
     if (!title.trim()) {
       toast({
-        title: 'Titel vereist',
-        description: 'Voer een titel in voor de opdracht',
+        title: 'Geef de opdracht een titel',
         variant: 'destructive'
       });
       return;
     }
 
-    if (mode === 'upload' && files.length < 2) {
+    if (mode === 'upload' ? files.length < 2 : names.length < 2) {
       toast({
-        title: 'Minimaal 2 teksten',
-        description: 'Upload minimaal 2 tekstbestanden',
+        title: mode === 'upload' ? 'Kies minstens twee teksten' : 'Typ minstens twee namen',
+        description: mode === 'upload' ? undefined : 'Zet elke naam op een eigen regel.',
         variant: 'destructive'
       });
       return;
-    }
-
-    if (mode === 'names') {
-      const names = namesText
-        .split(/[\n\s]+/)
-        .map(n => n.trim())
-        .filter(n => n.length > 0);
-
-      if (names.length < 2) {
-        toast({
-          title: 'Minimaal 2 namen',
-          description: 'Voer minimaal 2 namen in (gescheiden door spaties of enters)',
-          variant: 'destructive'
-        });
-        return;
-      }
     }
 
     setUploading(true);
 
     try {
-      // Create assignment
-      const assignmentId = await db.assignments.add({
-        title: title.trim(),
-        genre: genre.trim() || 'Algemeen',
-        leerdoel: leerdoel.trim() || undefined,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      });
-
+      // Eerst alles lezen, zodat een onleesbaar bestand geen halve opdracht achterlaat
+      const texts: { content: string; contentHtml?: string; originalFilename: string; anonymizedName: string }[] = [];
       if (mode === 'upload') {
-        // Parse and store texts from files
-        for (let i = 0; i < files.length; i++) {
-          const { text, html } = await parseDocument(files[i]);
-
-          await db.texts.add({
-            assignmentId,
-            content: text,
-            contentHtml: html,
-            originalFilename: files[i].name,
-            anonymizedName: generateAnonymizedName(i),
-            createdAt: new Date()
-          });
+        for (const [i, file] of files.entries()) {
+          try {
+            const { text, html } = await parseDocument(file);
+            texts.push({ content: text, contentHtml: html, originalFilename: file.name, anonymizedName: generateAnonymizedName(i) });
+          } catch (error) {
+            console.error('Parse error:', error);
+            toast({
+              title: `${file.name} is niet te lezen`,
+              description: 'Open het bestand in Word, sla het op als .docx en kies het opnieuw.',
+              variant: 'destructive'
+            });
+            return;
+          }
         }
-
-        toast({
-          title: 'Opdracht aangemaakt',
-          description: `${files.length} teksten succesvol geüpload`
-        });
       } else {
-        // Store names only (no file content)
-        const names = namesText
-          .split(/[\n\s]+/)
-          .map(n => n.trim())
-          .filter(n => n.length > 0);
-
-        for (let i = 0; i < names.length; i++) {
-          await db.texts.add({
-            assignmentId,
-            content: '', // Empty content for name-only mode
-            originalFilename: names[i],
-            anonymizedName: names[i],
-            createdAt: new Date()
-          });
-        }
-
-        toast({
-          title: 'Opdracht aangemaakt',
-          description: `${names.length} namen toegevoegd`
-        });
+        // Teksten op papier: alleen namen, geen inhoud
+        texts.push(...names.map(name => ({ content: '', originalFilename: name, anonymizedName: name })));
       }
+
+      const assignmentId = await db.transaction('rw', db.assignments, db.texts, async () => {
+        const id = await db.assignments.add({
+          title: title.trim(),
+          genre: genre.trim() || 'Algemeen',
+          leerdoel: leerdoel.trim() || undefined,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        });
+        for (const text of texts) {
+          await db.texts.add({ ...text, assignmentId: id, createdAt: new Date() });
+        }
+        return id;
+      });
 
       navigate(`/compare/${assignmentId}`);
     } catch (error) {
       console.error('Upload error:', error);
       toast({
-        title: 'Fout bij aanmaken',
-        description: 'Er is een fout opgetreden',
+        title: 'Opdracht maken mislukt',
+        description: 'Er is niets opgeslagen. Probeer het opnieuw.',
         variant: 'destructive'
       });
     } finally {
@@ -141,187 +116,150 @@ const Upload = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background p-6">
-      <div className="max-w-3xl mx-auto">
-        <div className="mb-8">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <h1 className="text-4xl font-bold mb-2">Nieuwe Opdracht</h1>
-              <p className="text-muted-foreground">Upload leerlingteksten voor vergelijkende beoordeling</p>
-            </div>
-            <HeaderNav />
+    <div className="min-h-screen bg-background">
+      <div className="border-b bg-card">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={() => navigate('/')} disabled={uploading} aria-label="Terug naar overzicht" title="Terug naar overzicht">
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+            <h1 className="text-lg font-bold">Nieuwe opdracht</h1>
           </div>
+          <HeaderNav />
         </div>
-
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Opdracht Details</CardTitle>
-              <CardDescription>Geef de opdracht een titel en genre</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="title">Titel *</Label>
-                <Input
-                  id="title"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="bijv. Essay Klimaatverandering"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="genre">Genre <span className="text-muted-foreground font-normal">(optioneel)</span></Label>
-                <Input
-                  id="genre"
-                  value={genre}
-                  onChange={(e) => setGenre(e.target.value)}
-                  placeholder="bijv. Betoog, Verslag, Verhaal"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="leerdoel">
-                  Leerdoel <span className="text-muted-foreground font-normal text-sm">(optioneel)</span>
-                </Label>
-                <Textarea
-                  id="leerdoel"
-                  value={leerdoel}
-                  onChange={(e) => setLeerdoel(e.target.value)}
-                  placeholder="Bijv. 'Let op de opbouw en samenhang van de argumenten'"
-                  rows={2}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Beoordelaars zien dit als leidraad tijdens het vergelijken.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Invoermethode</CardTitle>
-              <CardDescription>Kies hoe je de teksten wilt toevoegen</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Tabs value={mode} onValueChange={(v) => setMode(v as 'upload' | 'names')}>
-                <TabsList className="grid w-full grid-cols-2 mb-6">
-                  <TabsTrigger value="upload" className="flex items-center gap-2">
-                    <UploadIcon className="w-4 h-4" />
-                    Bestanden uploaden
-                  </TabsTrigger>
-                  <TabsTrigger value="names" className="flex items-center gap-2">
-                    <ListOrdered className="w-4 h-4" />
-                    Namen invoeren
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="upload" className="space-y-4">
-                  <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer">
-                    <input
-                      type="file"
-                      multiple
-                      accept=".docx,.doc,.txt"
-                      onChange={handleFileChange}
-                      className="hidden"
-                      id="file-upload"
-                    />
-                    <label htmlFor="file-upload" className="cursor-pointer">
-                      <UploadIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
-                      <p className="text-lg font-medium mb-1">Klik om bestanden te selecteren</p>
-                      <p className="text-sm text-muted-foreground">
-                        Upload DOCX of TXT bestanden (minimaal 2)
-                      </p>
-                    </label>
-                  </div>
-
-                  {files.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-sm font-medium">Geselecteerde bestanden ({files.length})</p>
-                      <div className="space-y-2">
-                        {files.map((file, index) => (
-                          <div
-                            key={index}
-                            className="flex items-center justify-between p-3 bg-muted rounded-lg"
-                          >
-                            <div className="flex items-center gap-3">
-                              <FileText className="w-5 h-5 text-primary" />
-                              <div>
-                                <p className="text-sm font-medium">{file.name}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {(file.size / 1024).toFixed(1)} KB
-                                </p>
-                              </div>
-                            </div>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => removeFile(index)}
-                            >
-                              <X className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </TabsContent>
-
-                <TabsContent value="names" className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="names">Namen lijst</Label>
-                    <Textarea
-                      id="names"
-                      value={namesText}
-                      onChange={(e) => setNamesText(e.target.value)}
-                      placeholder="Jan Jansen Piet Pietersen Marie de Vries..."
-                      rows={12}
-                      className="font-mono"
-                    />
-                    <p className="text-sm text-muted-foreground">
-                      💡 Voor teksten op papier: typ de namen gescheiden door spaties of enters
-                    </p>
-                  </div>
-
-                  {namesText.trim() && (
-                    <div className="p-3 bg-muted rounded-lg">
-                      <p className="text-sm font-medium mb-1">
-                        Aantal namen: {namesText.split(/[\n\s]+/).filter(n => n.trim()).length}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Minimaal 2 namen vereist
-                      </p>
-                    </div>
-                  )}
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
-
-          <div className="flex gap-4">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate('/')}
-              disabled={uploading}
-            >
-              Annuleren
-            </Button>
-            <Button 
-              type="submit" 
-              disabled={
-                uploading || 
-                (mode === 'upload' && files.length < 2) ||
-                (mode === 'names' && namesText.split(/[\n\s]+/).filter(n => n.trim()).length < 2)
-              }
-            >
-              {uploading ? 'Bezig...' : 'Start Beoordeling'}
-            </Button>
-          </div>
-        </form>
       </div>
+
+      <form onSubmit={handleSubmit} className="max-w-3xl mx-auto px-4 sm:px-6 py-6">
+        <Card>
+          <CardContent className="p-6 space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="title">Titel</Label>
+              <Input
+                id="title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Bijv. Betoog 3V"
+                autoFocus
+                required
+              />
+            </div>
+
+            <Tabs value={mode} onValueChange={(v) => setMode(v as 'upload' | 'names')}>
+              <TabsList className="grid w-full grid-cols-2 mb-4">
+                <TabsTrigger value="upload">Word-bestanden</TabsTrigger>
+                <TabsTrigger value="names">Teksten op papier</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="upload" className="space-y-4">
+                <input
+                  type="file"
+                  multiple
+                  accept=".docx,.doc,.txt"
+                  onChange={(e) => {
+                    if (e.target.files) addFiles(e.target.files);
+                    e.target.value = '';
+                  }}
+                  className="peer sr-only"
+                  id="file-upload"
+                />
+                <label
+                  htmlFor="file-upload"
+                  onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                  onDragLeave={() => setDragOver(false)}
+                  onDrop={(e) => { e.preventDefault(); setDragOver(false); addFiles(e.dataTransfer.files); }}
+                  className={`block border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors hover:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 ${dragOver ? 'border-primary bg-primary/5' : ''}`}
+                >
+                  <UploadIcon className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
+                  <span className="block font-medium">Kies de teksten of sleep ze hierheen</span>
+                  <span className="block text-sm text-muted-foreground">Eén bestand per leerling, minstens twee</span>
+                </label>
+
+                {files.length > 0 && (
+                  <div>
+                    <p className="text-sm font-medium">{files.length} {files.length === 1 ? 'tekst' : 'teksten'} gekozen</p>
+                    <p className="text-sm text-muted-foreground mb-2">
+                      Tijdens het vergelijken zie je alleen het nummer, niet de bestandsnaam.
+                    </p>
+                    <ul className="max-h-60 overflow-y-auto divide-y border rounded-lg">
+                      {files.map((file, index) => (
+                        <li key={index} className="flex items-center justify-between gap-3 pl-3 pr-1 py-1 text-sm">
+                          <span className="truncate">
+                            <strong className="font-medium">{generateAnonymizedName(index)}</strong>{' '}
+                            <span className="text-muted-foreground">{file.name}</span>
+                          </span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeFile(index)}
+                            aria-label={`${file.name} weghalen`}
+                          >
+                            <X className="w-4 h-4" />
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </TabsContent>
+
+              <TabsContent value="names" className="space-y-2">
+                <Label htmlFor="names">Namen van de leerlingen, één per regel</Label>
+                <Textarea
+                  id="names"
+                  value={namesText}
+                  onChange={(e) => setNamesText(e.target.value)}
+                  placeholder={'Sam Voorbeeld\nRobin Verzonnen'}
+                  rows={8}
+                />
+                <p className="text-sm text-muted-foreground" aria-live="polite">
+                  {names.length} {names.length === 1 ? 'naam' : 'namen'}. Je leest de teksten op papier en kiest hier welke beter is.
+                </p>
+              </TabsContent>
+            </Tabs>
+
+            <div>
+              <button
+                type="button"
+                onClick={() => setDetailsOpen(!detailsOpen)}
+                aria-expanded={detailsOpen}
+                className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+              >
+                {detailsOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                Leerdoel of genre toevoegen (optioneel)
+              </button>
+              {detailsOpen && (
+                <div className="mt-4 space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="leerdoel">Leerdoel</Label>
+                    <Textarea
+                      id="leerdoel"
+                      value={leerdoel}
+                      onChange={(e) => setLeerdoel(e.target.value)}
+                      placeholder="Bijv. let op de opbouw en samenhang van de argumenten"
+                      rows={2}
+                    />
+                    <p className="text-sm text-muted-foreground">Je ziet het leerdoel boven de teksten tijdens het vergelijken.</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="genre">Genre</Label>
+                    <Input
+                      id="genre"
+                      value={genre}
+                      onChange={(e) => setGenre(e.target.value)}
+                      placeholder="Bijv. betoog, verslag of verhaal"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <Button type="submit" size="lg" className="w-full" disabled={uploading}>
+              {uploading ? 'Bezig...' : 'Start met vergelijken'}
+            </Button>
+          </CardContent>
+        </Card>
+      </form>
     </div>
   );
 };
