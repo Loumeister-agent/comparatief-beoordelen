@@ -13,7 +13,7 @@ All data is stored **locally in the browser** (IndexedDB via Dexie). There is no
 - **React 18** + **TypeScript** + **Vite 7** (SWC compiler)
 - **Tailwind CSS 3** + **shadcn-ui** (Radix primitives)
 - **Dexie 4** (IndexedDB wrapper, schema version 9)
-- **ExcelJS**, **jsPDF**, **Mammoth** (export/import/doc parsing)
+- **ExcelJS**, **jsPDF**, **Mammoth**, **pdf.js** (export/import/doc parsing)
 - Deployed to **GitHub Pages** (base path `/comparatief-beoordelen/`)
 
 ## Commands
@@ -45,7 +45,7 @@ npm run preview      # preview production build
 
 | File | Responsibility |
 |------|----------------|
-| `bradley-terry.ts` | BT model fitting (Newton-Raphson), full Hessian SE via Cholesky |
+| `bradley-terry.ts` | BT model fitting (damped Newton, `fitThetas`, shared with `split-half.ts`), full Hessian SE via Cholesky |
 | `pairing.ts` | Smart pair generation: bridging phase + intra-component scoring |
 | `reliability.ts` | Stop advice on the compare screen (rule from `reliability-status.ts`), plus diagnostics: core SE, ladder evidence, convergence |
 | `constants.ts` | All thresholds (COMPARISONS_TARGET=20, COMPARISONS_MODERATE=14, etc.) |
@@ -54,7 +54,10 @@ npm run preview      # preview production build
 | `graph.ts` | DFS connectivity check |
 | `export.ts` | CSV, Excel, PDF export + per-student feedback PDF |
 | `exportImport.ts` | JSON dataset export/import, CSV import, Excel import |
-| `document-parser.ts` | .docx parsing via Mammoth |
+| `document-parser.ts` | Reads a chosen file: .docx via Mammoth, .txt, photo or pdf |
+| `photos.ts` | Page images: downscale to JPEG, rotate, cover boxes, data URLs for JSON, full-storage message |
+| `pdf.ts` | PDF pages to images with the bundled pdf.js (`pdfjs-dist`), loaded only when a pdf is chosen |
+| `known-names.ts` | Shows known names in typed text as [naam] while comparing; stored text never changes |
 | `rater-analysis.ts` | Per-rater agreement stats, disagreement detection, tie rate, judge infit |
 | `split-half.ts` | Monte Carlo split-half reliability coefficient with Spearman-Brown correction |
 | `anchor-grading.ts` | Anchor-based grading: refit linear transform through teacher-set anchor points |
@@ -88,8 +91,10 @@ npm run preview      # preview production build
   - `GradeLine.tsx` — every text as a sheet at its grade, shows gaps and clusters (`lib/grade-line.ts`)
   - `AnchorDialog.tsx` — set/edit/remove anchor grade for a text
   - `FeedbackDialog.tsx` — configure and trigger per-student feedback PDF export
+- `upload/CoverCheck.tsx` — check all photographed sheets and cover names before comparing starts
 - `Krul.tsx` — the red approval mark ("krul"): logo, choice made, result reliable
 - `compare/TextPair.tsx` — the two sheets side by side, on a phone as swipeable sheets; shared by Compare and Discuss
+- `compare/PhotoPages.tsx` — the pages of a handwritten text, with rotate per page
 - `compare/TextCard.tsx` — one sheet (plain text, HTML, paper-only; fullscreen dialog)
 - `compare/TextProgressCard.tsx` — per-text SE/comparison progress overview
 - `compare/MyJudgementsDialog.tsx` — review/revise past judgements dialog
@@ -103,7 +108,7 @@ npm run preview      # preview production build
 assignments:   ++id, title, createdAt
                  fields: title, genre, createdAt, updatedAt, numComparisons? (old, not used)
 texts:         ++id, assignmentId, anonymizedName
-                 fields: content, contentHtml?, originalFilename, anonymizedName, createdAt
+                 fields: content, contentHtml?, pages? (JPEG blobs), originalFilename, anonymizedName, createdAt
 judgements:    ++id, assignmentId, pairKey, textAId, textBId, raterId, supersedesJudgementId, createdAt
                  fields: winner, comment?, commentA?, commentB?, raterId?, raterName?,
                          sessionId?, source?, supersedesJudgementId?, isFinal?, pairKey?
@@ -136,6 +141,9 @@ Two phases: (1) **bridging** to connect disconnected graph components, (2) **int
 
 ### Norm: 20 comparisons per text
 Total = texts x 10, from Kinnear, Jones & Davies (2025) and Verhavert et al. (2019). It is a guideline from non-adaptive studies, so the UI never promises a reliability of .80. Each rater judges a pair once, so raters x (texts - 1) < 20 means more raters are needed. A stored `numComparisons` is ignored.
+
+### Photos live on the text row
+`Text.pages` holds JPEG blobs (max 2000 px); no table or index changed, so the schema stays v9 and deleting a text deletes its photos. In JSON files each page is a `data:image/jpeg` URL. Covers are painted into the image before it is stored, so a covered name is in no back-up or shared file. The UI never promises anonymity.
 
 ### Grading is norm-referenced
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.

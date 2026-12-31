@@ -1,13 +1,16 @@
+import { readPhoto } from './photos';
+
 /**
- * Parse result containing both plain text and (optional) HTML
+ * Parse result containing both plain text and (optional) HTML, or the pages of a handwritten text
  */
 export interface ParseResult {
   text: string;
   html?: string;
+  pages?: Blob[];
 }
 
 /**
- * Parse DOCX or TXT file to plain text + HTML (for .docx formatting).
+ * Parse DOCX or TXT file to plain text + HTML (for .docx formatting), and JPG, PNG or PDF to page images.
  * Mammoth is loaded dynamically to keep the main bundle CSP-clean
  * (bluebird/underscore inside mammoth use new Function()).
  */
@@ -29,6 +32,14 @@ export async function parseDocument(file: File): Promise<ParseResult> {
       text: textResult.value,
       html: htmlResult.value,
     };
+  }
+
+  if (extension === 'pdf') {
+    return { text: '', pages: await (await import('./pdf')).readPdf(file) };
+  }
+
+  if (extension === 'jpg' || extension === 'jpeg' || extension === 'png') {
+    return { text: '', pages: [await readPhoto(file)] };
   }
 
   throw new Error(`Onondersteund bestandstype: ${extension}`);

@@ -1,5 +1,6 @@
 import { NEAR_DUPLICATE_OVERLAP, SCAN_MAX_WORDS, SHORT_TEXT_RATIO } from './constants';
 import type { ParseResult } from './document-parser';
+import { FILE_EXTENSIONS } from './utils';
 
 /** Controle van de gekozen teksten, vóór het vergelijken begint. */
 export interface PreflightIssue {
@@ -25,7 +26,7 @@ function overlap(a: Set<string>, b: Set<string>): number {
   return shared / (a.size + b.size - shared || 1);
 }
 
-const nameKey = (name: string) => name.replace(/\.(docx?|txt)$/i, '').trim().toLowerCase();
+const nameKey = (name: string) => name.replace(FILE_EXTENSIONS, '').trim().toLowerCase();
 
 /** `parsed: null` betekent dat het bestand niet te lezen was. */
 export function checkTexts(items: { name: string; parsed: ParseResult | null }[]): PreflightIssue[] {
@@ -36,7 +37,7 @@ export function checkTexts(items: { name: string; parsed: ParseResult | null }[]
     const garbled = readable && parsed.text.includes('\uFFFD');
     const words = readable ? toWords(parsed.text) : [];
     // Een foto of scan met hooguit een naam erboven is wel te vergelijken, maar niet op woorden te controleren
-    const scan = readable && !!parsed.html?.includes('<img') && words.length < SCAN_MAX_WORDS;
+    const scan = readable && (!!parsed.pages?.length || (!!parsed.html?.includes('<img') && words.length < SCAN_MAX_WORDS));
     return { name: nameKey(name), readable, garbled, scan, words, joined: words.join(' '), shingles: shingles(words) };
   });
 

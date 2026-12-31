@@ -106,11 +106,20 @@ const ReadMe = () => {
               <p className="text-muted-foreground mb-2">Er zijn twee manieren:</p>
               <ul className="list-disc list-inside space-y-2 text-muted-foreground">
                 <li>
-                  <strong>Word-bestanden</strong> — kies of sleep Word-bestanden (.docx) of tekstbestanden (.txt). Elk bestand wordt een aparte leerlingtekst.
+                  <strong>Foto, pdf of Word</strong> — kies of sleep foto's (.jpg of .png), pdf's, Word-bestanden (.docx) of tekstbestanden (.txt). Elk bestand wordt een aparte leerlingtekst, ook een pdf met meer bladen. Heb je meer foto's van één leerling, klik dan bij de volgende foto op "Hoort bij Tekst 1".
                 </li>
                 <li>
                   <strong>Teksten op papier</strong> — typ de namen van de leerlingen, één per regel (of anonieme codes zoals "Tekst 1", "Tekst 2"). Tijdens het vergelijken zie je dan een kaartje met de naam in plaats van de volledige tekst.
                 </li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="font-semibold mb-2">Namen afdekken</h4>
+              <ul className="list-disc list-inside space-y-1 text-muted-foreground">
+                <li><strong>Foto's en pdf's</strong> — voor het vergelijken kijk je alle bladen na. Bovenaan elk eerste blad is een strook afgedekt; de hoogte pas je aan en je kunt zelf vakken toevoegen. Na het starten kun je dit niet meer wijzigen. Zie je later nog een naam, maak de opdracht dan opnieuw.</li>
+                <li><strong>Getypte teksten</strong> — namen uit de bestandsnamen of de namenlijst zie je tijdens het vergelijken als [naam]. Met "Toon de namen" zie je de tekst zoals hij is ingeleverd. De bewaarde tekst en je downloads veranderen niet. In een afbeelding in een Word-bestand dekt de app niets af.</li>
+                <li>De app kan een naam missen, en een handschrift of de inhoud kan ook verraden wie het schreef.</li>
               </ul>
             </div>
 
@@ -432,6 +441,7 @@ const ReadMe = () => {
               <li>Alle data wordt <strong>lokaal in je browser</strong> opgeslagen. Er is geen server, geen account, geen cloud.</li>
               <li>Niemand anders kan bij je gegevens, tenzij je ze zelf exporteert en deelt.</li>
               <li>Als je je browsergegevens wist, zijn je gegevens weg. Maak regelmatig een back-up.</li>
+              <li>Foto's nemen veel ruimte in, ook in een back-up of deelbestand: reken op ongeveer een halve MB per blad. Is het bestand te groot om te mailen, deel het dan via Teams.</li>
               <li>De app werkt ook offline (na de eerste keer laden).</li>
             </ul>
           </CardContent>

@@ -12,7 +12,7 @@ In plaats van direct een cijfer te geven, vergelijk je steeds twee teksten en ki
 
 **In drie stappen:**
 
-1. **Upload** — maak een opdracht aan en upload de teksten van je leerlingen (Word, TXT, of gewoon namen)
+1. **Upload** — maak een opdracht aan en upload de teksten van je leerlingen (foto, pdf, Word, TXT, of gewoon namen)
 2. **Vergelijk** — je krijgt steeds twee teksten naast elkaar; klik op de betere
 3. **Bekijk resultaten** — rangorde, cijfers en labels, klaar om te exporteren
 
@@ -94,7 +94,7 @@ De **rangorde** is na genoeg vergelijkingen meestal betrouwbaar. De precieze cij
 Ja, na de eerste keer laden werkt de app ook zonder internet.
 
 **Kan ik ook papieren teksten beoordelen?**
-Ja. Bij het aanmaken van de opdracht kun je alleen namen invoeren (bijv. "Leerling 1") zonder tekst te uploaden. Tijdens het vergelijken zie je de naam als kaartje — je beoordeelt de papieren versie er naast.
+Ja. Maak er foto's (jpg of png) of een pdf van en kies die bij het aanmaken van de opdracht. Voor het vergelijken kun je namen op de bladen afdekken. De app herkent zelf geen namen op een foto. Liever zonder foto's? Bij het aanmaken van de opdracht kun je alleen namen invoeren (bijv. "Leerling 1") zonder tekst te uploaden. Tijdens het vergelijken zie je de naam als kaartje — je beoordeelt de papieren versie er naast.
 
 ---
 
@@ -139,7 +139,7 @@ npx vitest run       # tests in src/lib/__tests__/
 ### Wiskundig model
 
 - **Bradley-Terry model** met ridge-regularisatie (λ=0.1 voor eindresultaten en stopadvies, λ=0.3 voor de keuze van paren)
-- **Newton-Raphson optimalisatie** voor θ-schatting
+- **Newton-Raphson optimalisatie** voor θ-schatting, met een rem op te grote stappen
 - **Standard Error** via inverse van de volledige Hessian (Cholesky-decompositie)
 - **Stopadvies**: gemiddeld ≥20 vergelijkingen per tekst, geen tekst onder 14, en een verbonden vergelijkingsnetwerk
 
