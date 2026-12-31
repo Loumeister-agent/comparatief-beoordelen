@@ -37,7 +37,7 @@ const Upload = () => {
 
   // Bladen nakijken en namen afdekken, alleen bij foto's en pdf's
   const [checking, setChecking] = useState(false);
-  const [covers, setCovers] = useState<Covers>({ stripOn: true, strip: 0.12, own: new Map() });
+  const [covers, setCovers] = useState<Covers>({ stripOn: true, everySheet: false, strip: 0.12, own: new Map() });
   useEffect(() => { window.scrollTo(0, 0); }, [checking]);
 
   const files = items.flat();

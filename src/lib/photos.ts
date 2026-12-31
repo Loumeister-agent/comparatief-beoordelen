@@ -13,15 +13,18 @@ export interface Box { x: number; y: number; w: number; h: number }
 /** Wat er wordt afgedekt. Per blad (own) kan de strook afwijken en kunnen er vakken bij. */
 export interface Covers {
   stripOn: boolean;
+  everySheet: boolean; // de strook ook op de volgende bladen van een tekst
   strip: number;
   own: Map<Blob, { strip?: number; boxes: Box[] }>;
 }
 
+/** Kan er een strook op dit blad? Standaard alleen op het eerste blad van een tekst, waar meestal de naam staat. */
+export const hasStrip = ({ everySheet }: Covers, first: boolean) => first || everySheet;
+
 export const stripOf = ({ stripOn, strip, own }: Covers, page: Blob) => own.get(page)?.strip ?? (stripOn ? strip : 0);
 
-/** De strook staat alleen op het eerste blad van een tekst, waar meestal de naam staat. */
 export function boxesFor(covers: Covers, page: Blob, first: boolean): Box[] {
-  const strip = first ? stripOf(covers, page) : 0;
+  const strip = hasStrip(covers, first) ? stripOf(covers, page) : 0;
   return [...(strip > 0 ? [{ x: 0, y: 0, w: 1, h: strip }] : []), ...(covers.own.get(page)?.boxes ?? [])];
 }
 

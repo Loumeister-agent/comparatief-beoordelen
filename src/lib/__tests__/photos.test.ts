@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db, type Text } from '../db';
 import { exportDataset, exportTextsOnly, importDataset } from '../exportImport';
 import { boxesFor, isStorageFull, rotateBox, type Covers } from '../photos';
+import { coverNames, knownNames } from '../known-names';
 import { checkTexts } from '../preflight';
 import { calculateBradleyTerry } from '../bradley-terry';
 import { getEffectiveJudgements } from '../effective-judgements';
@@ -134,13 +135,78 @@ describe('foto\'s bewaren en delen', () => {
   });
 });
 
+describe('deelbestand zonder bestandsnamen', () => {
+  const NAMES = ['Sam Nep', 'Kim Bedacht', 'Bo Fictief', 'Lux Gefingeerd'];
+  const typed = async (title: string) => {
+    const id = await make(title, () => undefined);
+    for (const [i, t] of (await textsOf(id)).entries()) {
+      await db.texts.update(t.id!, { originalFilename: `${NAMES[i]}.docx`, content: i === 0 ? 'Ik ben Sam, vriend van Kim.' : `Verzonnen tekst ${i}` });
+    }
+    return id;
+  };
+  // Zoals een collega: opent het bestand op een ander apparaat, kiest en stuurt terug
+  const answer = async (shared: { assignment: object; texts: { id: number }[] }, title: string) => {
+    const { assignmentId } = await open({ ...shared, assignment: { ...shared.assignment, title } });
+    const ids = (await textsOf(assignmentId)).map(t => t.id!);
+    await db.judgements.add({ assignmentId, textAId: ids[0], textBId: ids[1], winner: 'B', raterId: 'rater-collega', createdAt: new Date(2025, 2, 1) });
+    const back = await written(exportDataset(assignmentId, { settings: false }));
+    return { assignmentId, back: { ...back, assignment: { ...back.assignment, title: title.replace(' bij collega', '') } } };
+  };
+
+  it.each([['getypt', typed], ['foto', (title: string) => make(title, i => [photo(i)])]] as const)('%s: geen bestandsnaam mee, en terugsturen voegt samen', async (kind, create) => {
+    const id = await create(`Deel ${kind}`);
+    const before = await textsOf(id);
+    const shared = await written(exportTextsOnly(id));
+    expect(JSON.stringify(shared)).not.toMatch(/\.docx|foto\d|Nep|Bedacht|Fictief|Lux/);
+    expect(shared.assignment.names).toEqual(kind === 'getypt' ? ['kim', 'sam'] : []);
+
+    const { assignmentId, back } = await answer(shared, `Deel ${kind} bij collega`);
+    const colleague = await db.assignments.get(assignmentId);
+    expect(coverNames((await textsOf(assignmentId))[0].content, knownNames(await textsOf(assignmentId), colleague!.names)))
+      .toBe(kind === 'getypt' ? 'Ik ben [naam], vriend van [naam].' : '');
+
+    expect(await open(back)).toMatchObject({ isNew: false, assignmentId: id, newTexts: 0, newJudgements: 1 });
+    expect(await textsOf(id)).toEqual(before); // ook de eigen bestandsnamen
+    expect(await open(back)).toMatchObject({ assignmentId: id, newTexts: 0, newJudgements: 0 });
+  });
+
+  it('voegt een antwoord op een ouder deelbestand, met bestandsnamen, nog steeds samen', async () => {
+    const id = await typed('Oud deel');
+    const old = { ...(await written(exportDataset(id, { settings: false }))), judgements: [] };
+    const { back } = await answer(old, 'Oud deel bij collega');
+    expect(back.texts[0].originalFilename).toBe('Sam Nep.docx');
+    expect(await open(back)).toMatchObject({ isNew: false, assignmentId: id, newTexts: 0, newJudgements: 1 });
+  });
+
+  it('krijgt de bestandsnamen terug uit de eigen back-up', async () => {
+    const id = await typed('Terug');
+    const [backup, shared] = [await written(exportDataset(id)), await written(exportTextsOnly(id))];
+    for (const f of [backup, shared]) f.assignment.title = 'Terug elders';
+    const { assignmentId } = await open(shared);
+    expect((await textsOf(assignmentId)).map(t => t.originalFilename)).toEqual(['', '', '', '']);
+    expect(await open(backup)).toMatchObject({ assignmentId, isNew: false, newTexts: 0 });
+    expect((await textsOf(assignmentId)).map(t => t.originalFilename)).toEqual(NAMES.map(n => `${n}.docx`));
+  });
+
+  it('voegt een andere klas met dezelfde titel niet samen', async () => {
+    const id = await make('Zelfde titel', i => [photo(i)]);
+    const other = await written(exportTextsOnly(await make('Andere klas', i => [photo(i, 5)], new Date(2025, 7, 1))));
+    other.assignment.title = 'Zelfde titel';
+    const result = await open(other);
+    expect(result).toMatchObject({ isNew: true, sameTitle: true });
+    expect(result.assignmentId).not.toBe(id);
+  });
+});
+
 describe('afdekken', () => {
   const page = photo(1);
   it('dekt standaard alleen de bovenste strook van het eerste blad af', () => {
-    const covers: Covers = { stripOn: true, strip: 0.12, own: new Map() };
+    const covers: Covers = { stripOn: true, everySheet: false, strip: 0.12, own: new Map() };
     expect(boxesFor(covers, page, true)).toEqual([{ x: 0, y: 0, w: 1, h: 0.12 }]);
     expect(boxesFor(covers, page, false)).toEqual([]);
     expect(boxesFor({ ...covers, stripOn: false }, page, true)).toEqual([]);
+    expect(boxesFor({ ...covers, everySheet: true }, page, false)).toEqual([{ x: 0, y: 0, w: 1, h: 0.12 }]);
+    expect(boxesFor({ ...covers, everySheet: true, stripOn: false }, page, false)).toEqual([]);
     const box = { x: 0.1, y: 0.2, w: 0.3, h: 0.1 };
     expect(boxesFor({ ...covers, own: new Map([[page, { strip: 0, boxes: [box] }]]) }, page, true)).toEqual([box]);
   });

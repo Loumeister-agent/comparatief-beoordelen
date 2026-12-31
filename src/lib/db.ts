@@ -6,6 +6,7 @@ export interface Assignment {
   title: string;
   genre: string;
   leerdoel?: string; // Optioneel leidraad voor beoordelaars
+  names?: string[]; // uit een deelbestand zonder bestandsnamen: woorden om in getypte tekst af te dekken
   numComparisons?: number; // staat nog in oude opdrachten; de norm staat in constants.ts
   createdAt: Date;
   updatedAt: Date;

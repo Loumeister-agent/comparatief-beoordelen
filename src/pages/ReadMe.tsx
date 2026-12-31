@@ -117,8 +117,9 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Namen afdekken</h4>
               <ul className="list-disc list-inside space-y-1 text-muted-foreground">
-                <li><strong>Foto's en pdf's</strong> — voor het vergelijken kijk je alle bladen na. Bovenaan elk eerste blad is een strook afgedekt; de hoogte pas je aan en je kunt zelf vakken toevoegen. Na het starten kun je dit niet meer wijzigen. Zie je later nog een naam, maak de opdracht dan opnieuw.</li>
+                <li><strong>Foto's en pdf's</strong> — voor het vergelijken kijk je alle bladen na. Bovenaan elk eerste blad is een strook afgedekt. Met "Ook op de volgende bladen" geldt dat voor elk blad. De hoogte pas je aan en je kunt zelf vakken toevoegen. Na het starten kun je dit niet meer wijzigen. Zie je later nog een naam, maak de opdracht dan opnieuw.</li>
                 <li><strong>Getypte teksten</strong> — namen uit de bestandsnamen of de namenlijst zie je tijdens het vergelijken als [naam]. Met "Toon de namen" zie je de tekst zoals hij is ingeleverd. De bewaarde tekst en je downloads veranderen niet. In een afbeelding in een Word-bestand dekt de app niets af.</li>
+                <li><strong>Deel met collega</strong> — de bestandsnamen gaan niet mee. In een getypte tekst zelf blijven namen wel staan; je collega ziet ze op het scherm als [naam] en kan ze tonen. Alleen jouw opdracht en je eigen back-up onthouden welk bestand bij welke tekst hoort.</li>
                 <li>De app kan een naam missen, en een handschrift of de inhoud kan ook verraden wie het schreef.</li>
               </ul>
             </div>

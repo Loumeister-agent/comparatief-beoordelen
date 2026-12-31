@@ -127,6 +127,7 @@ export function useDashboardData() {
           title: `${title} (kopie)`,
           genre: original?.genre ?? '',
           leerdoel: original?.leerdoel,
+          names: original?.names,
           createdAt: new Date(),
           updatedAt: new Date(),
         });

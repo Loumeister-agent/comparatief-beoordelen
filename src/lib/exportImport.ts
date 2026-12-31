@@ -4,6 +4,7 @@ import { pairKey } from './utils';
 import { saveAssignmentMeta } from './assignment-meta';
 import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
+import { coverNames, knownNames } from './known-names';
 import { fromDataUrl, toDataUrl } from './photos';
 
 export interface DatasetExport {
@@ -72,9 +73,15 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
 
   const texts = await textsForFile(assignmentId);
 
+  // De bestandsnaam zegt vaak wie de tekst schreef. De collega krijgt alleen de namen die toch al in de teksten staan,
+  // om ze op het scherm af te dekken, en niet bij welke tekst ze horen.
+  const names = [...knownNames(texts, assignment.names)]
+    .filter(n => texts.some(t => coverNames(t.content, new Set([n])) !== t.content)).sort();
+
   const data: DatasetExport = {
-    assignment,
-    texts,
+    assignment: { ...assignment, names },
+    // Op papier is de bestandsnaam gelijk aan de naam op het scherm; die blijft nodig om te koppelen
+    texts: texts.map(t => t.originalFilename === t.anonymizedName ? t : { ...t, originalFilename: '' }),
     judgements: [], // geen oordelen — collega start blanco
   };
   const name = currentName(assignmentId);
@@ -92,15 +99,19 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
+/** Een deelbestand heeft geen bestandsnamen, en de opdracht die een collega daaruit opent dus ook niet. */
+const sameFile = (a: Pick<Text, 'originalFilename'>, b: Pick<Text, 'originalFilename'>) =>
+  !a.originalFilename || !b.originalFilename || a.originalFilename === b.originalFilename;
+
 /**
  * Hoort het bestand bij deze opdracht? Dezelfde titel is niet genoeg: een andere klas kan net zo heten.
- * Genoeg is een gedeelde tekst (zelfde naam, plus dezelfde inhoud of hetzelfde uploadmoment), of
+ * Genoeg is een gedeelde tekst (zelfde naam, waarbij een deelbestand geen bestandsnaam heeft, plus dezelfde inhoud of hetzelfde uploadmoment), of
  * precies dezelfde namen zonder inhoud om te vergelijken (teksten op papier, apart ingevoerd).
  */
 function sameClass(own: Text[], file: DatasetExport['texts']) {
   if (own.length === 0) return true;
   const name = (t: Pick<Text, 'anonymizedName' | 'originalFilename'>) => JSON.stringify([t.anonymizedName, t.originalFilename]);
-  const shared = file.some(f => own.some(t => name(t) === name(f) &&
+  const shared = file.some(f => own.some(t => t.anonymizedName === f.anonymizedName && sameFile(t, f) &&
     ((!!f.content && t.content === f.content) || new Date(t.createdAt).getTime() === new Date(f.createdAt).getTime())));
   // Foto's hebben ook geen tekst, maar horen niet bij een andere klas met dezelfde bestandsnamen
   const onPaper = (t: { content: string; pages?: unknown[] }) => !t.content && !t.pages?.length;
@@ -194,7 +205,7 @@ export async function importDataset(file: File): Promise<{
               const match = ownTexts.find(t =>
                 !claimed.has(t.id!) &&
                 t.anonymizedName === text.anonymizedName &&
-                (!text.originalFilename || t.originalFilename === text.originalFilename) &&
+                sameFile(t, text) &&
                 (!exact || (t.content === text.content &&
                   new Date(t.createdAt).getTime() === new Date(text.createdAt).getTime()))
               );
@@ -212,6 +223,8 @@ export async function importDataset(file: File): Promise<{
             if (known) {
               // Foto's die eerder ontbraken, komen er alsnog bij
               if (photos && photos.length > (known.pages?.length ?? 0) && !known.content) await db.texts.update(known.id!, { pages: photos });
+              // Eerst een deelbestand geopend en nu de eigen back-up: dan weet je weer welke tekst van wie is
+              if (!known.originalFilename && text.originalFilename) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
               continue;
             }
             // Voeg nieuwe tekst toe
