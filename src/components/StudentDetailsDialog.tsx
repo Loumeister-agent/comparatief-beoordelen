@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { db, Text, Judgement } from '@/lib/db';
+import { db } from '@/lib/db';
+import { getEffectiveJudgements } from '@/lib/effective-judgements';
 import { CheckCircle, XCircle, Equal } from 'lucide-react';
 
 interface StudentDetailsDialogProps {
+  textId: number | null;
   studentName: string;
   assignmentId: number;
   open: boolean;
@@ -24,6 +26,7 @@ interface JudgementDetail {
 }
 
 export function StudentDetailsDialog({
+  textId,
   studentName,
   assignmentId,
   open,
@@ -35,36 +38,22 @@ export function StudentDetailsDialog({
   const [hasMultipleRaters, setMultipleRaters] = useState(false);
 
   useEffect(() => {
-    if (open && studentName && assignmentId) {
+    if (open && textId != null && assignmentId) {
       loadJudgements();
     }
-  }, [open, studentName, assignmentId]);
+  }, [open, textId, assignmentId]);
 
   const loadJudgements = async () => {
     setLoading(true);
     try {
-      // Find the student's text
-      const studentTexts = await db.texts
-        .where('assignmentId')
-        .equals(assignmentId)
-        .and(text => text.anonymizedName === studentName)
-        .toArray();
-
-      if (studentTexts.length === 0) {
-        setLoading(false);
-        return;
-      }
-
-      const studentTextId = studentTexts[0].id!;
-
       // Get all judgements involving this student
-      const allJudgements = await db.judgements
+      const allJudgements = getEffectiveJudgements(await db.judgements
         .where('assignmentId')
         .equals(assignmentId)
-        .toArray();
+        .toArray());
 
       const studentJudgements = allJudgements.filter(
-        j => j.textAId === studentTextId || j.textBId === studentTextId
+        j => j.textAId === textId || j.textBId === textId
       );
 
       // Get all texts to map IDs to names
@@ -82,7 +71,7 @@ export function StudentDetailsDialog({
       let ties = 0;
 
       for (const j of studentJudgements) {
-        const isStudentA = j.textAId === studentTextId;
+        const isStudentA = j.textAId === textId;
         const opponentId = isStudentA ? j.textBId : j.textAId;
         const opponent = textMap.get(opponentId) || 'Onbekend';
 

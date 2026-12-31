@@ -33,11 +33,10 @@ export const GradingSettingsDialog = ({
 
   const loadSettings = async () => {
     const meta = await db.assignmentMeta.get(assignmentId);
-    if (meta) {
-      setGradeBase(meta.gradeBase ?? 7.0);
-      setGradeScale(meta.gradeScale ?? 1.2);
-      setGradeRounding(meta.gradeRounding ?? 0.1);
-    }
+    // Altijd alles zetten: het venster blijft bestaan en toont anders de waarden van een vorige opdracht
+    setGradeBase(meta?.gradeBase ?? 7);
+    setGradeScale(meta?.gradeScale ?? 1.2);
+    setGradeRounding(meta?.gradeRounding ?? 0.1);
   };
 
   const handleSave = async () => {

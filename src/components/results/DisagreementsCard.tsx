@@ -29,27 +29,26 @@ export function DisagreementsCard({ raterAnalysis }: DisagreementsCardProps) {
           {expanded ? <ChevronUp className="w-4 h-4 no-print" /> : <ChevronDown className="w-4 h-4 no-print" />}
         </button>
 
-        {expanded && (
-          <div className="mt-4 space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Over deze teksten kozen jullie verschillend. Bespreek ze samen.
-            </p>
-            {raterAnalysis.disagreements.map((d, idx) => (
-              <div key={idx} className="p-3 border rounded-lg">
-                <div className="font-medium mb-2">
-                  {d.textAName} of {d.textBName}?
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {d.raterVotes.map((v, vIdx) => (
-                    <Badge key={vIdx} variant="outline" className="text-xs">
-                      {v.raterName}: {v.winner === 'A' ? d.textAName : v.winner === 'B' ? d.textBName : 'Gelijkwaardig'}
-                    </Badge>
-                  ))}
-                </div>
+        {/* Ingeklapt wel afdrukken */}
+        <div className={`mt-4 space-y-3 ${expanded ? "" : "hidden print:block"}`}>
+          <p className="text-sm text-muted-foreground">
+            Over deze teksten kozen jullie verschillend. Bespreek ze samen.
+          </p>
+          {raterAnalysis.disagreements.map((d, idx) => (
+            <div key={idx} className="p-3 border rounded-lg">
+              <div className="font-medium mb-2">
+                {d.textAName} of {d.textBName}?
               </div>
-            ))}
-          </div>
-        )}
+              <div className="flex flex-wrap gap-2">
+                {d.raterVotes.map((v, vIdx) => (
+                  <Badge key={vIdx} variant="outline" className="text-xs">
+                    {v.raterName}: {v.winner === 'A' ? d.textAName : v.winner === 'B' ? d.textBName : 'Gelijkwaardig'}
+                  </Badge>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       </CardContent>
     </Card>
   );

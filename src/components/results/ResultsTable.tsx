@@ -15,7 +15,7 @@ interface ResultsTableProps {
   results: ExportData[];
   anchors: AnchorType[];
   splitHalf: SplitHalfResult | null;
-  onSelectStudent: (name: string) => void;
+  onSelectStudent: (student: ExportData) => void;
   onOpenAnchorDialog: (textId: number, name: string, currentGrade: number) => void;
 }
 
@@ -180,14 +180,14 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
             {sortedResults.map((r) => {
               const isAnchor = anchors.some(a => a.textId === r.textId);
               return (
-                <TableRow key={`${r.rank}-${r.anonymizedName}`} className="cursor-pointer hover:bg-muted/50" onClick={() => onSelectStudent(r.anonymizedName)}>
+                <TableRow key={r.textId} className="cursor-pointer hover:bg-muted/50" onClick={() => onSelectStudent(r)}>
                   <TableCell className="font-bold text-lg">{r.rank}</TableCell>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         className="text-left whitespace-nowrap underline-offset-4 hover:underline"
-                        onClick={(e) => { e.stopPropagation(); onSelectStudent(r.anonymizedName); }}
+                        onClick={(e) => { e.stopPropagation(); onSelectStudent(r); }}
                       >
                         {r.anonymizedName}
                       </button>

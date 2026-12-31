@@ -343,7 +343,7 @@ const ReadMe = () => {
               </p>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li><strong>Eén ijkpunt</strong> — het hele cijferbereik verschuift, de onderlinge verhoudingen blijven gelijk.</li>
-                <li><strong>Meerdere ijkpunten</strong> — de app past de andere cijfers zo goed mogelijk aan alle vaste cijfers aan.</li>
+                <li><strong>Meerdere ijkpunten</strong> — de app zoekt cijfers die zo goed mogelijk bij alle vaste cijfers passen. Ook een vastgezet cijfer kan daardoor iets anders uitvallen.</li>
               </ul>
               <p className="text-muted-foreground mt-2">
                 Heb je een cijfer vastgezet, dan zie je twee kolommen: het <strong>berekende cijfer</strong> en het <strong>geijkte cijfer</strong>. Gebruik dan het geijkte cijfer. Ijkpunten kun je altijd weer verwijderen.

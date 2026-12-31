@@ -10,7 +10,8 @@ interface RaterOverviewCardProps {
 }
 
 export function RaterOverviewCard({ raterAnalysis }: RaterOverviewCardProps) {
-  const [expanded, setExpanded] = useState(false);
+  // Alleen open als er iets te bespreken is
+  const [expanded, setExpanded] = useState(raterAnalysis.raterStats.some(r => r.modelAgreement < 0.6));
 
   if (raterAnalysis.uniqueRaterCount <= 1) return null;
 
@@ -33,73 +34,72 @@ export function RaterOverviewCard({ raterAnalysis }: RaterOverviewCardProps) {
           {expanded ? <ChevronUp className="w-4 h-4 no-print" /> : <ChevronDown className="w-4 h-4 no-print" />}
         </button>
 
-        {expanded && (
-          <div className="mt-4 space-y-4">
-            {/* Summary callouts */}
-            {lowAgreementRaters.length > 0 && (
-              <div className="text-sm bg-destructive/10 border border-destructive/20 rounded-lg p-3">
-                <strong>Let op:</strong>{" "}
-                {lowAgreementRaters.map(r => r.raterName).join(", ")} wijk{lowAgreementRaters.length === 1 ? "t" : "en"} vaak af van de gezamenlijke rangorde. Bespreek dit samen.
-              </div>
-            )}
-            {highTieRaters.length > 0 && lowAgreementRaters.length === 0 && (
-              <div className="text-sm bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
-                <strong>Tip:</strong>{" "}
-                {highTieRaters.map(r => r.raterName).join(", ")} kiest{highTieRaters.length === 1 ? "" : "en"} vaak &ldquo;Gelijkwaardig&rdquo;. Vaker een keuze maken geeft een nauwkeuriger uitslag.
-              </div>
-            )}
+        {/* Ingeklapt wel afdrukken */}
+        <div className={`mt-4 space-y-4 ${expanded ? "" : "hidden print:block"}`}>
+          {/* Summary callouts */}
+          {lowAgreementRaters.length > 0 && (
+            <div className="text-sm bg-destructive/10 border border-destructive/20 rounded-lg p-3">
+              <strong>Let op:</strong>{" "}
+              {lowAgreementRaters.map(r => r.raterName).join(", ")} wijk{lowAgreementRaters.length === 1 ? "t" : "en"} vaak af van de gezamenlijke rangorde. Bespreek dit samen.
+            </div>
+          )}
+          {highTieRaters.length > 0 && lowAgreementRaters.length === 0 && (
+            <div className="text-sm bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
+              <strong>Tip:</strong>{" "}
+              {highTieRaters.map(r => r.raterName).join(", ")} kiest{highTieRaters.length === 1 ? "" : "en"} vaak &ldquo;Gelijkwaardig&rdquo;. Vaker een keuze maken geeft een nauwkeuriger uitslag.
+            </div>
+          )}
 
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Beoordelaar</TableHead>
-                  <TableHead className="text-right">Oordelen</TableHead>
-                  <TableHead className="text-right">Eens met de groep</TableHead>
-                  <TableHead className="text-right">Gelijkwaardig</TableHead>
-                  <TableHead className="text-right">Kiest consequent</TableHead>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Beoordelaar</TableHead>
+                <TableHead className="text-right">Oordelen</TableHead>
+                <TableHead className="text-right">Eens met de groep</TableHead>
+                <TableHead className="text-right">Gelijkwaardig</TableHead>
+                <TableHead className="text-right">Kiest consequent</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {raterAnalysis.raterStats.map((r) => (
+                <TableRow key={r.raterId}>
+                  <TableCell className="font-medium">{r.raterName}</TableCell>
+                  <TableCell className="text-right">{r.judgementCount}</TableCell>
+                  <TableCell className="text-right">
+                    <span className={r.modelAgreement < 0.6 ? 'text-destructive font-medium' : ''}>
+                      {Math.round(r.modelAgreement * 100)}%
+                    </span>
+                    {r.modelAgreement < 0.6 && (
+                      <span className="text-xs text-destructive ml-1">(laag)</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <span className={r.tieRate > 0.4 ? 'text-amber-600 dark:text-amber-400 font-medium' : ''}>
+                      {Math.round(r.tieRate * 100)}%
+                    </span>
+                    {r.tieRate > 0.4 && (
+                      <span className="text-xs text-amber-600 dark:text-amber-400 ml-1">(hoog)</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    {r.infit != null ? (
+                      <span className={r.infit > 1.2 ? 'text-destructive font-medium' : 'text-muted-foreground'}>
+                        {r.infit > 1.2 ? 'Wisselend' : 'Ja'}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Nog niet te zeggen</span>
+                    )}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {raterAnalysis.raterStats.map((r) => (
-                  <TableRow key={r.raterId}>
-                    <TableCell className="font-medium">{r.raterName}</TableCell>
-                    <TableCell className="text-right">{r.judgementCount}</TableCell>
-                    <TableCell className="text-right">
-                      <span className={r.modelAgreement < 0.6 ? 'text-destructive font-medium' : ''}>
-                        {Math.round(r.modelAgreement * 100)}%
-                      </span>
-                      {r.modelAgreement < 0.6 && (
-                        <span className="text-xs text-destructive ml-1">(laag)</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span className={r.tieRate > 0.4 ? 'text-amber-600 dark:text-amber-400 font-medium' : ''}>
-                        {Math.round(r.tieRate * 100)}%
-                      </span>
-                      {r.tieRate > 0.4 && (
-                        <span className="text-xs text-amber-600 dark:text-amber-400 ml-1">(hoog)</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {r.infit != null ? (
-                        <span className={r.infit > 1.2 ? 'text-destructive font-medium' : 'text-muted-foreground'}>
-                          {r.infit > 1.2 ? 'Wisselend' : 'Ja'}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Nog niet te zeggen</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <p className="text-xs text-muted-foreground">
-              <strong>Eens met de groep</strong>: hoe vaak deze beoordelaar koos wat past bij de gezamenlijke rangorde.{" "}
-              <strong>Gelijkwaardig</strong>: hoe vaak de beoordelaar geen keuze maakte.{" "}
-              <strong>Kiest consequent</strong>: of de keuzes onderling bij elkaar passen, vanaf tien oordelen.
-            </p>
-          </div>
-        )}
+              ))}
+            </TableBody>
+          </Table>
+          <p className="text-xs text-muted-foreground">
+            <strong>Eens met de groep</strong>: hoe vaak deze beoordelaar koos wat past bij de gezamenlijke rangorde.{" "}
+            <strong>Gelijkwaardig</strong>: hoe vaak de beoordelaar geen keuze maakte.{" "}
+            <strong>Kiest consequent</strong>: of de keuzes onderling bij elkaar passen, vanaf tien oordelen.
+          </p>
+        </div>
       </CardContent>
     </Card>
   );

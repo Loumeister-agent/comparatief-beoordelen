@@ -6,6 +6,7 @@ import { ArrowLeft, ChevronDown, ChevronUp, Database, Download, FileSpreadsheet,
 import { HeaderNav } from "@/components/HeaderNav";
 import { StudentDetailsDialog } from "@/components/StudentDetailsDialog";
 import { useResultsData } from "@/hooks/use-results-data";
+import type { ExportData } from "@/lib/export";
 import { ReliabilityCard } from "@/components/results/ReliabilityCard";
 import { RaterOverviewCard } from "@/components/results/RaterOverviewCard";
 import { DisagreementsCard } from "@/components/results/DisagreementsCard";
@@ -39,7 +40,7 @@ const Results = () => {
 
   // Local UI state
   const [moreOpen, setMoreOpen] = useState(false);
-  const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
+  const [selectedStudent, setSelectedStudent] = useState<ExportData | null>(null);
   const [feedbackDialogOpen, setFeedbackDialogOpen] = useState(false);
   const [anchorDialogOpen, setAnchorDialogOpen] = useState(false);
   const [anchorTarget, setAnchorTarget] = useState<{ textId: number; name: string; currentGrade: number } | null>(null);
@@ -130,7 +131,8 @@ const Results = () => {
 
       {/* Student Details Dialog */}
       <StudentDetailsDialog
-        studentName={selectedStudent || ''}
+        textId={selectedStudent?.textId ?? null}
+        studentName={selectedStudent?.anonymizedName ?? ''}
         assignmentId={assignment?.id || 0}
         open={!!selectedStudent}
         onOpenChange={(open) => !open && setSelectedStudent(null)}

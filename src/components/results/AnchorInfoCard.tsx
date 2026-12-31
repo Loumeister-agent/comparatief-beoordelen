@@ -21,8 +21,10 @@ export function AnchorInfoCard({ anchors, onClearAll }: AnchorInfoCardProps) {
             <div>
               <h2 className="font-semibold mb-1">Je hebt cijfers vastgezet</h2>
               <p className="text-sm text-muted-foreground">
-                {anchors.length === 1 ? "Eén tekst heeft" : `${anchors.length} teksten hebben`} een vast cijfer (ijkpunt).
-                De app past de andere cijfers daarop aan. Gebruik de kolom <strong>Geijkt cijfer</strong>.
+                {anchors.length === 1
+                  ? "Eén tekst heeft een vast cijfer (ijkpunt). De app past de andere cijfers daarop aan."
+                  : `${anchors.length} teksten hebben een vast cijfer (ijkpunt). De app zoekt cijfers die daar samen zo goed mogelijk bij passen. Ook een vastgezet cijfer kan daardoor iets anders uitvallen.`}{" "}
+                Gebruik de kolom <strong>Geijkt cijfer</strong>.
               </p>
             </div>
           </div>
