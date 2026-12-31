@@ -74,7 +74,7 @@ it('biedt elk paar één keer aan, telt door en eindigt met een weg naar de resu
     fireEvent.keyDown(window, { key: 'a' });
     await waitFor(async () => expect(await db.judgements.count()).toBe(i + 1));
   }
-  await screen.findByText('Klaar: je hebt alle teksten met elkaar vergeleken');
+  await screen.findByText('Klaar: er zijn geen paren meer voor jou');
   screen.getByText(/een collega laten meebeoordelen wel.*minstens 4 beoordelaars voor nodig, ieder ca. 15/);
   screen.getByRole('button', { name: 'Bekijk resultaten' });
   const pairs = (await db.judgements.toArray()).map(j => pairKey(j.textAId, j.textBId));

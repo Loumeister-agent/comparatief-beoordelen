@@ -60,9 +60,22 @@ export function nextPairs(
     judgedPairsCounts: new Map([...donePairs].map((k) => [k, Infinity])),
   });
 
+  const gap = (p: Pair) => Math.abs((bt.theta.get(p.textA.id!) ?? 0) - (bt.theta.get(p.textB.id!) ?? 0));
+  const byGap = [...open].sort((a, b) => gap(a) - gap(b));
+  const withTextBelow = (limit: number) => {
+    const ids = new Set(texts.filter((_, i) => exposures[i] < limit).map((t) => t.id!));
+    return (p: Pair) => ids.has(p.textA.id!) || ids.has(p.textB.id!);
+  };
+
   // Niet verder dan de norm, behalve om losse groepjes te verbinden
-  const left = isConnected(texts, judgements) ? comparisonsLeft(exposures) : batch;
+  const connected = isConnected(texts, judgements);
+  const left = connected ? comparisonsLeft(exposures) : batch;
   if (left === 0) return [];
+
+  // Het gemiddelde is gehaald, maar een tekst blijft achter (bijvoorbeeld later toegevoegd): alleen paren met die tekst helpen
+  if (connected && exposures.reduce((a, b) => a + b, 0) >= texts.length * COMPARISONS_TARGET) {
+    return byGap.filter(withTextBelow(COMPARISONS_MODERATE)).slice(0, Math.min(batch, left));
+  }
 
   const pairs = generatePairs(texts, judgements, options());
   if (pairs.length > 0) return pairs.slice(0, left);
@@ -73,10 +86,8 @@ export function nextPairs(
 
   // De paarkeuze slaat uitersten tegen elkaar over. Is de norm dan nog niet gehaald: de overige paren, eerst die met
   // een tekst die achterblijft, dan de spannendste
-  const short = new Set(texts.filter((_, i) => exposures[i] < COMPARISONS_TARGET).map((t) => t.id!));
-  const gap = (p: Pair) => Math.abs((bt.theta.get(p.textA.id!) ?? 0) - (bt.theta.get(p.textB.id!) ?? 0));
-  const rest = (p: Pair) => (short.has(p.textA.id!) || short.has(p.textB.id!) ? 0 : 1);
-  return [...open].sort((a, b) => rest(a) - rest(b) || gap(a) - gap(b)).slice(0, Math.min(batch, left));
+  const short = withTextBelow(COMPARISONS_TARGET);
+  return [...byGap.filter(short), ...byGap.filter((p) => !short(p))].slice(0, Math.min(batch, left));
 }
 
 // ─── Rater identification ───

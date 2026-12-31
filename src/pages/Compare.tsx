@@ -367,7 +367,7 @@ const Compare = () => {
           <Card>
             <CardContent className="p-6 space-y-4">
               <h2 className="text-lg font-semibold">
-                {reliabilityAdvice?.isReliable ? "Klaar: er is genoeg vergeleken" : "Klaar: je hebt alle teksten met elkaar vergeleken"}
+                {reliabilityAdvice?.isReliable ? "Klaar: er is genoeg vergeleken" : "Klaar: er zijn geen paren meer voor jou"}
               </h2>
               <p className="text-sm text-muted-foreground">
                 {received

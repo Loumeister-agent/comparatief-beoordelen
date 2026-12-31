@@ -119,6 +119,17 @@ describe('paarkeuze', () => {
     expect(nextPairs(texts, judgements, [18, 19, 21, 20], 2, { theta: fit, se: fit }, open, done)).toHaveLength(1);
   });
 
+  it('biedt na een late toevoeging alleen paren met de nieuwe tekst aan', () => {
+    const raters = ['a', 'b', 'c'];
+    const start = judge(12, raters).judgements;
+    const { judgements, counts } = judge(13, ['a'], start);
+    const added = judgements.slice(start.length);
+    // De eerste verbindt de nieuwe tekst en houdt het gemiddelde bij; daarna helpt alleen de nieuwe tekst nog
+    expect(added.length).toBeLessThanOrEqual(20);
+    expect(counts[12]).toBe(12);
+    expect(judge(13, ['b'], judgements).status).toBe('reliable');
+  });
+
   it('verbindt eerst losse groepjes, ook als elke tekst al vaak genoeg is vergeleken', () => {
     const block = (from: number) => ['a', 'b', 'c', 'd'].flatMap(r =>
       Array.from({ length: 6 }, (_, i) => Array.from({ length: 5 - i }, (_, k) => vote(r, from + i, from + i + k + 1))).flat());
