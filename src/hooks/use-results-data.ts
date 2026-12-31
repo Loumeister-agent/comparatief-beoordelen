@@ -8,17 +8,20 @@ import { db, Assignment, Judgement } from "@/lib/db";
 import type { Anchor } from "@/lib/db";
 import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
-import { calculateAnchoredGrades } from "@/lib/anchor-grading";
+import { calculateAnchoredGrades, findAnchorConflict } from "@/lib/anchor-grading";
 import { getEffectiveJudgements, getOwnJudgements } from "@/lib/effective-judgements";
 import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
 import { isConnected } from "@/lib/graph";
-import { comparisonLabel, countPerText, countRaters, getCountedJudgements, getReliabilityStatus } from "@/lib/reliability-status";
+import { comparisonLabel, countRaters, getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF } from "@/lib/export";
 import { exportDataset } from "@/lib/exportImport";
+import { currentName, raterIdFor } from "@/lib/rater-id";
+import { isReceived } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
 
 export interface GradingConfig {
+  base: number;
   scale: number;
   sigma: number;
   min: number;
@@ -49,11 +52,12 @@ export function useResultsData() {
   const [connected, setConnected] = useState<boolean | null>(null);
   const [allPairsJudged, setAllPairsJudged] = useState(false);
   const [raterCount, setRaterCount] = useState(1);
+  const [own, setOwn] = useState({ canContinue: true, left: 0, judged: false, help: { text: "" } as ReturnType<typeof whatHelps> });
   const [raterAnalysis, setRaterAnalysis] = useState<RaterAnalysis | null>(null);
   const [splitHalf, setSplitHalf] = useState<SplitHalfResult | null>(null);
   const [anchors, setAnchors] = useState<Anchor[]>([]);
   const [btResults, setBtResults] = useState<{ textId: number; theta: number }[]>([]);
-  const [gradingConfig, setGradingConfig] = useState<GradingConfig>({ scale: 1.2, sigma: 1, min: 1, max: 10 });
+  const [gradingConfig, setGradingConfig] = useState<GradingConfig>({ base: 7, scale: 1.2, sigma: 1, min: 1, max: 10 });
   const [feedbackData, setFeedbackData] = useState<Map<number, { text: string; raterName?: string }[]>>(new Map());
 
   const loadResults = useCallback(async () => {
@@ -113,9 +117,15 @@ export function useResultsData() {
       setSplitHalf(calculateSplitHalfReliability(texts, judgements, 20, 0.1));
 
       // Count judgements + aggregate comments/feedback per text
-      const counted = getCountedJudgements(allJudgements);
+      const raterId = raterIdFor(currentName(id));
+      const { counted, counts, open, expected } = getProgress(texts, allJudgements, raterId);
       setRaterCount(countRaters(counted));
-      const counts = countPerText(texts, counted);
+      setOwn({
+        canContinue: open.length > 0,
+        left: expected - counted.length,
+        judged: allJudgements.some(j => j.raterId === raterId && !j.isFinal),
+        help: whatHelps(texts, allJudgements, raterId, isReceived(id)),
+      });
       const groupDone = getReliabilityStatus(counts, graphConnected) === "reliable";
       const judgementCounts = new Map(texts.map((t, i) => [t.id!, counts[i]]));
       const commentsMap = new Map<number, string[]>();
@@ -153,7 +163,7 @@ export function useResultsData() {
       const meanTheta = thetas.reduce((a, b) => a + b, 0) / thetas.length;
       const variance = thetas.reduce((s, t) => s + (t - meanTheta) ** 2, 0) / Math.max(thetas.length, 1);
       const sigma = Math.sqrt(Math.max(variance, 1e-12));
-      const anchorGradingCfg = { scale: grading.scale, sigma, min: grading.min, max: grading.max };
+      const anchorGradingCfg = { base: grading.base, scale: grading.scale, sigma, min: grading.min, max: grading.max };
       setBtResults(bt.map(r => ({ textId: r.textId, theta: r.theta })));
       setGradingConfig(anchorGradingCfg);
 
@@ -225,8 +235,12 @@ export function useResultsData() {
     const newAnchors = [...anchors.filter(a => a.textId !== textId), { textId, grade }];
     await saveAssignmentMeta(assignment.id, { anchors: newAnchors });
     setAnchors(newAnchors);
+    // De uitleg staat boven de tabel, bij een lange lijst dus buiten beeld
+    if (findAnchorConflict(results, newAnchors)) {
+      toast({ title: "Vaste cijfers gaan tegen de rangorde in", description: "Boven de tabel lees je om welke teksten het gaat.", variant: "destructive" });
+    }
     loadResults();
-  }, [assignment, anchors, loadResults]);
+  }, [assignment, anchors, results, toast, loadResults]);
 
   const removeAnchor = useCallback(async (textId: number) => {
     if (!assignment?.id) return;
@@ -251,7 +265,7 @@ export function useResultsData() {
       if (format === "csv") {
         exportToCSV(results, assignment.title);
       } else if (format === "xlsx") {
-        await exportToXLSX(results, assignment.title);
+        await exportToXLSX(results, assignment.title, gradingConfig.base);
       } else {
         exportToPDF(results, assignment.title);
       }
@@ -260,7 +274,7 @@ export function useResultsData() {
       console.error("Export error:", error);
       toast({ title: "Bestand maken mislukt", variant: "destructive" });
     }
-  }, [assignment, results, toast]);
+  }, [assignment, results, gradingConfig, toast]);
 
   const handleExportDataset = useCallback(async () => {
     if (!assignment?.id) return;
@@ -299,6 +313,7 @@ export function useResultsData() {
     loading,
     connected,
     allPairsJudged,
+    own,
     raterCount,
     raterAnalysis,
     splitHalf,

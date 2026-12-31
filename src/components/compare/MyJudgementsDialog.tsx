@@ -12,7 +12,7 @@ interface MyJudgementsDialogProps {
   judgements: Judgement[];
   allTexts: Text[];
   settledPairs: Set<string>;
-  onRevise: (textAId: number, textBId: number, oldJudgementId: number) => void;
+  onRevise: (judgement: Judgement) => void;
 }
 
 export function MyJudgementsDialog({
@@ -82,7 +82,7 @@ export function MyJudgementsDialog({
                           size="sm"
                           className="shrink-0 text-xs"
                           onClick={() => {
-                            onRevise(j.textAId, j.textBId, j.id!);
+                            onRevise(j);
                             onOpenChange(false);
                           }}
                         >

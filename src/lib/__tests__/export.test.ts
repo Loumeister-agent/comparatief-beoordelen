@@ -31,7 +31,7 @@ it('zet in CSV de bestandsnaam naast de tekst, ook met een komma erin', async ()
   exportToCSV(rows, 'Verzonnen');
   const lines = new TextDecoder().decode(await read(blob)).split('\n');
   expect(lines[0]).toMatch(/^Tekst,Bestandsnaam,Rang,/);
-  expect(lines[1]).toMatch(/^Tekst 1,"verzonnen, a",1,Gemiddeld,7.5,/);
+  expect(lines[1]).toMatch(/^Tekst 1,"verzonnen, a",1,Gemiddeld,"7,5",/);
 });
 
 it('laat de kolom weg als de naam al in de tekst staat', async () => {
@@ -51,6 +51,8 @@ it('zet in Excel getallen, bestandsnamen en uitleg, en blijft te importeren', as
     .toEqual(['Tekst 1', 'verzonnen, a', 1, 'Gemiddeld', 7.5, 1.235, 0.7]);
   expect(results.getCell('E2').numFmt).toBe('0.0');
   expect(explanation.getColumn(1).values).toEqual(expect.arrayContaining(['Theta', 'SE']));
+  expect(explanation.getCell('B1').value).toContain('een 7,0.');
+  expect(results.getCell('F1').note).toBeTruthy();
 
   await importResultsFromXLSX(new File([buffer], 'Verzonnen_resultaten.xlsx'));
   expect((await db.scores.orderBy('rank').toArray()).map(s => [s.grade, s.theta, s.standardError]))

@@ -145,7 +145,7 @@ export function TextCard({ text, chosen, names, className, children }: TextCardP
             <DialogTitle>{text.anonymizedName}</DialogTitle>
             {zoomButtons && <div className="flex justify-center sm:justify-start">{zoomButtons}</div>}
           </DialogHeader>
-          <div className="overflow-auto flex-1 mt-2 text-lg" tabIndex={0}>
+          <div className="overflow-auto flex-1 mt-2 text-lg more-below" tabIndex={0}>
             {body}
           </div>
         </DialogContent>

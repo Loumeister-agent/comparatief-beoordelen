@@ -40,6 +40,12 @@ export function formatGrade(grade: number): string {
   return grade.toFixed(1).replace(".", ",");
 }
 
+/** Getypt getal met een komma of een punt; NaN als het geen getal is */
+export function parseDecimal(input: string): number {
+  const typed = input.trim();
+  return /^\d+([.,]\d+)?$/.test(typed) ? Number(typed.replace(",", ".")) : NaN;
+}
+
 /** Achter elke naam: een tekst van meerdere foto's heet "a.jpg, b.jpg" */
 export const FILE_EXTENSIONS = /\.(docx?|txt|jpe?g|png|pdf)(?=, |$)/gi;
 

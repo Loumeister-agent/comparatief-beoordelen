@@ -62,7 +62,7 @@ npm run preview      # preview production build
 | `split-half.ts` | Monte Carlo split-half reliability coefficient with Spearman-Brown correction |
 | `anchor-grading.ts` | Anchor-based grading: refit linear transform through teacher-set anchor points |
 | `assignment-meta.ts` | Save per-assignment settings, also when the row does not exist yet |
-| `reliability-status.ts` | The one norm for "enough comparisons" on all screens: average 20 per text, none below 14, connected graph; also number left, per-person advice |
+| `reliability-status.ts` | The one norm for "enough comparisons" on all screens: average 20 per text, none below 14, connected graph; also number left, per-person advice, which pairs still help (`helpfulPairs`) and what helps when they run out (`whatHelps`) |
 | `utils.ts` | Shared utilities (pairKey, kendallTau, cn) |
 
 ### Custom Hooks (src/hooks/)
@@ -82,7 +82,7 @@ npm run preview      # preview production build
 - `ManageStudentsDialog.tsx` — edit student list for an assignment
 - `StudentDetailsDialog.tsx` — detailed per-student scores modal
 - `results/` — Results page subcomponents:
-  - `ReliabilityCard.tsx` — one status message + "Verder vergelijken" button
+  - `ReliabilityCard.tsx` — one status message + "Verder vergelijken" button, or "Mijn oordelen" when this rater has no useful pairs left
   - `RaterOverviewCard.tsx` — collapsible per-rater stats table with judge infit
   - `DisagreementsCard.tsx` — collapsible list of contested pairs
   - `AnchorInfoCard.tsx` — anchor status banner with clear-all button
@@ -148,7 +148,7 @@ Total = texts x 10, from Kinnear, Jones & Davies (2025) and Verhavert et al. (20
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.
 
 ### Labels are percentile-based
-Topgroep (top 10%), Bovengemiddeld (11-50%), Gemiddeld (51-90%), Ondergemiddeld (bottom 10%). Fixed cuts, not theta clusters.
+Topgroep (top 10%), Bovengemiddeld (11-50%), Gemiddeld (51-90%), Ondergemiddeld (bottom 10%). Fixed cuts, not theta clusters. Texts with an equal outcome share one rank (1, 2, 2, 4) and one label, taken from the middle position of the tied group.
 
 ## Coding Guidelines
 
@@ -209,7 +209,7 @@ All of the following are live in the current codebase. See `ROADMAP.md` for pend
 | UI-3 | Grade rounding toggle (0.1 / 0.5 / 1) stored on `assignmentMeta.gradeRounding` | `GradingSettingsDialog.tsx`, `use-results-data.ts` |
 | UI-4 | Assignment duplication (clones texts, excludes judgements/meta) | `use-dashboard-data.ts`, `AssignmentCard.tsx` |
 | UI-5 | Assignment search/filter on Dashboard (appears when ≥4 assignments exist) | `Dashboard.tsx` |
-| UI-6 | Prominent "Start met vergelijken" / "Ga verder" button based on judgement progress; other actions under "Meer" | `AssignmentCard.tsx` |
+| UI-6 | Prominent "Start met vergelijken" / "Ga verder" button based on judgement progress, gone when no pairs are left (`/compare/:id?oordelen` opens "Mijn oordelen"); other actions under "Meer" | `AssignmentCard.tsx` |
 | UI-7 | Print stylesheet: `.no-print` utility, table borders, `break-inside: avoid` | `index.css` |
 | UI-8 | Fullscreen text reader dialog (Maximize2 icon on each TextCard) | `compare/TextCard.tsx` |
 | UI-9 | Keyboard shortcut E (alias for T) for Gelijkwaardig | `Compare.tsx` |
