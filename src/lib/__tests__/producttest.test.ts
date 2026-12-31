@@ -142,3 +142,10 @@ it('laat opdrachten zonder eigen keuze doorgaan zoals ze deden', async () => {
   compare();
   await screen.findByText(/60 van ca. 66/);
 });
+
+it('stuurt wie zijn deel deed niet naar "vergelijk verder" als een nieuwe tekst nog losstaat', async () => {
+  await setup(13, { comparisonsPerText: 10, together: true }, votes(12, 60));
+  results();
+  await screen.findByText(/Jouw deel is klaar\. Open het bestand van je collega/);
+  expect(screen.queryByText(/Sommige teksten zijn nog niet met de rest vergeleken/)).toBeNull();
+});

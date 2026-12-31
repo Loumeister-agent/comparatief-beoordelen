@@ -61,7 +61,7 @@ export function ReliabilityCard({ results, perText, graphConnected, allPairsJudg
           {title}
         </h2>
         <p className="mt-2 text-muted-foreground max-w-prose">
-          {!graphConnected
+          {!graphConnected && !own.shareDone
             ? "Sommige teksten zijn nog niet met de rest vergeleken. Vergelijk verder voor een volledige rangorde."
             : isReliable ? advice
               : exhausted ? advice
