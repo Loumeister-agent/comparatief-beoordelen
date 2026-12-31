@@ -103,7 +103,7 @@ const Results = () => {
 
         <GradeLine results={results} onSelectStudent={setSelectedStudent} />
 
-        <AnchorInfoCard anchors={anchors} onClearAll={clearAllAnchors} />
+        <AnchorInfoCard anchors={anchors} results={results} onClearAll={clearAllAnchors} />
 
         <ResultsTable
           results={results}

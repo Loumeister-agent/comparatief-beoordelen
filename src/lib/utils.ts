@@ -40,6 +40,12 @@ export function formatGrade(grade: number): string {
   return grade.toFixed(1).replace(".", ",");
 }
 
+/** Getypt getal met een komma of een punt; NaN als het geen getal is */
+export function parseDecimal(input: string): number {
+  const typed = input.trim();
+  return /^\d+([.,]\d+)?$/.test(typed) ? Number(typed.replace(",", ".")) : NaN;
+}
+
 /** Bestandsnaam zonder .docx; leeg als die niets toevoegt aan de naam van de tekst */
 export function fileNameOf(text: { originalFilename?: string; anonymizedName: string }): string {
   const name = (text.originalFilename ?? '').replace(/\.(docx?|txt)$/i, '');

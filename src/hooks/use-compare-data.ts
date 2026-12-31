@@ -178,7 +178,8 @@ export function useCompareData(raterId: string, raterName: string) {
   const [settledPairs, setSettledPairs] = useState<Set<string>>(new Set()); // paren met een eindoordeel
 
   // Shared logic for loading BT maps, reliability, tie rate, and generating pairs
-  const loadPairsFromBT = useCallback(async (id: number) => {
+  // queue: paren die eerst aan de beurt blijven, voor zover nog open
+  const loadPairsFromBT = useCallback(async (id: number, queue: Pair[] = []) => {
     const { texts, all, theta, se, finalFit } = await buildBTMaps(id);
     setAllTexts(texts);
 
@@ -224,11 +225,12 @@ export function useCompareData(raterId: string, raterName: string) {
       Array.from(myEffective.values()).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     );
 
-    const newPairs = nextPairs(texts, counted, exposures, batch, { theta, se }, open, donePairs);
+    const kept = queue.filter(p => !donePairs.has(pairKey(p.textA.id!, p.textB.id!)));
+    const newPairs = kept.length > 0 ? kept : nextPairs(texts, counted, exposures, batch, { theta, se }, open, donePairs);
     setPairs(newPairs);
     setCurrentIndex(0);
 
-    return { texts, newPairs };
+    return { texts, myEffective };
   }, [raterId]);
 
   // Initial load
@@ -274,9 +276,9 @@ export function useCompareData(raterId: string, raterName: string) {
   }, [assignmentId, navigate, toast, loadPairsFromBT]);
 
   // Reload pairs after a judgement
-  const reloadPairs = useCallback(async () => {
+  const reloadPairs = useCallback(async (queue?: Pair[]) => {
     if (!assignment) return;
-    await loadPairsFromBT(assignment.id!);
+    return loadPairsFromBT(assignment.id!, queue);
   }, [assignment, loadPairsFromBT]);
 
   useEffect(() => {
@@ -377,7 +379,8 @@ export function useCompareData(raterId: string, raterName: string) {
         });
 
         setLastJudgementId(newId as number);
-        await reloadPairs();
+        // Na herzien ga je verder waar je was, met wat je daar al typte
+        await reloadPairs(supersedesJudgementId ? pairs.slice(currentIndex) : undefined);
         return true;
       } catch (error) {
         console.error("Save manual judgement error:", error);
@@ -386,20 +389,28 @@ export function useCompareData(raterId: string, raterName: string) {
         setSaving(false);
       }
     },
-    [assignment, assignmentMeta, saving, reloadPairs, toast, raterId, raterName],
+    [assignment, assignmentMeta, currentIndex, pairs, saving, reloadPairs, toast, raterId, raterName],
   );
 
-  // Undo last judgement (PLAN-19)
+  // Undo last judgement (PLAN-19). Hetzelfde paar komt terug; gold er een eerder oordeel, dan is dat earlier.
   const undoLastJudgement = useCallback(async (judgementId: number) => {
+    if (saving) return;
     try {
+      setSaving(true);
+      const undone = await db.judgements.get(judgementId);
       await db.judgements.delete(judgementId);
       setLastJudgementId(null);
-      await reloadPairs();
+      const textA = allTexts.find(t => t.id === undone?.textAId);
+      const textB = allTexts.find(t => t.id === undone?.textBId);
+      const reloaded = await reloadPairs([...(textA && textB ? [{ textA, textB }] : []), ...pairs.slice(currentIndex)]);
+      return undone && { undone, earlier: reloaded?.myEffective.get(pairKey(undone.textAId, undone.textBId)) };
     } catch (error) {
       console.error("Undo error:", error);
       toast({ title: "Fout bij ongedaan maken", variant: "destructive" });
+    } finally {
+      setSaving(false);
     }
-  }, [reloadPairs, toast]);
+  }, [allTexts, currentIndex, pairs, saving, reloadPairs, toast]);
 
   return {
     assignment,
