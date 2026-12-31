@@ -18,6 +18,7 @@ import { TextProgressCard } from "@/components/compare/TextProgressCard";
 import { MyJudgementsDialog } from "@/components/compare/MyJudgementsDialog";
 import { useCompareData, useRaterIdentification } from "@/hooks/use-compare-data";
 import { useToast } from "@/hooks/use-toast";
+import type { Judgement } from "@/lib/db";
 import { exportDataset } from "@/lib/exportImport";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
@@ -59,8 +60,9 @@ const Compare = () => {
   const showRaterPrompt = promptOpen || (received && isAnonymous && !loading && myJudgements.length === 0);
 
   // Local UI state for comments
-  // Per tekst, zodat een opmerking bij haar tekst blijft als het paar wisselt
-  const [comments, setComments] = useState<Record<number, string>>({});
+  // Per tekst, zodat een opmerking bij haar tekst blijft als het paar wisselt.
+  // Herzien heeft eigen velden, zodat wat je al typte bij het huidige paar blijft staan.
+  const [comments, setComments] = useState<Record<string, string>>({});
   const [isFinal, setIsFinal] = useState(false);
 
   // Manual pair selection state
@@ -81,19 +83,49 @@ const Compare = () => {
   const nextOrder = displayPair && displayOrder(displayPair.textA, displayPair.textB, raterId);
 
   // Na een keuze blijft het beoordeelde paar nog even staan, met de krul erop
-  const [marked, setMarked] = useState<{ order: NonNullable<typeof nextOrder>; side: Side; manual: boolean; revising: boolean } | null>(null);
+  const [marked, setMarked] = useState<{ order: NonNullable<typeof nextOrder>; side: Side; manual: boolean; revisionId?: number } | null>(null);
   const order = marked?.order ?? nextOrder;
   const showManual = marked ? marked.manual : isManualPair;
-  const revising = marked ? marked.revising : !!supersedesId;
-  const commentLeft = comments[order?.left.id ?? -1] ?? "";
-  const commentRight = comments[order?.right.id ?? -1] ?? "";
+  const revisionId = marked ? marked.revisionId : supersedesId;
+  const revising = !!revisionId;
+  const commentKey = useCallback((textId?: number) => `${revisionId ?? ""}:${textId}`, [revisionId]);
+  const commentLeft = comments[commentKey(order?.left.id)] ?? "";
+  const commentRight = comments[commentKey(order?.right.id)] ?? "";
 
   // Alleen de beoordeelde teksten; een opmerking bij een andere tekst blijft staan
   const leftId = order?.left.id;
   const rightId = order?.right.id;
   const clearJudgedComments = useCallback(() => {
-    setComments(prev => ({ ...prev, [leftId!]: "", [rightId!]: "" }));
-  }, [leftId, rightId]);
+    setComments(prev => ({ ...prev, [commentKey(leftId)]: "", [commentKey(rightId)]: "" }));
+  }, [leftId, rightId, commentKey]);
+
+  // Herzien begint met de opmerkingen van het oude oordeel, anders verdwijnen ze stil
+  const startRevision = (j: Judgement) => {
+    const old = (own?: string) => own ?? (j.commentA || j.commentB ? "" : j.comment ?? "");
+    setComments(prev => ({
+      ...prev,
+      [`${j.id}:${j.textAId}`]: prev[`${j.id}:${j.textAId}`] ?? old(j.commentA),
+      [`${j.id}:${j.textBId}`]: prev[`${j.id}:${j.textBId}`] ?? old(j.commentB),
+    }));
+    setManualTextAId(String(j.textAId));
+    setManualTextBId(String(j.textBId));
+    setSupersedesId(j.id);
+    setManualActive(true);
+    setManualOpen(false);
+  };
+
+  const handleUndo = async (judgementId: number) => {
+    const j = await undoLastJudgement(judgementId);
+    if (!j) return;
+    setComments(prev => {
+      const next = { ...prev };
+      for (const [textId, comment] of [[j.textAId, j.commentA], [j.textBId, j.commentB]] as const) {
+        // Wat je intussen bij deze tekst typte, blijft eronder staan
+        if (comment) next[`:${textId}`] = [...new Set([comment, prev[`:${textId}`]])].filter(Boolean).join("\n");
+      }
+      return next;
+    });
+  };
 
   // Wrap handleJudgement to include local comment state
   const handleJudgement = useCallback(
@@ -138,7 +170,7 @@ const Compare = () => {
 
   const choose = useCallback(async (side: Side) => {
     if (!order || marked || saving) return;
-    setMarked({ order, side, manual: isManualPair, revising: !!supersedesId });
+    setMarked({ order, side, manual: isManualPair, revisionId: supersedesId });
     const saved = await (isManualPair ? handleManualJudgement : handleJudgement)(winnerForSide(side, order.leftIsA));
     if (saved) setTimeout(() => setMarked(null), MARK_MS);
     else setMarked(null);
@@ -264,7 +296,12 @@ const Compare = () => {
                 </Select>
               </div>
               <Button
-                onClick={() => setManualActive(true)}
+                // Koos je dit paar al, dan is dit herzien en komen je opmerkingen mee
+                onClick={() => {
+                  const mine = myJudgements.find(j => pairKey(j.textAId, j.textBId) === pairKey(Number(manualTextAId), Number(manualTextBId)));
+                  if (mine) startRevision(mine);
+                  else setManualActive(true);
+                }}
                 disabled={!manualPairValid}
                 className="shrink-0"
               >
@@ -304,7 +341,7 @@ const Compare = () => {
       Oordeel opgeslagen.{" "}
       <button
         type="button"
-        onClick={() => void undoLastJudgement(lastJudgementId)}
+        onClick={() => void handleUndo(lastJudgementId)}
         className="rounded-md px-1 font-medium text-foreground underline underline-offset-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         Ongedaan maken
@@ -405,13 +442,7 @@ const Compare = () => {
           judgements={myJudgements}
           allTexts={allTexts}
           settledPairs={settledPairs}
-          onRevise={(textAId, textBId, oldJudgementId) => {
-            setManualTextAId(String(textAId));
-            setManualTextBId(String(textBId));
-            setSupersedesId(oldJudgementId);
-            setManualActive(true);
-            setManualOpen(false);
-          }}
+          onRevise={startRevision}
         />
       </div>
     );
@@ -507,8 +538,8 @@ const Compare = () => {
               </label>
               <Textarea
                 id={`comment-${text.id}`}
-                value={comments[text.id!] ?? ""}
-                onChange={(e) => setComments(prev => ({ ...prev, [text.id!]: e.target.value }))}
+                value={comments[commentKey(text.id)] ?? ""}
+                onChange={(e) => setComments(prev => ({ ...prev, [commentKey(text.id)]: e.target.value }))}
                 readOnly={!!marked}
                 placeholder="Bijv. 'goede opbouw' of 'veel spelfouten'"
                 rows={2}
@@ -537,13 +568,7 @@ const Compare = () => {
         judgements={myJudgements}
         allTexts={allTexts}
         settledPairs={settledPairs}
-        onRevise={(textAId, textBId, oldJudgementId) => {
-          setManualTextAId(String(textAId));
-          setManualTextBId(String(textBId));
-          setSupersedesId(oldJudgementId);
-          setManualActive(true);
-          setManualOpen(false);
-        }}
+        onRevise={startRevision}
       />
     </div>
   );

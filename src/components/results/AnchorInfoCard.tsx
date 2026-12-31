@@ -3,13 +3,15 @@ import { Anchor, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Anchor as AnchorType } from "@/lib/db";
+import { ANCHOR_CONFLICT_TEXT, type anchorConflict } from "@/lib/anchor-grading";
 
 interface AnchorInfoCardProps {
   anchors: AnchorType[];
+  conflict: ReturnType<typeof anchorConflict>;
   onClearAll: () => void;
 }
 
-export function AnchorInfoCard({ anchors, onClearAll }: AnchorInfoCardProps) {
+export function AnchorInfoCard({ anchors, conflict, onClearAll }: AnchorInfoCardProps) {
   if (anchors.length === 0) return null;
 
   return (
@@ -26,6 +28,11 @@ export function AnchorInfoCard({ anchors, onClearAll }: AnchorInfoCardProps) {
                   : `${anchors.length} teksten hebben een vast cijfer (ijkpunt). De app zoekt cijfers die daar samen zo goed mogelijk bij passen. Ook een vastgezet cijfer kan daardoor iets anders uitvallen.`}{" "}
                 Gebruik de kolom <strong>Geijkt cijfer</strong>.
               </p>
+              {conflict && (
+                <p role="alert" className="mt-3 rounded-lg border-2 border-destructive p-3 text-sm">
+                  <strong>Let op.</strong> {ANCHOR_CONFLICT_TEXT[conflict]}
+                </p>
+              )}
             </div>
           </div>
           <Button variant="ghost" size="sm" onClick={onClearAll} className="text-muted-foreground hover:text-destructive dark:hover:text-red-400 no-print">

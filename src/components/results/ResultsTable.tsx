@@ -274,7 +274,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
         </Table>
 
         <p className="mt-4 text-sm text-muted-foreground">
-          De cijfers vergelijken leerlingen met elkaar: de gemiddelde tekst krijgt standaard een 7,0. Hoe breder de veeg bij <strong>Plek</strong>, hoe meer het cijfer nog kan verschuiven. Met het potlood zet je een cijfer vast.
+          De cijfers vergelijken leerlingen met elkaar: de gemiddelde tekst krijgt een {formatGrade(gradingConfig.base)}. Hoe breder de veeg bij <strong>Plek</strong>, hoe meer het cijfer nog kan verschuiven. Met het potlood zet je een cijfer vast.
           Klik op een tekst om de vergelijkingen en opmerkingen te zien, en de tekst zelf als die in de app staat.
         </p>
         <Button variant="ghost" size="sm" onClick={() => setShowDetails(!showDetails)} aria-expanded={showDetails} className="mt-2 -ml-3 text-muted-foreground no-print">

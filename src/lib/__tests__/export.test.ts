@@ -31,7 +31,7 @@ it('zet in CSV de bestandsnaam naast de tekst, ook met een komma erin', async ()
   exportToCSV(rows, 'Verzonnen');
   const lines = new TextDecoder().decode(await read(blob)).split('\n');
   expect(lines[0]).toMatch(/^Tekst,Bestandsnaam,Rang,/);
-  expect(lines[1]).toMatch(/^Tekst 1,"verzonnen, a",1,Gemiddeld,7.5,/);
+  expect(lines[1]).toMatch(/^Tekst 1,"verzonnen, a",1,Gemiddeld,"7,5",/);
 });
 
 it('laat de kolom weg als de naam al in de tekst staat', async () => {

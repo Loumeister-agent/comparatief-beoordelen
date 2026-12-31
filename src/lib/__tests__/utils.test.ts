@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { pairKey, kendallTau } from '../utils';
+import { pairKey, kendallTau, parseDecimal } from '../utils';
 
 describe('pairKey', () => {
   it('returns "small-big" regardless of argument order', () => {
@@ -51,5 +51,12 @@ describe('kendallTau', () => {
     const a = [1, 3, 2, 4];
     const b = [2, 1, 4, 3];
     expect(kendallTau(a, b)).toBeCloseTo(kendallTau(b, a), 10);
+  });
+});
+
+describe('parseDecimal', () => {
+  it('leest komma en punt, en raadt niet bij iets anders', () => {
+    expect([' 6.5', '1,5', '7', '6,'].map(parseDecimal)).toEqual([6.5, 1.5, 7, 6]);
+    expect(['', '6,5,', 'zeven', '1e3'].map((v) => Number.isNaN(parseDecimal(v)))).toEqual([true, true, true, true]);
   });
 });

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { db } from "@/lib/db";
 import { useToast } from "@/hooks/use-toast";
+import { formatGrade, parseDecimal } from "@/lib/utils";
 
 interface GradingSettingsDialogProps {
   assignmentId: number;
@@ -21,8 +22,12 @@ export const GradingSettingsDialog = ({
   onOpenChange,
 }: GradingSettingsDialogProps) => {
   const { toast } = useToast();
-  const [gradeBase, setGradeBase] = useState(7.0);
-  const [gradeScale, setGradeScale] = useState(1.2);
+  // Tekst, geen getal: een number-veld maakt van "6.5" in een Nederlandse browser iets anders
+  const [baseInput, setBaseInput] = useState("7");
+  const [scaleInput, setScaleInput] = useState("1,2");
+  const gradeBase = parseDecimal(baseInput);
+  const gradeScale = parseDecimal(scaleInput);
+  const valid = gradeBase >= 1 && gradeBase <= 10 && gradeScale > 0 && gradeScale <= 5;
   const [gradeRounding, setGradeRounding] = useState<0.1 | 0.5 | 1>(0.1);
 
   useEffect(() => {
@@ -34,12 +39,16 @@ export const GradingSettingsDialog = ({
   const loadSettings = async () => {
     const meta = await db.assignmentMeta.get(assignmentId);
     // Altijd alles zetten: het venster blijft bestaan en toont anders de waarden van een vorige opdracht
-    setGradeBase(meta?.gradeBase ?? 7);
-    setGradeScale(meta?.gradeScale ?? 1.2);
+    setBaseInput(String(meta?.gradeBase ?? 7).replace(".", ","));
+    setScaleInput(String(meta?.gradeScale ?? 1.2).replace(".", ","));
     setGradeRounding(meta?.gradeRounding ?? 0.1);
   };
 
   const handleSave = async () => {
+    if (!valid) {
+      toast({ title: "Ongeldig getal", description: "Kies een basiscijfer van 1 tot 10 en een spreiding boven 0, hoogstens 5.", variant: "destructive" });
+      return;
+    }
     try {
       await saveAssignmentMeta(assignmentId, {
         gradeBase,
@@ -78,12 +87,9 @@ export const GradingSettingsDialog = ({
             <Label htmlFor="gradeBase">Basiscijfer</Label>
             <Input
               id="gradeBase"
-              type="number"
-              min="5.0"
-              max="8.0"
-              step="0.1"
-              value={gradeBase}
-              onChange={(e) => setGradeBase(parseFloat(e.target.value))}
+              inputMode="decimal"
+              value={baseInput}
+              onChange={(e) => setBaseInput(e.target.value)}
             />
             <p className="text-sm text-muted-foreground">
               Welk cijfer krijgt een gemiddelde leerling? (standaard: 7,0)
@@ -94,12 +100,9 @@ export const GradingSettingsDialog = ({
             <Label htmlFor="gradeScale">Spreiding</Label>
             <Input
               id="gradeScale"
-              type="number"
-              min="0.6"
-              max="1.6"
-              step="0.1"
-              value={gradeScale}
-              onChange={(e) => setGradeScale(parseFloat(e.target.value))}
+              inputMode="decimal"
+              value={scaleInput}
+              onChange={(e) => setScaleInput(e.target.value)}
             />
             <p className="text-sm text-muted-foreground">
               Hoe ver liggen de cijfers uit elkaar? Hoger = meer verschil tussen leerlingen. (standaard: 1,2)
@@ -127,11 +130,13 @@ export const GradingSettingsDialog = ({
             </p>
           </div>
 
-          <div className="bg-muted/50 p-3 rounded-lg">
-            <p className="text-sm text-muted-foreground">
-              <strong>Voorbeeld:</strong> Met basiscijfer {gradeBase.toFixed(1)} en spreiding {gradeScale.toFixed(1)} krijgt de beste leerling ongeveer een <strong>{Math.min(10, gradeBase + 2 * gradeScale).toFixed(1)}</strong> en de zwakste ongeveer een <strong>{Math.max(1, gradeBase - 2 * gradeScale).toFixed(1)}</strong>.
-            </p>
-          </div>
+          {valid && (
+            <div className="bg-muted/50 p-3 rounded-lg">
+              <p className="text-sm text-muted-foreground">
+                <strong>Voorbeeld:</strong> Met basiscijfer {formatGrade(gradeBase)} en spreiding {formatGrade(gradeScale)} krijgt de beste leerling ongeveer een <strong>{formatGrade(Math.min(10, gradeBase + 2 * gradeScale))}</strong> en de zwakste ongeveer een <strong>{formatGrade(Math.max(1, gradeBase - 2 * gradeScale))}</strong>.
+              </p>
+            </div>
+          )}
 
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>

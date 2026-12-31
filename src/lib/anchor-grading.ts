@@ -6,6 +6,7 @@
 //   1 anchor: verschuif het centrum, houd dezelfde spreiding
 //   2+ anchors: kleinste-kwadraten fit
 
+import { THETA_TIE } from "@/lib/constants";
 import type { Anchor } from "@/lib/db";
 
 export interface AnchoredGradeResult {
@@ -87,3 +88,21 @@ export function fitAnchors(
 
   return { a, b };
 }
+
+/** "against": een lager geplaatste tekst kreeg een hoger vast cijfer; "reversed": daardoor keren de geijkte cijfers om */
+export function anchorConflict(
+  results: { textId: number; theta: number }[],
+  anchors: Anchor[],
+): "against" | "reversed" | null {
+  const theta = new Map(results.map((r) => [r.textId, r.theta]));
+  const valid = anchors.filter((a) => theta.has(a.textId));
+  const against = valid.some((high) =>
+    valid.some((low) => theta.get(high.textId)! - theta.get(low.textId)! > THETA_TIE && high.grade < low.grade));
+  if (!against) return null;
+  return fitAnchors(results, valid, { scale: 1, sigma: 1 })!.b < 0 ? "reversed" : "against";
+}
+
+export const ANCHOR_CONFLICT_TEXT = {
+  against: "Je vaste cijfers gaan tegen de rangorde in: een tekst die lager staat, kreeg van jou een hoger cijfer. Controleer ze.",
+  reversed: "Je vaste cijfers gaan tegen de rangorde in. Daardoor staan de geijkte cijfers omgekeerd: hoe hoger in de rangorde, hoe lager het cijfer.",
+};

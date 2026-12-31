@@ -49,3 +49,9 @@ export function fileNameOf(text: { originalFilename?: string; anonymizedName: st
 /** Teller op het start- en vergelijkscherm, bijvoorbeeld "8 van ca. 15 vergelijkingen" */
 export const comparisonCount = (done: number, expected: number) =>
   `${done < expected ? `${done} van ca. ${expected}` : done} ${Math.max(done, expected) === 1 ? "vergelijking" : "vergelijkingen"}`;
+
+/** Getal uit een invoerveld, met komma of punt; NaN als het geen getal is */
+export function parseDecimal(value: string): number {
+  const text = value.trim().replace(",", ".");
+  return /^(\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN;
+}

@@ -1,4 +1,5 @@
 // src/lib/bradley-terry.ts
+import { THETA_TIE } from "@/lib/constants";
 import type { Judgement, Text } from "@/lib/db";
 
 interface BTResult {
@@ -185,12 +186,24 @@ export function calculateBradleyTerry(
     return "Goed passend";
   }
 
+  // Gelijke stand: de groep deelt de hoogste rang, en het label hoort bij het midden van de groep
+  const places: { rank: number; label: string }[] = [];
+  for (let first = 0; first < n; ) {
+    let last = first;
+    while (last + 1 < n && outBasic[last].theta - outBasic[last + 1].theta < THETA_TIE) last++;
+    let label = labelFromRank((first + last) / 2, n, topPct);
+    // Onder het gemiddelde heet nooit bovengemiddeld, en andersom
+    const theta = outBasic[first].theta;
+    if ((label === "Bovengemiddeld" && theta < -THETA_TIE) || (label === "Ondergemiddeld" && theta > THETA_TIE)) label = "Gemiddeld";
+    for (const rank = first + 1; first <= last; first++) places.push({ rank, label });
+  }
+
   return outBasic.map((r, i) => ({
     textId: r.textId,
     theta: r.theta,
     standardError: r.standardError,
-    rank: i + 1,
-    label: labelFromRank(i, n, topPct),
+    rank: places[i].rank,
+    label: places[i].label,
     grade: gradeFromTheta(r.theta, sigma),
     infit: r.infit,
     infitLabel: infitLabelFromValue(r.infit),

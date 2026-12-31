@@ -16,6 +16,7 @@ import { AnchorDialog } from "@/components/results/AnchorDialog";
 import { FeedbackDialog } from "@/components/results/FeedbackDialog";
 import { GradeLine } from "@/components/results/GradeLine";
 import { clashKey } from "@/lib/shared-file";
+import { anchorConflict } from "@/lib/anchor-grading";
 
 const Results = () => {
   const navigate = useNavigate();
@@ -31,6 +32,7 @@ const Results = () => {
     splitHalf,
     anchors,
     gradingConfig,
+    btResults,
     // Anchor management
     saveAnchor,
     removeAnchor,
@@ -103,7 +105,7 @@ const Results = () => {
 
         <GradeLine results={results} onSelectStudent={setSelectedStudent} />
 
-        <AnchorInfoCard anchors={anchors} onClearAll={clearAllAnchors} />
+        <AnchorInfoCard anchors={anchors} conflict={anchorConflict(btResults, anchors)} onClearAll={clearAllAnchors} />
 
         <ResultsTable
           results={results}

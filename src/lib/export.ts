@@ -1,7 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { COMPARISONS_TARGET } from './constants';
-import { fileNameOf } from './utils';
+import { fileNameOf, formatGrade } from './utils';
 
 export interface ExportData {
   textId?: number;          // intern, niet geëxporteerd
@@ -38,8 +38,8 @@ export function exportToCSV(data: ExportData[], assignmentTitle: string) {
     ...(hasFileNames ? [csvText(fileNameOf(d))] : []),
     d.rank,
     d.label,
-    d.grade.toFixed(1),
-    ...(hasAnchored ? [d.anchoredGrade != null ? d.anchoredGrade.toFixed(1) : ''] : []),
+    csvText(formatGrade(d.grade)),
+    ...(hasAnchored ? [d.anchoredGrade != null ? csvText(formatGrade(d.anchoredGrade)) : ''] : []),
     d.theta.toFixed(3),
     d.standardError.toFixed(3),
     d.reliability,
@@ -57,7 +57,7 @@ export function exportToCSV(data: ExportData[], assignmentTitle: string) {
 /**
  * Export results to Excel
  */
-export async function exportToXLSX(data: ExportData[], assignmentTitle: string) {
+export async function exportToXLSX(data: ExportData[], assignmentTitle: string, gradeBase = 7) {
   const ExcelJS = (await import('exceljs')).default;
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Resultaten');
@@ -98,11 +98,13 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string) 
     });
   });
 
+  for (const key of ['theta', 'se']) worksheet.getRow(1).getCell(key).note = 'Uitleg staat op het tabblad Uitleg.';
+
   // Tweede blad: de kolomkoppen zelf blijven gelijk, want het importeren leest die
   const explanation = workbook.addWorksheet('Uitleg');
   explanation.columns = [{ width: 24 }, { width: 100 }];
   explanation.addRows([
-    ['Cijfer', 'Vergelijkt de teksten met elkaar: de gemiddelde tekst krijgt standaard een 7,0.'],
+    ['Cijfer', 'Vergelijkt de teksten met elkaar: de gemiddelde tekst krijgt een ' + formatGrade(gradeBase) + '.'],
     ...(hasAnchored ? [['Geijkt cijfer', 'Cijfer omgerekend met de cijfers die je hebt vastgezet.']] : []),
     ['Theta', 'Score waaruit het cijfer is berekend. Hoger is beter; het gemiddelde is 0.'],
     ['SE', 'Onzekerheid van die score. Lager is zekerder.'],
@@ -146,9 +148,9 @@ export function exportToPDF(data: ExportData[], assignmentTitle: string) {
         [d.anonymizedName, fileNameOf(d)].filter(Boolean).join('\n'),
         d.rank.toString(),
         d.label,
-        d.grade.toFixed(1),
+        formatGrade(d.grade),
       ];
-      if (hasAnchored) row.push(d.anchoredGrade != null ? d.anchoredGrade.toFixed(1) : '–');
+      if (hasAnchored) row.push(d.anchoredGrade != null ? formatGrade(d.anchoredGrade) : '–');
       row.push(d.reliability, d.comments || '');
       return row;
     }),
@@ -229,7 +231,7 @@ export function exportFeedbackPDF(
       const displayGrade = s.anchoredGrade != null ? s.anchoredGrade : s.grade;
       doc.setFontSize(13);
       doc.setTextColor(60, 60, 60);
-      doc.text(`Cijfer: ${displayGrade.toFixed(1)}     ${s.label}     (rang ${s.rank} van ${students.length})`, margin, y);
+      doc.text(`Cijfer: ${formatGrade(displayGrade)}     ${s.label}     (rang ${s.rank} van ${students.length})`, margin, y);
       y += 4;
     }
 

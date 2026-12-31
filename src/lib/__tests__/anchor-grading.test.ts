@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateAnchoredGrades } from '../anchor-grading';
+import { anchorConflict, calculateAnchoredGrades } from '../anchor-grading';
 
 // Testdata: 5 teksten met bekende theta-waarden
 const results = [
@@ -154,5 +154,22 @@ describe('calculateAnchoredGrades', () => {
     for (const r of results) {
       expect(ids.has(r.textId)).toBe(true);
     }
+  });
+});
+
+describe('anchorConflict', () => {
+  const at = (...grades: [number, number][]) => anchorConflict(results, grades.map(([textId, grade]) => ({ textId, grade })));
+
+  it('zwijgt als de vaste cijfers de rangorde volgen', () => {
+    expect(at([1, 8], [4, 6])).toBeNull();
+    expect(at([1, 8])).toBeNull();
+  });
+
+  it('meldt omkering', () => {
+    expect(at([1, 7.5], [4, 8])).toBe('reversed');
+  });
+
+  it('meldt tegenspraak die de cijfers niet omkeert', () => {
+    expect(at([1, 9], [2, 6], [3, 6.5], [5, 4])).toBe('against');
   });
 });

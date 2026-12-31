@@ -392,14 +392,22 @@ export function useCompareData(raterId: string, raterName: string) {
   // Undo last judgement (PLAN-19)
   const undoLastJudgement = useCallback(async (judgementId: number) => {
     try {
+      const undone = await db.judgements.get(judgementId);
+      if (!undone || !assignment) return;
       await db.judgements.delete(judgementId);
       setLastJudgementId(null);
-      await reloadPairs();
+      // Hetzelfde paar komt terug, zodat je de vergissing meteen herstelt
+      const { texts, newPairs } = await loadPairsFromBT(assignment.id!);
+      const textA = texts.find(t => t.id === undone.textAId);
+      const textB = texts.find(t => t.id === undone.textBId);
+      const key = pairKey(undone.textAId, undone.textBId);
+      if (textA && textB) setPairs([{ textA, textB }, ...newPairs.filter(p => pairKey(p.textA.id!, p.textB.id!) !== key)]);
+      return undone;
     } catch (error) {
       console.error("Undo error:", error);
       toast({ title: "Fout bij ongedaan maken", variant: "destructive" });
     }
-  }, [reloadPairs, toast]);
+  }, [assignment, loadPairsFromBT, toast]);
 
   return {
     assignment,

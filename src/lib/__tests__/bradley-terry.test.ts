@@ -310,3 +310,20 @@ describe('calculateBradleyTerry', () => {
     expect(results).toHaveLength(2);
   });
 });
+
+describe('gelijke stand', () => {
+  const texts = [1, 2, 3, 4, 5, 6].map((id) => mkText(id));
+  const allPairs = (winner: (a: number, b: number) => 'A' | 'B' | 'EQUAL') =>
+    texts.flatMap((a) => texts.filter((b) => b.id! > a.id!).map((b) => mkJudgement(a.id!, b.id!, winner(a.id!, b.id!))));
+
+  it('geeft alles gelijk dezelfde rang en het label Gemiddeld', () => {
+    const results = calculateBradleyTerry(texts, allPairs(() => 'EQUAL'));
+    expect(results.map((r) => [r.rank, r.label, r.grade])).toEqual(Array(6).fill([1, 'Gemiddeld', 7]));
+  });
+
+  it('noemt gedeelde verliezers onder het gemiddelde niet bovengemiddeld', () => {
+    const results = calculateBradleyTerry(texts, allPairs((a, b) => (b === 4 ? 'B' : a === 4 ? 'A' : 'EQUAL')));
+    const losers = results.filter((r) => r.textId !== 4);
+    expect(new Set(losers.map((r) => `${r.rank} ${r.label}`))).toEqual(new Set(['2 Gemiddeld']));
+  });
+});

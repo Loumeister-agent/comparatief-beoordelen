@@ -545,7 +545,9 @@ export async function importResultsFromXLSX(file: File): Promise<{
         const buffer = e.target?.result as ArrayBuffer;
         const ExcelJS = (await import('exceljs')).default;
         const workbook = new ExcelJS.Workbook();
-        await workbook.xlsx.load(buffer);
+        await workbook.xlsx.load(buffer).catch(() => {
+          throw new Error('Dit Excel-bestand is leeg of beschadigd.');
+        });
         
         // Lees eerste sheet
         const worksheet = workbook.worksheets[0];

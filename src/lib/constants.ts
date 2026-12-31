@@ -22,3 +22,7 @@ export const SCAN_MAX_WORDS = 20;
 // Vergelijkscherm
 /** Zo lang (ms) staat de krul op het gekozen blad voordat het volgende paar komt */
 export const MARK_MS = 600;
+
+// Rangorde
+/** Kleiner verschil in score dan dit is een gelijke stand: zelfde rang en label */
+export const THETA_TIE = 1e-4;

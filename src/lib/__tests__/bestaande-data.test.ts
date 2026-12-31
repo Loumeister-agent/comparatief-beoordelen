@@ -67,7 +67,7 @@ describe('bestaande gegevens', () => {
         "1. Tekst 1: 9.00",
         "2. Tekst 4: 7.00",
         "3. Tekst 2: 6.00",
-        "4. Tekst 3: 6.00",
+        "3. Tekst 3: 6.00",
       ]
     `);
   });
