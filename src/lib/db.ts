@@ -96,7 +96,7 @@ export class AssessmentDB extends Dexie {
       assignmentMeta: 'assignmentId'
     }).upgrade(async tx => {
       // backfill judgements
-      await tx.table('judgements').toCollection().modify((j: any) => {
+      await tx.table('judgements').toCollection().modify((j: Judgement) => {
         if (!j.pairKey && typeof j.textAId === 'number' && typeof j.textBId === 'number') {
           const a = Math.min(j.textAId, j.textBId);
           const b = Math.max(j.textAId, j.textBId);
@@ -124,7 +124,7 @@ export class AssessmentDB extends Dexie {
       previousFits: '++id, assignmentId, calculatedAt',
       assignmentMeta: 'assignmentId'
     }).upgrade(async tx => {
-      await tx.table('assignmentMeta').toCollection().modify((meta: any) => {
+      await tx.table('assignmentMeta').toCollection().modify((meta: AssignmentMeta) => {
         if (meta.gradeBase === undefined) meta.gradeBase = 7;
         if (meta.gradeScale === undefined) meta.gradeScale = 1.2;
         if (meta.gradeMin === undefined) meta.gradeMin = 1;
