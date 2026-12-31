@@ -227,7 +227,10 @@ export function useCompareData(raterId: string, raterName: string) {
       Array.from(myEffective.values()).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
     );
 
-    const kept = queue.filter(p => !donePairs.has(pairKey(p.textA.id!, p.textB.id!)));
+    // Met de net gelezen teksten: alle paren delen dan hetzelfde object, zodat een gedraaid blad overal gedraaid is
+    const fresh = (t: Text) => texts.find(x => x.id === t.id) ?? t;
+    const kept = queue.filter(p => !donePairs.has(pairKey(p.textA.id!, p.textB.id!)))
+      .map(p => ({ ...p, textA: fresh(p.textA), textB: fresh(p.textB) }));
     const newPairs = kept.length > 0 ? kept : nextPairs(texts, counted, exposures, batch, { theta, se }, open, donePairs);
     setPairs(newPairs);
     setCurrentIndex(0);
