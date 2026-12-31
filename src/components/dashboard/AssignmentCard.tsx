@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Trash2, Pencil, Download, Users, Settings, Copy, Send, Share2, ChevronDown, ChevronUp } from "lucide-react";
 import { Krul } from "@/components/Krul";
 import { isReceived } from "@/lib/shared-file";
+import { comparisonCount } from "@/lib/utils";
 import type { Assignment } from "@/lib/db";
 import type { AssignmentStats } from "@/hooks/use-dashboard-data";
 
@@ -48,12 +49,13 @@ export function AssignmentCard({
       </CardHeader>
       <CardContent>
         <p className="text-muted-foreground">
-          {stats.texts} teksten · {stats.judgements} vergelijkingen
+          {stats.texts} teksten · {comparisonCount(stats.judgements, stats.expected)}
           {stats.raterCount > 1 && ` · ${stats.raterCount} beoordelaars`}
-          {stats.judgements > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
+          {stats.reliableTexts > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
+          {stats.allPairsJudged && stats.judgements > 0 && !isDone && !isReceived(assignment.id!) && <span className="block">Nog voorlopig: laat ook een collega meebeoordelen.</span>}
         </p>
         <div className="mt-4 mb-5 h-1 rounded-full bg-border" aria-hidden="true">
-          <div className="h-full rounded-full bg-primary" style={{ width: `${stats.judgements ? (stats.judgements / (stats.judgements + stats.comparisonsLeft)) * 100 : 0}%` }} />
+          <div className="h-full rounded-full bg-primary" style={{ width: `${stats.expected ? Math.min((stats.judgements / stats.expected) * 100, 100) : 0}%` }} />
         </div>
 
         <div className="flex flex-wrap gap-2">

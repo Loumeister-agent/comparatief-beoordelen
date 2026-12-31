@@ -45,3 +45,7 @@ export function fileNameOf(text: { originalFilename?: string; anonymizedName: st
   const name = (text.originalFilename ?? '').replace(/\.(docx?|txt)$/i, '');
   return name === text.anonymizedName ? '' : name;
 }
+
+/** Teller op het start- en vergelijkscherm, bijvoorbeeld "8 van ca. 15 vergelijkingen" */
+export const comparisonCount = (done: number, expected: number) =>
+  `${done < expected ? `${done} van ca. ${expected}` : done} ${Math.max(done, expected) === 1 ? "vergelijking" : "vergelijkingen"}`;

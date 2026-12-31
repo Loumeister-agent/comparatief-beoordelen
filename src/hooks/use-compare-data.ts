@@ -12,13 +12,13 @@ import { assessReliability, ReliabilityAssessment } from "@/lib/reliability";
 import { useToast } from "@/hooks/use-toast";
 import { displayOrder } from "@/lib/display-order";
 import { pairKey } from "@/lib/utils";
-import { assignmentNameKey, currentName, legacySlug, ownIdKey, senderKey, slug } from "@/lib/rater-id";
+import { assignmentNameKey, currentName, legacySlug, ownIdKey, raterIdFor, senderKey, slug } from "@/lib/rater-id";
 import { isConnected } from "@/lib/graph";
-import { comparisonAdvice, comparisonsLeft, countPerText, countRaters, getCountedJudgements } from "@/lib/reliability-status";
+import { comparisonAdvice, comparisonsLeft, countRaters, getProgress } from "@/lib/reliability-status";
 import { COMPARISONS_MODERATE, COMPARISONS_TARGET, DEFAULT_BATCH_SIZE } from "@/lib/constants";
 
 // ─── BT Maps helper ───
-async function buildBTMaps(assignmentId: number, raterId: string) {
+async function buildBTMaps(assignmentId: number) {
   const texts = await db.texts.where("assignmentId").equals(assignmentId).toArray();
   const all = await db.judgements.where("assignmentId").equals(assignmentId).toArray();
   const judgements = getEffectiveJudgements(all);
@@ -28,14 +28,7 @@ async function buildBTMaps(assignmentId: number, raterId: string) {
   // Advies en voortgang rekenen zoals het resultatenscherm, anders spreken de schermen elkaar tegen
   const finalFit = calculateBradleyTerry(texts, judgements, 0.1);
 
-  // Per beoordelaar telt alleen het nieuwste oordeel en een eindoordeel gaat voor: nog eens kiezen voegt niets toe
-  const donePairs = new Set(
-    all.filter((j) => j.raterId === raterId || j.isFinal).map((j) => pairKey(j.textAId, j.textBId)),
-  );
-
-  const counted = getCountedJudgements(all);
-
-  return { texts, counted, all, theta, se, donePairs, exposures: countPerText(texts, counted), finalFit };
+  return { texts, all, theta, se, finalFit };
 }
 
 export function calculateDynamicBatchSize(exposures: number[]): number {
@@ -98,11 +91,11 @@ export function useRaterIdentification(assignmentId?: number) {
   const [raterNameInput, setRaterNameInput] = useState('');
   const [promptOpen, setShowRaterPrompt] = useState(() => !currentName(assignmentId));
 
-  // Een eigen id per naam gaat voor. Wie geen naam invult krijgt er een, zodat twee naamloze docenten
+  // Wie geen naam invult krijgt er een, zodat twee naamloze docenten
   // niet als één tellen; bij een latere naam verhuist het mee, anders telt dezelfde docent dubbel.
   const ownId = localStorage.getItem(ownIdKey(raterName));
   const isAnonymous = slug(raterName) === 'docent' && !!ownId;
-  const raterId = !raterName ? 'rater-anon' : ownId ?? `rater-${legacySlug(raterName)}`;
+  const raterId = raterIdFor(raterName);
   // Wie dezelfde naam heeft als de afzender, moet eerst een andere kiezen: anders telt maar een van beiden
   const senderName = assignmentId ? localStorage.getItem(senderKey(assignmentId)) : null;
   const takenBySender = (name: string) => !!senderName && slug(name) === slug(senderName);
@@ -186,16 +179,12 @@ export function useCompareData(raterId: string, raterName: string) {
 
   // Shared logic for loading BT maps, reliability, tie rate, and generating pairs
   const loadPairsFromBT = useCallback(async (id: number) => {
-    const { texts, counted, all, theta, se, donePairs, exposures, finalFit } = await buildBTMaps(id, raterId);
+    const { texts, all, theta, se, finalFit } = await buildBTMaps(id);
     setAllTexts(texts);
 
-    const open = texts
-      .flatMap((textA, i) => texts.slice(i + 1).map((textB) => ({ textA, textB })))
-      .filter((p) => !donePairs.has(pairKey(p.textA.id!, p.textB.id!)));
-
-    // Meer dan de overgebleven paren kan niet
+    const { counted, counts: exposures, donePairs, open, expected } = getProgress(texts, all, raterId);
     setTotalJudgements(counted.length);
-    setExpectedTotal(counted.length + Math.min(comparisonsLeft(exposures), open.length));
+    setExpectedTotal(expected);
     setGuideline(comparisonAdvice(texts.length, countRaters(counted)));
 
     const batch = calculateDynamicBatchSize(exposures);
@@ -244,6 +233,7 @@ export function useCompareData(raterId: string, raterName: string) {
 
   // Initial load
   const loadData = useCallback(async () => {
+    setLastJudgementId(null); // een andere beoordelaar maakt niet jouw oordeel ongedaan
     try {
       const id = Number(assignmentId);
       if (!Number.isFinite(id)) {

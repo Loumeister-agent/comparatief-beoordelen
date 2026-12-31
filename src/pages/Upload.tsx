@@ -252,7 +252,8 @@ const Upload = () => {
                         )}
                       </div>
                     )}
-                    <ul className="max-h-60 overflow-y-auto divide-y border rounded-lg">
+                    {/* Scrolt pas boven de acht, en dan met een halve rij onderaan zodat je ziet dat er meer is */}
+                    <ul className={`divide-y border rounded-lg ${files.length > 8 ? 'max-h-[24rem] overflow-y-auto' : ''}`}>
                       {files.map((file, index) => (
                         <li key={index} className="flex items-center justify-between gap-3 pl-3 pr-1 py-1 text-sm">
                           <span className="truncate">

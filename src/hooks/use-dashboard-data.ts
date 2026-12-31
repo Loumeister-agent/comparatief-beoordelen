@@ -7,7 +7,8 @@ import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
 import { COMPARISONS_TARGET } from "@/lib/constants";
 import { isConnected } from "@/lib/graph";
-import { comparisonsLeft, countPerText, getCountedJudgements, getReliabilityStatus } from "@/lib/reliability-status";
+import { getProgress, getReliabilityStatus } from "@/lib/reliability-status";
+import { currentName, raterIdFor } from "@/lib/rater-id";
 import { countUniqueRaters } from "@/lib/rater-analysis";
 import { clashKey, openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
@@ -15,9 +16,10 @@ import { useToast } from "@/hooks/use-toast";
 export interface AssignmentStats {
   texts: number;
   judgements: number;
+  expected: number; // hetzelfde totaal als op het vergelijkscherm
   reliableTexts: number;
   isDone: boolean;
-  comparisonsLeft: number;
+  allPairsJudged: boolean; // deze beoordelaar heeft geen paren meer over
   raterCount: number;
 }
 
@@ -43,18 +45,17 @@ export function useDashboardData() {
       const textsData = await db.texts.where('assignmentId').equals(assign.id!).toArray();
       const allJudgements = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
       // Zelfde telling als het vergelijk- en resultatenscherm
-      const judgementsData = getCountedJudgements(allJudgements);
-      const judgements = judgementsData.length;
-
-      const counts = countPerText(textsData, judgementsData);
-      const isDone = getReliabilityStatus(counts, isConnected(textsData, judgementsData)) === 'reliable';
+      const raterId = raterIdFor(currentName(assign.id));
+      const { counted, counts, open, expected } = getProgress(textsData, allJudgements, raterId);
+      const isDone = getReliabilityStatus(counts, isConnected(textsData, counted)) === 'reliable';
 
       statsMap.set(assign.id!, {
         texts: textsData.length,
-        judgements,
+        judgements: counted.length,
+        expected,
+        allPairsJudged: open.length === 0,
         reliableTexts: isDone ? counts.length : counts.filter(c => c >= COMPARISONS_TARGET).length,
         isDone,
-        comparisonsLeft: comparisonsLeft(counts),
         raterCount: countUniqueRaters(allJudgements.filter(j => !j.isFinal)),
       });
     }

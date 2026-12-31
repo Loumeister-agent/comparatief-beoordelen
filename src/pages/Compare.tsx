@@ -1,5 +1,5 @@
 // src/pages/Compare.tsx
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,7 +9,6 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft, BarChart3, AlertTriangle, ChevronDown, ChevronRight, Shuffle, ClipboardList, RotateCcw, Pencil, Send } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ToastAction } from "@/components/ui/toast";
 import { HeaderNav } from "@/components/HeaderNav";
 import { Krul } from "@/components/Krul";
 import { ChoiceButtons } from "@/components/compare/ChoiceButtons";
@@ -22,7 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { exportDataset } from "@/lib/exportImport";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
-import { pairKey } from "@/lib/utils";
+import { comparisonCount, pairKey } from "@/lib/utils";
 import { MARK_MS } from "@/lib/constants";
 
 const Compare = () => {
@@ -89,27 +88,6 @@ const Compare = () => {
   const commentLeft = comments[order?.left.id ?? -1] ?? "";
   const commentRight = comments[order?.right.id ?? -1] ?? "";
 
-  // Undo timer ref
-  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Show undo toast after judgement (PLAN-19)
-  const showUndoToast = useCallback((judgementId: number) => {
-    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    const { dismiss } = toast({
-      title: "Oordeel opgeslagen",
-      action: (
-        <ToastAction altText="Ongedaan maken" className="hover:bg-accent" onClick={() => {
-          if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-          void undoLastJudgement(judgementId);
-        }}>
-          Ongedaan maken
-        </ToastAction>
-      ),
-      duration: 5000,
-    });
-    undoTimerRef.current = setTimeout(() => { dismiss(); undoTimerRef.current = null; }, 5000);
-  }, [toast, undoLastJudgement]);
-
   // Alleen de beoordeelde teksten; een opmerking bij een andere tekst blijft staan
   const leftId = order?.left.id;
   const rightId = order?.right.id;
@@ -128,11 +106,6 @@ const Compare = () => {
     },
     [rawHandleJudgement, commentLeft, commentRight, isFinal, clearJudgedComments],
   );
-
-  // Show undo toast when a new judgement is saved
-  useEffect(() => {
-    if (lastJudgementId) showUndoToast(lastJudgementId);
-  }, [lastJudgementId, showUndoToast]);
 
   // Handle manual pair judgement
   const handleManualJudgement = useCallback(
@@ -325,6 +298,20 @@ const Compare = () => {
     </Button>
   );
 
+  // In de regel onder de vraag en niet als melding: die zou na elke keuze over de tekst liggen (PLAN-19)
+  const undo = lastJudgementId && (
+    <span key={lastJudgementId} className="animate-in fade-in-0 duration-200">
+      Oordeel opgeslagen.{" "}
+      <button
+        type="button"
+        onClick={() => void undoLastJudgement(lastJudgementId)}
+        className="rounded-md px-1 font-medium text-foreground underline underline-offset-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Ongedaan maken
+      </button>
+    </span>
+  );
+
   const progress = expectedTotal > 0 ? Math.min((totalJudgements / expectedTotal) * 100, 100) : 0;
   const header = (
     <div>
@@ -337,7 +324,7 @@ const Compare = () => {
             <div className="min-w-0">
               <h1 className="text-lg font-extrabold leading-tight truncate">{assignment?.title}</h1>
               <p className="text-sm text-muted-foreground flex items-center flex-wrap gap-x-1">
-                {totalJudgements < expectedTotal ? `${totalJudgements} van ca. ${expectedTotal}` : totalJudgements} {expectedTotal === 1 ? "vergelijking" : "vergelijkingen"}
+                {comparisonCount(totalJudgements, expectedTotal)}
                 {raterName && (
                   <span className="inline-flex items-center gap-1">
                     • {raterName}
@@ -406,6 +393,7 @@ const Compare = () => {
                 )}
                 <Button variant={received ? "outline" : "default"} onClick={() => navigate(`/results/${assignment?.id}`)}>Bekijk resultaten</Button>
               </div>
+              {undo && <p className="text-sm text-muted-foreground">{undo}</p>}
             </CardContent>
           </Card>
         </div>
@@ -492,9 +480,14 @@ const Compare = () => {
         {/* Keuze: blijft in beeld tijdens het lezen; op een telefoon onderaan, waar je duim zit */}
         <div className="sm:sticky sm:top-0 z-10 bg-desk pb-3 sm:pb-4 pt-1 text-center">
           <h2 className="text-xl sm:text-2xl font-extrabold leading-tight">Welke tekst is beter?</h2>
-          <p className="text-sm text-muted-foreground sm:mb-3">
-            <span className="max-sm:hidden">Lees beide teksten en kies de betere, ook als het verschil klein is.</span>
-            <span className="sm:hidden">{hasBody(leftText) || hasBody(rightText) ? "Schuif opzij voor de andere tekst." : "Kies ook als het verschil klein is."}</span>
+          <p className="text-sm text-muted-foreground leading-7 sm:mb-2" aria-live="polite">
+            {/* Bij een zelf gekozen of herzien paar zou ongedaan maken op een ander paar slaan */}
+            {(marked || !showManual) && undo || (
+              <>
+                <span className="max-sm:hidden">Lees beide teksten en kies de betere, ook als het verschil klein is.</span>
+                <span className="sm:hidden">{hasBody(leftText) || hasBody(rightText) ? "Schuif opzij voor de andere tekst." : "Kies ook als het verschil klein is."}</span>
+              </>
+            )}
           </p>
           <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:bg-desk max-sm:p-3">
             <ChoiceButtons left={leftText} right={rightText} onChoose={choose} disabled={saving || !!marked} />

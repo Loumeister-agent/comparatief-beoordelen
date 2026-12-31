@@ -38,6 +38,22 @@ export function comparisonsLeft(counts: number[]): number {
   return Math.max(0, Math.ceil(total / 2), ...short, Math.ceil(sum(short) / 2));
 }
 
+/** Wat er al is, welke paren deze beoordelaar nog kan doen en waar de teller naartoe loopt. Zo tellen start- en vergelijkscherm gelijk. */
+export function getProgress(texts: Text[], all: Judgement[], raterId: string) {
+  const counted = getCountedJudgements(all);
+  const counts = countPerText(texts, counted);
+  // Per beoordelaar telt alleen het nieuwste oordeel en een eindoordeel gaat voor: nog eens kiezen voegt niets toe
+  const donePairs = new Set(
+    all.filter((j) => j.raterId === raterId || j.isFinal).map((j) => pairKey(j.textAId, j.textBId)),
+  );
+  const open = texts
+    .flatMap((textA, i) => texts.slice(i + 1).map((textB) => ({ textA, textB })))
+    .filter((p) => !donePairs.has(pairKey(p.textA.id!, p.textB.id!)));
+  // Meer dan de overgebleven paren kan niet
+  const expected = counted.length + Math.min(comparisonsLeft(counts), open.length);
+  return { counted, counts, donePairs, open, expected };
+}
+
 /** De norm is een gemiddelde, net als in het onderzoek. Geen tekst mag onder COMPARISONS_MODERATE blijven. */
 export function getReliabilityStatus(counts: number[], graphConnected: boolean): "insufficient" | "moderate" | "reliable" {
   if (counts.length === 0 || !graphConnected) return "insufficient";

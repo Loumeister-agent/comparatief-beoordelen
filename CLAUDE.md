@@ -140,7 +140,7 @@ Total = texts x 10, from Kinnear, Jones & Davies (2025) and Verhavert et al. (20
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.
 
 ### Labels are percentile-based
-Topgroep (top 10%), Bovengemiddeld (11-50%), Gemiddeld (51-90%), Onder gemiddeld (bottom 10%). Fixed cuts, not theta clusters.
+Topgroep (top 10%), Bovengemiddeld (11-50%), Gemiddeld (51-90%), Ondergemiddeld (bottom 10%). Fixed cuts, not theta clusters.
 
 ## Coding Guidelines
 
@@ -195,7 +195,7 @@ All of the following are live in the current codebase. See `ROADMAP.md` for pend
 | PLAN-11 | UX polish: 8 teacher-facing improvements (labels, hints, tooltips) | Various |
 | PLAN-12 | Judge infit per rater (requires ≥10 judgements; flags >1.2 / >1.5) | `rater-analysis.ts`, `RaterOverviewCard.tsx` |
 | PLAN-13 | Split-half reliability: 20 Monte Carlo splits, Spearman-Brown correction | `split-half.ts`, `ResultsTable.tsx` |
-| PLAN-19 | Undo/review judgements: 5s toast, revise-in-place dialog, `supersedesJudgementId` | `MyJudgementsDialog.tsx`, `use-compare-data.ts` |
+| PLAN-19 | Undo/review judgements: undo line under the question until the next choice, revise-in-place dialog, `supersedesJudgementId` | `MyJudgementsDialog.tsx`, `use-compare-data.ts` |
 | UI-1 | Grade line: texts as sheets at their grade (replaces the histogram) | `GradeLine.tsx`, `grade-line.ts` |
 | UI-2 | Student name search/filter in Results table | `ResultsTable.tsx` |
 | UI-3 | Grade rounding toggle (0.1 / 0.5 / 1) stored on `assignmentMeta.gradeRounding` | `GradingSettingsDialog.tsx`, `use-results-data.ts` |

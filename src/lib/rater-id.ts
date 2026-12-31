@@ -13,3 +13,6 @@ export const assignmentNameKey = (assignmentId: number) => `raterName:${assignme
 
 export const currentName = (assignmentId?: number) =>
   (assignmentId && localStorage.getItem(assignmentNameKey(assignmentId))) || localStorage.getItem('raterName') || '';
+
+/** Een eigen id per naam gaat voor. */
+export const raterIdFor = (name: string) => !name ? 'rater-anon' : localStorage.getItem(ownIdKey(name)) ?? `rater-${legacySlug(name)}`;
