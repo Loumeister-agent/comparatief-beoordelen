@@ -32,7 +32,7 @@ export function TextProgressCard({ items }: { items: TextProgressItem[] }) {
   const needsWorkCount = items.filter((i) => i.status === "needsWork").length;
 
   return (
-    <Card className="mb-6">
+    <Card>
       <button
         onClick={() => setOpen(!open)}
         className="w-full text-left px-4 py-3 flex items-center justify-between hover:bg-muted/50 rounded-lg transition-colors"

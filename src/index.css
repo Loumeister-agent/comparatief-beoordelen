@@ -39,7 +39,7 @@ All colors MUST be HSL.
     --radius: 0.75rem;
 
     /* Custom assessment colors */
-    --choice-a: 217 91% 60%;
+    --choice-a: 221 83% 53%;
     --choice-b: 262 83% 58%;
     --choice-equal: 215 16% 47%;
     --text-bg: 0 0% 100%;
@@ -105,7 +105,7 @@ All colors MUST be HSL.
     --input: 217 33% 18%;
     --ring: 217 91% 60%;
     
-    --choice-a: 217 91% 60%;
+    --choice-a: 221 83% 53%;
     --choice-b: 262 83% 58%;
     --choice-equal: 215 20% 65%;
     --text-bg: 222 47% 15%;

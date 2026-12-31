@@ -161,7 +161,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Opmerkingen</h4>
               <p className="text-muted-foreground">
-                Onder de knoppen kun je een korte opmerking typen bij elke tekst (bijv. "goede opbouw" of "veel spelfouten"). Dit is optioneel en puur voor jezelf — het telt niet mee voor het cijfer. De opmerkingen verschijnen later bij de resultaten per leerling.
+                Onder elke tekst kun je een korte opmerking typen (bijv. "goede opbouw" of "veel spelfouten"). Dit is optioneel en telt niet mee voor het cijfer. Je ziet de opmerkingen terug bij de resultaten per leerling en in de leerlingfeedback.
               </p>
             </div>
 
@@ -290,7 +290,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Naam invullen is belangrijk</h4>
               <p className="text-muted-foreground">
-                Wanneer een beoordelaar voor het eerst op de vergelijkpagina komt, vraagt de app: <em>"Wie beoordeelt er?"</em> Kies "Samen met collega's" en vul je naam in. Zo kan de app later tonen wie welk oordeel gaf. Je naam wordt alleen op jouw eigen apparaat opgeslagen — het gaat nergens naartoe.
+                Wanneer een beoordelaar voor het eerst op de vergelijkpagina komt, vraagt de app: <em>"Wat is je naam?"</em> Gebruik per collega een eigen naam. Zo kan de app later tonen wie welk oordeel gaf. Je naam blijft op je eigen apparaat en gaat alleen mee in bestanden die je zelf deelt.
               </p>
             </div>
 
