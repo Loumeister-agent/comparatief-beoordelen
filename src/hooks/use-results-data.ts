@@ -19,6 +19,7 @@ import { exportDataset } from "@/lib/exportImport";
 import { useToast } from "@/hooks/use-toast";
 
 export interface GradingConfig {
+  base: number;
   scale: number;
   sigma: number;
   min: number;
@@ -53,7 +54,7 @@ export function useResultsData() {
   const [splitHalf, setSplitHalf] = useState<SplitHalfResult | null>(null);
   const [anchors, setAnchors] = useState<Anchor[]>([]);
   const [btResults, setBtResults] = useState<{ textId: number; theta: number }[]>([]);
-  const [gradingConfig, setGradingConfig] = useState<GradingConfig>({ scale: 1.2, sigma: 1, min: 1, max: 10 });
+  const [gradingConfig, setGradingConfig] = useState<GradingConfig>({ base: 7, scale: 1.2, sigma: 1, min: 1, max: 10 });
   const [feedbackData, setFeedbackData] = useState<Map<number, { text: string; raterName?: string }[]>>(new Map());
 
   const loadResults = useCallback(async () => {
@@ -153,7 +154,7 @@ export function useResultsData() {
       const meanTheta = thetas.reduce((a, b) => a + b, 0) / thetas.length;
       const variance = thetas.reduce((s, t) => s + (t - meanTheta) ** 2, 0) / Math.max(thetas.length, 1);
       const sigma = Math.sqrt(Math.max(variance, 1e-12));
-      const anchorGradingCfg = { scale: grading.scale, sigma, min: grading.min, max: grading.max };
+      const anchorGradingCfg = { base: grading.base, scale: grading.scale, sigma, min: grading.min, max: grading.max };
       setBtResults(bt.map(r => ({ textId: r.textId, theta: r.theta })));
       setGradingConfig(anchorGradingCfg);
 
@@ -255,7 +256,7 @@ export function useResultsData() {
       if (format === "csv") {
         exportToCSV(results, assignment.title);
       } else if (format === "xlsx") {
-        await exportToXLSX(results, assignment.title);
+        await exportToXLSX(results, assignment.title, gradingConfig.base);
       } else {
         exportToPDF(results, assignment.title);
       }
@@ -264,7 +265,7 @@ export function useResultsData() {
       console.error("Export error:", error);
       toast({ title: "Bestand maken mislukt", variant: "destructive" });
     }
-  }, [assignment, results, toast]);
+  }, [assignment, results, gradingConfig, toast]);
 
   const handleExportDataset = useCallback(async () => {
     if (!assignment?.id) return;
