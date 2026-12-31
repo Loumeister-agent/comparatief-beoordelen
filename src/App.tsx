@@ -5,6 +5,7 @@ import Dashboard from "./pages/Dashboard";
 import Upload from "./pages/Upload";
 import Compare from "./pages/Compare";
 import Results from "./pages/Results";
+import Discuss from "./pages/Discuss";
 import ReadMe from "./pages/ReadMe";
 import NotFound from "./pages/NotFound";
 
@@ -20,6 +21,7 @@ const App = () => (
         <Route path="/upload" element={<Upload />} />
         <Route path="/compare/:assignmentId" element={<Compare />} />
         <Route path="/results/:assignmentId" element={<Results />} />
+        <Route path="/discuss/:assignmentId" element={<Discuss />} />
         <Route path="/readme" element={<ReadMe />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

@@ -26,7 +26,8 @@ async function buildBTMaps(assignmentId: number) {
   const judgedPairsCounts = new Map<string, number>();
   for (const j of all) {
     const k = pairKey(j.textAId, j.textBId);
-    judgedPairsCounts.set(k, (judgedPairsCounts.get(k) ?? 0) + 1);
+    // Na een eindoordeel telt een nieuw oordeel niet meer mee: stel het paar nooit meer voor
+    judgedPairsCounts.set(k, j.isFinal ? Infinity : (judgedPairsCounts.get(k) ?? 0) + 1);
   }
 
   const exposures = new Array(texts.length).fill(0);
@@ -152,6 +153,7 @@ export function useCompareData(raterId: string, raterName: string) {
   }>>([]);
   const [myJudgements, setMyJudgements] = useState<Judgement[]>([]);
   const [lastJudgementId, setLastJudgementId] = useState<number | null>(null);
+  const [settledPairs, setSettledPairs] = useState<Set<string>>(new Set()); // paren met een eindoordeel
 
   // Shared logic for loading BT maps, reliability, tie rate, and generating pairs
   const loadPairsFromBT = useCallback(async (id: number, assign: Assignment) => {
@@ -190,7 +192,8 @@ export function useCompareData(raterId: string, raterName: string) {
     );
 
     // My judgements for review dialog + tie rate (PLAN-9, PLAN-19)
-    const myRaterJudgements = all.filter(j => j.raterId === raterId);
+    setSettledPairs(new Set(all.filter(j => j.isFinal).map(j => pairKey(j.textAId, j.textBId))));
+    const myRaterJudgements = all.filter(j => j.raterId === raterId && !j.isFinal);
     if (myRaterJudgements.length >= 5) {
       const ties = myRaterJudgements.filter(j => j.winner === 'EQUAL').length;
       setTieRate(ties / myRaterJudgements.length);
@@ -414,6 +417,7 @@ export function useCompareData(raterId: string, raterName: string) {
     tieRate,
     textProgress,
     myJudgements,
+    settledPairs,
     lastJudgementId,
     handleJudgement,
     saveManualJudgement,
