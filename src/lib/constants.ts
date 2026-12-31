@@ -19,6 +19,9 @@ export const NEAR_DUPLICATE_OVERLAP = 0.8;
 /** Een bestand met een afbeelding en minder woorden dan dit geldt als foto of scan */
 export const SCAN_MAX_WORDS = 20;
 
+/** Bestandsnaam van een leerling die later met de hand is toegevoegd */
+export const ADDED_BY_HAND = 'Handmatig toegevoegd';
+
 // Vergelijkscherm
 /** Zo lang (ms) staat de krul op het gekozen blad voordat het volgende paar komt */
 export const MARK_MS = 600;

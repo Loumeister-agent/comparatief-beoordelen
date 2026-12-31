@@ -188,6 +188,41 @@ describe('deelbestand zonder bestandsnamen', () => {
     expect((await textsOf(assignmentId)).map(t => t.originalFilename)).toEqual(NAMES.map(n => `${n}.docx`));
   });
 
+  it.each([['getypt', typed], ['foto', (title: string) => make(title, i => [photo(i)])]] as const)('%s: legt een oordeel nooit bij een andere leerling', async (kind, create) => {
+    // Gedeeld, daarna opnieuw gemaakt zonder de tweede leerling: Tekst 2 is nu iemand anders
+    const title = `Opnieuw ${kind}`;
+    const first = await create(title);
+    const { back } = await answer(await written(exportTextsOnly(first)), `${title} bij collega`);
+    const [a, , c, d] = await textsOf(first);
+    await db.texts.where('assignmentId').equals(first).delete();
+    await db.judgements.where('assignmentId').equals(first).delete();
+    for (const [i, t] of [a, c, d].entries()) await db.texts.add({ ...t, id: undefined, anonymizedName: `Tekst ${i + 1}`, createdAt: i === 0 ? t.createdAt : new Date(2025, 8, 1) });
+    const { assignmentId } = await open(back); // Tekst 1 is gelijk, dus dezelfde opdracht
+    expect(assignmentId).toBe(first);
+    const [vote] = await db.judgements.where('assignmentId').equals(assignmentId).toArray();
+    const chosen = (await db.texts.get(vote.textBId))!;
+    const content = async (t: Text) => t.content || JSON.stringify(await Promise.all(t.pages!.map(bytes)));
+    expect(await content(chosen)).toBe(kind === 'getypt' ? 'Verzonnen tekst 1' : '[[1]]');
+  });
+
+  it('houdt twee klassen met hetzelfde voorbeeld als Tekst 1 uit elkaar', async () => {
+    const a = await typed('Voorbeeld');
+    const b = await typed('Voorbeeld b');
+    for (const t of await textsOf(b)) await db.texts.update(t.id!, { createdAt: new Date(2025, 9, 1), originalFilename: `b ${t.originalFilename}` });
+    const { back } = await answer(await written(exportTextsOnly(b)), 'Voorbeeld b bij collega');
+    back.assignment.title = 'Voorbeeld';
+    expect(await open(back)).toMatchObject({ isNew: true, sameTitle: true });
+    expect(await textsOf(a)).toHaveLength(4);
+  });
+
+  it('voegt een antwoord samen als er een leerling met de hand bij kwam', async () => {
+    const id = await make('Met de hand', () => undefined);
+    for (const t of await textsOf(id)) await db.texts.update(t.id!, { originalFilename: 'Handmatig toegevoegd' });
+    const shared = await written(exportTextsOnly(id));
+    shared.texts.forEach((t: { createdAt: Date }) => { t.createdAt = new Date(2025, 10, 1); }); // apart ingevoerd bij de collega
+    expect(await open(shared)).toMatchObject({ assignmentId: id, newTexts: 0 });
+  });
+
   it('voegt een andere klas met dezelfde titel niet samen', async () => {
     const id = await make('Zelfde titel', i => [photo(i)]);
     const other = await written(exportTextsOnly(await make('Andere klas', i => [photo(i, 5)], new Date(2025, 7, 1))));

@@ -4,6 +4,7 @@ import { pairKey } from './utils';
 import { saveAssignmentMeta } from './assignment-meta';
 import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
+import { ADDED_BY_HAND } from './constants';
 import { coverNames, knownNames } from './known-names';
 import { fromDataUrl, toDataUrl } from './photos';
 
@@ -81,7 +82,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
   const data: DatasetExport = {
     assignment: { ...assignment, names },
     // Op papier is de bestandsnaam gelijk aan de naam op het scherm; die blijft nodig om te koppelen
-    texts: texts.map(t => t.originalFilename === t.anonymizedName ? t : { ...t, originalFilename: '' }),
+    texts: texts.map(t => t.originalFilename === t.anonymizedName || t.originalFilename === ADDED_BY_HAND ? t : { ...t, originalFilename: '' }),
     judgements: [], // geen oordelen — collega start blanco
   };
   const name = currentName(assignmentId);
@@ -99,24 +100,31 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-/** Een deelbestand heeft geen bestandsnamen, en de opdracht die een collega daaruit opent dus ook niet. */
-const sameFile = (a: Pick<Text, 'originalFilename'>, b: Pick<Text, 'originalFilename'>) =>
-  !a.originalFilename || !b.originalFilename || a.originalFilename === b.originalFilename;
+type FileText = DatasetExport['texts'][number];
+
+/**
+ * Zeker dezelfde tekst: zelfde naam, inhoud en uploadmoment. Een deelbestand heeft geen bestandsnamen, en de opdracht
+ * die een collega daaruit opent dus ook niet; dan is dit de enige manier om te koppelen. "Tekst 3" kan ook een ander zijn.
+ */
+const sameText = (a: Text | FileText, b: FileText) =>
+  a.anonymizedName === b.anonymizedName && a.content === b.content &&
+  (!a.originalFilename || !b.originalFilename || a.originalFilename === b.originalFilename) &&
+  new Date(a.createdAt).getTime() === new Date(b.createdAt).getTime();
 
 /**
  * Hoort het bestand bij deze opdracht? Dezelfde titel is niet genoeg: een andere klas kan net zo heten.
- * Genoeg is een gedeelde tekst (zelfde naam, waarbij een deelbestand geen bestandsnaam heeft, plus dezelfde inhoud of hetzelfde uploadmoment), of
+ * Genoeg is een gedeelde tekst (sameText, of zelfde naam en bestandsnaam plus dezelfde inhoud of hetzelfde uploadmoment), of
  * precies dezelfde namen zonder inhoud om te vergelijken (teksten op papier, apart ingevoerd).
  */
 function sameClass(own: Text[], file: DatasetExport['texts']) {
   if (own.length === 0) return true;
   const name = (t: Pick<Text, 'anonymizedName' | 'originalFilename'>) => JSON.stringify([t.anonymizedName, t.originalFilename]);
-  const shared = file.some(f => own.some(t => t.anonymizedName === f.anonymizedName && sameFile(t, f) &&
-    ((!!f.content && t.content === f.content) || new Date(t.createdAt).getTime() === new Date(f.createdAt).getTime())));
+  const shared = file.some(f => own.some(t => sameText(t, f) || (!!f.originalFilename && name(t) === name(f) &&
+    ((!!f.content && t.content === f.content) || new Date(t.createdAt).getTime() === new Date(f.createdAt).getTime()))));
   // Foto's hebben ook geen tekst, maar horen niet bij een andere klas met dezelfde bestandsnamen
   const onPaper = (t: { content: string; pages?: unknown[] }) => !t.content && !t.pages?.length;
   const names = (list: Parameters<typeof name>[0][]) => JSON.stringify(list.map(name).sort());
-  return shared || (names(own) === names(file) && (own.every(onPaper) || file.every(onPaper)));
+  return shared || (names(own) === names(file) && file.every(f => f.originalFilename !== '') && (own.every(onPaper) || file.every(onPaper)));
 }
 
 /**
@@ -204,10 +212,9 @@ export async function importDataset(file: File): Promise<{
               if (textIdMap.has(text.id!)) continue;
               const match = ownTexts.find(t =>
                 !claimed.has(t.id!) &&
-                t.anonymizedName === text.anonymizedName &&
-                sameFile(t, text) &&
-                (!exact || (t.content === text.content &&
-                  new Date(t.createdAt).getTime() === new Date(text.createdAt).getTime()))
+                (exact ? sameText(t, text) : t.anonymizedName === text.anonymizedName &&
+                  // undefined: een bestand van vóór dit veld
+                  (text.originalFilename === undefined || (!!text.originalFilename && t.originalFilename === text.originalFilename)))
               );
               if (match) {
                 textIdMap.set(text.id!, match.id!);
