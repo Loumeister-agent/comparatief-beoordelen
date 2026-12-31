@@ -173,7 +173,7 @@ export function useDashboardData() {
         toast({ title: 'Bestand geopend', description: importSummary(result) });
       } else if (fileName.endsWith('.json')) {
         const { result, compareId } = await openDataset(file);
-        const separate = result.sameTitle ? ' Er stond al een opdracht met deze titel, maar met andere teksten. Dit is een aparte opdracht geworden; pas eventueel de titel aan.' : '';
+        const separate = result.sameTitle ? ' Er stond al een opdracht met deze titel, maar met andere teksten. Dit is een aparte opdracht geworden.' : '';
         if (compareId) {
           if (separate) toast({ title: 'Aparte opdracht gemaakt', description: separate.trim(), duration: 15000 });
           navigate(`/compare/${compareId}`);
