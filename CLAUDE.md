@@ -58,6 +58,7 @@ npm run preview      # preview production build
 | `rater-analysis.ts` | Per-rater agreement stats, disagreement detection, tie rate, judge infit |
 | `split-half.ts` | Monte Carlo split-half reliability coefficient with Spearman-Brown correction |
 | `anchor-grading.ts` | Anchor-based grading: refit linear transform through teacher-set anchor points |
+| `assignment-meta.ts` | Save per-assignment settings, also when the row does not exist yet |
 | `reliability-status.ts` | Derive cohort reliability status (reliable/moderate/insufficient) from ExportData |
 | `utils.ts` | Shared utilities (pairKey, kendallTau, cn) |
 
@@ -78,11 +79,11 @@ npm run preview      # preview production build
 - `ManageStudentsDialog.tsx` — edit student list for an assignment
 - `StudentDetailsDialog.tsx` — detailed per-student scores modal
 - `results/` — Results page subcomponents:
-  - `ReliabilityCard.tsx` — cohort reliability progress bar + split-half coefficient
+  - `ReliabilityCard.tsx` — one status message + "Verder vergelijken" button
   - `RaterOverviewCard.tsx` — collapsible per-rater stats table with judge infit
   - `DisagreementsCard.tsx` — collapsible list of contested pairs
   - `AnchorInfoCard.tsx` — anchor status banner with clear-all button
-  - `ResultsTable.tsx` — sortable results table with search, anchor/detail toggle
+  - `ResultsTable.tsx` — sortable results table with search, fixed grades ("Cijfer vastzetten"), "Toon achtergrondscores" (theta, SE, infit, split-half)
   - `GradeHistogram.tsx` — grade distribution bar chart (pure CSS)
   - `AnchorDialog.tsx` — set/edit/remove anchor grade for a text
   - `FeedbackDialog.tsx` — configure and trigger per-student feedback PDF export
@@ -181,14 +182,14 @@ All of the following are live in the current codebase. See `ROADMAP.md` for pend
 | PLAN-10 | Per-text SE progress card on Compare page (worst-first, color-coded) | `compare/TextProgressCard.tsx` |
 | PLAN-11 | UX polish: 8 teacher-facing improvements (labels, hints, tooltips) | Various |
 | PLAN-12 | Judge infit per rater (requires ≥10 judgements; flags >1.2 / >1.5) | `rater-analysis.ts`, `RaterOverviewCard.tsx` |
-| PLAN-13 | Split-half reliability: 20 Monte Carlo splits, Spearman-Brown correction | `split-half.ts`, `ReliabilityCard.tsx` |
+| PLAN-13 | Split-half reliability: 20 Monte Carlo splits, Spearman-Brown correction | `split-half.ts`, `ResultsTable.tsx` |
 | PLAN-19 | Undo/review judgements: 5s toast, revise-in-place dialog, `supersedesJudgementId` | `MyJudgementsDialog.tsx`, `use-compare-data.ts` |
 | UI-1 | Grade distribution histogram (pure CSS, no chart library) | `GradeHistogram.tsx` |
 | UI-2 | Student name search/filter in Results table | `ResultsTable.tsx` |
 | UI-3 | Grade rounding toggle (0.1 / 0.5 / 1) stored on `assignmentMeta.gradeRounding` | `GradingSettingsDialog.tsx`, `use-results-data.ts` |
 | UI-4 | Assignment duplication (clones texts, excludes judgements/meta) | `use-dashboard-data.ts`, `AssignmentCard.tsx` |
 | UI-5 | Assignment search/filter on Dashboard (appears when ≥4 assignments exist) | `Dashboard.tsx` |
-| UI-6 | Prominent "Ga verder →" / "Vergelijk" button based on judgement progress | `AssignmentCard.tsx` |
+| UI-6 | Prominent "Start met vergelijken" / "Ga verder" button based on judgement progress; other actions under "Meer" | `AssignmentCard.tsx` |
 | UI-7 | Print stylesheet: `.no-print` utility, table borders, `break-inside: avoid` | `index.css` |
 | UI-8 | Fullscreen text reader dialog (Maximize2 icon on each TextCard) | `compare/TextCard.tsx` |
 | UI-9 | Keyboard shortcut E (alias for T) for Gelijkwaardig | `Compare.tsx` |

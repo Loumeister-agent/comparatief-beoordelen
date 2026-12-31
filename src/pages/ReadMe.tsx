@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, CheckCircle, AlertCircle, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
 import { HeaderNav } from '@/components/HeaderNav';
 
 const ReadMe = () => {
@@ -212,27 +212,27 @@ const ReadMe = () => {
 
             <div>
               <h4 className="font-semibold mb-2">Betrouwbaarheid</h4>
-              <p className="text-muted-foreground mb-2">Bovenaan zie je of de resultaten betrouwbaar zijn:</p>
+              <p className="text-muted-foreground mb-2">Bovenaan zie je of de uitslag betrouwbaar is:</p>
               <ul className="space-y-2">
                 <li className="flex items-start gap-2">
                   <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-                  <span className="text-muted-foreground"><strong>Betrouwbaar</strong> — er zijn genoeg vergelijkingen gedaan. Je kunt de cijfers gebruiken.</span>
+                  <span className="text-muted-foreground"><strong>De uitslag is betrouwbaar</strong> — er zijn genoeg vergelijkingen gedaan. Je kunt de cijfers gebruiken.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
                   <span className="text-muted-foreground"><strong>Bijna klaar</strong> — nog een paar vergelijkingen nodig. De rangorde is al grotendeels stabiel.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <XCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                  <span className="text-muted-foreground"><strong>Onvoldoende</strong> — nog te weinig vergelijkingen. Ga terug naar "Vergelijken" om er meer te doen.</span>
+                  <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+                  <span className="text-muted-foreground"><strong>Voorlopige uitslag</strong> — er zijn nog te weinig vergelijkingen. Klik op "Verder vergelijken".</span>
                 </li>
               </ul>
             </div>
 
             <div>
-              <h4 className="font-semibold mb-2">Exporteren</h4>
+              <h4 className="font-semibold mb-2">Downloaden</h4>
               <p className="text-muted-foreground">
-                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of <strong>CSV</strong> (voor eigen verwerking).
+                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of via "Meer" als <strong>CSV</strong> (voor eigen verwerking). <strong>Leerlingfeedback</strong> geeft een PDF met de opmerkingen per leerling.
               </p>
             </div>
           </CardContent>
@@ -298,14 +298,14 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Beoordelaarsoverzicht</h4>
               <p className="text-muted-foreground">
-                Zodra er meerdere beoordelaars zijn, verschijnt op de resultatenpagina een <strong>"Beoordelaarsoverzicht"</strong>. Daar zie je per collega hoeveel vergelijkingen hij/zij heeft gedaan en hoe goed de oordelen overeenkomen met de gezamenlijke rangorde.
+                Zodra er meerdere beoordelaars zijn, staat op de resultatenpagina het overzicht <strong>"Beoordelaars"</strong>. Klik erop om het te openen. Daar zie je per collega hoeveel vergelijkingen hij/zij heeft gedaan en hoe goed de oordelen overeenkomen met de gezamenlijke rangorde.
               </p>
             </div>
 
             <div>
               <h4 className="font-semibold mb-2">Meningsverschillen</h4>
               <p className="text-muted-foreground">
-                Als collega's het bij bepaalde paren oneens zijn, verschijnt een overzicht <strong>"Meningsverschillen"</strong>. Dit zijn precies de teksten die het meest geschikt zijn om samen te bespreken. Gebruik dit als uitgangspunt voor je vakgroepoverleg.
+                Als collega's het bij bepaalde paren oneens zijn, verschijnt het overzicht <strong>"Meningsverschillen"</strong>. Klik erop om het te openen. Dit zijn precies de teksten die het meest geschikt zijn om samen te bespreken. Gebruik dit als uitgangspunt voor je vakgroepoverleg.
               </p>
             </div>
           </CardContent>
@@ -339,14 +339,14 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Ijkpunten (vast cijfer instellen)</h4>
               <p className="text-muted-foreground mb-2">
-                Wil je dat een specifieke tekst een bepaald cijfer krijgt? Klik op het <strong>ankertje</strong> naast het cijfer in de resultatentabel. Je kunt dan een vast cijfer invoeren — de overige cijfers worden automatisch herschaald.
+                Wil je dat een specifieke tekst een bepaald cijfer krijgt? Klik op het <strong>potlood</strong> naast het cijfer in de resultatentabel en typ het vaste cijfer. De app past de andere cijfers daarop aan.
               </p>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li><strong>Eén ijkpunt</strong> — het hele cijferbereik verschuift, de onderlinge verhoudingen blijven gelijk.</li>
-                <li><strong>Meerdere ijkpunten</strong> — de schaal wordt zo goed mogelijk door alle ijkpunten gefit.</li>
+                <li><strong>Meerdere ijkpunten</strong> — de app past de andere cijfers zo goed mogelijk aan alle vaste cijfers aan.</li>
               </ul>
               <p className="text-muted-foreground mt-2">
-                Zodra er ijkpunten actief zijn, zie je twee kolommen: het <strong>relatieve cijfer</strong> (normreferentie) en het <strong>geijkte cijfer</strong> (gekalibreerd). Ijkpunten kun je altijd weer verwijderen.
+                Heb je een cijfer vastgezet, dan zie je twee kolommen: het <strong>berekende cijfer</strong> en het <strong>geijkte cijfer</strong>. Gebruik dan het geijkte cijfer. Ijkpunten kun je altijd weer verwijderen.
               </p>
             </div>
           </CardContent>
@@ -368,7 +368,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Worden mijn gegevens ergens opgeslagen?</p>
-              <p className="text-sm text-muted-foreground">Nee. Alle data staat alleen in je eigen browser. Er wordt niets naar een server gestuurd. Als je je browsergegevens wist, zijn je gegevens weg — maak dus regelmatig een back-up via "Maak back-up" op de resultatenpagina.</p>
+              <p className="text-sm text-muted-foreground">Nee. Alle data staat alleen in je eigen browser. Er wordt niets naar een server gestuurd. Als je je browsergegevens wist, zijn je gegevens weg — maak dus regelmatig een back-up via "Meer" en dan "Maak back-up" bij de opdracht op het startscherm.</p>
             </div>
             <div>
               <p className="font-semibold">Kan ik de app op mijn telefoon gebruiken?</p>
@@ -379,8 +379,8 @@ const ReadMe = () => {
               <p className="text-sm text-muted-foreground">Ja, via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De nieuwe leerling moet dan wel voldoende keer vergeleken worden.</p>
             </div>
             <div>
-              <p className="font-semibold">Waarom krijgt een leerling het label "Onvoldoende gegevens"?</p>
-              <p className="text-sm text-muted-foreground">Die tekst is nog niet vaak genoeg vergeleken. Ga terug naar "Vergelijken" en doe nog een paar vergelijkingen. Het systeem kiest automatisch de teksten die het meest nodig zijn.</p>
+              <p className="font-semibold">Waarom staat er "Nog niet" bij Betrouwbaar?</p>
+              <p className="text-sm text-muted-foreground">Die tekst is nog niet vaak genoeg vergeleken. Klik op "Verder vergelijken" en doe nog een paar vergelijkingen. In Excel en CSV heet dit "Onvoldoende gegevens". Het systeem kiest automatisch de teksten die het meest nodig zijn.</p>
             </div>
             <div>
               <p className="font-semibold">Hoe nauwkeurig zijn de cijfers?</p>

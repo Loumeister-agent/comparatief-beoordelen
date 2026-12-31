@@ -13,23 +13,22 @@ export function AnchorInfoCard({ anchors, onClearAll }: AnchorInfoCardProps) {
   if (anchors.length === 0) return null;
 
   return (
-    <Card className="mb-6 border-primary/30 bg-primary/5">
+    <Card className="border-primary/30 bg-primary/5">
       <CardContent className="p-6">
         <div className="flex items-start justify-between">
           <div className="flex items-start gap-3">
             <Anchor className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
             <div>
-              <h3 className="font-semibold mb-1">Geijkte cijfers actief</h3>
+              <h2 className="font-semibold mb-1">Je hebt cijfers vastgezet</h2>
               <p className="text-sm text-muted-foreground">
-                {anchors.length === 1
-                  ? "Er is 1 ijkpunt ingesteld. De geijkte cijfers zijn gekalibreerd op basis van dit ankerpunt."
-                  : `Er zijn ${anchors.length} ijkpunten ingesteld. De geijkte cijfers zijn gekalibreerd via een best-fit door deze ankerpunten.`}
+                {anchors.length === 1 ? "Eén tekst heeft" : `${anchors.length} teksten hebben`} een vast cijfer (ijkpunt).
+                De app past de andere cijfers daarop aan. Gebruik de kolom <strong>Geijkt cijfer</strong>.
               </p>
             </div>
           </div>
           <Button variant="ghost" size="sm" onClick={onClearAll} className="text-muted-foreground hover:text-destructive no-print">
             <X className="w-4 h-4 mr-1" />
-            Wis ijkpunten
+            Vaste cijfers wissen
           </Button>
         </div>
       </CardContent>

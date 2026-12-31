@@ -19,11 +19,11 @@ export function FeedbackDialog({ open, onOpenChange, onExport }: FeedbackDialogP
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Leerlingfeedback exporteren</DialogTitle>
+          <DialogTitle>Leerlingfeedback</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Exporteer per leerling alle verzamelde opmerkingen als PDF.
+            Download één PDF met per leerling de opmerkingen die je tijdens het vergelijken typte.
           </p>
           <div className="flex items-center gap-2">
             <Checkbox
@@ -32,7 +32,7 @@ export function FeedbackDialog({ open, onOpenChange, onExport }: FeedbackDialogP
               onCheckedChange={(checked) => setShowGrades(checked === true)}
             />
             <Label htmlFor="feedback-grades" className="text-sm cursor-pointer">
-              Toon cijfer, label en rang
+              Zet cijfer, label en rang erbij
             </Label>
           </div>
           <div className="flex justify-end gap-2">
@@ -44,7 +44,7 @@ export function FeedbackDialog({ open, onOpenChange, onExport }: FeedbackDialogP
               onOpenChange(false);
             }}>
               <Download className="w-4 h-4 mr-2" />
-              Exporteer PDF
+              Download PDF
             </Button>
           </div>
         </div>

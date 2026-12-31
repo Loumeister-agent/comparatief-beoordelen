@@ -10,39 +10,39 @@ interface DisagreementsCardProps {
 }
 
 export function DisagreementsCard({ raterAnalysis }: DisagreementsCardProps) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
 
   if (raterAnalysis.disagreements.length === 0) return null;
 
   return (
-    <Card className="mb-6">
+    <Card>
       <CardContent className="p-6">
         <button
           className="flex items-center gap-2 w-full text-left"
           onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
         >
           <AlertCircle className="w-5 h-5 text-amber-500" />
-          <h3 className="font-semibold text-lg flex-1">
+          <h2 className="font-semibold text-lg flex-1">
             Meningsverschillen ({raterAnalysis.disagreements.length})
-          </h3>
+          </h2>
           {expanded ? <ChevronUp className="w-4 h-4 no-print" /> : <ChevronDown className="w-4 h-4 no-print" />}
         </button>
 
         {expanded && (
           <div className="mt-4 space-y-3">
             <p className="text-sm text-muted-foreground">
-              Paren waar beoordelaars het oneens zijn over welke tekst beter is.{" "}
-              <strong>Bespreek deze paren samen</strong> — zo kom je tot een gezamenlijk oordeel en maak je de eindrangorde nog betrouwbaarder.
+              Over deze teksten kozen jullie verschillend. Bespreek ze samen.
             </p>
             {raterAnalysis.disagreements.map((d, idx) => (
               <div key={idx} className="p-3 border rounded-lg">
                 <div className="font-medium mb-2">
-                  {d.textAName} vs {d.textBName}
+                  {d.textAName} of {d.textBName}?
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {d.raterVotes.map((v, vIdx) => (
                     <Badge key={vIdx} variant="outline" className="text-xs">
-                      {v.raterName}: {v.winner === 'A' ? d.textAName : v.winner === 'B' ? d.textBName : 'Gelijk'}
+                      {v.raterName}: {v.winner === 'A' ? d.textAName : v.winner === 'B' ? d.textBName : 'Gelijkwaardig'}
                     </Badge>
                   ))}
                 </div>

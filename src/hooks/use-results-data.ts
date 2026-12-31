@@ -6,6 +6,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { db, Assignment, Judgement } from "@/lib/db";
 import type { Anchor } from "@/lib/db";
+import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
 import { calculateAnchoredGrades } from "@/lib/anchor-grading";
 import { getEffectiveJudgements } from "@/lib/effective-judgements";
@@ -13,8 +14,7 @@ import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
 import { isConnected } from "@/lib/graph";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF } from "@/lib/export";
-import { exportDataset, exportTextsOnly } from "@/lib/exportImport";
-import { SHARE_TOAST } from "@/lib/shared-file";
+import { exportDataset } from "@/lib/exportImport";
 import { useToast } from "@/hooks/use-toast";
 
 export interface GradingConfig {
@@ -164,6 +164,7 @@ export function useResultsData() {
         const anchoredRaw = anchoredMap.get(r.textId);
         return {
           textId: r.textId,
+          originalFilename: text.originalFilename,
           anonymizedName: text.anonymizedName,
           rank: r.rank,
           label: r.label,
@@ -214,7 +215,7 @@ export function useResultsData() {
   const saveAnchor = useCallback(async (textId: number, grade: number) => {
     if (!assignment?.id) return;
     const newAnchors = [...anchors.filter(a => a.textId !== textId), { textId, grade }];
-    await db.assignmentMeta.update(assignment.id, { anchors: newAnchors });
+    await saveAssignmentMeta(assignment.id, { anchors: newAnchors });
     setAnchors(newAnchors);
     loadResults();
   }, [assignment, anchors, loadResults]);
@@ -246,10 +247,10 @@ export function useResultsData() {
       } else {
         exportToPDF(results, assignment.title);
       }
-      toast({ title: "Export geslaagd", description: `Resultaten geëxporteerd als ${format.toUpperCase()}` });
+      toast({ title: "Bestand staat bij je downloads" });
     } catch (error) {
       console.error("Export error:", error);
-      toast({ title: "Export mislukt", variant: "destructive" });
+      toast({ title: "Bestand maken mislukt", variant: "destructive" });
     }
   }, [assignment, results, toast]);
 
@@ -260,18 +261,7 @@ export function useResultsData() {
       toast({ title: "Back-up staat bij je downloads", description: "Met alle teksten en oordelen" });
     } catch (error) {
       console.error("Export dataset error:", error);
-      toast({ title: "Export mislukt", variant: "destructive" });
-    }
-  }, [assignment, toast]);
-
-  const handleShareAssignment = useCallback(async () => {
-    if (!assignment?.id) return;
-    try {
-      await exportTextsOnly(assignment.id);
-      toast(SHARE_TOAST);
-    } catch (error) {
-      console.error("Share error:", error);
-      toast({ title: "Export mislukt", variant: "destructive" });
+      toast({ title: "Bestand maken mislukt", variant: "destructive" });
     }
   }, [assignment, toast]);
 
@@ -288,9 +278,9 @@ export function useResultsData() {
     const hasMultipleRaters = (raterAnalysis?.uniqueRaterCount ?? 0) > 1;
     const success = exportFeedbackPDF(students, assignment.title, hasMultipleRaters, showGrades);
     if (success) {
-      toast({ title: "Feedback geëxporteerd", description: "PDF met leerlingfeedback gedownload" });
+      toast({ title: "Leerlingfeedback staat bij je downloads" });
     } else {
-      toast({ title: "Geen feedback beschikbaar", description: "Er zijn nog geen opmerkingen gemaakt bij de vergelijkingen", variant: "destructive" });
+      toast({ title: "Er is nog geen feedback", description: "Typ opmerkingen tijdens het vergelijken. Die komen in dit bestand.", variant: "destructive" });
     }
   }, [assignment, results, feedbackData, raterAnalysis, toast]);
 
@@ -312,7 +302,6 @@ export function useResultsData() {
     // Exports
     handleExport,
     handleExportDataset,
-    handleShareAssignment,
     handleExportFeedback,
     // Reload
     loadResults,

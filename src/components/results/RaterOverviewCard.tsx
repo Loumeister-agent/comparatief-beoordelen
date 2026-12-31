@@ -10,8 +10,7 @@ interface RaterOverviewCardProps {
 }
 
 export function RaterOverviewCard({ raterAnalysis }: RaterOverviewCardProps) {
-  // Expanded by default when there are multiple raters — teachers should see this
-  const [expanded, setExpanded] = useState(raterAnalysis.uniqueRaterCount > 1);
+  const [expanded, setExpanded] = useState(false);
 
   if (raterAnalysis.uniqueRaterCount <= 1) return null;
 
@@ -20,16 +19,17 @@ export function RaterOverviewCard({ raterAnalysis }: RaterOverviewCardProps) {
   const highTieRaters = raterAnalysis.raterStats.filter(r => r.tieRate > 0.4);
 
   return (
-    <Card className="mb-6">
+    <Card>
       <CardContent className="p-6">
         <button
           className="flex items-center gap-2 w-full text-left"
           onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
         >
           <Users className="w-5 h-5 text-primary" />
-          <h3 className="font-semibold text-lg flex-1">
-            Beoordelaarsoverzicht ({raterAnalysis.uniqueRaterCount} beoordelaars)
-          </h3>
+          <h2 className="font-semibold text-lg flex-1">
+            Beoordelaars ({raterAnalysis.uniqueRaterCount})
+          </h2>
           {expanded ? <ChevronUp className="w-4 h-4 no-print" /> : <ChevronDown className="w-4 h-4 no-print" />}
         </button>
 
@@ -39,13 +39,13 @@ export function RaterOverviewCard({ raterAnalysis }: RaterOverviewCardProps) {
             {lowAgreementRaters.length > 0 && (
               <div className="text-sm bg-destructive/10 border border-destructive/20 rounded-lg p-3">
                 <strong>Let op:</strong>{" "}
-                {lowAgreementRaters.map(r => r.raterName).join(", ")} wijk{lowAgreementRaters.length === 1 ? "t" : "en"} sterk af van de gezamenlijke rangorde. Bespreek dit samen.
+                {lowAgreementRaters.map(r => r.raterName).join(", ")} wijk{lowAgreementRaters.length === 1 ? "t" : "en"} vaak af van de gezamenlijke rangorde. Bespreek dit samen.
               </div>
             )}
             {highTieRaters.length > 0 && lowAgreementRaters.length === 0 && (
               <div className="text-sm bg-amber-500/10 border border-amber-500/20 rounded-lg p-3">
                 <strong>Tip:</strong>{" "}
-                {highTieRaters.map(r => r.raterName).join(", ")} kiest{highTieRaters.length === 1 ? "" : "en"} vaak &ldquo;Gelijkwaardig&rdquo;. Probeer vaker een keuze te maken — dat maakt de uitslag nauwkeuriger.
+                {highTieRaters.map(r => r.raterName).join(", ")} kiest{highTieRaters.length === 1 ? "" : "en"} vaak &ldquo;Gelijkwaardig&rdquo;. Vaker een keuze maken geeft een nauwkeuriger uitslag.
               </div>
             )}
 
@@ -54,9 +54,9 @@ export function RaterOverviewCard({ raterAnalysis }: RaterOverviewCardProps) {
                 <TableRow>
                   <TableHead>Beoordelaar</TableHead>
                   <TableHead className="text-right">Oordelen</TableHead>
-                  <TableHead className="text-right">Eens met groep</TableHead>
+                  <TableHead className="text-right">Eens met de groep</TableHead>
                   <TableHead className="text-right">Gelijkwaardig</TableHead>
-                  <TableHead className="text-right">Patroon</TableHead>
+                  <TableHead className="text-right">Kiest consequent</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -83,11 +83,10 @@ export function RaterOverviewCard({ raterAnalysis }: RaterOverviewCardProps) {
                     <TableCell className="text-right">
                       {r.infit != null ? (
                         <span className={r.infit > 1.2 ? 'text-destructive font-medium' : 'text-muted-foreground'}>
-                          {r.infitLabel}
-                          <span className="ml-1 text-xs opacity-60">({r.infit.toFixed(2)})</span>
+                          {r.infit > 1.2 ? 'Wisselend' : 'Ja'}
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">te weinig data</span>
+                        <span className="text-xs text-muted-foreground">Nog niet te zeggen</span>
                       )}
                     </TableCell>
                   </TableRow>
@@ -95,9 +94,9 @@ export function RaterOverviewCard({ raterAnalysis }: RaterOverviewCardProps) {
               </TableBody>
             </Table>
             <p className="text-xs text-muted-foreground">
-              <strong>Eens met groep</strong> = hoe vaak koos deze beoordelaar hetzelfde als de gezamenlijke rangorde.{" "}
-              <strong>Gelijkwaardig</strong> = hoe vaak werd "Gelijkwaardig" gekozen (boven 40% kan de nauwkeurigheid verlagen).{" "}
-              <strong>Patroon</strong> = of de oordelen consistent zijn.
+              <strong>Eens met de groep</strong>: hoe vaak deze beoordelaar koos wat past bij de gezamenlijke rangorde.{" "}
+              <strong>Gelijkwaardig</strong>: hoe vaak de beoordelaar geen keuze maakte.{" "}
+              <strong>Kiest consequent</strong>: of de keuzes onderling bij elkaar passen, vanaf tien oordelen.
             </p>
           </div>
         )}

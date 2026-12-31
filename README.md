@@ -72,7 +72,7 @@ Jij klikt op **"Bestand openen"** en opent het bestand van je collega. De oordel
 ## Veelgestelde vragen
 
 **Worden mijn gegevens ergens opgeslagen?**
-Nee. Alle data staat alleen in jouw eigen browser. Er is geen server, geen account, geen cloud. Als je je browsergegevens wist, zijn je opdrachten weg — maak regelmatig een back-up via "Maak back-up" op de resultatenpagina.
+Nee. Alle data staat alleen in jouw eigen browser. Er is geen server, geen account, geen cloud. Als je je browsergegevens wist, zijn je opdrachten weg — maak regelmatig een back-up via "Meer" en dan "Maak back-up" bij de opdracht op het startscherm.
 
 **Wat als ik een fout maak bij het beoordelen?**
 Geen probleem. Het systeem is robuust: één foutje heeft nauwelijks invloed als je genoeg vergelijkingen maakt. Je kunt oordelen ook herzien via de knop "Mijn oordelen" op de vergelijkpagina.

@@ -6,6 +6,7 @@ import ExcelJS from 'exceljs';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { db } from '../db';
 import { importCSV, importDataset, importResultsFromXLSX } from '../exportImport';
+import { saveAssignmentMeta } from '../assignment-meta';
 import { isReceived, openDataset, withReceivedCheck } from '../shared-file';
 import { calculateBradleyTerry } from '../bradley-terry';
 import { getEffectiveJudgements } from '../effective-judgements';
@@ -199,5 +200,16 @@ describe('Stuur terug bij een ontvangen opdracht', () => {
       throw new Error('mislukt');
     })).rejects.toThrow('mislukt');
     expect(isReceived(id)).toBe(false);
+  });
+});
+
+describe('instellingen bewaren', () => {
+  it('werkt ook bij een geïmporteerde opdracht zonder instellingen, en houdt de rest', async () => {
+    await importDataset(new File([JSON.stringify({ assignment: { ...assignment, title: 'Zonder instellingen' }, texts, judgements })], 'x.json'));
+    const id = (await db.assignments.where('title').equals('Zonder instellingen').first())!.id!;
+    expect(await db.assignmentMeta.get(id)).toBeUndefined();
+    await saveAssignmentMeta(id, { gradeBase: 6 });
+    await saveAssignmentMeta(id, { anchors: [{ textId: 1, grade: 8 }] });
+    expect(await db.assignmentMeta.get(id)).toMatchObject({ gradeBase: 6, anchors: [{ textId: 1, grade: 8 }], judgementMode: 'accumulate' });
   });
 });
