@@ -1,36 +1,26 @@
 import { Text, Judgement } from './db';
 
-/**
- * Check of de vergelijkingsgrafiek verbonden is
- * (alle teksten zijn bereikbaar via judgements)
- * 
- * Gebruikt DFS om te testen of alle nodes in één component zitten.
- */
-export function isConnected(texts: Text[], judgements: Judgement[]): boolean {
-  if (texts.length === 0) return true;
-  if (texts.length === 1) return true;
-  if (judgements.length === 0) return false;
-  
-  const adj = new Map<number, number[]>();
-  texts.forEach(t => adj.set(t.id!, []));
-  
+/** Per tekst het groepje waar zij via oordelen aan vastzit */
+export function componentOf(texts: Text[], judgements: Judgement[]): Map<number, number> {
+  const adj = new Map<number, number[]>(texts.map(t => [t.id!, []]));
   judgements.forEach(j => {
     adj.get(j.textAId)?.push(j.textBId);
     adj.get(j.textBId)?.push(j.textAId);
   });
 
-  const visited = new Set<number>();
-  const stack = [texts[0].id!];
-  
-  while (stack.length) {
-    const node = stack.pop()!;
-    if (!visited.has(node)) {
-      visited.add(node);
-      (adj.get(node) || []).forEach(n => {
-        if (!visited.has(n)) stack.push(n);
-      });
+  const component = new Map<number, number>();
+  for (const { id: root } of texts) {
+    const stack = [root!];
+    while (stack.length) {
+      const node = stack.pop()!;
+      if (component.has(node) || !adj.has(node)) continue;
+      component.set(node, root!);
+      stack.push(...adj.get(node)!);
     }
   }
-  
-  return visited.size === texts.length;
+  return component;
 }
+
+/** Zijn alle teksten bereikbaar via oordelen? */
+export const isConnected = (texts: Text[], judgements: Judgement[]): boolean =>
+  new Set(componentOf(texts, judgements).values()).size <= 1;

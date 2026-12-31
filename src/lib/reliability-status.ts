@@ -4,7 +4,7 @@
 
 import type { Judgement, Text } from "@/lib/db";
 import { getOwnJudgements } from "@/lib/effective-judgements";
-import { isConnected } from "@/lib/graph";
+import { componentOf, isConnected } from "@/lib/graph";
 import type { Pair } from "@/lib/pairing";
 import { leastPerText, workload } from "@/lib/per-text";
 import { countUniqueRaters } from "@/lib/rater-analysis";
@@ -34,28 +34,44 @@ export function countPerText(texts: Text[], counted: Judgement[]): number[] {
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
+/** Hoeveel er nog bij moet voor het gemiddelde */
+const forAverage = (counts: number[], perText: number) => Math.max(0, Math.ceil((counts.length * perText - sum(counts)) / 2));
+
+/** Hoeveel er nog bij moet voor de teksten die achterblijven. Die kunnen maar een paar keer tegen elkaar. */
+function forLagging(counts: number[], perText: number): number {
+  const short = counts.map((c) => leastPerText(perText) - c).filter((c) => c > 0);
+  return Math.max(0, ...short, Math.ceil(sum(short) / 2), sum(short) - (short.length * (short.length - 1)) / 2);
+}
+
 /** Hoeveel vergelijkingen nog tot de norm; elke vergelijking telt voor twee teksten */
-export function comparisonsLeft(counts: number[], perText: number): number {
-  const short = counts.map((c) => Math.max(0, leastPerText(perText) - c));
-  const total = counts.length * perText - sum(counts);
-  return Math.max(0, Math.ceil(total / 2), ...short, Math.ceil(sum(short) / 2));
+export const comparisonsLeft = (counts: number[], perText: number): number =>
+  Math.max(forAverage(counts, perText), forLagging(counts, perText));
+
+/**
+ * Welke open paren de uitslag nog beter maken, de nuttigste eerst. Niet verder dan de norm, behalve om losse groepjes te
+ * verbinden. Leeg betekent: niets meer te doen, dus ook geen knop naar het vergelijkscherm.
+ */
+export function helpfulPairs(texts: Text[], counted: Judgement[], counts: number[], open: Pair[], perText: number): Pair[] {
+  const group = componentOf(texts, counted);
+  const connected = isConnected(texts, counted);
+  const average = forAverage(counts, perText);
+  const lagging = forLagging(counts, perText);
+  if (connected && average + lagging === 0) return [];
+  if (average > lagging) return open;
+  // Alles wat nog moet, gaat op aan teksten die achterblijven (bijvoorbeeld later toegevoegd): andere paren zijn extra werk
+  const behind = new Set(texts.filter((_, i) => counts[i] < leastPerText(perText)).map((t) => t.id!));
+  const value = ({ textA, textB }: Pair) =>
+    (group.get(textA.id!) !== group.get(textB.id!) ? 4 : 0) + Number(behind.has(textA.id!)) + Number(behind.has(textB.id!));
+  const useful = open.filter((p) => value(p) > 0).sort((a, b) => value(b) - value(a));
+  return useful.length > 0 || average === 0 ? useful : open;
 }
 
 /**
- * Welke open paren de uitslag nog beter maken. Niet verder dan de norm, behalve om losse groepjes te verbinden.
- * Leeg betekent: niets meer te doen, dus ook geen knop naar het vergelijkscherm.
+ * Wat er al is, welke paren deze beoordelaar nog kan doen en waar de teller naartoe loopt. Zo tellen start- en vergelijkscherm gelijk.
+ * planned: met hoeveel mensen het werk wordt verdeeld (ratersPlanned). Zolang niet ieders keuzes er zijn, stopt deze
+ * beoordelaar bij zijn deel (shareDone).
  */
-export function helpfulPairs(texts: Text[], counted: Judgement[], counts: number[], open: Pair[], perText: number): Pair[] {
-  if (!isConnected(texts, counted)) return open;
-  if (comparisonsLeft(counts, perText) === 0) return [];
-  if (sum(counts) < texts.length * perText) return open;
-  // Het gemiddelde is gehaald, maar een tekst blijft achter (bijvoorbeeld later toegevoegd): alleen paren met die tekst helpen
-  const behind = new Set(texts.filter((_, i) => counts[i] < leastPerText(perText)).map((t) => t.id!));
-  return open.filter((p) => behind.has(p.textA.id!) || behind.has(p.textB.id!));
-}
-
-/** Wat er al is, welke paren deze beoordelaar nog kan doen en waar de teller naartoe loopt. Zo tellen start- en vergelijkscherm gelijk. */
-export function getProgress(texts: Text[], all: Judgement[], raterId: string, perText: number) {
+export function getProgress(texts: Text[], all: Judgement[], raterId: string, perText: number, planned = 1) {
   const counted = getCountedJudgements(all);
   const counts = countPerText(texts, counted);
   // Per beoordelaar telt alleen het nieuwste oordeel en een eindoordeel gaat voor: nog eens kiezen voegt niets toe
@@ -65,9 +81,15 @@ export function getProgress(texts: Text[], all: Judgement[], raterId: string, pe
   const open = helpfulPairs(texts, counted, counts, texts
     .flatMap((textA, i) => texts.slice(i + 1).map((textB) => ({ textA, textB })))
     .filter((p) => !donePairs.has(pairKey(p.textA.id!, p.textB.id!))), perText);
+  const votes = counted.filter((j) => !j.isFinal);
+  const raters = new Set([raterId, ...votes.map((j) => j.raterId ?? "unknown")]).size;
+  const share = raters < planned
+    ? Math.max(0, Math.ceil(workload(texts.length, perText).total / planned) - votes.filter((j) => j.raterId === raterId).length)
+    : Infinity;
   // Meer dan de overgebleven paren kan niet
-  const expected = counted.length + Math.min(comparisonsLeft(counts, perText), open.length);
-  return { counted, counts, donePairs, open, expected };
+  const loose = new Set(componentOf(texts, counted).values()).size - 1;
+  const expected = counted.length + Math.min(Math.max(comparisonsLeft(counts, perText), loose), open.length, share);
+  return { counted, counts, donePairs, open, expected, shareDone: share === 0 && open.length > 0 };
 }
 
 /** Het gekozen aantal is een gemiddelde, net als in het onderzoek. Geen tekst mag onder leastPerText blijven. */
@@ -91,7 +113,7 @@ export const countRaters = (counted: Judgement[]) => Math.max(1, countUniqueRate
 export const needsMoreRaters = (texts: number, raters: number, perText: number) => raters * (texts - 1) < perText;
 
 /** Wat nog helpt als deze beoordelaar geen paren meer heeft, en met welke knop op het startscherm */
-export function whatHelps(texts: Text[], all: Judgement[], raterId: string, received: boolean, perText: number): { text: string; button?: string } {
+export function whatHelps(texts: Text[], all: Judgement[], raterId: string, received: boolean, perText: number, together = false): { text: string; button?: string } {
   const raters = new Set(getOwnJudgements(all).map((j) => j.raterId ?? "unknown"));
   if (received && raters.has(raterId)) return { text: "Stuur je oordelen terug naar je collega.", button: "Stuur terug" };
   const others = [...raters].filter((id) => id !== raterId);
@@ -102,6 +124,7 @@ export function whatHelps(texts: Text[], all: Judgement[], raterId: string, rece
         : "Vraag je collega's om verder te vergelijken: zij hebben nog paren over.",
     };
   }
+  if (together && others.length === 0) return { text: "Open het bestand van je collega zodra je het terug hebt.", button: "Bestand openen" };
   return { text: `Laat ${others.length > 0 ? "nog" : "ook"} een collega meebeoordelen.`, button: "Deel met collega" };
 }
 

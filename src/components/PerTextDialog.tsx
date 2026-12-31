@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { PerTextChoice } from "@/components/PerTextChoice";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/db";
-import { GRADES_FROM, hasNoChoice, perTextOf } from "@/lib/per-text";
+import { GRADES_FROM, groupsOnly, hasNoChoice, perTextOf } from "@/lib/per-text";
+import { comparisonsLeft, countPerText, getCountedJudgements } from "@/lib/reliability-status";
 
 interface PerTextDialogProps {
   assignmentId: number;
@@ -18,20 +19,29 @@ interface PerTextDialogProps {
 export function PerTextDialog({ assignmentId, open, onOpenChange, onSaved, forGrades }: PerTextDialogProps) {
   const { toast } = useToast();
   const [texts, setTexts] = useState(0);
+  const [counts, setCounts] = useState<number[]>([]);
+  const [graded, setGraded] = useState(false);
   const [perText, setPerText] = useState(GRADES_FROM);
   const [older, setOlder] = useState<number | null>(null); // aantal van een opdracht van vóór deze keuze
 
   useEffect(() => {
     if (!open) return;
     void (async () => {
-      const count = await db.texts.where("assignmentId").equals(assignmentId).count();
+      const all = await db.texts.where("assignmentId").equals(assignmentId).toArray();
+      const count = all.length;
+      const judged = countPerText(all, getCountedJudgements(await db.judgements.where("assignmentId").equals(assignmentId).toArray()));
       const assignment = await db.assignments.get(assignmentId);
       const current = perTextOf(assignment, count);
       setOlder(hasNoChoice(assignment) ? current : null);
       setPerText(forGrades ? Math.max(GRADES_FROM, current) : current);
+      setCounts(judged);
+      setGraded(!hasNoChoice(assignment) && !groupsOnly(assignment, judged));
       setTexts(count);
     })();
   }, [open, assignmentId, forGrades]);
+
+  const done = counts.reduce((a, b) => a + b, 0) / 2;
+  const left = comparisonsLeft(counts, perText);
 
   const save = async () => {
     try {
@@ -53,8 +63,13 @@ export function PerTextDialog({ assignmentId, open, onOpenChange, onSaved, forGr
           <DialogDescription>De keuzes die al gemaakt zijn, blijven meetellen. Het aantal hieronder is het totaal voor de hele opdracht.</DialogDescription>
         </DialogHeader>
         {texts >= 2
-          ? <PerTextChoice texts={texts} value={perText} onChange={setPerText} />
+          ? <PerTextChoice texts={texts} value={perText} onChange={setPerText} graded={graded} />
           : <p>Voeg eerst minstens twee teksten toe.</p>}
+        {done > 0 && (
+          <p role="status">
+            <strong>{left > 0 ? `Nog ca. ${left} te gaan.` : "Hiervoor is al genoeg vergeleken."}</strong> Er {done === 1 ? "is al 1 keuze" : `zijn al ${done} keuzes`} gemaakt.
+          </p>
+        )}
         {older !== null && perText !== older && (
           <p role="status" className="font-medium">
             Let op: deze opdracht toont nu altijd cijfers. Na deze wijziging zie je cijfers en vaste cijfers pas vanaf gemiddeld {GRADES_FROM} vergelijkingen per tekst.

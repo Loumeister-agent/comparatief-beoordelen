@@ -3,7 +3,7 @@
 
 import type { Assignment } from "@/lib/db";
 
-type WithChoice = Pick<Assignment, "comparisonsPerText">;
+type WithChoice = Pick<Assignment, "comparisonsPerText" | "gradesShown" | "together">;
 
 /** Opdrachten van vóór deze keuze, en bestanden zonder dit gegeven: daar gold altijd 20 */
 const WITHOUT_CHOICE = 20;
@@ -25,9 +25,9 @@ export const hasNoChoice = (assignment?: WithChoice) => choiceOf(assignment) ===
 
 const average = (counts: number[]) => counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length);
 
-/** Oudere opdrachten zonder keuze houden altijd hun cijfers */
+/** Oudere opdrachten zonder keuze houden altijd hun cijfers, en wie al cijfers zag ook */
 export const groupsOnly = (assignment: WithChoice | undefined, counts: number[]) =>
-  !hasNoChoice(assignment) && average(counts) < GRADES_FROM;
+  !hasNoChoice(assignment) && !assignment?.gradesShown && average(counts) < GRADES_FROM;
 
 /** Wie alleen werkt krijgt elk paar één keer, dus elke tekst hoogstens dit aantal keer */
 const mostAlone = (texts: number) => Math.max(1, texts - 1);
@@ -45,6 +45,16 @@ export function workload(texts: number, perText: number) {
   const raters = Math.ceil(perText / mostAlone(texts));
   return { total, raters, each: Math.ceil(total / raters) };
 }
+
+/**
+ * Met hoeveel mensen het werk wordt verdeeld: ieder stopt bij zijn deel, want wie los van elkaar werkt ziet niet wat de
+ * ander al deed. Oudere opdrachten zonder keuze kennen geen deel.
+ */
+export const ratersPlanned = (assignment: WithChoice | undefined, texts: number): number =>
+  hasNoChoice(assignment) ? 1 : Math.max(workload(texts, perTextOf(assignment, texts)).raters, assignment?.together ? 2 : 1);
+
+/** Kunnen zoveel beoordelaars het gemiddelde voor cijfers halen? */
+export const canReachGrades = (texts: number, raters: number) => raters * mostAlone(texts) >= GRADES_FROM;
 
 /** Minuten per keuze; twee studies met lange schooltaken kwamen uit op 2,1 en 3,65 */
 const MINUTES = [2, 4];

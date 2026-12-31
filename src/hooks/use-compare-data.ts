@@ -16,7 +16,7 @@ import { assignmentNameKey, currentName, legacySlug, ownIdKey, raterIdFor, sende
 import { isConnected } from "@/lib/graph";
 import { isReceived } from "@/lib/shared-file";
 import { countNotBackedUp } from "@/lib/backup";
-import { leastPerText, perTextOf } from "@/lib/per-text";
+import { leastPerText, perTextOf, ratersPlanned } from "@/lib/per-text";
 import { comparisonAdvice, comparisonsLeft, countRaters, getProgress, helpfulPairs, whatHelps } from "@/lib/reliability-status";
 import { DEFAULT_BATCH_SIZE } from "@/lib/constants";
 
@@ -60,7 +60,7 @@ export function nextPairs(
   });
 
   const gap = (p: Pair) => Math.abs((bt.theta.get(p.textA.id!) ?? 0) - (bt.theta.get(p.textB.id!) ?? 0));
-  const byGap = [...helpfulPairs(texts, judgements, exposures, open, perText)].sort((a, b) => gap(a) - gap(b));
+  const byGap = helpfulPairs(texts, judgements, exposures, [...open].sort((a, b) => gap(a) - gap(b)), perText);
   const withTextBelow = (limit: number) => {
     const ids = new Set(texts.filter((_, i) => exposures[i] < limit).map((t) => t.id!));
     return (p: Pair) => ids.has(p.textA.id!) || ids.has(p.textB.id!);
@@ -68,10 +68,10 @@ export function nextPairs(
 
   if (byGap.length === 0) return [];
   const connected = isConnected(texts, judgements);
-  const left = connected ? comparisonsLeft(exposures, perText) : batch;
+  const left = Math.max(1, comparisonsLeft(exposures, perText)); // 1: alleen nog losse groepjes verbinden
 
-  // Alleen nog paren met een tekst die achterblijft
-  if (connected && exposures.reduce((a, b) => a + b, 0) >= texts.length * perText) {
+  // Alleen nog paren met een tekst die achterblijft of losstaat
+  if (byGap.length < open.length || connected && exposures.reduce((a, b) => a + b, 0) >= texts.length * perText) {
     return byGap.slice(0, Math.min(batch, left));
   }
 
@@ -169,6 +169,9 @@ export function useCompareData(raterId: string, raterName: string) {
   const [expectedTotal, setExpectedTotal] = useState(0);
   const [guideline, setGuideline] = useState("");
   const [notBackedUp, setNotBackedUp] = useState(0);
+  const [raterCount, setRaterCount] = useState(1);
+  const [shareDone, setShareDone] = useState(false); // bij samen beoordelen: het eigen deel is klaar
+  const [beyondShare, setBeyondShare] = useState(false); // en toch alleen verder
   const [help, setHelp] = useState<ReturnType<typeof whatHelps>>({ text: "" });
   const [reliabilityAdvice, setReliabilityAdvice] = useState<ReliabilityAssessment | null>(null);
   const [tieRate, setTieRate] = useState(0);
@@ -188,14 +191,18 @@ export function useCompareData(raterId: string, raterName: string) {
   const loadPairsFromBT = useCallback(async (id: number, queue: Pair[] = []) => {
     const { texts, all, theta, se, finalFit } = await buildBTMaps(id);
     setAllTexts(texts);
-    const perText = perTextOf(await db.assignments.get(id), texts.length);
+    const assign = await db.assignments.get(id);
+    const perText = perTextOf(assign, texts.length);
 
-    const { counted, counts: exposures, donePairs, open, expected } = getProgress(texts, all, raterId, perText);
+    const { counted, counts: exposures, donePairs, open, expected, shareDone: atShare } =
+      getProgress(texts, all, raterId, perText, beyondShare ? 1 : ratersPlanned(assign, texts.length));
+    setShareDone(atShare);
     setTotalJudgements(counted.length);
     setExpectedTotal(expected);
+    setRaterCount(countRaters(counted));
     setGuideline(comparisonAdvice(texts.length, countRaters(counted), perText));
     setNotBackedUp(await countNotBackedUp(id));
-    setHelp(whatHelps(texts, all, raterId, isReceived(id), perText));
+    setHelp(whatHelps(texts, all, raterId, isReceived(id), perText, assign?.together));
 
     const batch = calculateDynamicBatchSize(exposures, perText);
     setReliabilityAdvice(assessReliability(finalFit, texts, counted, perText));
@@ -238,12 +245,13 @@ export function useCompareData(raterId: string, raterName: string) {
     const fresh = (t: Text) => texts.find(x => x.id === t.id) ?? t;
     const kept = queue.filter(p => !donePairs.has(pairKey(p.textA.id!, p.textB.id!)))
       .map(p => ({ ...p, textA: fresh(p.textA), textB: fresh(p.textB) }));
-    const newPairs = kept.length > 0 ? kept : nextPairs(texts, counted, exposures, batch, { theta, se }, open, donePairs, perText);
+    const newPairs = kept.length > 0 ? kept : nextPairs(texts, counted, exposures, batch, { theta, se }, open, donePairs, perText)
+      .slice(0, expected - counted.length); // niet voorbij het eigen deel
     setPairs(newPairs);
     setCurrentIndex(0);
 
     return { texts, myEffective };
-  }, [raterId]);
+  }, [raterId, beyondShare]);
 
   // Initial load
   const loadData = useCallback(async () => {
@@ -434,6 +442,9 @@ export function useCompareData(raterId: string, raterName: string) {
     totalJudgements,
     expectedTotal,
     guideline,
+    raterCount,
+    shareDone,
+    continueBeyondShare: () => setBeyondShare(true),
     help,
     notBackedUp,
     setNotBackedUp,

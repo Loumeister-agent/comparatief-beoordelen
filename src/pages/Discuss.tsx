@@ -102,7 +102,7 @@ const Discuss = () => {
               <ArrowLeft className="w-4 h-4" />
             </Button>
             <div className="min-w-0">
-              <h1 className="text-lg font-extrabold leading-tight truncate">{data.assignment.title}</h1>
+              <h1 className="text-lg font-extrabold leading-tight line-clamp-2 [overflow-wrap:anywhere]">{data.assignment.title}</h1>
               <p className="text-sm text-muted-foreground">
                 Meningsverschillen bespreken{queue.length > 1 && ` • ${index + 1} van ${queue.length}`}
               </p>

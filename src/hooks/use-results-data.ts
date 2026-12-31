@@ -15,7 +15,8 @@ import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
 import { isConnected } from "@/lib/graph";
 import { byGroup, placeInGroups } from "@/lib/groups";
-import { groupsOnly, perTextOf } from "@/lib/per-text";
+import { keepGrades } from "@/lib/keep-grades";
+import { groupsOnly, perTextOf, ratersPlanned } from "@/lib/per-text";
 import { comparisonLabel, countRaters, getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF } from "@/lib/export";
 import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
@@ -55,7 +56,7 @@ export function useResultsData() {
   const [connected, setConnected] = useState<boolean | null>(null);
   const [allPairsJudged, setAllPairsJudged] = useState(false);
   const [raterCount, setRaterCount] = useState(1);
-  const [own, setOwn] = useState({ canContinue: true, left: 0, judged: false, help: { text: "" } as ReturnType<typeof whatHelps> });
+  const [own, setOwn] = useState({ canContinue: true, shareDone: false, left: 0, judged: false, help: { text: "" } as ReturnType<typeof whatHelps> });
   const [raterAnalysis, setRaterAnalysis] = useState<RaterAnalysis | null>(null);
   const [splitHalf, setSplitHalf] = useState<SplitHalfResult | null>(null);
   const [anchors, setAnchors] = useState<Anchor[]>([]);
@@ -66,6 +67,7 @@ export function useResultsData() {
   const loadResults = useCallback(async () => {
     try {
       const id = parseInt(assignmentId!);
+      await keepGrades(id);
       const assign = await db.assignments.get(id);
 
       if (!assign) {
@@ -123,13 +125,14 @@ export function useResultsData() {
       // Count judgements + aggregate comments/feedback per text
       const raterId = raterIdFor(currentName(id));
       const perText = perTextOf(assign, texts.length);
-      const { counted, counts, open, expected } = getProgress(texts, allJudgements, raterId, perText);
+      const { counted, counts, open, expected, shareDone } = getProgress(texts, allJudgements, raterId, perText, ratersPlanned(assign, texts.length));
       setRaterCount(countRaters(counted));
       setOwn({
         canContinue: open.length > 0,
+        shareDone,
         left: expected - counted.length,
         judged: allJudgements.some(j => j.raterId === raterId && !j.isFinal),
-        help: whatHelps(texts, allJudgements, raterId, isReceived(id), perText),
+        help: whatHelps(texts, allJudgements, raterId, isReceived(id), perText, assign.together),
       });
       const groupDone = getReliabilityStatus(counts, graphConnected, perText) === "reliable";
       const judgementCounts = new Map(texts.map((t, i) => [t.id!, counts[i]]));
