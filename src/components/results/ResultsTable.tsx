@@ -1,49 +1,34 @@
 // src/components/results/ResultsTable.tsx
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Eye, EyeOff, Anchor, ArrowUpDown, ArrowUp, ArrowDown, MessageSquare, HelpCircle, Search } from "lucide-react";
+import { Eye, EyeOff, ArrowUpDown, ArrowUp, ArrowDown, Lock, MessageSquare, HelpCircle, Pencil, Search } from "lucide-react";
 import { ExportData } from "@/lib/export";
 import type { Anchor as AnchorType } from "@/lib/db";
+import type { SplitHalfResult } from "@/lib/split-half";
+import { formatGrade } from "@/lib/utils";
 
 interface ResultsTableProps {
   results: ExportData[];
   anchors: AnchorType[];
-  onSelectStudent: (name: string) => void;
+  splitHalf: SplitHalfResult | null;
+  onSelectStudent: (student: ExportData) => void;
   onOpenAnchorDialog: (textId: number, name: string, currentGrade: number) => void;
 }
 
 type SortColumn = 'rank' | 'name';
 type SortDirection = 'asc' | 'desc';
 
-function getLabelColor(label: string): string {
-  switch (label) {
-    case "Topgroep":
-      return "bg-label-topgroep text-label-topgroep-foreground";
-    case "Bovengemiddeld":
-      return "bg-label-bovengemiddeld text-label-bovengemiddeld-foreground";
-    case "Gemiddeld":
-      return "bg-label-gemiddeld text-label-gemiddeld-foreground";
-    case "Onder gemiddeld":
-      return "bg-label-ondergemiddeld text-label-ondergemiddeld-foreground";
-    case "Onvoldoende":
-      return "bg-label-onvoldoende text-label-onvoldoende-foreground";
-    default:
-      return "bg-label-gemiddeld text-label-gemiddeld-foreground";
-  }
-}
+// Korte vorm op het scherm; de exports houden de volledige tekst
+const RELIABLE_SHORT: Record<string, string> = {
+  "Resultaat betrouwbaar": "Ja",
+  "Nog enkele vergelijkingen nodig": "Bijna",
+};
 
-function getReliabilityColor(reliability: string): string {
-  if (reliability === "Resultaat betrouwbaar") return "text-secondary";
-  if (reliability === "Nog enkele vergelijkingen nodig") return "text-primary";
-  return "text-destructive";
-}
-
-export function ResultsTable({ results, anchors, onSelectStudent, onOpenAnchorDialog }: ResultsTableProps) {
+export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onOpenAnchorDialog }: ResultsTableProps) {
   const [showDetails, setShowDetails] = useState(false);
   const [sortColumn, setSortColumn] = useState<SortColumn>('rank');
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
@@ -58,15 +43,22 @@ export function ResultsTable({ results, anchors, onSelectStudent, onOpenAnchorDi
     }
   };
 
-  const getSortIcon = (column: SortColumn) => {
-    if (sortColumn !== column) return <ArrowUpDown className="w-4 h-4 ml-1 inline" />;
-    return sortDirection === 'asc'
-      ? <ArrowUp className="w-4 h-4 ml-1 inline" />
-      : <ArrowDown className="w-4 h-4 ml-1 inline" />;
+  const sortHeader = (column: SortColumn, label: string, className?: string) => {
+    const active = sortColumn === column;
+    const Icon = !active ? ArrowUpDown : sortDirection === 'asc' ? ArrowUp : ArrowDown;
+    return (
+      <TableHead className={className} aria-sort={active ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}>
+        <button type="button" onClick={() => handleSort(column)} className="inline-flex items-center gap-1 hover:text-foreground">
+          {label}
+          <Icon className="w-4 h-4 no-print" />
+        </button>
+      </TableHead>
+    );
   };
 
-  const filteredResults = filterQuery.trim()
-    ? results.filter(r => r.anonymizedName.toLowerCase().includes(filterQuery.trim().toLowerCase()))
+  const query = filterQuery.trim().toLowerCase();
+  const filteredResults = query
+    ? results.filter(r => `${r.anonymizedName} ${r.originalFilename ?? ''}`.toLowerCase().includes(query))
     : results;
 
   const sortedResults = [...filteredResults].sort((a, b) => {
@@ -82,52 +74,37 @@ export function ResultsTable({ results, anchors, onSelectStudent, onOpenAnchorDi
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle>Rangorde</CardTitle>
-        <Button variant="outline" size="sm" onClick={() => setShowDetails(!showDetails)} className="no-print">
-          {showDetails ? (
-            <>
-              <EyeOff className="w-4 h-4 mr-2" />
-              Verberg technische details
-            </>
-          ) : (
-            <>
-              <Eye className="w-4 h-4 mr-2" />
-              Toon technische details
-            </>
-          )}
-        </Button>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
+        <CardTitle className="text-xl">Rangorde</CardTitle>
+        {results.length > 10 && (
+          <div className="flex items-center gap-2 no-print">
+            {query && (
+              <span className="text-sm text-muted-foreground" aria-live="polite">
+                {sortedResults.length} van {results.length}
+              </span>
+            )}
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Zoek leerling"
+                aria-label="Zoek leerling"
+                value={filterQuery}
+                onChange={(e) => setFilterQuery(e.target.value)}
+                className="pl-8 h-9 w-48"
+              />
+            </div>
+          </div>
+        )}
       </CardHeader>
       <CardContent>
-        <div className="flex items-center gap-2 mb-3 no-print">
-          <div className="relative flex-1 max-w-xs">
-            <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Zoek leerling…"
-              value={filterQuery}
-              onChange={(e) => setFilterQuery(e.target.value)}
-              className="pl-8 h-9"
-            />
-          </div>
-          {filterQuery.trim() && (
-            <span className="text-xs text-muted-foreground">
-              {sortedResults.length} van {results.length} leerlingen
-            </span>
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground mb-3 no-print">Klik op een kolomkop om te sorteren. Klik op een tekst voor meer details.</p>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-16 cursor-pointer hover:bg-muted/50" onClick={() => handleSort('rank')}>
-                Rang{getSortIcon('rank')}
-              </TableHead>
-              <TableHead className="cursor-pointer hover:bg-muted/50" onClick={() => handleSort('name')}>
-                Tekst{getSortIcon('name')}
-              </TableHead>
-              <TableHead>Label</TableHead>
+              {sortHeader('rank', 'Rang', 'w-16 sm:w-20')}
+              {sortHeader('name', 'Tekst')}
+              <TableHead className="hidden sm:table-cell">Label</TableHead>
               <TableHead className="text-right">
-                {hasAnchors ? 'Relatief cijfer' : 'Cijfer'}
+                {hasAnchors ? 'Berekend cijfer' : 'Cijfer'}
               </TableHead>
               {hasAnchors && (
                 <TableHead className="text-right">Geijkt cijfer</TableHead>
@@ -196,76 +173,55 @@ export function ResultsTable({ results, anchors, onSelectStudent, onOpenAnchorDi
                   </TableHead>
                 </>
               )}
-              <TableHead>
-                <TooltipProvider delayDuration={200}>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="inline-flex items-center gap-1 cursor-help">
-                        Betrouwbaarheid
-                        <HelpCircle className="w-3.5 h-3.5 text-muted-foreground" />
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent side="top">
-                      <div className="max-w-xs space-y-1">
-                        <p>Hoe zeker de score van deze tekst is, op basis van het aantal vergelijkingen:</p>
-                        <p className="text-secondary">Groen = betrouwbaar</p>
-                        <p className="text-primary">Geel = bijna klaar, nog een paar vergelijkingen nodig</p>
-                        <p className="text-destructive">Rood = meer vergelijkingen nodig</p>
-                      </div>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </TableHead>
+              <TableHead>Betrouwbaar</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {sortedResults.map((r) => {
               const isAnchor = anchors.some(a => a.textId === r.textId);
               return (
-                <TableRow key={`${r.rank}-${r.anonymizedName}`} className="cursor-pointer hover:bg-muted/50" onClick={() => onSelectStudent(r.anonymizedName)}>
+                <TableRow key={r.textId} className="cursor-pointer hover:bg-muted/50" onClick={() => onSelectStudent(r)}>
                   <TableCell className="font-bold text-lg">{r.rank}</TableCell>
-                  <TableCell className="font-medium text-primary hover:underline">
+                  <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
-                      {r.anonymizedName}
-                      {isAnchor && <Anchor className="w-3.5 h-3.5 text-primary" />}
-                      {r.comments && <MessageSquare className="w-4 h-4 text-muted-foreground" />}
+                      <button
+                        type="button"
+                        className="text-left whitespace-nowrap underline-offset-4 hover:underline"
+                        onClick={(e) => { e.stopPropagation(); onSelectStudent(r); }}
+                      >
+                        {r.anonymizedName}
+                      </button>
+                      {r.comments && <MessageSquare className="w-4 h-4 text-muted-foreground" aria-label="Met opmerkingen" />}
                     </div>
+                    {r.originalFilename && r.originalFilename !== r.anonymizedName && (
+                      <div className="text-xs font-normal text-muted-foreground break-all">{r.originalFilename}</div>
+                    )}
                   </TableCell>
-                  <TableCell>
-                    <Badge className={getLabelColor(r.label)}>{r.label}</Badge>
+                  <TableCell className="hidden sm:table-cell">
+                    {r.label}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <span className={`font-bold text-lg ${hasAnchors ? 'text-muted-foreground' : ''}`}>
-                        {r.grade.toFixed(1)}
+                        {formatGrade(r.grade)}
                       </span>
-                      <TooltipProvider delayDuration={200}>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button
-                              className={`p-1 rounded hover:bg-muted transition-colors no-print ${isAnchor ? 'text-primary' : 'text-muted-foreground/40 hover:text-muted-foreground'}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (r.textId != null) onOpenAnchorDialog(r.textId, r.anonymizedName, r.grade);
-                              }}
-                            >
-                              <Anchor className="w-3.5 h-3.5" />
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent side="left">
-                            <p className="max-w-xs">
-                              {isAnchor
-                                ? "Ijkpunt aanpassen — dit cijfer is vastgezet en wordt gebruikt om de rest te kalibreren"
-                                : "Stel een vast cijfer in voor deze tekst. De andere cijfers worden daarop afgestemd. Handig als je weet welk cijfer een tekst verdient."}
-                            </p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
+                      <button
+                        type="button"
+                        className={`p-2 rounded hover:bg-muted transition-colors no-print ${isAnchor ? 'text-primary' : 'text-muted-foreground'}`}
+                        title={isAnchor ? 'Vast cijfer aanpassen' : 'Cijfer vastzetten'}
+                        aria-label={`${isAnchor ? 'Vast cijfer aanpassen' : 'Cijfer vastzetten'} voor ${r.anonymizedName}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (r.textId != null) onOpenAnchorDialog(r.textId, r.anonymizedName, r.grade);
+                        }}
+                      >
+                        {isAnchor ? <Lock className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
+                      </button>
                     </div>
                   </TableCell>
                   {hasAnchors && (
                     <TableCell className="text-right font-bold text-lg text-primary">
-                      {r.anchoredGrade != null ? r.anchoredGrade.toFixed(1) : '–'}
+                      {r.anchoredGrade != null ? formatGrade(r.anchoredGrade) : '–'}
                     </TableCell>
                   )}
                   {showDetails && (
@@ -281,13 +237,27 @@ export function ResultsTable({ results, anchors, onSelectStudent, onOpenAnchorDi
                     </>
                   )}
                   <TableCell>
-                    <span className={getReliabilityColor(r.reliability)}>{r.reliability}</span>
+                    {RELIABLE_SHORT[r.reliability] ?? 'Nog niet'}
                   </TableCell>
                 </TableRow>
               );
             })}
           </TableBody>
         </Table>
+
+        <p className="mt-4 text-sm text-muted-foreground">
+          De cijfers vergelijken leerlingen met elkaar: de gemiddelde tekst krijgt standaard een 7,0. Met het potlood zet je een cijfer vast.
+          Klik op een tekst om de vergelijkingen en opmerkingen te zien.
+        </p>
+        <Button variant="ghost" size="sm" onClick={() => setShowDetails(!showDetails)} aria-expanded={showDetails} className="mt-2 -ml-3 text-muted-foreground no-print">
+          {showDetails ? <EyeOff className="w-4 h-4 mr-2" /> : <Eye className="w-4 h-4 mr-2" />}
+          {showDetails ? 'Verberg achtergrondscores' : 'Toon achtergrondscores'}
+        </Button>
+        {showDetails && splitHalf && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Betrouwbaarheidscoëfficiënt (split-half): <strong>{splitHalf.coefficient.toFixed(2)}</strong>. Vanaf 0,80 is de rangorde stabiel.
+          </p>
+        )}
       </CardContent>
     </Card>
   );

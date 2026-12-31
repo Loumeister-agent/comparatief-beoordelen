@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { db } from "@/lib/db";
 import { useToast } from "@/hooks/use-toast";
 
@@ -32,16 +33,15 @@ export const GradingSettingsDialog = ({
 
   const loadSettings = async () => {
     const meta = await db.assignmentMeta.get(assignmentId);
-    if (meta) {
-      setGradeBase(meta.gradeBase ?? 7.0);
-      setGradeScale(meta.gradeScale ?? 1.2);
-      setGradeRounding(meta.gradeRounding ?? 0.1);
-    }
+    // Altijd alles zetten: het venster blijft bestaan en toont anders de waarden van een vorige opdracht
+    setGradeBase(meta?.gradeBase ?? 7);
+    setGradeScale(meta?.gradeScale ?? 1.2);
+    setGradeRounding(meta?.gradeRounding ?? 0.1);
   };
 
   const handleSave = async () => {
     try {
-      await db.assignmentMeta.update(assignmentId, {
+      await saveAssignmentMeta(assignmentId, {
         gradeBase,
         gradeScale,
         gradeRounding,

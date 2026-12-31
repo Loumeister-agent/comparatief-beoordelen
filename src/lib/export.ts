@@ -4,6 +4,7 @@ import { Score, Text } from './db';
 
 export interface ExportData {
   textId?: number;          // intern, niet geëxporteerd
+  originalFilename?: string; // alleen op het scherm, niet geëxporteerd
   anonymizedName: string;
   rank: number;
   label: string;

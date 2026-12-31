@@ -34,3 +34,8 @@ export function kendallTau(ranks1: number[], ranks2: number[]): number {
   const total = concordant + discordant;
   return total === 0 ? 0 : (concordant - discordant) / total;
 }
+
+/** Cijfer met één decimaal en een komma, voor op het scherm */
+export function formatGrade(grade: number): string {
+  return grade.toFixed(1).replace(".", ",");
+}

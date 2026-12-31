@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { formatGrade } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import type { Anchor } from "@/lib/db";
 import type { GradingConfig } from "@/hooks/use-results-data";
@@ -45,12 +46,12 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Ijkpunt instellen</DialogTitle>
+          <DialogTitle>Cijfer vastzetten</DialogTitle>
         </DialogHeader>
         {target && (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Welk cijfer hoort bij <strong>{target.name}</strong>? De overige cijfers worden automatisch herschaald.
+              Welk cijfer hoort bij <strong>{target.name}</strong>? De app past de andere cijfers daarop aan.
             </p>
             <div className="flex items-center gap-3">
               <Input
@@ -62,10 +63,11 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
                 onChange={(e) => setGradeInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') handleSave(); }}
                 className="w-24 text-center text-lg font-bold"
+                aria-label={`Cijfer voor ${target.name}`}
                 autoFocus
               />
               <span className="text-sm text-muted-foreground">
-                (huidig relatief: {target.currentGrade.toFixed(1)})
+                (berekend: {formatGrade(target.currentGrade)})
               </span>
             </div>
             <div className="flex justify-between">
@@ -79,7 +81,7 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
                     onOpenChange(false);
                   }}
                 >
-                  Verwijder ijkpunt
+                  Niet meer vastzetten
                 </Button>
               )}
               <div className="flex gap-2 ml-auto">

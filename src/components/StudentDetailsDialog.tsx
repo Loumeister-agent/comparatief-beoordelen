@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { db, Text, Judgement } from '@/lib/db';
-import { Card, CardContent } from '@/components/ui/card';
+import { db } from '@/lib/db';
+import { getEffectiveJudgements } from '@/lib/effective-judgements';
 import { CheckCircle, XCircle, Equal } from 'lucide-react';
 
 interface StudentDetailsDialogProps {
+  textId: number | null;
   studentName: string;
   assignmentId: number;
   open: boolean;
@@ -25,6 +26,7 @@ interface JudgementDetail {
 }
 
 export function StudentDetailsDialog({
+  textId,
   studentName,
   assignmentId,
   open,
@@ -36,36 +38,22 @@ export function StudentDetailsDialog({
   const [hasMultipleRaters, setMultipleRaters] = useState(false);
 
   useEffect(() => {
-    if (open && studentName && assignmentId) {
+    if (open && textId != null && assignmentId) {
       loadJudgements();
     }
-  }, [open, studentName, assignmentId]);
+  }, [open, textId, assignmentId]);
 
   const loadJudgements = async () => {
     setLoading(true);
     try {
-      // Find the student's text
-      const studentTexts = await db.texts
-        .where('assignmentId')
-        .equals(assignmentId)
-        .and(text => text.anonymizedName === studentName)
-        .toArray();
-
-      if (studentTexts.length === 0) {
-        setLoading(false);
-        return;
-      }
-
-      const studentTextId = studentTexts[0].id!;
-
       // Get all judgements involving this student
-      const allJudgements = await db.judgements
+      const allJudgements = getEffectiveJudgements(await db.judgements
         .where('assignmentId')
         .equals(assignmentId)
-        .toArray();
+        .toArray());
 
       const studentJudgements = allJudgements.filter(
-        j => j.textAId === studentTextId || j.textBId === studentTextId
+        j => j.textAId === textId || j.textBId === textId
       );
 
       // Get all texts to map IDs to names
@@ -83,7 +71,7 @@ export function StudentDetailsDialog({
       let ties = 0;
 
       for (const j of studentJudgements) {
-        const isStudentA = j.textAId === studentTextId;
+        const isStudentA = j.textAId === textId;
         const opponentId = isStudentA ? j.textBId : j.textAId;
         const opponent = textMap.get(opponentId) || 'Onbekend';
 
@@ -132,46 +120,14 @@ export function StudentDetailsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[80vh]">
         <DialogHeader>
-          <DialogTitle className="text-2xl">{studentName}</DialogTitle>
+          <DialogTitle className="text-xl">{studentName}</DialogTitle>
+          <DialogDescription>
+            {loading ? 'Laden...' : `${stats.wins} keer gekozen, ${stats.losses} keer niet gekozen en ${stats.ties} keer gelijkwaardig.`}
+          </DialogDescription>
         </DialogHeader>
 
-        {loading ? (
-          <div className="p-8 text-center text-muted-foreground">
-            Laden...
-          </div>
-        ) : (
+        {!loading && (
           <div className="space-y-4">
-            {/* Stats Summary */}
-            <div className="grid grid-cols-3 gap-3">
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <div className="flex items-center justify-center mb-2">
-                    <CheckCircle className="w-5 h-5 text-secondary" />
-                  </div>
-                  <div className="text-2xl font-bold">{stats.wins}</div>
-                  <div className="text-xs text-muted-foreground">Gewonnen</div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <div className="flex items-center justify-center mb-2">
-                    <XCircle className="w-5 h-5 text-destructive" />
-                  </div>
-                  <div className="text-2xl font-bold">{stats.losses}</div>
-                  <div className="text-xs text-muted-foreground">Verloren</div>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardContent className="p-4 text-center">
-                  <div className="flex items-center justify-center mb-2">
-                    <Equal className="w-5 h-5 text-muted-foreground" />
-                  </div>
-                  <div className="text-2xl font-bold">{stats.ties}</div>
-                  <div className="text-xs text-muted-foreground">Gelijk</div>
-                </CardContent>
-              </Card>
-            </div>
-
             {/* Judgements List */}
             <div>
               <h3 className="font-semibold mb-3">Vergelijkingen ({judgements.length})</h3>
@@ -188,11 +144,11 @@ export function StudentDetailsDialog({
                           <div className="flex items-center gap-3 flex-1">
                             <div className="flex items-center justify-center w-8 h-8 rounded-full bg-muted">
                               {j.winner === 'student' && <CheckCircle className="w-4 h-4 text-secondary" />}
-                              {j.winner === 'opponent' && <XCircle className="w-4 h-4 text-destructive" />}
+                              {j.winner === 'opponent' && <XCircle className="w-4 h-4 text-muted-foreground" />}
                               {j.winner === 'tie' && <Equal className="w-4 h-4 text-muted-foreground" />}
                             </div>
                             <div className="flex-1">
-                              <div className="font-medium">vs {j.opponent}</div>
+                              <div className="font-medium">Vergeleken met {j.opponent}</div>
                               <div className="text-xs text-muted-foreground">
                                 {j.createdAt.toLocaleDateString('nl-NL', {
                                   day: 'numeric',
@@ -206,19 +162,10 @@ export function StudentDetailsDialog({
                               </div>
                             </div>
                           </div>
-                          <Badge
-                            variant={j.winner === 'student' ? 'default' : j.winner === 'tie' ? 'secondary' : 'outline'}
-                            className={
-                              j.winner === 'student' 
-                                ? 'bg-secondary text-secondary-foreground' 
-                                : j.winner === 'opponent'
-                                  ? 'border-destructive text-destructive'
-                                  : ''
-                            }
-                          >
-                            {j.winner === 'student' && 'Gewonnen'}
-                            {j.winner === 'opponent' && 'Verloren'}
-                            {j.winner === 'tie' && 'Gelijk'}
+                          <Badge variant="outline">
+                            {j.winner === 'student' && 'Gekozen'}
+                            {j.winner === 'opponent' && 'Niet gekozen'}
+                            {j.winner === 'tie' && 'Gelijkwaardig'}
                           </Badge>
                         </div>
                         {(j.commentStudent || j.commentOpponent || j.comment) && (

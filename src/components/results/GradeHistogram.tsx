@@ -1,6 +1,7 @@
 // src/components/results/GradeHistogram.tsx
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ExportData } from "@/lib/export";
+import { formatGrade } from "@/lib/utils";
 
 interface GradeHistogramProps {
   results: ExportData[];
@@ -31,7 +32,7 @@ export function GradeHistogram({ results }: GradeHistogramProps) {
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-base">Verdeling cijfers</CardTitle>
+        <CardTitle className="text-base">Verdeling van de cijfers</CardTitle>
       </CardHeader>
       <CardContent>
         <div className="flex items-end gap-1" style={{ height: `${BAR_MAX_HEIGHT + 40}px` }}>
@@ -49,8 +50,8 @@ export function GradeHistogram({ results }: GradeHistogramProps) {
           ))}
         </div>
         <p className="text-xs text-muted-foreground mt-2">
-          {results.length} leerlingen · gemiddeld {avg.toFixed(1)}
-          {results.some(r => r.anchoredGrade != null) ? ' (geijkt cijfer)' : ' (relatief cijfer)'}
+          {results.length} leerlingen · gemiddeld {formatGrade(avg)}
+          {results.some(r => r.anchoredGrade != null) ? ' (geijkt cijfer)' : ''}
         </p>
       </CardContent>
     </Card>
