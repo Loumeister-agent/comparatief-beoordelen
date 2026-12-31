@@ -156,6 +156,19 @@ it('houdt ongedaan maken bereikbaar tot de volgende keuze, ook op het eindscherm
   expect(screen.queryByRole('button', { name: 'Ongedaan maken' })).toBeNull();
 });
 
+it('biedt tijdens het herzien niet aan om een ander oordeel ongedaan te maken', async () => {
+  await setup(4, [vote('rater-sam', 1, 2, 'A', 1)]);
+  openCompare();
+  await waitFor(() => expect(screen.getAllByRole('button', { name: /is beter/ })[0]).toHaveProperty('disabled', false));
+  fireEvent.keyDown(window, { key: 'a' });
+  await screen.findByRole('button', { name: 'Ongedaan maken' });
+  await waitFor(() => expect(screen.getAllByRole('button', { name: /is beter/ })[0]).toHaveProperty('disabled', false));
+  fireEvent.click(screen.getByRole('button', { name: /Mijn oordelen/ }));
+  fireEvent.click((await screen.findAllByRole('button', { name: /Herzie/ })).at(-1)!);
+  await screen.findByText('herziet');
+  expect(screen.queryByText('Ongedaan maken')).toBeNull();
+});
+
 it('zegt op het startscherm dat een collega nodig is als je zelf klaar bent maar de norm niet haalt', async () => {
   await setup(3, [vote('rater-sam', 1, 2, 'A', 1), vote('rater-sam', 2, 3, 'A', 2), vote('rater-sam', 1, 3, 'A', 3)]);
   render(at('/', '/', createElement(Dashboard)));

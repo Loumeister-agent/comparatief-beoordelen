@@ -475,7 +475,8 @@ const Compare = () => {
         <div className="sm:sticky sm:top-0 z-10 bg-desk pb-3 sm:pb-4 pt-1 text-center">
           <h2 className="text-xl sm:text-2xl font-extrabold leading-tight">Welke tekst is beter?</h2>
           <p className="text-sm text-muted-foreground leading-7 sm:mb-2" aria-live="polite">
-            {undo || (
+            {/* Bij een zelf gekozen of herzien paar zou ongedaan maken op een ander paar slaan */}
+            {(marked || !showManual) && undo || (
               <>
                 <span className="max-sm:hidden">Lees beide teksten en kies de betere, ook als het verschil klein is.</span>
                 <span className="sm:hidden">{hasBody(leftText) || hasBody(rightText) ? "Schuif opzij voor de andere tekst." : "Kies ook als het verschil klein is."}</span>
