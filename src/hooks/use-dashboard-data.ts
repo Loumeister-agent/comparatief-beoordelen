@@ -212,7 +212,7 @@ export function useDashboardData() {
       await loadAssignments();
     } catch (error) {
       console.error('Import error:', error);
-      toast({ title: 'Bestand openen mislukt', description: error instanceof Error ? error.message : 'Ongeldig bestandsformaat', variant: 'destructive' });
+      toast({ title: 'Bestand openen mislukt', description: file.size === 0 || error instanceof SyntaxError ? 'Dit bestand is leeg of beschadigd. Vraag om een nieuw bestand of kies een ander.' : error instanceof Error ? error.message : 'Ongeldig bestandsformaat', variant: 'destructive' });
     } finally {
       setImporting(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
