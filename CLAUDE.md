@@ -51,6 +51,7 @@ npm run preview      # preview production build
 | `constants.ts` | Thresholds for pair choice and labels |
 | `per-text.ts` | The teacher's choice per assignment (`comparisonsPerText`): default, workload, time and what to expect, and from which average grades are shown (`GRADES_FROM`) |
 | `backup.ts` | Which judgements are in no file yet (last judgement id per assignment in localStorage); every back-up and "Stuur terug" goes through `saveToFile` |
+| `practice.ts` | Practice assignment (`Assignment.practice`): twelve invented texts and 36 example judgements by "Voorbeeld"; `PracticeNote.tsx` explains the normal screens |
 | `groups.ts` | First round: three groups with doubtful texts instead of grades |
 | `effective-judgements.ts` | Filters raw judgements: moderation overrides, per-rater dedup |
 | `db.ts` | Dexie schema v9 (6 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta) |

@@ -114,7 +114,8 @@ export function useResultsData() {
       // Rater analysis
       const ownAndFinal = [...getOwnJudgements(allJudgements), ...judgements.filter(j => j.isFinal)];
       const analysis = analyzeRaters(ownAndFinal, texts, new Map(bt.map(r => [r.textId, r.theta])));
-      setRaterAnalysis(analysis.uniqueRaterCount > 1 ? analysis : null);
+      // In de oefening is "Voorbeeld" geen collega om je keuzes mee te vergelijken
+      setRaterAnalysis(analysis.uniqueRaterCount > 1 && !assign.practice ? analysis : null);
 
       // PLAN-13: Split-half reliability
       setSplitHalf(calculateSplitHalfReliability(texts, judgements, 20, 0.1));

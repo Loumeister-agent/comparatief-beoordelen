@@ -80,7 +80,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
     .filter(n => texts.some(t => coverNames(t.content, new Set([n])) !== t.content)).sort();
 
   const data: DatasetExport = {
-    assignment: { ...assignment, names },
+    assignment: { ...assignment, names, practice: undefined }, // de voorbeeldkeuzes van de oefening gaan niet mee
     // Op papier is de bestandsnaam gelijk aan de naam op het scherm; die blijft nodig om te koppelen
     texts: texts.map(t => t.originalFilename === t.anonymizedName || t.originalFilename === ADDED_BY_HAND ? t : { ...t, originalFilename: '' }),
     judgements: [], // geen oordelen — collega start blanco

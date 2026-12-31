@@ -18,6 +18,8 @@ import { TextProgressCard } from "@/components/compare/TextProgressCard";
 import { MyJudgementsDialog } from "@/components/compare/MyJudgementsDialog";
 import { useCompareData, useRaterIdentification } from "@/hooks/use-compare-data";
 import { useToast } from "@/hooks/use-toast";
+import { PracticeNote } from "@/components/PracticeNote";
+import { EXAMPLES } from "@/lib/practice";
 import { BackupNote } from "@/components/BackupNote";
 import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
@@ -344,7 +346,7 @@ const Compare = () => {
             </div>
             {manualPairSettled && (
               <p className="text-sm" role="status">
-                Over deze teksten is al een eindoordeel gegeven. Dat wijzig je bij de resultaten, onder "Meningsverschillen".
+                {assignment?.practice ? "Dit paar is al ingevuld als voorbeeld." : 'Over deze teksten is al een eindoordeel gegeven. Dat wijzig je bij de resultaten, onder "Meningsverschillen".'}
               </p>
             )}
           </div>
@@ -464,6 +466,7 @@ const Compare = () => {
                     : `Er is nog niet genoeg vergeleken. ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
               </p>
               {!received && !reliabilityAdvice?.isReliable && <p className="text-sm text-muted-foreground">{guideline}</p>}
+              {assignment?.practice && <p>Zo eindigt een ronde ook met je eigen teksten. Bekijk nu de uitslag van de oefening.</p>}
               <div className="flex flex-wrap gap-2">
                 {received && (
                   <Button onClick={() => saveFile(true)}>
@@ -473,7 +476,7 @@ const Compare = () => {
                 )}
                 <Button variant={received ? "outline" : "default"} onClick={() => navigate(`/results/${assignment?.id}`)}>Bekijk resultaten</Button>
               </div>
-              {!received && <BackupNote count={notBackedUp} onSave={() => saveFile(false)} />}
+              {!received && !assignment?.practice && <BackupNote count={notBackedUp} onSave={() => saveFile(false)} />}
               {undo && <p className="text-sm text-muted-foreground">{undo}</p>}
             </CardContent>
           </Card>
@@ -501,6 +504,17 @@ const Compare = () => {
 
       {/* Comparison Area */}
       <div className={`${leftText.pages || rightText.pages ? "max-w-[100rem]" : "max-w-6xl"} mx-auto p-3 pb-28 sm:px-6 sm:py-5`}>
+        {assignment?.practice && !showManual && (
+          <div className="mb-4 max-w-3xl mx-auto">
+            <PracticeNote title="Oefening met verzonnen teksten">
+              <p>
+                {EXAMPLES} keuzes zijn al ingevuld als voorbeeld. Jij maakt er nog {expectedTotal - totalJudgements}. Lees beide teksten en kies welke volgens jou beter is.
+                Er is geen goed of fout antwoord: soms heeft de ene tekst betere argumenten en de andere minder fouten.
+              </p>
+            </PracticeNote>
+          </div>
+        )}
+
         {/* Reliability advice */}
         {reliabilityAdvice?.isReliable && (
           <Alert className="mb-4">

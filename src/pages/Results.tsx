@@ -15,6 +15,7 @@ import { ResultsTable } from "@/components/results/ResultsTable";
 import { AnchorDialog } from "@/components/results/AnchorDialog";
 import { FeedbackDialog } from "@/components/results/FeedbackDialog";
 import { GroupsCard } from "@/components/results/GroupsCard";
+import { PracticeNote } from "@/components/PracticeNote";
 import { PerTextDialog } from "@/components/PerTextDialog";
 import { perTextOf } from "@/lib/per-text";
 import { GradeLine } from "@/components/results/GradeLine";
@@ -105,6 +106,28 @@ const Results = () => {
           onOwnJudgements={() => navigate(`/compare/${assignment?.id}?oordelen`)}
         />
 
+        {assignment?.practice && (
+          <PracticeNote title="Zo lees je deze uitslag">
+            <ol className="list-decimal pl-5 space-y-1">
+              {groups ? (
+                <>
+                  <li>De app verdeelt de teksten over drie groepen. Kijk eerst of je het daar ongeveer mee eens bent.</li>
+                  <li>Bij "Twijfel" ligt een tekst dicht bij een grens. Klik erop en lees die nog eens.</li>
+                  <li>Download de uitslag onderaan. Er staan geen cijfers in, want daarvoor is nog te weinig vergeleken. Cijfers zie je pas na ongeveer 18 extra keuzes.</li>
+                </>
+              ) : (
+                <>
+                  <li>De teksten staan op volgorde, met een cijfer. De gemiddelde tekst krijgt het basiscijfer.</li>
+                  <li>De veeg om de stip laat zien hoeveel een cijfer nog kan verschuiven.</li>
+                  <li>Klopt een cijfer niet met je eigen oordeel? Zet het vast met het potlood.</li>
+                </>
+              )}
+              <li>De ingevulde voorbeeldkeuzes tellen hier mee. Met je eigen teksten maak je alle keuzes zelf.</li>
+            </ol>
+            <p>Klaar met oefenen? Verwijder de oefening op het startscherm via "Meer".</p>
+          </PracticeNote>
+        )}
+
         {clash && (
           <div role="note" className="rounded-lg border border-destructive bg-card shadow-sm p-4 text-sm space-y-2">
             <p><strong>Niet alle oordelen tellen mee.</strong> {clash}</p>
@@ -172,6 +195,7 @@ const Results = () => {
         textId={selectedStudent?.textId ?? null}
         studentName={selectedStudent?.anonymizedName ?? ''}
         assignmentId={assignment?.id || 0}
+        practice={assignment?.practice}
         open={!!selectedStudent}
         onOpenChange={(open) => !open && setSelectedStudent(null)}
       />

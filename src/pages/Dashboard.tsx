@@ -33,6 +33,7 @@ const Dashboard = () => {
     handleExport,
     handleShare,
     handleSendBack,
+    handlePractice,
     handleDelete,
     handleDuplicate,
     handleImport,
@@ -85,6 +86,15 @@ const Dashboard = () => {
   const openHelp = (
     <p id="open-help" className="mt-3 text-sm text-muted-foreground max-w-prose">
       Kreeg je een bestand van een collega of heb je een back-up? Kies <strong>Bestand openen</strong>.
+      {assignments && !assignments.some(a => a.practice) && (
+        <span className="block mt-1">
+          Eerst oefenen?{' '}
+          <button type="button" onClick={handlePractice} className="rounded-md font-semibold text-foreground underline underline-offset-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            Probeer het met 12 verzonnen teksten
+          </button>
+          . Na zes keuzes zie je een uitslag.
+        </span>
+      )}
     </p>
   );
 

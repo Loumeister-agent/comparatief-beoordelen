@@ -28,6 +28,10 @@ Het is wel werk, en niet per se sneller dan cijfers geven. Een eerste ronde met 
 
 ## Hoe gebruik je de app?
 
+### Eerst oefenen
+
+Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 keuzes zijn er 36 als voorbeeld ingevuld. Jij maakt de laatste zes en ziet daarna een uitslag met uitleg.
+
 ### Alleen beoordelen
 
 1. Klik op **"Nieuwe opdracht"** op het startscherm
