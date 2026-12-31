@@ -192,6 +192,7 @@ it('zegt op het startscherm dat een collega nodig is als je zelf klaar bent maar
   render(at('/', '/', createElement(Dashboard)));
   await screen.findByText(/3 teksten · 3 vergelijkingen/);
   screen.getByText('Nog niet genoeg vergeleken. Laat ook een collega meebeoordelen.');
+  expect(document.querySelector('[style*="width: 100%"]')).toBeNull(); // geen volle balk
   expect(screen.queryByRole('button', { name: 'Ga verder' })).toBeNull();
   // Je oordelen blijven te herzien
   cleanup();
@@ -219,4 +220,48 @@ it('verlaagt het aantal vergelijkingen niet na eindoordelen: de keuzes van beide
   openCompare();
   await screen.findByText('Klaar: er is genoeg vergeleken');
   expect(counter()).toBe('110 vergelijkingen');
+});
+
+it('laat het label het geijkte en afgeronde cijfer volgen, zonder de cijfers te veranderen', async () => {
+  const pairs = Array.from({ length: 6 }, (_, a) => Array.from({ length: 5 - a }, (_, k) => [a + 1, a + k + 2])).flat();
+  await setup(6, pairs.map(([a, b], i) => vote('rater-sam', a, b, 'A', i)));
+  const load = async (meta: object) => {
+    await db.assignmentMeta.put({ assignmentId: 1, ...meta });
+    const { result } = renderHook(() => useResultsData(), {
+      wrapper: ({ children }: { children: ReactNode }) => at('/results/1', '/results/:assignmentId', children),
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    cleanup();
+    return result.current.results.map(r => `${r.grade} ${r.anchoredGrade ?? '-'} ${r.label}`);
+  };
+  expect(await load({ gradeRounding: 1 })).toMatchInlineSnapshot(`
+    [
+      "9 - Topgroep",
+      "8 - Bovengemiddeld",
+      "7 - Gemiddeld",
+      "7 - Gemiddeld",
+      "6 - Gemiddeld",
+      "5 - Ondergemiddeld",
+    ]
+  `);
+  expect(await load({ anchors: [{ textId: 1, grade: 7 }, { textId: 6, grade: 7 }] })).toMatchInlineSnapshot(`
+    [
+      "8.8 7 Gemiddeld",
+      "8 7 Gemiddeld",
+      "7.3 7 Gemiddeld",
+      "6.7 7 Gemiddeld",
+      "6 7 Gemiddeld",
+      "5.2 7 Gemiddeld",
+    ]
+  `);
+  expect(await load({ anchors: [{ textId: 1, grade: 9 }, { textId: 6, grade: 4 }] })).toMatchInlineSnapshot(`
+    [
+      "8.8 9 Topgroep",
+      "8 7.9 Bovengemiddeld",
+      "7.3 6.9 Bovengemiddeld",
+      "6.7 6.1 Gemiddeld",
+      "6 5.1 Gemiddeld",
+      "5.2 4 Ondergemiddeld",
+    ]
+  `);
 });
