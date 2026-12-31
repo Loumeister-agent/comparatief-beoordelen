@@ -309,8 +309,8 @@ const Compare = () => {
   const header = (
     <div className="border-b bg-card">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3">
-        <div className="flex items-center justify-between mb-3 gap-3">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
+          <div className="flex flex-1 items-center gap-2 min-w-36">
             <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Terug naar overzicht" title="Terug naar overzicht">
               <ArrowLeft className="w-4 h-4" />
             </Button>
@@ -334,7 +334,7 @@ const Compare = () => {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
             {myJudgements.length > 0 && (
               <Button variant="outline" onClick={() => setMyJudgementsOpen(true)}>
                 <ClipboardList className="w-4 h-4 sm:mr-2" />
