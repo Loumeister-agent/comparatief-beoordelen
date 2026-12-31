@@ -14,7 +14,7 @@ import { AnchorInfoCard } from "@/components/results/AnchorInfoCard";
 import { ResultsTable } from "@/components/results/ResultsTable";
 import { AnchorDialog } from "@/components/results/AnchorDialog";
 import { FeedbackDialog } from "@/components/results/FeedbackDialog";
-import { GradeHistogram } from "@/components/results/GradeHistogram";
+import { GradeLine } from "@/components/results/GradeLine";
 import { clashKey } from "@/lib/shared-file";
 
 const Results = () => {
@@ -55,7 +55,7 @@ const Results = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <p className="text-muted-foreground">Resultaten laden...</p>
       </div>
     );
@@ -68,15 +68,15 @@ const Results = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="border-b bg-card">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-3">
+    <div className="min-h-screen">
+      <div>
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <Button variant="ghost" size="icon" onClick={() => navigate("/")} className="no-print" aria-label="Terug naar overzicht" title="Terug naar overzicht">
               <ArrowLeft className="w-4 h-4" />
             </Button>
             <div className="min-w-0">
-              <h1 className="text-lg font-bold truncate">{assignment?.title}</h1>
+              <h1 className="text-lg font-extrabold leading-tight truncate">{assignment?.title}</h1>
               <p className="text-sm text-muted-foreground">Resultaten</p>
             </div>
           </div>
@@ -84,7 +84,7 @@ const Results = () => {
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-8 py-6 space-y-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-3 pb-12 space-y-6">
         <ReliabilityCard
           results={results}
           graphConnected={connected === true}
@@ -93,11 +93,13 @@ const Results = () => {
         />
 
         {clash && (
-          <div role="note" className="rounded-lg border border-destructive p-4 text-sm space-y-2">
+          <div role="note" className="rounded-lg border border-destructive bg-card shadow-sm p-4 text-sm space-y-2">
             <p><strong>Niet alle oordelen tellen mee.</strong> {clash}</p>
             <Button variant="outline" size="sm" className="no-print" onClick={hideClash}>Melding verbergen</Button>
           </div>
         )}
+
+        <GradeLine results={results} onSelectStudent={setSelectedStudent} />
 
         <AnchorInfoCard anchors={anchors} onClearAll={clearAllAnchors} />
 
@@ -105,35 +107,36 @@ const Results = () => {
           results={results}
           anchors={anchors}
           splitHalf={splitHalf}
+          gradingConfig={gradingConfig}
           onSelectStudent={setSelectedStudent}
           onOpenAnchorDialog={openAnchorDialog}
         />
 
         <div className="flex flex-wrap gap-2 no-print">
           <Button variant="outline" onClick={() => handleExport("xlsx")}>
-            <FileSpreadsheet className="w-4 h-4 mr-2" />
+            <FileSpreadsheet className="w-4 h-4" />
             Download Excel
           </Button>
           <Button variant="outline" onClick={() => handleExport("pdf")}>
-            <FileText className="w-4 h-4 mr-2" />
+            <FileText className="w-4 h-4" />
             Download PDF
           </Button>
           <Button variant="outline" onClick={() => setFeedbackDialogOpen(true)}>
-            <MessageSquare className="w-4 h-4 mr-2" />
+            <MessageSquare className="w-4 h-4" />
             Leerlingfeedback
           </Button>
           <Button variant="ghost" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>
             Meer
-            {moreOpen ? <ChevronUp className="w-4 h-4 ml-2" /> : <ChevronDown className="w-4 h-4 ml-2" />}
+            {moreOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </Button>
           {moreOpen && (
             <>
               <Button variant="ghost" onClick={() => handleExport("csv")}>
-                <Download className="w-4 h-4 mr-2" />
+                <Download className="w-4 h-4" />
                 Download CSV
               </Button>
               <Button variant="ghost" onClick={handleExportDataset}>
-                <Database className="w-4 h-4 mr-2" />
+                <Database className="w-4 h-4" />
                 Maak back-up
               </Button>
             </>
@@ -147,8 +150,6 @@ const Results = () => {
           />
         )}
         {raterAnalysis && <RaterOverviewCard raterAnalysis={raterAnalysis} />}
-
-        <GradeHistogram results={results} />
       </div>
 
       {/* Student Details Dialog */}

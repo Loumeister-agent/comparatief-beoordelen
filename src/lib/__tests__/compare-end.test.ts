@@ -79,7 +79,7 @@ it('biedt elk paar één keer aan, telt door en eindigt met een weg naar de resu
   screen.getByRole('button', { name: 'Bekijk resultaten' });
   const pairs = (await db.judgements.toArray()).map(j => pairKey(j.textAId, j.textBId));
   expect(new Set(pairs).size).toBe(15);
-});
+}, 20_000); // na elke keuze staat de krul even op het blad
 
 it('laat een collega dezelfde paren wel beoordelen, maar geen paar met een eindoordeel', async () => {
   await setup(3, [vote('rater-robin', 1, 2, 'A', 1), vote('rater-robin', 2, 3, 'A', 2), { ...vote('rater-robin', 1, 3, 'A', 3), isFinal: true }]);

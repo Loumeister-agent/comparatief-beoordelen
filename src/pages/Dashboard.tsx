@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Plus, FolderOpen, BookOpen, Search, X } from 'lucide-react';
+import { Plus, FolderOpen, Search, X } from 'lucide-react';
 import { Assignment } from '@/lib/db';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -11,6 +11,8 @@ import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
 import { GradingSettingsDialog } from '@/components/GradingSettingsDialog';
 import { HeaderNav } from '@/components/HeaderNav';
 import { AssignmentCard } from '@/components/dashboard/AssignmentCard';
+import { TryOut } from '@/components/dashboard/TryOut';
+import { Krul } from '@/components/Krul';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 
 const Dashboard = () => {
@@ -54,79 +56,89 @@ const Dashboard = () => {
     setEditTitle('');
   };
 
-  return (
-    <div className="min-h-screen bg-background">
-      <div className="border-b bg-card">
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8">
-          <div className="flex items-start justify-between gap-4 mb-2">
-            <h1 className="text-3xl sm:text-4xl font-bold">Vergelijkende beoordeling</h1>
-            <HeaderNav />
-          </div>
-          <p className="text-lg text-muted-foreground mb-6">
-            Vergelijk steeds twee leerlingteksten. De app maakt er een rangorde met cijfers van.
-          </p>
-          <div className="flex gap-3 flex-wrap">
-            <Button size="lg" onClick={() => navigate('/upload')}>
-              <Plus className="w-5 h-5 mr-2" />
-              Nieuwe opdracht
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={importing}
-              aria-describedby="open-help"
-            >
-              <FolderOpen className="w-5 h-5 mr-2" />
-              {importing ? 'Openen...' : 'Bestand openen'}
-            </Button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json,.csv,.xlsx,.xls"
-              className="hidden"
-              onChange={handleImport}
-            />
-          </div>
-          <p id="open-help" className="mt-3 text-sm text-muted-foreground">
-            Kreeg je een bestand van een collega of heb je een back-up? Kies <strong>Bestand openen</strong>.
-          </p>
-        </div>
-      </div>
+  const actions = (
+    <div className="flex gap-3 flex-wrap">
+      <Button size="lg" onClick={() => navigate('/upload')} className="max-sm:w-full">
+        <Plus className="w-5 h-5" />
+        Nieuwe opdracht
+      </Button>
+      <Button
+        size="lg"
+        variant="outline"
+        onClick={() => fileInputRef.current?.click()}
+        disabled={importing}
+        aria-describedby="open-help"
+        className="max-sm:w-full"
+      >
+        <FolderOpen className="w-5 h-5" />
+        {importing ? 'Openen...' : 'Bestand openen'}
+      </Button>
+    </div>
+  );
+  const openHelp = (
+    <p id="open-help" className="mt-3 text-sm text-muted-foreground max-w-prose">
+      Kreeg je een bestand van een collega of heb je een back-up? Kies <strong>Bestand openen</strong>.
+    </p>
+  );
 
-      {/* Main Content */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-8 py-8">
-        {assignments.length === 0 ? (
-          <ol className="grid gap-6 sm:grid-cols-3">
-            {[
-              ['Voeg teksten toe', 'Kies Word-bestanden, of typ alleen namen als de teksten op papier staan.'],
-              ['Kies steeds de betere', 'Je ziet twee teksten naast elkaar en klikt op de betere.'],
-              ['Bekijk de uitslag', 'Je krijgt een rangorde met cijfers. Die kun je downloaden.'],
-            ].map(([step, explanation], i) => (
-              <li key={step}>
-                <h2 className="font-semibold mb-1">{i + 1}. {step}</h2>
-                <p className="text-sm text-muted-foreground">{explanation}</p>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <div>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold">Je opdrachten</h2>
+  return (
+    <div className="min-h-screen">
+      <header className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center gap-2">
+        <Krul className="h-9 mr-1" />
+        <p className="flex-1 min-w-0 text-lg font-extrabold leading-tight">Vergelijkende beoordeling</p>
+        <Button variant="link" onClick={() => navigate('/readme')} className="text-foreground underline px-2">
+          Handleiding
+        </Button>
+        <HeaderNav />
+      </header>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,.csv,.xlsx,.xls"
+        className="hidden"
+        onChange={handleImport}
+      />
+
+      <main className="max-w-6xl mx-auto px-4 sm:px-8 pb-12">
+        {assignments?.length === 0 && (
+          <div className="grid gap-10 lg:gap-14 lg:grid-cols-[5fr_7fr] items-center pt-3 lg:min-h-[calc(100vh-9rem)]">
+            <div>
+              <h1 className="text-4xl sm:text-5xl font-extrabold leading-none sm:leading-none tracking-tight text-balance">
+                Leg twee teksten naast elkaar en kies de betere
+              </h1>
+              <p className="text-lg leading-snug text-muted-foreground mt-4 mb-6 max-w-prose">
+                Dat doe je een aantal keer. De app maakt van je keuzes een rangorde met cijfers. Het werkt met Word-bestanden en met teksten op papier.
+              </p>
+              {actions}
+              {openHelp}
+            </div>
+            <TryOut />
+          </div>
+        )}
+
+        {assignments && assignments.length > 0 && (
+          <>
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-5">
+              <h1 className="text-4xl font-extrabold leading-none tracking-tight">Je opdrachten</h1>
+              {actions}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              {openHelp}
               {assignments.length >= 4 && (
-                <div className="relative">
+                <div className="relative max-sm:w-full">
                   <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
                   <Input
                     placeholder="Zoek opdracht…"
+                    aria-label="Zoek opdracht"
                     value={assignmentFilter}
                     onChange={(e) => setAssignmentFilter(e.target.value)}
-                    className="pl-8 h-9 w-56"
+                    className="pl-8 pr-8 h-9 sm:w-56"
                   />
                   {assignmentFilter && (
                     <button
                       onClick={() => setAssignmentFilter('')}
                       aria-label="Zoekveld leegmaken"
-                      className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"
+                      className="absolute right-1 top-1 p-1.5 text-muted-foreground hover:text-foreground"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -134,40 +146,28 @@ const Dashboard = () => {
                 </div>
               )}
             </div>
-            <div className="grid gap-4">
-              {assignments
-                .filter(a => !assignmentFilter.trim() || a.title.toLowerCase().includes(assignmentFilter.trim().toLowerCase()))
-                .map((assignment) => (
-                <AssignmentCard
-                  key={assignment.id}
-                  assignment={assignment}
-                  stats={stats.get(assignment.id!) || { texts: 0, judgements: 0, reliableTexts: 0, raterCount: 0 }}
-                  onEdit={handleEditClick}
-                  onDelete={handleDelete}
-                  onDuplicate={handleDuplicate}
-                  onExport={handleExport}
-                  onShare={handleShare}
-                  onSendBack={handleSendBack}
-                  onManageStudents={(id, title) => setManagingStudents({ id, title })}
-                  onManageGrading={(id, title) => setManagingGrading({ id, title })}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* README Link */}
-        <div className="mt-8 text-center">
-          <Button
-            variant="link"
-            onClick={() => navigate('/readme')}
-            className="text-muted-foreground"
-          >
-            <BookOpen className="w-4 h-4 mr-2" />
-            Handleiding
-          </Button>
+        <div className="grid gap-5 md:grid-cols-2 items-start">
+          {assignments
+            .filter(a => !assignmentFilter.trim() || a.title.toLowerCase().includes(assignmentFilter.trim().toLowerCase()))
+            .map((assignment) => (
+            <AssignmentCard
+              key={assignment.id}
+              assignment={assignment}
+              stats={stats.get(assignment.id!) || { texts: 0, judgements: 0, reliableTexts: 0, raterCount: 0 }}
+              onEdit={handleEditClick}
+              onDelete={handleDelete}
+              onDuplicate={handleDuplicate}
+              onExport={handleExport}
+              onShare={handleShare}
+              onSendBack={handleSendBack}
+              onManageStudents={(id, title) => setManagingStudents({ id, title })}
+              onManageGrading={(id, title) => setManagingGrading({ id, title })}
+            />
+          ))}
         </div>
-      </div>
+          </>
+        )}
+      </main>
 
       {/* Edit Dialog */}
       <Dialog open={!!editingAssignment} onOpenChange={(open) => !open && setEditingAssignment(null)}>

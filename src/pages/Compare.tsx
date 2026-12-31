@@ -7,12 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, BarChart3, Info, AlertTriangle, ChevronDown, ChevronRight, Shuffle, ClipboardList, RotateCcw, Pencil, Send } from "lucide-react";
+import { ArrowLeft, BarChart3, AlertTriangle, ChevronDown, ChevronRight, Shuffle, ClipboardList, RotateCcw, Pencil, Send } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ToastAction } from "@/components/ui/toast";
 import { HeaderNav } from "@/components/HeaderNav";
+import { Krul } from "@/components/Krul";
 import { ChoiceButtons } from "@/components/compare/ChoiceButtons";
-import { TextCard } from "@/components/compare/TextCard";
+import { hasBody } from "@/components/compare/TextCard";
+import { TextPair } from "@/components/compare/TextPair";
 import { TextProgressCard } from "@/components/compare/TextProgressCard";
 import { MyJudgementsDialog } from "@/components/compare/MyJudgementsDialog";
 import { useCompareData, useRaterIdentification } from "@/hooks/use-compare-data";
@@ -21,6 +23,7 @@ import { exportDataset } from "@/lib/exportImport";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { pairKey } from "@/lib/utils";
+import { MARK_MS } from "@/lib/constants";
 
 const Compare = () => {
   const navigate = useNavigate();
@@ -75,8 +78,13 @@ const Compare = () => {
   const manualTextB = manualActive ? allTexts.find(t => t.id === Number(manualTextBId)) : undefined;
   const isManualPair = !!manualTextA && !!manualTextB;
   const displayPair = isManualPair ? { textA: manualTextA, textB: manualTextB } : pairs[currentIndex];
-  const order = displayPair && displayOrder(displayPair.textA, displayPair.textB, raterId);
-  const leftIsA = order?.leftIsA;
+  const nextOrder = displayPair && displayOrder(displayPair.textA, displayPair.textB, raterId);
+
+  // Na een keuze blijft het beoordeelde paar nog even staan, met de krul erop
+  const [marked, setMarked] = useState<{ order: NonNullable<typeof nextOrder>; side: Side; manual: boolean; revising: boolean } | null>(null);
+  const order = marked?.order ?? nextOrder;
+  const showManual = marked ? marked.manual : isManualPair;
+  const revising = marked ? marked.revising : !!supersedesId;
   const commentLeft = comments[order?.left.id ?? -1] ?? "";
   const commentRight = comments[order?.right.id ?? -1] ?? "";
 
@@ -112,9 +120,10 @@ const Compare = () => {
   const handleJudgement = useCallback(
     async (winner: "A" | "B" | "EQUAL") => {
       // Mislukt het opslaan, dan blijven de opmerkingen staan
-      if (!await rawHandleJudgement(winner, commentLeft, commentRight, isFinal)) return;
+      if (!await rawHandleJudgement(winner, commentLeft, commentRight, isFinal)) return false;
       clearJudgedComments();
       setIsFinal(false);
+      return true;
     },
     [rawHandleJudgement, commentLeft, commentRight, isFinal, clearJudgedComments],
   );
@@ -129,38 +138,42 @@ const Compare = () => {
     async (winner: "A" | "B" | "EQUAL") => {
       const aId = Number(manualTextAId);
       const bId = Number(manualTextBId);
-      if (!aId || !bId || aId === bId) return;
+      if (!aId || !bId || aId === bId) return false;
 
       // Opmerkingen staan op het scherm links en rechts
       const textA = allTexts.find(t => t.id === aId);
       const textB = allTexts.find(t => t.id === bId);
-      if (!textA || !textB) return;
+      if (!textA || !textB) return false;
 
       const { leftIsA } = displayOrder(textA, textB, raterId);
 
       const commentA = leftIsA ? commentLeft.trim() : commentRight.trim();
       const commentB = leftIsA ? commentRight.trim() : commentLeft.trim();
 
-      if (!await saveManualJudgement(aId, bId, winner, commentA, commentB, isFinal, supersedesId)) return;
+      if (!await saveManualJudgement(aId, bId, winner, commentA, commentB, isFinal, supersedesId)) return false;
       clearJudgedComments();
       setIsFinal(false);
       setManualActive(false);
       setManualTextAId("");
       setManualTextBId("");
       setSupersedesId(undefined);
+      return true;
     },
     [manualTextAId, manualTextBId, allTexts, commentLeft, commentRight, isFinal, saveManualJudgement, supersedesId, clearJudgedComments, raterId],
   );
 
-  const choose = useCallback((side: Side) => {
-    if (leftIsA === undefined) return;
-    void (isManualPair ? handleManualJudgement : handleJudgement)(winnerForSide(side, leftIsA));
-  }, [leftIsA, isManualPair, handleManualJudgement, handleJudgement]);
+  const choose = useCallback(async (side: Side) => {
+    if (!order || marked || saving) return;
+    setMarked({ order, side, manual: isManualPair, revising: !!supersedesId });
+    const saved = await (isManualPair ? handleManualJudgement : handleJudgement)(winnerForSide(side, order.leftIsA));
+    if (saved) setTimeout(() => setMarked(null), MARK_MS);
+    else setMarked(null);
+  }, [order, marked, saving, isManualPair, supersedesId, handleManualJudgement, handleJudgement]);
 
   // Een nieuw paar begint bovenaan, ook als je het vorige tot het eind las
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [displayPair?.textA.id, displayPair?.textB.id]);
+  }, [leftId, rightId]);
 
   // ─── Rater prompt ───
   if (showRaterPrompt) {
@@ -169,16 +182,16 @@ const Compare = () => {
     const nameMissing = received && isAnonymous && name.toLowerCase() === 'docent';
 
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="shadow-lg max-w-md w-full">
-          <CardContent className="p-6">
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <Card className="max-w-md w-full">
+          <CardContent className="p-6 sm:p-9">
             <form
               className="space-y-5"
               onSubmit={(e) => { e.preventDefault(); if ((name && !nameMissing) || nameOptional) handleRaterNameSubmit(name); }}
             >
               <div>
-                {assignment && <p className="text-sm font-medium text-primary mb-2">{assignment.title}</p>}
-                <h1 className="text-2xl font-bold mb-1">
+                {assignment && <p className="font-medium text-muted-foreground mb-2">{assignment.title}</p>}
+                <h1 className="text-3xl font-extrabold mb-2">
                   <label htmlFor="rater-name">Wat is je naam?</label>
                 </h1>
                 <p id="rater-name-help" className="text-sm text-muted-foreground">
@@ -212,7 +225,7 @@ const Compare = () => {
   // ─── Loading ───
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <p className="text-muted-foreground">Laden...</p>
       </div>
     );
@@ -300,22 +313,22 @@ const Compare = () => {
   };
   const sendBackButton = received && myJudgements.length > 0 && (
     <Button variant="outline" onClick={handleSendBack} title="Maak een bestand met je oordelen voor je collega">
-      <Send className="w-4 h-4 sm:mr-2" />
+      <Send className="w-4 h-4" />
       <span className="sr-only sm:not-sr-only">Stuur terug</span>
     </Button>
   );
 
   const progress = expectedTotal > 0 ? Math.min((totalJudgements / expectedTotal) * 100, 100) : 0;
   const header = (
-    <div className="border-b bg-card">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3">
-        <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
+    <div>
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 py-2 sm:py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <div className="flex flex-1 items-center gap-2 min-w-36">
             <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Terug naar overzicht" title="Terug naar overzicht">
               <ArrowLeft className="w-4 h-4" />
             </Button>
             <div className="min-w-0">
-              <h1 className="text-lg font-bold truncate">{assignment?.title}</h1>
+              <h1 className="text-lg font-extrabold leading-tight truncate">{assignment?.title}</h1>
               <p className="text-sm text-muted-foreground flex items-center flex-wrap gap-x-1">
                 {totalJudgements < expectedTotal ? `${totalJudgements} van ca. ${expectedTotal}` : totalJudgements} {expectedTotal === 1 ? "vergelijking" : "vergelijkingen"}
                 {raterName && (
@@ -337,38 +350,39 @@ const Compare = () => {
           <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
             {myJudgements.length > 0 && (
               <Button variant="outline" onClick={() => setMyJudgementsOpen(true)}>
-                <ClipboardList className="w-4 h-4 sm:mr-2" />
+                <ClipboardList className="w-4 h-4" />
                 <span className="hidden sm:inline">Mijn oordelen</span>
-                <span className="ml-1">({myJudgements.length})</span>
+                <span>({myJudgements.length})</span>
               </Button>
             )}
             {sendBackButton}
             {totalJudgements > 0 && (
               <Button variant={reliabilityAdvice?.isReliable ? "default" : "outline"} onClick={() => navigate(`/results/${assignment?.id}`)}>
-                <BarChart3 className="w-4 h-4 sm:mr-2" />
+                <BarChart3 className="w-4 h-4" />
                 <span className="sr-only sm:not-sr-only">Resultaten</span>
               </Button>
             )}
             <HeaderNav />
           </div>
         </div>
-        <Progress value={progress} className="h-2 bg-muted" aria-label="Voortgang" />
       </div>
+      <Progress value={progress} className="h-1 rounded-none bg-foreground/15" aria-label="Voortgang" />
     </div>
   );
 
   // ─── Klaar: geen paren meer voor deze beoordelaar ───
   if (!order) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen">
         {header}
-        <div className="max-w-3xl mx-auto px-4 sm:px-8 py-6">
+        <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8 sm:py-14">
           <Card>
-            <CardContent className="p-6 space-y-4">
-              <h2 className="text-lg font-semibold">
+            <CardContent className="p-6 sm:p-10 space-y-5">
+              {(received || reliabilityAdvice?.isReliable) && <Krul draw className="float-right ml-4 h-28 sm:h-40" />}
+              <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight text-balance">
                 {reliabilityAdvice?.isReliable ? "Klaar: de uitslag is betrouwbaar" : "Klaar: je hebt alle teksten met elkaar vergeleken"}
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-muted-foreground">
                 {received
                   ? "Maak nu het bestand met je oordelen en stuur het naar je collega."
                   : reliabilityAdvice?.isReliable
@@ -378,7 +392,7 @@ const Compare = () => {
               <div className="flex flex-wrap gap-2">
                 {received && (
                   <Button onClick={handleSendBack}>
-                    <Send className="w-4 h-4 mr-2" />
+                    <Send className="w-4 h-4" />
                     Stuur terug
                   </Button>
                 )}
@@ -411,15 +425,15 @@ const Compare = () => {
   const { left: leftText, right: rightText } = order;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       {header}
 
       {/* Comparison Area */}
-      <div className="max-w-7xl mx-auto p-3 pb-36 sm:p-6">
+      <div className="max-w-6xl mx-auto p-3 pb-28 sm:px-6 sm:py-5">
         {/* Reliability advice */}
         {reliabilityAdvice?.isReliable && (
-          <Alert className="mb-4 bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800">
-            <Info className="h-4 w-4" />
+          <Alert className="mb-4">
+            <Krul className="!top-2.5 h-8" />
             <AlertDescription className="ml-2">
               <strong>De uitslag is betrouwbaar.</strong> Je kunt stoppen en de resultaten bekijken. Doorgaan mag ook.
             </AlertDescription>
@@ -428,7 +442,7 @@ const Compare = () => {
 
         {/* Tie rate nudge (PLAN-9) */}
         {tieRate > 0.4 && (
-          <Alert className="mb-4 bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800">
+          <Alert className="mb-4">
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription className="ml-2">
               <div className="text-sm">
@@ -439,12 +453,12 @@ const Compare = () => {
         )}
 
         {/* Manual pair / revision indicator */}
-        {isManualPair && (
-          <Alert className={`mb-4 ${supersedesId ? "bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800" : "bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800"}`}>
-            {supersedesId ? <RotateCcw className="h-4 w-4" /> : <Shuffle className="h-4 w-4" />}
+        {showManual && (
+          <Alert className="mb-4">
+            {revising ? <RotateCcw className="h-4 w-4" /> : <Shuffle className="h-4 w-4" />}
             <AlertDescription className="ml-2 flex items-center justify-between">
               <span className="text-sm">
-                {supersedesId
+                {revising
                   ? <>Je <strong>herziet</strong> een eerder oordeel. Het nieuwe oordeel vervangt het oude.</>
                   : <>Je vergelijkt nu een <strong>zelf gekozen paar</strong>. Het oordeel telt gewoon mee.</>}
               </span>
@@ -461,52 +475,52 @@ const Compare = () => {
 
         {/* Leerdoel: leidraad voor beoordelaars */}
         {assignment?.leerdoel && (
-          <div className="mb-4 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+          <div className="mb-4 text-center max-w-prose mx-auto">
             <span className="font-medium">Leerdoel: </span>
             {assignment.leerdoel}
           </div>
         )}
 
         {/* Keuze: blijft in beeld tijdens het lezen; op een telefoon onderaan, waar je duim zit */}
-        <div className="sm:sticky sm:top-0 z-10 bg-background pb-4 pt-1">
-          <h2 className="text-lg font-semibold">Welke tekst is beter?</h2>
-          <p className="text-sm text-muted-foreground mb-3">
-            Lees beide teksten en kies de betere, ook als het verschil klein is.
+        <div className="sm:sticky sm:top-0 z-10 bg-desk pb-3 sm:pb-4 pt-1 text-center">
+          <h2 className="text-xl sm:text-2xl font-extrabold leading-tight">Welke tekst is beter?</h2>
+          <p className="text-sm text-muted-foreground sm:mb-3">
+            <span className="max-sm:hidden">Lees beide teksten en kies de betere, ook als het verschil klein is.</span>
+            <span className="sm:hidden">{hasBody(leftText) || hasBody(rightText) ? "Schuif opzij voor de andere tekst." : "Kies ook als het verschil klein is."}</span>
           </p>
-          <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:bg-background max-sm:p-3">
-            <ChoiceButtons left={leftText} right={rightText} onChoose={choose} disabled={saving} />
+          <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:bg-desk max-sm:p-3">
+            <ChoiceButtons left={leftText} right={rightText} onChoose={choose} disabled={saving || !!marked} />
           </div>
         </div>
 
         {/* Teksten, met de opmerking onder de tekst waar hij bij hoort */}
-        <div className="grid sm:grid-cols-2 gap-6">
-          {([
-            [leftText, "bg-[hsl(var(--choice-a))] text-white", commentLeft],
-            [rightText, "bg-[hsl(var(--choice-b))] text-white", commentRight],
-          ] as const).map(([text, colorClass, comment]) => (
-            <div key={text.id} className="min-w-0 space-y-4">
-              <TextCard text={text} colorClass={colorClass} />
-              <div>
-                <label htmlFor={`comment-${text.id}`} className="text-sm font-medium">
-                  Opmerking bij {text.anonymizedName} <span className="font-normal text-muted-foreground">(optioneel)</span>
-                </label>
-                <Textarea
-                  id={`comment-${text.id}`}
-                  value={comment}
-                  onChange={(e) => setComments(prev => ({ ...prev, [text.id!]: e.target.value }))}
-                  placeholder="Bijv. 'goede opbouw' of 'veel spelfouten'"
-                  rows={2}
-                  className="mt-2"
-                />
-              </div>
+        <TextPair
+          left={leftText}
+          right={rightText}
+          chosen={marked?.side}
+          leaving
+          footer={(text) => (
+            <div className="mt-6 border-t pt-4">
+              <label htmlFor={`comment-${text.id}`} className="text-sm font-medium">
+                Opmerking bij {text.anonymizedName} <span className="font-normal text-muted-foreground">(optioneel)</span>
+              </label>
+              <Textarea
+                id={`comment-${text.id}`}
+                value={comments[text.id!] ?? ""}
+                onChange={(e) => setComments(prev => ({ ...prev, [text.id!]: e.target.value }))}
+                readOnly={!!marked}
+                placeholder="Bijv. 'goede opbouw' of 'veel spelfouten'"
+                rows={2}
+                className="mt-2 min-h-0"
+              />
             </div>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">
+          )}
+        />
+        <p className="mt-3 text-sm text-muted-foreground text-center">
           Je ziet opmerkingen terug bij de resultaten en in de leerlingfeedback. Ze tellen niet mee voor het cijfer.
         </p>
 
-        {!isManualPair && (
+        {!showManual && (
           <div className="mt-8 space-y-4">
             <TextProgressCard items={textProgress} />
             {manualPairSelector}

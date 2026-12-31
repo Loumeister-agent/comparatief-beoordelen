@@ -24,7 +24,7 @@ export const HeaderNav = ({ className }: { className?: string }) => {
   return (
     <div className={`flex items-center gap-2${className ? ` ${className}` : ''}`}>
       <Button
-        variant="outline"
+        variant="ghost"
         size="icon"
         onClick={toggleDark}
         aria-label={isDark ? "Lichte weergave" : "Donkere weergave"}

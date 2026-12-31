@@ -28,7 +28,7 @@ export function useDashboardData() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[] | null>(null); // null: nog niet gelezen
   const [stats, setStats] = useState<Map<number, AssignmentStats>>(new Map());
   const [importing, setImporting] = useState(false);
 
@@ -61,8 +61,12 @@ export function useDashboardData() {
   }, []);
 
   useEffect(() => {
-    void loadAssignments();
-  }, [loadAssignments]);
+    loadAssignments().catch((error) => {
+      console.error('Load assignments error:', error);
+      setAssignments(prev => prev ?? []);
+      toast({ title: 'Je opdrachten konden niet worden gelezen', description: 'Ze zijn niet verwijderd. Laad de pagina opnieuw.', variant: 'destructive', duration: Infinity });
+    });
+  }, [loadAssignments, toast]);
 
   // ─── CRUD ───
 

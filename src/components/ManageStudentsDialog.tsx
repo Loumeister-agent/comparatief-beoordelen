@@ -175,6 +175,7 @@ export function ManageStudentsDialog({
                         size="sm"
                         onClick={() => handleDeleteStudent(student)}
                         disabled={loading}
+                        aria-label={`${student.anonymizedName} verwijderen`}
                       >
                         <Trash2 className="w-4 h-4 text-destructive dark:text-red-400" />
                       </Button>

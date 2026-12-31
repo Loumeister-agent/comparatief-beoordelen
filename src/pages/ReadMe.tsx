@@ -8,21 +8,21 @@ const ReadMe = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       {/* Header */}
-      <div className="bg-gradient-to-br from-primary/10 to-[hsl(var(--choice-b))]/10 border-b">
-        <div className="max-w-4xl mx-auto p-8">
+      <div>
+        <div className="max-w-4xl mx-auto px-4 sm:px-8 pt-4 pb-6">
           <div className="flex items-start justify-between mb-4">
             <Button
               variant="ghost"
               onClick={() => navigate('/')}
             >
-              <ArrowLeft className="w-4 h-4 mr-2" />
+              <ArrowLeft className="w-4 h-4" />
               Terug naar overzicht
             </Button>
             <HeaderNav />
           </div>
-          <h1 className="text-4xl font-bold mb-4">Handleiding</h1>
+          <h1 className="text-4xl sm:text-5xl font-extrabold leading-none tracking-tight mb-3">Handleiding</h1>
           <p className="text-xl text-muted-foreground">
             Stap voor stap uitleg over vergelijkende beoordeling
           </p>
@@ -30,10 +30,10 @@ const ReadMe = () => {
       </div>
 
       {/* Content */}
-      <div className="max-w-4xl mx-auto p-8 space-y-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-8 pb-12 space-y-6">
 
         {/* Quick Start */}
-        <Card className="border-primary/30 bg-primary/5">
+        <Card>
           <CardHeader>
             <CardTitle>Snel aan de slag</CardTitle>
           </CardHeader>
@@ -169,7 +169,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Wanneer stoppen?</h4>
               <p className="text-muted-foreground">
-                Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, verschijnt een groen bericht: <strong>"De uitslag is betrouwbaar"</strong>. Je kunt dan stoppen, maar doorgaan mag. Je krijgt elk paar maar één keer. Bij een kleine groep zijn de paren op voordat de uitslag betrouwbaar is; laat dan een collega meebeoordelen. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
+                Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, verschijnt een bericht met een rode krul: <strong>"De uitslag is betrouwbaar"</strong>. Je kunt dan stoppen, maar doorgaan mag. Je krijgt elk paar maar één keer. Bij een kleine groep zijn de paren op voordat de uitslag betrouwbaar is; laat dan een collega meebeoordelen. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
               </p>
             </div>
 
@@ -205,6 +205,12 @@ const ReadMe = () => {
                   <strong>Cijfer</strong> — automatisch berekend. De gemiddelde leerling krijgt standaard een 7,0. Dit kun je aanpassen via "Cijferinstellingen" op het startscherm.
                 </li>
                 <li>
+                  <strong>De cijferlijn</strong>: elke tekst ligt als een blad op de plek van het cijfer. Zo zie je welke teksten dicht bij elkaar liggen en waar een gat zit.
+                </li>
+                <li>
+                  <strong>Plek</strong>: de veeg laat zien hoeveel een cijfer nog kan verschuiven. Hoe breder de veeg, hoe minder zeker het cijfer.
+                </li>
+                <li>
                   <strong>Label</strong> — Topgroep (beste 10%), Bovengemiddeld, Gemiddeld, of Onder gemiddeld (onderste 10%).
                 </li>
               </ul>
@@ -215,15 +221,15 @@ const ReadMe = () => {
               <p className="text-muted-foreground mb-2">Bovenaan zie je of de uitslag betrouwbaar is:</p>
               <ul className="space-y-2">
                 <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
+                  <CheckCircle className="w-5 h-5 text-secondary flex-shrink-0 mt-0.5" />
                   <span className="text-muted-foreground"><strong>De uitslag is betrouwbaar</strong> — er zijn genoeg vergelijkingen gedaan. Je kunt de cijfers gebruiken.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 text-foreground flex-shrink-0 mt-0.5" />
                   <span className="text-muted-foreground"><strong>Bijna klaar</strong> — nog een paar vergelijkingen nodig. De rangorde is al grotendeels stabiel.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 text-foreground flex-shrink-0 mt-0.5" />
                   <span className="text-muted-foreground"><strong>Voorlopige uitslag</strong> — er zijn nog te weinig vergelijkingen. Klik op "Verder vergelijken".</span>
                 </li>
               </ul>

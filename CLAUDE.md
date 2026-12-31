@@ -27,7 +27,7 @@ npm run lint         # ESLint
 npm run preview      # preview production build
 ```
 
-**Testing**: Vitest is configured with 113 tests across 10 test files in `src/lib/__tests__/`. Run with `npx vitest run`.
+**Testing**: Vitest is configured with 193 tests across 21 test files in `src/lib/__tests__/`. Run with `npx vitest run`.
 
 ## Architecture
 
@@ -84,12 +84,15 @@ npm run preview      # preview production build
   - `DisagreementsCard.tsx` — collapsible list of contested pairs
   - `AnchorInfoCard.tsx` — anchor status banner with clear-all button
   - `ResultsTable.tsx` — sortable results table with search, fixed grades ("Cijfer vastzetten"), "Toon achtergrondscores" (theta, SE, infit, split-half)
-  - `GradeHistogram.tsx` — grade distribution bar chart (pure CSS)
+  - `GradeLine.tsx` — every text as a sheet at its grade, shows gaps and clusters (`lib/grade-line.ts`)
   - `AnchorDialog.tsx` — set/edit/remove anchor grade for a text
   - `FeedbackDialog.tsx` — configure and trigger per-student feedback PDF export
-- `compare/TextCard.tsx` — text display card (plain text, HTML, paper-only; fullscreen dialog)
+- `Krul.tsx` — the red approval mark ("krul"): logo, choice made, result reliable
+- `compare/TextPair.tsx` — the two sheets side by side, on a phone as swipeable sheets; shared by Compare and Discuss
+- `compare/TextCard.tsx` — one sheet (plain text, HTML, paper-only; fullscreen dialog)
 - `compare/TextProgressCard.tsx` — per-text SE/comparison progress overview
 - `compare/MyJudgementsDialog.tsx` — review/revise past judgements dialog
+- `dashboard/TryOut.tsx` — three choices on the empty start screen that show what comparing is; saves nothing
 - `dashboard/AssignmentCard.tsx` — per-assignment card with stats and action buttons
 - `ui/` — shadcn-ui component library (do not edit directly)
 
@@ -150,6 +153,12 @@ Topgroep (top 10%), Bovengemiddeld (11-50%), Gemiddeld (51-90%), Onder gemiddeld
 - New features should not clutter the main workflow (Upload -> Compare -> Results).
 - When in doubt, hide advanced options in a settings dialog or collapsible section.
 
+### Visual style ("De krul")
+White sheets on a desk, marked with a red pen. Tokens live in `src/index.css`.
+- `bg-desk` is the page, `bg-card`/`bg-background` is paper; `font-read` (Literata) is for student texts, the rest is Alegreya Sans. Fonts are served from `public/fonts/`, never from outside.
+- Red (`--pen`) only marks a choice or a finished result. Deleting uses `destructive` with an icon and text.
+- The left and right choice buttons have the same color, so color cannot steer the judgement. Never show the current ranking while comparing.
+
 ### Code style
 - Use the existing `@/` path alias (maps to `src/`)
 - Use shared utilities from `src/lib/utils.ts` (e.g., `pairKey()` for pair keys)
@@ -176,15 +185,15 @@ All of the following are live in the current codebase. See `ROADMAP.md` for pend
 | PLAN-1 | Multi-rater collaboration: rater identification, JSON share/merge, per-rater overview, disagreements | `Compare.tsx`, `rater-analysis.ts`, `Results.tsx` |
 | PLAN-2 | Judge consistency metrics: agreement %, tie rate, pairwise disagreements | `rater-analysis.ts`, `RaterOverviewCard.tsx`, `DisagreementsCard.tsx` |
 | PLAN-3 | Item infit/outfit per text (threshold 0.7–1.3), shown behind technical-details toggle | `bradley-terry.ts`, `ResultsTable.tsx` |
-| PLAN-4 | 113 unit tests across 10 files | `src/lib/__tests__/` |
+| PLAN-4 | 193 unit tests across 21 files | `src/lib/__tests__/` |
 | PLAN-6 | Anchor-based grading: schema v9 `anchors`, single-anchor offset, multi-anchor least-squares | `anchor-grading.ts`, `AnchorDialog.tsx`, `AnchorInfoCard.tsx` |
 | PLAN-9 | Tie guidance: nudge shown when rater's tie rate exceeds 40% | `Compare.tsx` |
-| PLAN-10 | Per-text SE progress card on Compare page (worst-first, color-coded) | `compare/TextProgressCard.tsx` |
+| PLAN-10 | Per-text SE progress card on Compare page (worst-first) | `compare/TextProgressCard.tsx` |
 | PLAN-11 | UX polish: 8 teacher-facing improvements (labels, hints, tooltips) | Various |
 | PLAN-12 | Judge infit per rater (requires ≥10 judgements; flags >1.2 / >1.5) | `rater-analysis.ts`, `RaterOverviewCard.tsx` |
 | PLAN-13 | Split-half reliability: 20 Monte Carlo splits, Spearman-Brown correction | `split-half.ts`, `ResultsTable.tsx` |
 | PLAN-19 | Undo/review judgements: 5s toast, revise-in-place dialog, `supersedesJudgementId` | `MyJudgementsDialog.tsx`, `use-compare-data.ts` |
-| UI-1 | Grade distribution histogram (pure CSS, no chart library) | `GradeHistogram.tsx` |
+| UI-1 | Grade line: texts as sheets at their grade (replaces the histogram) | `GradeLine.tsx`, `grade-line.ts` |
 | UI-2 | Student name search/filter in Results table | `ResultsTable.tsx` |
 | UI-3 | Grade rounding toggle (0.1 / 0.5 / 1) stored on `assignmentMeta.gradeRounding` | `GradingSettingsDialog.tsx`, `use-results-data.ts` |
 | UI-4 | Assignment duplication (clones texts, excludes judgements/meta) | `use-dashboard-data.ts`, `AssignmentCard.tsx` |
