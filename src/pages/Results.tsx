@@ -15,6 +15,7 @@ import { ResultsTable } from "@/components/results/ResultsTable";
 import { AnchorDialog } from "@/components/results/AnchorDialog";
 import { FeedbackDialog } from "@/components/results/FeedbackDialog";
 import { GradeLine } from "@/components/results/GradeLine";
+import { clashKey } from "@/lib/shared-file";
 
 const Results = () => {
   const navigate = useNavigate();
@@ -41,6 +42,7 @@ const Results = () => {
 
   // Local UI state
   const [moreOpen, setMoreOpen] = useState(false);
+  const [clashHidden, setClashHidden] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<ExportData | null>(null);
   const [feedbackDialogOpen, setFeedbackDialogOpen] = useState(false);
   const [anchorDialogOpen, setAnchorDialogOpen] = useState(false);
@@ -58,6 +60,12 @@ const Results = () => {
       </div>
     );
   }
+
+  const clash = assignment && !clashHidden ? localStorage.getItem(clashKey(assignment.id!)) : null;
+  const hideClash = () => {
+    localStorage.removeItem(clashKey(assignment!.id!));
+    setClashHidden(true);
+  };
 
   return (
     <div className="min-h-screen">
@@ -83,6 +91,13 @@ const Results = () => {
           allPairsJudged={allPairsJudged}
           onContinue={() => navigate(`/compare/${assignment?.id}`)}
         />
+
+        {clash && (
+          <div role="note" className="rounded-lg border border-destructive bg-card shadow-sm p-4 text-sm space-y-2">
+            <p><strong>Niet alle oordelen tellen mee.</strong> {clash}</p>
+            <Button variant="outline" size="sm" className="no-print" onClick={hideClash}>Melding verbergen</Button>
+          </div>
+        )}
 
         <GradeLine results={results} onSelectStudent={setSelectedStudent} />
 
