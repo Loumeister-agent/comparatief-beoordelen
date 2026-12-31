@@ -54,43 +54,7 @@ export function calculateBradleyTerry(
     }
   }
 
-  const theta = new Array(n).fill(0);
-
-  const maxIter = 100;
-  const tol = 1e-6;
-  for (let iter = 0; iter < maxIter; iter++) {
-    const grad = new Array(n).fill(0);
-    const Hdiag = new Array(n).fill(lambda);
-
-    for (let i = 0; i < n; i++) {
-      let wins_i = 0;
-      for (let j = 0; j < n; j++) {
-        if (i === j) continue;
-        wins_i += w_ij[i][j];
-      }
-      grad[i] = wins_i - lambda * theta[i];
-
-      for (let j = 0; j < n; j++) {
-        const nij = n_ij[i][j];
-        if (i === j || nij === 0) continue;
-        const pij = 1 / (1 + Math.exp(theta[j] - theta[i]));
-        grad[i] -= nij * pij;
-        Hdiag[i] += nij * pij * (1 - pij);
-      }
-    }
-
-    let maxChange = 0;
-    for (let i = 0; i < n; i++) {
-      const delta = grad[i] / Math.max(Hdiag[i], 1e-12);
-      theta[i] += delta;
-      if (Math.abs(delta) > maxChange) maxChange = Math.abs(delta);
-    }
-
-    const meanTheta = theta.reduce((a, b) => a + b, 0) / n;
-    for (let i = 0; i < n; i++) theta[i] -= meanTheta;
-
-    if (maxChange < tol) break;
-  }
+  const theta = fitThetas(n_ij, w_ij, lambda);
 
   const H: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
   for (let i = 0; i < n; i++) {
@@ -197,6 +161,53 @@ export function calculateBradleyTerry(
     isGraphConnected: compCount === 1,
     components: compCount,
   }));
+}
+
+/**
+ * Newton met de volledige matrix. Elke stap wordt gehalveerd tot de fit niet slechter wordt: zonder die rem
+ * kan de berekening doorschieten en de rangorde omkeren (2 teksten, 3 keer A en 1 keer B).
+ */
+export function fitThetas(n_ij: number[][], w_ij: number[][], lambda: number): number[] {
+  const n = n_ij.length;
+  const loss = (theta: number[]) => {
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      sum += (lambda / 2) * theta[i] ** 2;
+      for (let j = 0; j < n; j++) if (w_ij[i][j] > 0) sum += w_ij[i][j] * Math.log1p(Math.exp(theta[j] - theta[i]));
+    }
+    return sum;
+  };
+
+  let theta: number[] = new Array(n).fill(0);
+  for (let iter = 0; iter < 100; iter++) {
+    const grad = theta.map((t) => -lambda * t);
+    const H = theta.map((_, i) => theta.map((_, j) => (i === j ? lambda : 0)));
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (i === j || n_ij[i][j] === 0) continue;
+        const p = 1 / (1 + Math.exp(theta[j] - theta[i]));
+        const v = n_ij[i][j] * p * (1 - p);
+        grad[i] += w_ij[i][j] - n_ij[i][j] * p;
+        H[i][i] += v;
+        H[i][j] -= v;
+      }
+    }
+    const L = choleskyDecompose(H);
+    if (!L) break;
+    const delta = backSubstitutionTranspose(L, forwardSubstitution(L, grad));
+    if (Math.max(...delta.map(Math.abs)) < 1e-6) break;
+
+    const current = loss(theta);
+    let step = 1;
+    let next = theta.map((t, i) => t + delta[i]);
+    // Marge voor afronding: vlak bij de oplossing is het verschil kleiner dan de rekenprecisie
+    while (step > 1e-6 && loss(next) > current + 1e-9) {
+      step /= 2;
+      next = theta.map((t, i) => t + step * delta[i]);
+    }
+    theta = next;
+  }
+  return theta;
 }
 
 function countGraphComponents(n_ij: number[][]): number {
