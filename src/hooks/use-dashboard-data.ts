@@ -63,8 +63,8 @@ export function useDashboardData() {
   useEffect(() => {
     loadAssignments().catch((error) => {
       console.error('Load assignments error:', error);
-      setAssignments([]);
-      toast({ title: 'Je opdrachten konden niet worden gelezen', description: 'Ze zijn niet verwijderd. Laad de pagina opnieuw.', variant: 'destructive' });
+      setAssignments(prev => prev ?? []);
+      toast({ title: 'Je opdrachten konden niet worden gelezen', description: 'Ze zijn niet verwijderd. Laad de pagina opnieuw.', variant: 'destructive', duration: Infinity });
     });
   }, [loadAssignments, toast]);
 
