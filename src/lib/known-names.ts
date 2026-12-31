@@ -24,7 +24,7 @@ export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'a
     for (const w of new Set((t.content.match(/[\p{L}\p{M}]+/gu) ?? []).filter(w => /^\p{Ll}/u.test(w)).map(fold))) ordinary.set(w, (ordinary.get(w) ?? 0) + 1);
   }
   // Een woord in de meeste bestandsnamen is de titel van de opdracht, geen naam
-  return new Set([...count].filter(([w, n]) => n <= Math.max(2, texts.length / 2) && (ordinary.get(w) ?? 0) < 2).map(([w]) => w));
+  return new Set([...count].filter(([w, n]) => (n === 1 || (n < texts.length && n <= Math.max(2, texts.length / 2))) && (ordinary.get(w) ?? 0) < 2).map(([w]) => w));
 }
 
 /** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. */
