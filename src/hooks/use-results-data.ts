@@ -15,6 +15,7 @@ import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half
 import { isConnected } from "@/lib/graph";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF } from "@/lib/export";
 import { exportDataset } from "@/lib/exportImport";
+import { pairKey } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 export interface GradingConfig {
@@ -46,6 +47,7 @@ export function useResultsData() {
   const [results, setResults] = useState<ExportData[]>([]);
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [allPairsJudged, setAllPairsJudged] = useState(false);
   const [raterAnalysis, setRaterAnalysis] = useState<RaterAnalysis | null>(null);
   const [splitHalf, setSplitHalf] = useState<SplitHalfResult | null>(null);
   const [anchors, setAnchors] = useState<Anchor[]>([]);
@@ -77,6 +79,7 @@ export function useResultsData() {
 
       // Connectedness check
       setConnected(isConnected(texts, judgements));
+      setAllPairsJudged(new Set(judgements.map(j => pairKey(j.textAId, j.textBId))).size >= (texts.length * (texts.length - 1)) / 2);
 
       // Meta + grading config
       const meta = await db.assignmentMeta.get(id);
@@ -289,6 +292,7 @@ export function useResultsData() {
     results,
     loading,
     connected,
+    allPairsJudged,
     raterAnalysis,
     splitHalf,
     anchors,

@@ -9,6 +9,7 @@ import { getReliabilityStatus } from "@/lib/reliability-status";
 interface ReliabilityCardProps {
   results: ExportData[];
   graphConnected: boolean;
+  allPairsJudged: boolean;
   onContinue: () => void;
 }
 
@@ -18,12 +19,16 @@ const MESSAGES = {
   insufficient: ["Voorlopige uitslag", "Vergelijk verder: de rangorde en de cijfers kunnen nog flink veranderen."],
 } as const;
 
-export function ReliabilityCard({ results, graphConnected, onContinue }: ReliabilityCardProps) {
+// Alle paren zijn gedaan: verder vergelijken helpt dezelfde beoordelaar niet
+const EXHAUSTED = ["Voorlopige uitslag", "Alle teksten zijn met elkaar vergeleken. Laat een collega meebeoordelen voor een betrouwbaardere uitslag."] as const;
+
+export function ReliabilityCard({ results, graphConnected, allPairsJudged, onContinue }: ReliabilityCardProps) {
   if (results.length === 0) return null;
 
   const status = getReliabilityStatus(results, graphConnected);
   const isReliable = status === "reliable";
-  const [title, advice] = MESSAGES[status];
+  const exhausted = allPairsJudged && !isReliable;
+  const [title, advice] = exhausted ? EXHAUSTED : MESSAGES[status];
   const enough = results.filter(r => r.standardError <= SE_RELIABLE).length;
   const Icon = isReliable ? CheckCircle : AlertCircle;
 
@@ -36,10 +41,10 @@ export function ReliabilityCard({ results, graphConnected, onContinue }: Reliabi
           <p className="text-sm text-muted-foreground">
             {!graphConnected
               ? "Sommige teksten zijn nog niet met de rest vergeleken. Vergelijk verder voor een volledige rangorde."
-              : isReliable ? advice : `${advice} ${enough} van de ${results.length} teksten zijn vaak genoeg vergeleken.`}
+              : isReliable || exhausted ? advice : `${advice} ${enough} van de ${results.length} teksten zijn vaak genoeg vergeleken.`}
           </p>
         </div>
-        <Button variant={isReliable ? "outline" : "default"} onClick={onContinue} className="no-print">
+        <Button variant={isReliable || exhausted ? "outline" : "default"} onClick={onContinue} className="no-print">
           Verder vergelijken
         </Button>
       </CardContent>
