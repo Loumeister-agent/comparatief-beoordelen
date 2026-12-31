@@ -9,6 +9,7 @@ import { exportDataset, exportTextsOnly, importCSV, importDataset, importResults
 import { saveAssignmentMeta } from '../assignment-meta';
 import { isReceived, openDataset, withReceivedCheck } from '../shared-file';
 import { calculateBradleyTerry } from '../bradley-terry';
+import { groupsOnly, perTextOf } from '../per-text';
 import { getEffectiveJudgements } from '../effective-judgements';
 
 // Node kent geen FileReader; de import gebruikt alleen deze twee methoden.
@@ -77,6 +78,27 @@ describe('bestaande gegevens', () => {
     await importDataset(new File([JSON.stringify(backup)], 'oud.json'));
     const imported = await db.assignments.where('title').equals('Verzonnen back-up').first();
     expect(await ranking(imported!.id!)).toEqual(await ranking(1));
+  });
+
+  it('bewaart het gekozen aantal in back-up en deelbestand, en laat oudere opdrachten op 20 met cijfers', async () => {
+    expect(groupsOnly(await db.assignments.get(1), [3, 3, 3, 3])).toBe(false);
+    expect(perTextOf(await db.assignments.get(1))).toBe(20);
+
+    let blob!: Blob;
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} });
+    vi.stubGlobal('document', { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } });
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { blob = b as Blob; return 'blob:x'; });
+    for (const [title, write] of [['Verzonnen keuze', exportDataset], ['Verzonnen gedeelde keuze', exportTextsOnly]] as const) {
+      const id = await db.assignments.add({ ...assignment, title, comparisonsPerText: 7 });
+      await db.texts.bulkAdd(texts.map(({ id: _, ...t }) => ({ ...t, assignmentId: id })));
+      await write(id);
+      await db.assignments.delete(id);
+      await db.texts.where('assignmentId').equals(id).delete();
+      await importDataset(new File([blob], 'keuze.json'));
+      expect(perTextOf(await db.assignments.where('title').equals(title).first())).toBe(7);
+    }
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('importeert oude Excel-resultaten met dezelfde rangorde en cijfers', async () => {
@@ -218,6 +240,7 @@ describe('instellingen bewaren', () => {
 describe('instellingen in de back-up', () => {
   let blob: Blob;
   beforeAll(() => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} });
     vi.stubGlobal('document', { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } });
     vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { blob = b as Blob; return 'blob:x'; });
     vi.stubGlobal('localStorage', { getItem: (k: string) => (k === 'raterName' ? 'Verzonnen Afzender' : null) });
@@ -287,6 +310,7 @@ describe('instellingen in de back-up', () => {
 describe('gelijke namen en oude back-ups', () => {
   let blob: Blob;
   beforeAll(() => {
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} });
     vi.stubGlobal('document', { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } });
     vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { blob = b as Blob; return 'blob:x'; });
   });

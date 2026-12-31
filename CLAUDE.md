@@ -48,7 +48,9 @@ npm run preview      # preview production build
 | `bradley-terry.ts` | BT model fitting (damped Newton, `fitThetas`, shared with `split-half.ts`), full Hessian SE via Cholesky |
 | `pairing.ts` | Smart pair generation: bridging phase + intra-component scoring |
 | `reliability.ts` | Stop advice on the compare screen (rule from `reliability-status.ts`), plus diagnostics: core SE, ladder evidence, convergence |
-| `constants.ts` | All thresholds (COMPARISONS_TARGET=20, COMPARISONS_MODERATE=14, etc.) |
+| `constants.ts` | Thresholds for pair choice and labels |
+| `per-text.ts` | The teacher's choice per assignment (`comparisonsPerText`): default, workload, time and what to expect, and from which average grades are shown (`GRADES_FROM`) |
+| `groups.ts` | First round: three groups with doubtful texts instead of grades |
 | `effective-judgements.ts` | Filters raw judgements: moderation overrides, per-rater dedup |
 | `db.ts` | Dexie schema v9 (6 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta) |
 | `graph.ts` | DFS connectivity check |
@@ -63,7 +65,7 @@ npm run preview      # preview production build
 | `anchor-grading.ts` | Anchor-based grading: refit linear transform through teacher-set anchor points |
 | `grade-label.ts` | Label (Topgroep, Bovengemiddeld, ...) from the shown grade and its distance to the average |
 | `assignment-meta.ts` | Save per-assignment settings, also when the row does not exist yet |
-| `reliability-status.ts` | The one norm for "enough comparisons" on all screens: average 20 per text, none below 14, connected graph; also number left, per-person advice, which pairs still help (`helpfulPairs`) and what helps when they run out (`whatHelps`) |
+| `reliability-status.ts` | The one norm for "enough comparisons" on all screens: the chosen average per text, none below 70% of it, connected graph; also number left, per-person advice, which pairs still help (`helpfulPairs`) and what helps when they run out (`whatHelps`) |
 | `utils.ts` | Shared utilities (pairKey, kendallTau, cn) |
 
 ### Custom Hooks (src/hooks/)
@@ -79,10 +81,12 @@ npm run preview      # preview production build
 ### Components (src/components/)
 
 - `HeaderNav.tsx` — dark mode toggle (accepts optional `className`)
+- `PerTextChoice.tsx` / `PerTextDialog.tsx` — choose how often each text is compared, with work and expectation up front (Upload, dashboard, results)
 - `GradingSettingsDialog.tsx` — configure base grade, scale, min/max, rounding
 - `ManageStudentsDialog.tsx` — edit student list for an assignment
 - `StudentDetailsDialog.tsx` — detailed per-student scores modal
 - `results/` — Results page subcomponents:
+  - `GroupsCard.tsx` — result of a first round: three groups, no order, no grades
   - `ReliabilityCard.tsx` — one status message + "Verder vergelijken" button, or "Mijn oordelen" when this rater has no useful pairs left
   - `RaterOverviewCard.tsx` — collapsible per-rater stats table with judge infit
   - `DisagreementsCard.tsx` — collapsible list of contested pairs
@@ -106,7 +110,7 @@ npm run preview      # preview production build
 
 ```
 assignments:   ++id, title, createdAt
-                 fields: title, genre, createdAt, updatedAt, numComparisons? (old, not used), names? (from a shared file)
+                 fields: title, genre, createdAt, updatedAt, comparisonsPerText?, numComparisons? (old, not used), names? (from a shared file)
 texts:         ++id, assignmentId, anonymizedName
                  fields: content, contentHtml?, pages? (JPEG blobs), originalFilename, anonymizedName, createdAt
 judgements:    ++id, assignmentId, pairKey, textAId, textBId, raterId, supersedesJudgementId, createdAt
@@ -137,10 +141,12 @@ When changing the schema, increment the version number in `db.ts` and add an `.u
 - Both `Results.tsx` and `Compare.tsx` use this filter. Never pass raw judgements to `calculateBradleyTerry`.
 
 ### Pairing strategy
-Two phases: (1) **bridging** to connect disconnected graph components, (2) **intra-component** scoring that considers Fisher information, SE priority, core/wing composition, exposure balance. The `underCap` gate requires at least one text in the pair to be below `COMPARISONS_TARGET` (AND logic, not OR). `nextPairs` stops when the norm is met, not on SE.
+Two phases: (1) **bridging** to connect disconnected graph components, (2) **intra-component** scoring that considers Fisher information, SE priority, core/wing composition, exposure balance. The `underCap` gate requires at least one text in the pair to be below the chosen number (AND logic, not OR). `nextPairs` stops when the norm is met, not on SE.
 
-### Norm: 20 comparisons per text
-Total = texts x 10, from Kinnear, Jones & Davies (2025) and Verhavert et al. (2019). It is a guideline from non-adaptive studies, so the UI never promises a reliability of .80. Each rater judges a pair once, so raters x (texts - 1) < 20 means more raters are needed. A stored `numComparisons` is ignored.
+### The teacher chooses the number of comparisons per text
+`Assignment.comparisonsPerText` (5 to 20, suggestion 7). Missing or invalid means 20: that was the fixed norm, so older assignments and back-ups keep their behaviour and grades. No index changed, so the schema stays v9. Total = texts x number / 2. Each rater judges a pair once, so raters x (texts - 1) < number means more raters are needed.
+
+Below an average of `GRADES_FROM` (10) an assignment with a choice shows three groups and doubtful texts: no grades, rank, order or scores on screen or in any export (`ExportData.place` switches all of them). The expectation shown up front is an estimate from research (Kinnear, Jones & Davies 2025; Verhavert et al. 2019) and simulation. Keep it coarse and never promise a reliability.
 
 ### Photos live on the text row
 `Text.pages` holds JPEG blobs (max 2000 px); no table or index changed, so the schema stays v9 and deleting a text deletes its photos. In JSON files each page is a `data:image/jpeg` URL. Covers are painted into the image before it is stored, so a covered name is in no back-up or shared file. "Deel met collega" leaves out `originalFilename` and sends `assignment.names` (only words already in the texts, to cover on screen); merging treats a missing file name as a match. The UI never promises anonymity.

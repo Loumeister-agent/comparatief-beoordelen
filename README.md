@@ -1,6 +1,6 @@
 # Vergelijkende Beoordeling
 
-Een **gratis, privacyvriendelijke** app voor het beoordelen van leerlingteksten via vergelijkende beoordeling. Geen account, geen cloud, geen abonnement — alles staat op jouw eigen apparaat.
+Een **gratis** app om leerlingteksten te beoordelen door ze twee aan twee te vergelijken. Geen account. De teksten blijven in je browser tot je ze zelf deelt.
 
 [▶ Open de app](https://loumeister.github.io/comparatief-beoordelen/)
 
@@ -8,27 +8,21 @@ Een **gratis, privacyvriendelijke** app voor het beoordelen van leerlingteksten 
 
 ## Wat doet deze app?
 
-In plaats van direct een cijfer te geven, vergelijk je steeds twee teksten en kies je welke beter is. Het systeem berekent daarna automatisch een rangorde met cijfers — betrouwbaarder dan wanneer je elke tekst apart beoordeelt.
+In plaats van direct een cijfer te geven, vergelijk je steeds twee teksten en kies je welke beter is. Na een eerste ronde krijg je drie groepen met twijfelgevallen. Vergelijk je langer door, dan krijg je een rangorde met cijfers.
 
 **In drie stappen:**
 
-1. **Upload** — maak een opdracht aan en upload de teksten van je leerlingen (foto, pdf, Word, TXT, of gewoon namen)
+1. **Upload** — maak een opdracht aan met de teksten van je leerlingen (foto, pdf, Word, TXT, of gewoon namen) en kies hoe vaak je elke tekst wilt vergelijken
 2. **Vergelijk** — je krijgt steeds twee teksten naast elkaar; klik op de betere
-3. **Bekijk resultaten** — rangorde, cijfers en labels, klaar om te exporteren
+3. **Bekijk resultaten** — drie groepen, of bij meer vergelijkingen een rangorde met cijfers en labels
 
 ---
 
 ## Waarom vergelijkend beoordelen?
 
-Schrijfopdrachten beoordelen is moeilijk. Twee docenten die dezelfde tekst lezen, komen vaak tot een ander cijfer. Rubrics helpen, maar lossen het probleem niet volledig op.
+Twee docenten die dezelfde tekst lezen, komen vaak tot een ander cijfer. "Welke is beter?" is een andere vraag dan "welk cijfer verdient deze tekst?": je hoeft geen punten te tellen en ziet twee teksten naast elkaar.
 
-Vergelijkend beoordelen werkt beter omdat:
-
-- **Mensen zijn beter in vergelijken dan in absoluut beoordelen.** "Welke is beter?" is makkelijker te beantwoorden dan "welk cijfer verdient deze tekst?"
-- **Je gebruikt automatisch dezelfde maatstaf.** Omdat je twee teksten tegelijk ziet, pas je onbewust dezelfde norm toe.
-- **Het is sneller.** Geen rubric invullen, geen puntentelrij — gewoon kiezen.
-
-Onderzoek laat zien dat vergelijkende beoordeling betrouwbaardere en eerlijkere resultaten geeft dan traditionele cijfergeving.
+Het is wel werk, en niet per se sneller dan cijfers geven. Een eerste ronde met 28 teksten is 98 keuzes, naar schatting 3,5 tot 6,5 uur. Doe je het alleen, dan blijft de uitslag jouw oordeel.
 
 ---
 
@@ -37,23 +31,34 @@ Onderzoek laat zien dat vergelijkende beoordeling betrouwbaardere en eerlijkere 
 ### Alleen beoordelen
 
 1. Klik op **"Nieuwe opdracht"** op het startscherm
-2. Upload de teksten van je leerlingen (of typ alleen hun namen, één per regel, als je papieren teksten beoordeelt)
+2. Upload de teksten van je leerlingen (of typ alleen hun namen, één per regel, als je papieren teksten beoordeelt) en kies met de schuif hoe vaak je elke tekst wilt vergelijken
 3. Klik op **"Start met vergelijken"** en kies steeds de betere tekst
-4. Het systeem geeft aan wanneer je genoeg hebt gedaan — je ziet een melding met een rode krul bovenaan
-5. Klik op **"Resultaten"** om de rangorde en cijfers te bekijken
+4. Is het gekozen aantal gehaald, dan zie je een rode krul
+5. Klik op **"Resultaten"** om de groepen of de rangorde met cijfers te bekijken
 6. Download de resultaten als Excel of PDF
 
-**Hoeveel vergelijkingen?** Gemiddeld ongeveer 20 per tekst. Elke vergelijking telt voor twee teksten, dus het totaal is het aantal teksten keer 10: bij 25 leerlingen zo'n 250, met twee beoordelaars ieder zo'n 125. Bij 1 à 2 minuten per vergelijking is dat 2 tot 4 uur per persoon.
+**Hoeveel vergelijkingen?** Dat kies je per opdracht, en je ziet vooraf het aantal keuzes, de geschatte tijd en wat je ervan mag verwachten. Elke vergelijking telt voor twee teksten. Voor 28 teksten:
 
-Je krijgt elk paar maar één keer. Bij minder dan 21 teksten kun je de richtlijn daarom niet alleen halen; de app zegt dan hoeveel beoordelaars nodig zijn.
+| Gemiddeld per tekst | Keuzes | Geschatte tijd | Wat je krijgt | Teksten in het goede derde deel* |
+|---|---|---|---|---|
+| 7 (voorstel) | 98 | 3,5 tot 6,5 uur | Eerste indruk: drie groepen en twijfelgevallen, geen cijfers | ongeveer 6 van de 10 |
+| 10 | 140 | 4,5 tot 9,5 uur | Redelijk beeld: cijfers geven alleen een richting | 6 of 7 van de 10 |
+| 14 | 196 | 6,5 tot 13 uur | Vrij stevig beeld: een klein verschil in cijfer zegt weinig | ongeveer 7 van de 10 |
+| 20 | 280 | 9,5 tot 18,5 uur | Vrij stevig beeld | ongeveer 7 van de 10 |
 
-De richtlijn komt uit onderzoek ([Kinnear, Jones & Davies, 2025](https://doi.org/10.3758/s13428-025-02744-w); [Verhavert e.a., 2019](https://doi.org/10.1080/0969594X.2019.1602027)). Bij 20 vergelijkingen per tekst is de betrouwbaarheid meestal minstens 0,80, bij 10 tot 14 ongeveer 0,70. Het is een richtwaarde, geen garantie: de 0,80 komt uit studies waarin de paren niet, zoals in deze app, tijdens het beoordelen werden gekozen op basis van eerdere oordelen.
+\* Uit een simulatie met de rekenkern van deze app; met gokken zijn het er 3 van de 10. Lijken de teksten sterk op elkaar of zijn docenten het vaak oneens, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
+
+Onder gemiddeld 10 keer toont de app geen cijfers, ook niet in Excel, CSV en PDF. Opdrachten van voor deze keuze houden 20 keer en hun cijfers. Je past het aantal aan via "Meer" en dan "Aantal vergelijkingen"; je keuzes blijven meetellen.
+
+Je krijgt elk paar maar één keer. Met 8 teksten kom je alleen dus tot 7 keer per tekst. Wil je meer, dan zegt de app hoeveel beoordelaars nodig zijn.
+
+Achtergrond: [Kinnear, Jones & Davies (2025)](https://doi.org/10.3758/s13428-025-02744-w) en [Verhavert e.a. (2019)](https://doi.org/10.1080/0969594X.2019.1602027) vinden bij 20 vergelijkingen per tekst meestal een betrouwbaarheid van minstens 0,80, en bij 10 tot 14 ongeveer 0,70. Dat is geen garantie: het komt uit studies met meer beoordelaars, waarin de paren niet zoals hier werden gekozen op basis van eerdere oordelen.
 
 ---
 
 ### Samenwerken met collega's
 
-Meerdere beoordelaars maken de uitslag nog betrouwbaarder. Zo werkt het:
+Met meer beoordelaars hangt de uitslag minder af van de smaak van één docent. Zo werkt het:
 
 **Stap 1 — Deel de teksten**
 Klik op het startscherm bij de opdracht op **"Deel met collega"**. Je downloadt een bestand met alleen de teksten (zonder jouw oordelen). Stuur dit bestand per e-mail of Teams naar je collega.
@@ -79,40 +84,28 @@ Klik op de resultatenpagina op **"Bespreek meningsverschillen"**. Je ziet één 
 ## Veelgestelde vragen
 
 **Worden mijn gegevens ergens opgeslagen?**
-Nee. Alle data staat alleen in jouw eigen browser. Er is geen server, geen account, geen cloud. Als je je browsergegevens wist, zijn je opdrachten weg — maak regelmatig een back-up via "Meer" en dan "Maak back-up" bij de opdracht op het startscherm.
+Alleen in jouw eigen browser. De app stuurt je teksten en keuzes niet naar een server. Als je je browsergegevens wist, zijn je opdrachten weg — maak regelmatig een back-up via "Meer" en dan "Maak back-up" bij de opdracht op het startscherm.
 
 **Wat als ik een fout maak bij het beoordelen?**
-Geen probleem. Het systeem is robuust: één foutje heeft nauwelijks invloed als je genoeg vergelijkingen maakt. Je kunt oordelen ook herzien via de knop "Mijn oordelen" op de vergelijkpagina.
+Eén foutje verandert de uitslag meestal weinig. Je kunt oordelen herzien via de knop "Mijn oordelen" op de vergelijkpagina.
 
 **Kan ik de cijfers aanpassen?**
 De gemiddelde leerling krijgt standaard een 7,0. Via **"Cijferinstellingen"** kun je het basiscijfer en de spreiding aanpassen. Je kunt ook ijkpunten instellen: wijs een tekst een vast cijfer toe (bijv. 6,0) en de rest wordt automatisch herschaald.
 
 **Hoe nauwkeurig zijn de cijfers?**
-De **rangorde** is na genoeg vergelijkingen meestal betrouwbaar. De precieze cijferwaarden (bijv. 7,2 vs 7,3) zijn minder exact — kijk vooral naar de rangorde en de labels (Topgroep, Bovengemiddeld, etc.).
+Niet op de tiende. In een simulatie zat bij 10 keer per tekst ongeveer 1 op de 6 cijfers er meer dan een heel punt naast, bij 20 keer ongeveer 1 op de 11. Kijk vooral naar de rangorde en de labels (Topgroep, Bovengemiddeld, enzovoort) en houd je eigen oordeel ernaast.
 
 **Werkt de app ook offline?**
-Ja, na de eerste keer laden werkt de app ook zonder internet.
+Nee, reken daar niet op. Voor het openen van de app heb je internet nodig.
 
 **Kan ik ook papieren teksten beoordelen?**
 Ja. Maak er foto's (jpg of png) of een pdf van en kies die bij het aanmaken van de opdracht. Voor het vergelijken kun je namen op de bladen afdekken. De app herkent zelf geen namen op een foto. Liever zonder foto's? Bij het aanmaken van de opdracht kun je alleen namen invoeren (bijv. "Leerling 1") zonder tekst te uploaden. Tijdens het vergelijken zie je de naam als kaartje — je beoordeelt de papieren versie er naast.
 
 ---
 
-## Vergelijking met commerciële tools
+## Wanneer kies je iets anders?
 
-| | No More Marking | RM Compare | Comproved | **Deze app** |
-|---|---|---|---|---|
-| **Kosten** | Abonnement | Enterprise | Licentie | **Gratis** |
-| **Data** | Cloud (UK) | Cloud (UK) | Cloud (BE/NL) | **Lokaal op je apparaat** |
-| **Account** | Verplicht | Verplicht | Verplicht | **Niet nodig** |
-| **Taal** | Engels | Engels | Nederlands | **Nederlands** |
-| **IJkpuntcijfers** | Nee | Nee | Ja | **Ja** |
-| **Leerlingfeedback PDF** | Ja | Nee | Nee | **Ja** |
-| **Samenwerken** | Ja | Ja | Ja | **Ja** |
-
-**Kies deze app als** je snel wilt starten zonder IT-afdeling, als leerlingdata je apparaat niet mag verlaten (AVG/privacy), of als je een gratis tool zoekt voor vakgroepgebruik.
-
-**Kies een commercieel platform als** je nationale benchmarks nodig hebt, AI-ondersteuning wilt, of video/audio/beeld beoordeelt.
+Deze app vergelijkt alleen de teksten in je eigen opdracht. Zoek je een landelijke vergelijking, beoordeling van video of geluid, of beheer voor een hele school? Kijk dan naar een platform zoals No More Marking, RM Compare of Comproved.
 
 ---
 
@@ -141,7 +134,8 @@ npx vitest run       # tests in src/lib/__tests__/
 - **Bradley-Terry model** met ridge-regularisatie (λ=0.1 voor eindresultaten en stopadvies, λ=0.3 voor de keuze van paren)
 - **Newton-Raphson optimalisatie** voor θ-schatting, met een rem op te grote stappen
 - **Standard Error** via inverse van de volledige Hessian (Cholesky-decompositie)
-- **Stopadvies**: gemiddeld ≥20 vergelijkingen per tekst, geen tekst onder 14, en een verbonden vergelijkingsnetwerk
+- **Stopadvies**: het gekozen gemiddelde per tekst (5 tot 20), geen tekst onder 70% daarvan, en een verbonden vergelijkingsnetwerk
+- **Eerste ronde**: onder gemiddeld 10 drie even grote groepen; twijfel als de score binnen een halve standaardfout van een groepsgrens ligt
 
 ### Database schema (Dexie v9)
 

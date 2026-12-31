@@ -1,0 +1,84 @@
+import { Label } from "@/components/ui/label";
+import { GRADES_FROM, minPerText, outlook, PER_TEXT_MAX, timeFor, workload } from "@/lib/per-text";
+
+interface PerTextChoiceProps {
+  texts: number;
+  value: number;
+  onChange: (perText: number) => void;
+}
+
+/** Kies hoe vaak elke tekst aan de beurt komt en zie vooraf wat dat kost en oplevert */
+export function PerTextChoice({ texts, value, onChange }: PerTextChoiceProps) {
+  const { total, raters, each } = workload(texts, value);
+  const expected = outlook(value);
+  const alone = raters === 1;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <Label htmlFor="per-text" className="leading-snug">Hoe vaak wil je elke tekst gemiddeld vergelijken?</Label>
+        <output htmlFor="per-text" className="shrink-0 text-2xl font-extrabold leading-none">{value} keer</output>
+      </div>
+      <div>
+        <input
+          id="per-text"
+          type="range"
+          min={minPerText(texts)}
+          max={PER_TEXT_MAX}
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          aria-valuetext={`${value} keer: ${expected.label}`}
+          className="block h-8 w-full cursor-pointer accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+        />
+        <div className="flex justify-between text-sm text-muted-foreground" aria-hidden="true">
+          <span>Minder werk</span>
+          <span>Meer zekerheid</span>
+        </div>
+      </div>
+
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3 border-y py-4 max-sm:[&>div]:flex max-sm:[&>div]:justify-between max-sm:[&>div]:gap-4">
+        <div>
+          <dt className="text-sm text-muted-foreground">{alone ? "Aantal keuzes" : "Keuzes per persoon"}</dt>
+          <dd className="font-extrabold text-lg leading-tight">ca. {each}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">{alone ? "Geschatte tijd" : "Tijd per persoon"}</dt>
+          <dd className="font-extrabold text-lg leading-tight">{timeFor(each)}</dd>
+        </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Betrouwbaarheid</dt>
+          <dd className="font-extrabold text-lg leading-tight max-sm:text-right">
+            {expected.label}
+            {/* Het laatste vakje blijft altijd leeg: helemaal zeker wordt het nooit */}
+            <span className="mt-1.5 flex gap-1" aria-hidden="true">
+              {[1, 2, 3, 4].map((n) => (
+                <span key={n} className={`h-2 w-8 rounded-full border border-foreground ${n <= expected.level ? "bg-foreground" : ""}`} />
+              ))}
+            </span>
+          </dd>
+        </div>
+      </dl>
+
+      <div className="space-y-2" aria-live="polite">
+        <p><strong>Dit krijg je:</strong> {expected.result}{value < GRADES_FROM && ` Cijfers krijg je vanaf gemiddeld ${GRADES_FROM} keer; je kunt later altijd doorgaan.`}</p>
+        {!alone && (
+          <p>
+            <strong>Dit lukt niet alleen.</strong> Je krijgt elk paar maar één keer, dus met {texts} teksten kom je in je eentje tot {texts - 1} keer.
+            Voor {value} keer zijn minstens {raters} beoordelaars nodig, samen ca. {total} keuzes.
+          </p>
+        )}
+      </div>
+
+      <div className="rounded-lg bg-muted/50 p-4 text-sm space-y-2">
+        <p>
+          <strong>In gewone woorden:</strong> stel dat je een klas op lengte wilt zetten, maar je mag steeds maar twee kinderen naast elkaar zien.
+          Doe je dat bij elk kind {value} keer? {expected.child}
+        </p>
+        <p className="text-muted-foreground">
+          Dit is een schatting uit onderzoek en een simulatie, geen belofte. In nagespeelde klassen stonden bij dit aantal {expected.thirds} teksten in het goede derde deel;
+          met gokken zijn dat er 3. Lijken je teksten sterk op elkaar, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
+        </p>
+      </div>
+    </div>
+  );
+}

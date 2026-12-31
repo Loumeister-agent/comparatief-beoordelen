@@ -107,7 +107,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
           <CardTitle className="font-extrabold tracking-normal">Rangorde</CardTitle>
           {allSame && (
             <p className="mt-1.5 text-sm text-muted-foreground">
-              {allSame === 'Ja' ? 'Alle teksten zijn vaak genoeg vergeleken.'
+              {allSame === 'Ja' ? 'Alle teksten zijn zo vaak vergeleken als gekozen.'
                 : allSame === 'Bijna' ? 'Alle teksten zijn bijna vaak genoeg vergeleken.'
                 : 'Nog geen enkele tekst is vaak genoeg vergeleken.'}
             </p>
@@ -301,7 +301,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
           <p className="mt-2 text-sm text-muted-foreground">
             Betrouwbaarheidscoëfficiënt (split-half): <strong>{splitHalf.coefficient.toFixed(2).replace('.', ',')}</strong>.{' '}
             {groupDone
-              ? 'Vanaf 0,80 is de rangorde meestal stabiel.'
+              ? 'Hoe dichter bij 1, hoe beter de keuzes bij elkaar passen. Vergeleek één persoon, dan zegt dit niets over wat een collega zou kiezen.'
               : 'Er is nog niet genoeg vergeleken. Daarom zegt dit getal nog niet of de rangorde stabiel is, ook niet als het hoog is.'}
           </p>
         )}

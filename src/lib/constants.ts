@@ -1,10 +1,5 @@
 // src/lib/constants.ts
-// Norm: hoe vaak elke tekst in een vergelijking voorkomt. Totaal voor een groep = teksten x 20 / 2.
-// 20 keer gaat in de meeste studies samen met een betrouwbaarheid (SSR) van .80 (Kinnear, Jones & Davies 2025,
-// doi 10.3758/s13428-025-02744-w), 10 tot 14 keer met .70 (Verhavert e.a. 2019, doi 10.1080/0969594X.2019.1602027).
-// Richtwaarde, geen garantie: Kinnear rekende met niet-adaptieve studies en deze app kiest de paren adaptief.
-export const COMPARISONS_TARGET = 20;
-export const COMPARISONS_MODERATE = 14;
+// Hoe vaak elke tekst wordt vergeleken kiest de docent per opdracht: zie per-text.ts
 
 // Standaardfout: alleen voor de paarkeuze en als diagnose, niet om te bepalen of er genoeg vergeleken is
 export const SE_RELIABLE = 0.75;

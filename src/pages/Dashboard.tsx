@@ -9,11 +9,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
 import { GradingSettingsDialog } from '@/components/GradingSettingsDialog';
+import { PerTextDialog } from '@/components/PerTextDialog';
+import { timeFor, workload } from '@/lib/per-text';
 import { HeaderNav } from '@/components/HeaderNav';
 import { AssignmentCard } from '@/components/dashboard/AssignmentCard';
 import { TryOut } from '@/components/dashboard/TryOut';
 import { Krul } from '@/components/Krul';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
+
+// Voorbeeld op het lege startscherm: een klas van 28 in een eerste ronde van 7 keer
+const EXAMPLE = workload(28, 7).total;
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -43,6 +48,8 @@ const Dashboard = () => {
   // Sub-dialog state
   const [managingStudents, setManagingStudents] = useState<{ id: number; title: string } | null>(null);
   const [managingGrading, setManagingGrading] = useState<{ id: number; title: string } | null>(null);
+
+  const [perTextFor, setPerTextFor] = useState<number | null>(null);
 
   const handleEditClick = (assignment: Assignment) => {
     setEditingAssignment(assignment);
@@ -106,9 +113,14 @@ const Dashboard = () => {
               <h1 className="text-4xl sm:text-5xl font-extrabold leading-none sm:leading-none tracking-tight text-balance">
                 Leg twee teksten naast elkaar en kies de betere
               </h1>
-              <p className="text-lg leading-snug text-muted-foreground mt-4 mb-6 max-w-prose">
-                Dat doe je een aantal keer. De app maakt van je keuzes een rangorde met cijfers. Het werkt met Word-bestanden en met teksten op papier.
+              <p className="text-lg leading-snug text-muted-foreground mt-4 mb-4 max-w-prose">
+                Dat doe je een aantal keer. De app maakt van je keuzes eerst drie groepen. Vergelijk je langer door, dan krijg je een rangorde met cijfers. Het werkt met Word-bestanden, foto's, pdf's en teksten op papier.
               </p>
+              <ul className="mb-6 max-w-prose list-disc space-y-1 pl-5">
+                <li>Gratis en zonder account.</li>
+                <li>De teksten blijven in je browser tot je ze zelf deelt.</li>
+                <li>Het is wel werk: een eerste ronde met 28 teksten is {EXAMPLE} keuzes, naar schatting {timeFor(EXAMPLE)}. Je kunt tussendoor stoppen.</li>
+              </ul>
               {actions}
               {openHelp}
             </div>
@@ -161,6 +173,7 @@ const Dashboard = () => {
               onShare={handleShare}
               onSendBack={handleSendBack}
               onManageStudents={(id, title) => setManagingStudents({ id, title })}
+              onPerText={setPerTextFor}
               onManageGrading={(id, title) => setManagingGrading({ id, title })}
             />
           ))}
@@ -205,6 +218,13 @@ const Dashboard = () => {
         open={!!managingStudents}
         onOpenChange={(open) => !open && setManagingStudents(null)}
         onUpdate={loadAssignments}
+      />
+
+      <PerTextDialog
+        assignmentId={perTextFor ?? 0}
+        open={perTextFor !== null}
+        onOpenChange={(open) => !open && setPerTextFor(null)}
+        onSaved={loadAssignments}
       />
 
       {/* Grading Settings Dialog */}

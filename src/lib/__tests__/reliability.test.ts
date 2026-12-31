@@ -35,7 +35,7 @@ function mkJudgement(
 
 describe('assessReliability', () => {
   it('returns unreliable for empty results', () => {
-    const result = assessReliability([], [], []);
+    const result = assessReliability([], [], [], 20);
     expect(result.isReliable).toBe(false);
     expect(result.message).toBe('Geen resultaten beschikbaar');
   });
@@ -55,7 +55,7 @@ describe('assessReliability', () => {
       }
     }
 
-    const assessment = assessReliability(results, texts, judgements);
+    const assessment = assessReliability(results, texts, judgements, 20);
     expect(assessment.graphConnected).toBe(true);
     expect(assessment.coreReliable).toBe(true);
     expect(assessment.topHasLadder).toBe(true);
@@ -78,10 +78,10 @@ describe('assessReliability', () => {
       }
     }
 
-    const assessment = assessReliability(results, texts, judgements);
+    const assessment = assessReliability(results, texts, judgements, 20);
     expect(assessment.coreReliable).toBe(false);
     expect(assessment.isReliable).toBe(false);
-    expect(assessment.message).toContain('vergelijkingen tot de richtlijn');
+    expect(assessment.message).toContain('vergelijkingen tot het gekozen aantal');
   });
 
   it('requires a connected comparison graph', () => {
@@ -96,7 +96,7 @@ describe('assessReliability', () => {
       mkJudgement(3, 4, 'A'),
     ];
 
-    const assessment = assessReliability(results, texts, judgements);
+    const assessment = assessReliability(results, texts, judgements, 20);
     expect(assessment.graphConnected).toBe(false);
     expect(assessment.isReliable).toBe(false);
     expect(assessment.message).toContain('niet verbonden');
@@ -117,7 +117,7 @@ describe('assessReliability', () => {
       }
     }
 
-    const assessment = assessReliability(results, texts, judgements);
+    const assessment = assessReliability(results, texts, judgements, 20);
     expect(assessment.topHasLadder).toBe(false);
     expect(assessment.isReliable).toBe(false);
   });
@@ -145,7 +145,7 @@ describe('assessReliability', () => {
       { textId: 5, rank: 1, grade: 8 },
     ];
 
-    const assessment = assessReliability(results, texts, judgements, previousResults);
+    const assessment = assessReliability(results, texts, judgements, 20, previousResults);
     expect(assessment.convergenceOk).toBe(false);
     expect(assessment.kendallTau).not.toBeNull();
     expect(assessment.kendallTau!).toBeLessThan(0);
@@ -161,7 +161,7 @@ describe('assessReliability', () => {
     ];
     const judgements = [mkJudgement(1, 2, 'A')];
 
-    const assessment = assessReliability(results, texts, judgements);
+    const assessment = assessReliability(results, texts, judgements, 20);
     expect(assessment.convergenceOk).toBe(true);
     expect(assessment.kendallTau).toBeNull();
   });
@@ -174,7 +174,7 @@ describe('assessReliability', () => {
     ];
     const judgements = [mkJudgement(1, 2, 'A')];
 
-    const assessment = assessReliability(results, texts, judgements);
+    const assessment = assessReliability(results, texts, judgements, 20);
     expect(assessment.topHasLadder).toBe(true);
     expect(assessment.bottomHasLadder).toBe(true);
   });
@@ -193,10 +193,10 @@ describe('assessReliability', () => {
       }
     }
 
-    const defaultAssessment = assessReliability(results, texts, judgements);
+    const defaultAssessment = assessReliability(results, texts, judgements, 20);
     expect(defaultAssessment.coreReliable).toBe(true);
 
-    const strictAssessment = assessReliability(results, texts, judgements, undefined, 0.2);
+    const strictAssessment = assessReliability(results, texts, judgements, 20, undefined, 0.2);
     expect(strictAssessment.coreReliable).toBe(false);
   });
 
@@ -214,7 +214,7 @@ describe('assessReliability', () => {
       }
     }
 
-    const assessment = assessReliability(results, texts, judgements, undefined, 0.2);
+    const assessment = assessReliability(results, texts, judgements, 20, undefined, 0.2);
     expect(assessment.coreReliable).toBe(false);
     expect(assessment.pctReliable).toBe(70);
     expect(assessment.isReliable).toBe(true);
@@ -232,7 +232,7 @@ describe('assessReliability', () => {
       mkJudgement(2, 3, 'A'),
     ];
 
-    const assessment = assessReliability(results, texts, judgements);
+    const assessment = assessReliability(results, texts, judgements, 20);
     expect(assessment.isReliable).toBe(false);
     expect(assessment.message).not.toContain('Infinity');
     expect(assessment.message).not.toContain('NaN');
@@ -254,7 +254,7 @@ describe('assessReliability', () => {
       }
     }
 
-    const assessment = assessReliability(results, texts, judgements);
+    const assessment = assessReliability(results, texts, judgements, 20);
     expect(assessment.medianSE).toBe(0.5);
     expect(assessment.maxSE).toBe(Infinity);
   });
@@ -274,7 +274,7 @@ describe('assessReliability', () => {
       }
     }
 
-    const assessment = assessReliability(results, texts, judgements);
+    const assessment = assessReliability(results, texts, judgements, 20);
     expect(assessment.topHasLadder).toBe(false);
     expect(assessment.bottomHasLadder).toBe(false);
   });
@@ -293,7 +293,7 @@ describe('assessReliability', () => {
       }
     }
 
-    const assessment = assessReliability(results, texts, judgements);
+    const assessment = assessReliability(results, texts, judgements, 20);
     expect(assessment.corePercentage).toBeGreaterThanOrEqual(0);
     expect(assessment.corePercentage).toBeLessThanOrEqual(100);
   });

@@ -1,0 +1,51 @@
+import { MessageSquare } from "lucide-react";
+import type { ExportData } from "@/lib/export";
+import { doubtText, GROUPS } from "@/lib/groups";
+import { fileNameOf } from "@/lib/utils";
+
+interface GroupsCardProps {
+  results: ExportData[]; // op groep en naam, met place gevuld
+  onSelectStudent: (student: ExportData) => void;
+}
+
+/** Uitslag van de eerste ronde: drie groepen met twijfelgevallen, zonder volgorde en zonder cijfers */
+export function GroupsCard({ results, onSelectStudent }: GroupsCardProps) {
+  return (
+    <section aria-label="Drie groepen">
+      <div className="grid gap-4 lg:grid-cols-3 items-start">
+        {GROUPS.map((title, group) => {
+          const members = results.filter((r) => r.place?.group === group);
+          return (
+            <div key={title} className="rounded-lg border bg-card shadow-sm p-4 sm:p-5">
+              <h3 className="text-xl font-extrabold leading-tight">{title}</h3>
+              <p className="text-sm text-muted-foreground">{members.length} {members.length === 1 ? "tekst" : "teksten"}</p>
+              <ul className="mt-3 divide-y">
+                {members.map((r) => (
+                  <li key={r.textId}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectStudent(r)}
+                      className="w-full rounded-md py-2 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="flex items-center gap-2 font-medium">
+                        {r.anonymizedName}
+                        {r.comments && <MessageSquare className="w-4 h-4 text-muted-foreground" aria-label="Met opmerkingen" />}
+                      </span>
+                      {fileNameOf(r) && <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</span>}
+                      {r.place!.doubt.length > 0 && <span className="block text-sm">Twijfel: {doubtText(r.place!).toLowerCase()}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-4 text-sm text-muted-foreground max-w-prose">
+        Binnen een groep staan de teksten op naam, niet op volgorde. De groepen vergelijken de teksten met elkaar: ook in een sterke klas is er een onderste groep.
+        Bij "Twijfel" ligt de tekst dicht bij de grens. Lees die nog eens. Ook een tekst zonder twijfel kan in de verkeerde groep staan.
+        Klik op een tekst om de vergelijkingen en opmerkingen te zien.
+      </p>
+    </section>
+  );
+}

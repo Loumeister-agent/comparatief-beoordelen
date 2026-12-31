@@ -1,6 +1,6 @@
 // src/lib/pairing.ts
 import { Text, Judgement } from "./db";
-import { COMPARISONS_TARGET, SE_REPEAT, DEFAULT_BATCH_SIZE } from "@/lib/constants";
+import { SE_REPEAT, DEFAULT_BATCH_SIZE } from "@/lib/constants";
 import { pairKey } from "@/lib/utils";
 
 export interface Pair {
@@ -14,6 +14,7 @@ type BTInfo = {
 };
 
 type Options = {
+  perText: number;
   batchSize?: number;
   bt?: BTInfo;
   judgedPairsCounts?: Map<string, number>;
@@ -53,7 +54,7 @@ function median(arr: number[]): number {
   return a.length % 2 ? a[m] : 0.5 * (a[m - 1] + a[m]);
 }
 
-export function generatePairs(texts: Text[], existing: Judgement[], opts: Options = {}): Pair[] {
+export function generatePairs(texts: Text[], existing: Judgement[], opts: Options): Pair[] {
   const batchSize = Math.max(2, opts.batchSize ?? DEFAULT_BATCH_SIZE);
   const allowRepeats = opts.allowRepeats ?? false;
   const maxRejudgements = Math.max(1, opts.maxPairRejudgements ?? 3);
@@ -116,7 +117,7 @@ export function generatePairs(texts: Text[], existing: Judgement[], opts: Option
   // wie heeft nog werk?
   const underCap = (iIdx: number): boolean => {
     if (!allInOneComponent(dsu, n)) return true; // bridging eerst
-    return exposure[iIdx] < COMPARISONS_TARGET;
+    return exposure[iIdx] < opts.perText;
   };
 
   // score voor kandidaat

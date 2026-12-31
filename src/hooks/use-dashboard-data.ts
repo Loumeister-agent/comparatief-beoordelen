@@ -5,8 +5,8 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
-import { COMPARISONS_TARGET } from "@/lib/constants";
 import { isConnected } from "@/lib/graph";
+import { perTextOf } from "@/lib/per-text";
 import { getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { currentName, raterIdFor } from "@/lib/rater-id";
 import { countUniqueRaters } from "@/lib/rater-analysis";
@@ -49,8 +49,9 @@ export function useDashboardData() {
       const allJudgements = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
       // Zelfde telling als het vergelijk- en resultatenscherm
       const raterId = raterIdFor(currentName(assign.id));
-      const { counted, counts, open, expected } = getProgress(textsData, allJudgements, raterId);
-      const isDone = getReliabilityStatus(counts, isConnected(textsData, counted)) === 'reliable';
+      const perText = perTextOf(assign);
+      const { counted, counts, open, expected } = getProgress(textsData, allJudgements, raterId, perText);
+      const isDone = getReliabilityStatus(counts, isConnected(textsData, counted), perText) === 'reliable';
 
       statsMap.set(assign.id!, {
         texts: textsData.length,
@@ -58,8 +59,8 @@ export function useDashboardData() {
         expected,
         canContinue: open.length > 0,
         hasOwn: allJudgements.some(j => j.raterId === raterId && !j.isFinal),
-        help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!)).text,
-        reliableTexts: isDone ? counts.length : counts.filter(c => c >= COMPARISONS_TARGET).length,
+        help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!), perText).text,
+        reliableTexts: isDone ? counts.length : counts.filter(c => c >= perText).length,
         isDone,
         raterCount: countUniqueRaters(allJudgements.filter(j => !j.isFinal)),
       });
@@ -128,6 +129,7 @@ export function useDashboardData() {
           genre: original?.genre ?? '',
           leerdoel: original?.leerdoel,
           names: original?.names,
+          comparisonsPerText: original?.comparisonsPerText,
           createdAt: new Date(),
           updatedAt: new Date(),
         });

@@ -4,14 +4,15 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { calculateDynamicBatchSize, nextPairs } from '@/hooks/use-compare-data';
 import { calculateBradleyTerry } from '../bradley-terry';
-import { COMPARISONS_TARGET } from '../constants';
 import type { Judgement, Text } from '../db';
 import { isConnected } from '../graph';
 import {
   comparisonAdvice, comparisonLabel, comparisonsLeft, countPerText, countRaters, getCountedJudgements, getProgress, getReliabilityStatus, needsMoreRaters, whatHelps,
 } from '../reliability-status';
+import { suggestedPerText } from '../per-text';
 import { pairKey } from '../utils';
 
+const N = 20; // het aantal dat vroeger vast stond en voor oudere opdrachten blijft gelden
 const times = (n: number, count: number) => new Array<number>(n).fill(count);
 const mkTexts = (n: number): Text[] => Array.from({ length: n }, (_, i) =>
   ({ id: i + 1, assignmentId: 1, content: '', originalFilename: '', anonymizedName: `Tekst ${i + 1}`, createdAt: new Date() }));
@@ -20,31 +21,31 @@ const vote = (raterId: string, textAId: number, textBId: number, isFinal = false
 
 describe('norm', () => {
   it('vraagt gemiddeld 20 vergelijkingen per tekst: het aantal teksten keer 10', () => {
-    expect(comparisonsLeft(times(25, 0))).toBe(250);
-    expect(getReliabilityStatus(times(25, 19), true)).toBe('moderate');
-    expect(getReliabilityStatus(times(25, 20), true)).toBe('reliable');
-    expect(getReliabilityStatus([18, 22, 20], true)).toBe('reliable');
-    expect(getReliabilityStatus(times(25, 13), true)).toBe('insufficient');
-    expect(getReliabilityStatus([], true)).toBe('insufficient');
+    expect(comparisonsLeft(times(25, 0), N)).toBe(250);
+    expect(getReliabilityStatus(times(25, 19), true, N)).toBe('moderate');
+    expect(getReliabilityStatus(times(25, 20), true, N)).toBe('reliable');
+    expect(getReliabilityStatus([18, 22, 20], true, N)).toBe('reliable');
+    expect(getReliabilityStatus(times(25, 13), true, N)).toBe('insufficient');
+    expect(getReliabilityStatus([], true, N)).toBe('insufficient');
   });
 
   it('is niet gehaald zonder verbonden netwerk of met een tekst die achterblijft', () => {
-    expect(getReliabilityStatus(times(25, 30), false)).toBe('insufficient');
-    expect(getReliabilityStatus([13, 30, 30], true)).toBe('insufficient');
-    expect(comparisonsLeft([13, 30, 30])).toBe(1);
+    expect(getReliabilityStatus(times(25, 30), false, N)).toBe('insufficient');
+    expect(getReliabilityStatus([13, 30, 30], true, N)).toBe('insufficient');
+    expect(comparisonsLeft([13, 30, 30], N)).toBe(1);
   });
 
   it('noemt elke tekst vaak genoeg vergeleken zodra de groep de norm haalt', () => {
-    expect([13, 14, 20].map(c => comparisonLabel(c, false)))
+    expect([13, 14, 20].map(c => comparisonLabel(c, false, N)))
       .toEqual(['Onvoldoende gegevens', 'Nog enkele vergelijkingen nodig', 'Vaak genoeg vergeleken']);
-    expect(comparisonLabel(17, true)).toBe('Vaak genoeg vergeleken');
+    expect(comparisonLabel(17, true, N)).toBe('Vaak genoeg vergeleken');
   });
 
   it('zegt wanneer er collega\'s bij moeten en hoeveel ieder doet', () => {
-    expect([needsMoreRaters(20, 1), needsMoreRaters(21, 1), needsMoreRaters(11, 2), needsMoreRaters(10, 2)]).toEqual([true, false, false, true]);
-    expect(comparisonAdvice(6, 1)).toContain('minstens 4 beoordelaars voor nodig, ieder ca. 15 vergelijkingen');
-    expect(comparisonAdvice(25, 1)).toBe('Richtlijn: ca. 250 vergelijkingen. Met een collega erbij is dat ca. 125 per persoon.');
-    expect(comparisonAdvice(25, 2)).toBe('Richtlijn: samen ca. 250 vergelijkingen, met 2 beoordelaars ca. 125 per persoon.');
+    expect([needsMoreRaters(20, 1, N), needsMoreRaters(21, 1, N), needsMoreRaters(11, 2, N), needsMoreRaters(10, 2, N)]).toEqual([true, false, false, true]);
+    expect(comparisonAdvice(6, 1, N)).toContain('minstens 4 beoordelaars voor nodig, ieder ca. 15 vergelijkingen');
+    expect(comparisonAdvice(25, 1, N)).toBe('Doel: elke tekst gemiddeld 20 keer vergelijken. Dat zijn ca. 250 vergelijkingen. Met een collega erbij is dat ca. 125 per persoon.');
+    expect(comparisonAdvice(25, 2, N)).toBe('Doel: elke tekst gemiddeld 20 keer vergelijken. Dat zijn samen ca. 250 vergelijkingen, met 2 beoordelaars ca. 125 per persoon.');
   });
 
   it('telt alleen wie al iets koos als beoordelaar', () => {
@@ -66,37 +67,37 @@ describe('als je paren op zijn', () => {
   const did = (raterId: string, n: number, count = Infinity) => allPairs(n).slice(0, count).map(([a, b]) => vote(raterId, a, b));
 
   // Aantallen volgen uit de norm, zodat deze tests blijven kloppen als die verandert
-  const SOLO = COMPARISONS_TARGET + 1; // één beoordelaar haalt met alle paren precies de norm
-  const DUO = Math.ceil(COMPARISONS_TARGET / 2) + 1; // twee beoordelaars halen hem samen
+  const SOLO = N + 1; // één beoordelaar haalt met alle paren precies de norm
+  const DUO = Math.ceil(N / 2) + 1; // twee beoordelaars halen hem samen
 
   it('vraagt alleen om een collega als die er nog bij moet', () => {
     const texts = mkTexts(3);
-    expect(whatHelps(texts, did('sam', 3), 'sam', false)).toEqual({ text: 'Laat ook een collega meebeoordelen.', button: 'Deel met collega' });
-    expect(whatHelps(texts, [...did('sam', 3), ...did('joost', 3, 1)], 'sam', false).text).toBe('Laat nog een collega meebeoordelen.');
-    expect(whatHelps(texts, did('sam', 3), 'sam', true)).toEqual({ text: 'Stuur je oordelen terug naar je collega.', button: 'Stuur terug' });
+    expect(whatHelps(texts, did('sam', 3), 'sam', false, N)).toEqual({ text: 'Laat ook een collega meebeoordelen.', button: 'Deel met collega' });
+    expect(whatHelps(texts, [...did('sam', 3), ...did('joost', 3, 1)], 'sam', false, N).text).toBe('Laat nog een collega meebeoordelen.');
+    expect(whatHelps(texts, did('sam', 3), 'sam', true, N)).toEqual({ text: 'Stuur je oordelen terug naar je collega.', button: 'Stuur terug' });
   });
 
   it('verwijst naar de collega die nog paren over heeft', () => {
     const two = [...did('sam', DUO), ...did('joost', DUO, 1)];
-    expect(whatHelps(mkTexts(DUO), two, 'sam', false)).toEqual({ text: 'Vraag je collega om verder te vergelijken: die heeft nog paren over.' });
-    expect(whatHelps(mkTexts(DUO), [...two, ...did('noor', DUO, 1)], 'sam', false).text).toMatch(/^Vraag je collega's/);
+    expect(whatHelps(mkTexts(DUO), two, 'sam', false, N)).toEqual({ text: 'Vraag je collega om verder te vergelijken: die heeft nog paren over.' });
+    expect(whatHelps(mkTexts(DUO), [...two, ...did('noor', DUO, 1)], 'sam', false, N).text).toMatch(/^Vraag je collega's/);
   });
 
   it('biedt niets meer aan zodra de norm is gehaald, behalve voor een tekst die achterblijft', () => {
     const done = did('sam', SOLO);
-    expect(getProgress(mkTexts(SOLO), done, 'robin').open).toEqual([]);
+    expect(getProgress(mkTexts(SOLO), done, 'robin', N).open).toEqual([]);
     // Een later toegevoegde tekst hangt eerst los (elk paar mag) en daarna helpen alleen paren met die tekst
     const late = SOLO + 1;
     const both = [...done, ...did('joost', SOLO)];
-    expect(getProgress(mkTexts(late), both, 'robin').open).toHaveLength(allPairs(late).length);
-    const { open } = getProgress(mkTexts(late), [...both, vote('sam', 1, late)], 'robin');
+    expect(getProgress(mkTexts(late), both, 'robin', N).open).toHaveLength(allPairs(late).length);
+    const { open } = getProgress(mkTexts(late), [...both, vote('sam', 1, late)], 'robin', N);
     expect(open).toHaveLength(SOLO);
     expect(open.every(p => p.textB.id === late)).toBe(true);
   });
 });
 
 /** Laat beoordelaars na elkaar de voorgestelde paren doen, tot de paarkeuze stopt of het maximum per persoon is bereikt */
-function judge(n: number, raters: string[], start: Judgement[] = [], max = Infinity) {
+function judge(n: number, raters: string[], start: Judgement[] = [], max = Infinity, perText = N) {
   const texts = mkTexts(n);
   const judgements = [...start];
   for (const raterId of raters) {
@@ -107,7 +108,7 @@ function judge(n: number, raters: string[], start: Judgement[] = [], max = Infin
       const bt = { theta: new Map(fit.map(r => [r.textId, r.theta])), se: new Map(fit.map(r => [r.textId, r.standardError])) };
       const open = texts.flatMap((textA, i) => texts.slice(i + 1).map(textB => ({ textA, textB })))
         .filter(p => !done.has(pairKey(p.textA.id!, p.textB.id!)));
-      pairs = nextPairs(texts, judgements, counts, calculateDynamicBatchSize(counts), bt, open, done);
+      pairs = nextPairs(texts, judgements, counts, calculateDynamicBatchSize(counts, perText), bt, open, done, perText);
       if (pairs.length === 0) break;
       for (const { textA, textB } of pairs.slice(0, max - mine)) {
         const [a, b] = [textA.id!, textB.id!];
@@ -120,7 +121,7 @@ function judge(n: number, raters: string[], start: Judgement[] = [], max = Infin
     }
   }
   const counts = countPerText(texts, judgements);
-  return { judgements, counts, status: getReliabilityStatus(counts, isConnected(texts, judgements)) };
+  return { judgements, counts, status: getReliabilityStatus(counts, isConnected(texts, judgements), perText) };
 }
 
 describe('paarkeuze', () => {
@@ -129,6 +130,19 @@ describe('paarkeuze', () => {
     expect(status).toBe('reliable');
     expect(judgements.length).toBeGreaterThanOrEqual(250);
     expect(judgements.length).toBeLessThanOrEqual(260);
+  });
+
+  it('stopt bij het aantal dat de docent koos, ook als één docent alle paren nodig heeft', () => {
+    const first = judge(28, ['sam'], [], Infinity, 7);
+    expect(first.status).toBe('reliable');
+    expect(first.judgements.length).toBeGreaterThanOrEqual(98);
+    expect(first.judgements.length).toBeLessThanOrEqual(102);
+    // Het voorstel is voor elke groepsgrootte alleen haalbaar
+    for (const n of [2, 3, 5, 6, 8, 12]) expect(judge(n, ['sam'], [], Infinity, suggestedPerText(n)).status).toBe('reliable');
+    // Doorgaan telt verder op de eerste ronde
+    const more = judge(28, ['sam'], first.judgements, Infinity, 10);
+    expect(more.status).toBe('reliable');
+    expect(more.judgements.length).toBeLessThanOrEqual(144);
   });
 
   it('haalt de norm met een kleine groep pas met genoeg beoordelaars', () => {
@@ -151,7 +165,7 @@ describe('paarkeuze', () => {
     const judgements = [...done].map(k => vote('sam', +k[0], +k[2]));
     const fit = new Map(texts.map(t => [t.id!, 0]));
     // Tekst 1 en 2 blijven achter, maar met die teksten deed deze beoordelaar alles al
-    expect(nextPairs(texts, judgements, [18, 19, 21, 20], 2, { theta: fit, se: fit }, open, done)).toHaveLength(1);
+    expect(nextPairs(texts, judgements, [18, 19, 21, 20], 2, { theta: fit, se: fit }, open, done, N)).toHaveLength(1);
   });
 
   it('biedt na een late toevoeging alleen paren met de nieuwe tekst aan', () => {

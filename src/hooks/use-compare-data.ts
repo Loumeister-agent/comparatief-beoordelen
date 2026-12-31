@@ -15,8 +15,9 @@ import { pairKey } from "@/lib/utils";
 import { assignmentNameKey, currentName, legacySlug, ownIdKey, raterIdFor, senderKey, slug } from "@/lib/rater-id";
 import { isConnected } from "@/lib/graph";
 import { isReceived } from "@/lib/shared-file";
+import { leastPerText, perTextOf } from "@/lib/per-text";
 import { comparisonAdvice, comparisonsLeft, countRaters, getProgress, helpfulPairs, whatHelps } from "@/lib/reliability-status";
-import { COMPARISONS_MODERATE, COMPARISONS_TARGET, DEFAULT_BATCH_SIZE } from "@/lib/constants";
+import { DEFAULT_BATCH_SIZE } from "@/lib/constants";
 
 // ─── BT Maps helper ───
 async function buildBTMaps(assignmentId: number) {
@@ -32,8 +33,8 @@ async function buildBTMaps(assignmentId: number) {
   return { texts, all, theta, se, finalFit };
 }
 
-export function calculateDynamicBatchSize(exposures: number[]): number {
-  const needWork = exposures.filter((count) => count < COMPARISONS_TARGET).length;
+export function calculateDynamicBatchSize(exposures: number[], perText: number): number {
+  const needWork = exposures.filter((count) => count < perText).length;
   const ratio = needWork / exposures.length;
   if (ratio <= 0.3) return Math.max(2, Math.ceil(needWork * 2));
   return DEFAULT_BATCH_SIZE;
@@ -48,15 +49,17 @@ export function nextPairs(
   bt: { theta: Map<number, number>; se: Map<number, number> },
   open: Pair[],
   donePairs: Set<string>,
+  perText: number,
 ): Pair[] {
   const options = () => ({
+    perText,
     batchSize: batch,
     bt,
     judgedPairsCounts: new Map([...donePairs].map((k) => [k, Infinity])),
   });
 
   const gap = (p: Pair) => Math.abs((bt.theta.get(p.textA.id!) ?? 0) - (bt.theta.get(p.textB.id!) ?? 0));
-  const byGap = [...helpfulPairs(texts, judgements, exposures, open)].sort((a, b) => gap(a) - gap(b));
+  const byGap = [...helpfulPairs(texts, judgements, exposures, open, perText)].sort((a, b) => gap(a) - gap(b));
   const withTextBelow = (limit: number) => {
     const ids = new Set(texts.filter((_, i) => exposures[i] < limit).map((t) => t.id!));
     return (p: Pair) => ids.has(p.textA.id!) || ids.has(p.textB.id!);
@@ -64,10 +67,10 @@ export function nextPairs(
 
   if (byGap.length === 0) return [];
   const connected = isConnected(texts, judgements);
-  const left = connected ? comparisonsLeft(exposures) : batch;
+  const left = connected ? comparisonsLeft(exposures, perText) : batch;
 
   // Alleen nog paren met een tekst die achterblijft
-  if (connected && exposures.reduce((a, b) => a + b, 0) >= texts.length * COMPARISONS_TARGET) {
+  if (connected && exposures.reduce((a, b) => a + b, 0) >= texts.length * perText) {
     return byGap.slice(0, Math.min(batch, left));
   }
 
@@ -80,7 +83,7 @@ export function nextPairs(
 
   // De paarkeuze slaat uitersten tegen elkaar over. Is de norm dan nog niet gehaald: de overige paren, eerst die met
   // een tekst die achterblijft, dan de spannendste
-  const short = withTextBelow(COMPARISONS_TARGET);
+  const short = withTextBelow(perText);
   return [...byGap.filter(short), ...byGap.filter((p) => !short(p))].slice(0, Math.min(batch, left));
 }
 
@@ -183,15 +186,16 @@ export function useCompareData(raterId: string, raterName: string) {
   const loadPairsFromBT = useCallback(async (id: number, queue: Pair[] = []) => {
     const { texts, all, theta, se, finalFit } = await buildBTMaps(id);
     setAllTexts(texts);
+    const perText = perTextOf(await db.assignments.get(id));
 
-    const { counted, counts: exposures, donePairs, open, expected } = getProgress(texts, all, raterId);
+    const { counted, counts: exposures, donePairs, open, expected } = getProgress(texts, all, raterId, perText);
     setTotalJudgements(counted.length);
     setExpectedTotal(expected);
-    setGuideline(comparisonAdvice(texts.length, countRaters(counted)));
-    setHelp(whatHelps(texts, all, raterId, isReceived(id)));
+    setGuideline(comparisonAdvice(texts.length, countRaters(counted), perText));
+    setHelp(whatHelps(texts, all, raterId, isReceived(id), perText));
 
-    const batch = calculateDynamicBatchSize(exposures);
-    setReliabilityAdvice(assessReliability(finalFit, texts, counted));
+    const batch = calculateDynamicBatchSize(exposures, perText);
+    setReliabilityAdvice(assessReliability(finalFit, texts, counted, perText));
 
     // Per-text progress (PLAN-10)
     const id2idx = new Map<number, number>(texts.map((t, i) => [t.id!, i]));
@@ -201,7 +205,7 @@ export function useCompareData(raterId: string, raterName: string) {
         const tSE = finalSE.get(t.id!) ?? Infinity;
         const idx = id2idx.get(t.id!)!;
         const comps = exposures[idx] ?? 0;
-        const status = comps >= COMPARISONS_TARGET ? 'reliable' as const : comps >= COMPARISONS_MODERATE ? 'almost' as const : 'needsWork' as const;
+        const status = comps >= perText ? 'reliable' as const : comps >= leastPerText(perText) ? 'almost' as const : 'needsWork' as const;
         return { textId: t.id!, name: t.anonymizedName, comparisons: comps, se: tSE, status };
       }).sort((a, b) => a.comparisons - b.comparisons || b.se - a.se) // worst first
     );
@@ -231,7 +235,7 @@ export function useCompareData(raterId: string, raterName: string) {
     const fresh = (t: Text) => texts.find(x => x.id === t.id) ?? t;
     const kept = queue.filter(p => !donePairs.has(pairKey(p.textA.id!, p.textB.id!)))
       .map(p => ({ ...p, textA: fresh(p.textA), textB: fresh(p.textB) }));
-    const newPairs = kept.length > 0 ? kept : nextPairs(texts, counted, exposures, batch, { theta, se }, open, donePairs);
+    const newPairs = kept.length > 0 ? kept : nextPairs(texts, counted, exposures, batch, { theta, se }, open, donePairs, perText);
     setPairs(newPairs);
     setCurrentIndex(0);
 

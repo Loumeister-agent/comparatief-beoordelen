@@ -27,13 +27,13 @@ function mkJudgement(textAId: number, textBId: number, winner: 'A' | 'B' | 'EQUA
 
 describe('generatePairs', () => {
   it('returns empty array for fewer than 2 texts', () => {
-    expect(generatePairs([], [])).toEqual([]);
-    expect(generatePairs([mkText(1)], [])).toEqual([]);
+    expect(generatePairs([], [], { perText: 20 })).toEqual([]);
+    expect(generatePairs([mkText(1)], [], { perText: 20 })).toEqual([]);
   });
 
   it('generates pairs for 2 texts with no existing judgements', () => {
     const texts = [mkText(1), mkText(2)];
-    const pairs = generatePairs(texts, [], { batchSize: 4 });
+    const pairs = generatePairs(texts, [], { perText: 20, batchSize: 4 });
     expect(pairs.length).toBeGreaterThan(0);
     // Each pair should contain the two texts
     for (const p of pairs) {
@@ -44,7 +44,7 @@ describe('generatePairs', () => {
 
   it('generates pairs up to batchSize', () => {
     const texts = Array.from({ length: 8 }, (_, i) => mkText(i + 1));
-    const pairs = generatePairs(texts, [], { batchSize: 4 });
+    const pairs = generatePairs(texts, [], { perText: 20, batchSize: 4 });
     expect(pairs.length).toBeLessThanOrEqual(4);
     expect(pairs.length).toBeGreaterThan(0);
   });
@@ -53,7 +53,7 @@ describe('generatePairs', () => {
     const texts = [mkText(1), mkText(2), mkText(3), mkText(4)];
     // 1-2 connected, 3-4 connected, but groups are disconnected
     const existing = [mkJudgement(1, 2, 'A'), mkJudgement(3, 4, 'A')];
-    const pairs = generatePairs(texts, existing, { batchSize: 4 });
+    const pairs = generatePairs(texts, existing, { perText: 20, batchSize: 4 });
 
     // At least one pair should bridge the two components
     const hasBridge = pairs.some(p => {
@@ -75,7 +75,7 @@ describe('generatePairs', () => {
       mkJudgement(1, 3, 'A'),
       mkJudgement(2, 3, 'A'),
     ];
-    const pairs = generatePairs(texts, existing, { batchSize: 4, allowRepeats: false });
+    const pairs = generatePairs(texts, existing, { perText: 20, batchSize: 4, allowRepeats: false });
     // Should return empty or only bridging pairs (none needed here)
     // Since all are connected and all pairs judged, and underCap may still trigger,
     // we just check no duplicates are returned if not allowed
@@ -95,7 +95,7 @@ describe('generatePairs', () => {
     ];
     // Still needs more data (exposure < COMPARISONS_TARGET), so should generate pairs
     const pairs = generatePairs(texts, existing, {
-      batchSize: 4,
+      perText: 20, batchSize: 4,
       allowRepeats: true,
       maxPairRejudgements: 10,
     });
@@ -107,7 +107,7 @@ describe('generatePairs', () => {
     // Already judged 5 times
     const existing = Array.from({ length: 5 }, () => mkJudgement(1, 2, 'A'));
     const pairs = generatePairs(texts, existing, {
-      batchSize: 4,
+      perText: 20, batchSize: 4,
       allowRepeats: true,
       maxPairRejudgements: 5, // Already at limit
     });
@@ -140,7 +140,7 @@ describe('generatePairs', () => {
     ];
 
     const pairs = generatePairs(texts, existing, {
-      batchSize: 8,
+      perText: 20, batchSize: 8,
       bt: { theta, se },
       allowRepeats: true,
       maxPairRejudgements: 10,
@@ -167,7 +167,7 @@ describe('generatePairs', () => {
 
   it('produces pairs with both texts having valid IDs', () => {
     const texts = Array.from({ length: 5 }, (_, i) => mkText(i + 1));
-    const pairs = generatePairs(texts, [], { batchSize: 8 });
+    const pairs = generatePairs(texts, [], { perText: 20, batchSize: 8 });
     const textIds = new Set(texts.map(t => t.id!));
     for (const p of pairs) {
       expect(textIds.has(p.textA.id!)).toBe(true);
@@ -178,7 +178,7 @@ describe('generatePairs', () => {
 
   it('chain-orders pairs so consecutive ones share a text', () => {
     const texts = Array.from({ length: 10 }, (_, i) => mkText(i + 1));
-    const pairs = generatePairs(texts, [], { batchSize: 6 });
+    const pairs = generatePairs(texts, [], { perText: 20, batchSize: 6 });
     if (pairs.length < 2) return; // Not enough pairs to test chaining
 
     let chainedCount = 0;
