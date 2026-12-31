@@ -173,6 +173,21 @@
   }
 }
 
+/* Schuifvenster met een schaduw onderaan zolang er meer volgt; aan het eind schuift het papier eroverheen */
+.more-below {
+  background-image:
+    linear-gradient(hsl(var(--card)), hsl(var(--card))),
+    linear-gradient(to top, hsl(0 0% 0% / var(--more, 0.2)), transparent);
+  background-position: bottom;
+  background-repeat: no-repeat;
+  background-size: 100% 1.75rem, 100% 1.75rem;
+  background-attachment: local, scroll;
+}
+
+.dark .more-below {
+  --more: 0.55;
+}
+
 /* Word document HTML content in Compare view */
 .docx-content p {
   margin-bottom: 0.75em;

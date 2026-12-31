@@ -3,14 +3,17 @@ import { Button } from "@/components/ui/button";
 import { Krul } from "@/components/Krul";
 import { COMPARISONS_TARGET } from "@/lib/constants";
 import type { ExportData } from "@/lib/export";
-import { comparisonAdvice, comparisonsLeft, getReliabilityStatus } from "@/lib/reliability-status";
+import { comparisonAdvice, comparisonsLeft, getReliabilityStatus, needsMoreRaters, type whatHelps } from "@/lib/reliability-status";
 
 interface ReliabilityCardProps {
   results: ExportData[];
   graphConnected: boolean;
   allPairsJudged: boolean;
   raterCount: number;
+  /** Wat de beoordelaar op dit apparaat nog kan doen */
+  own: { canContinue: boolean; left: number; judged: boolean; help: ReturnType<typeof whatHelps> };
   onContinue: () => void;
+  onOwnJudgements: () => void;
 }
 
 const MESSAGES = {
@@ -19,18 +22,23 @@ const MESSAGES = {
   insufficient: ["Voorlopige uitslag", "Vergelijk verder: de rangorde en de cijfers kunnen nog flink veranderen."],
 } as const;
 
-// Alle paren zijn gedaan: verder vergelijken helpt dezelfde beoordelaar niet
-const EXHAUSTED = ["Voorlopige uitslag", "Alle teksten zijn met elkaar vergeleken. Laat nog iemand meebeoordelen voor een betrouwbaardere uitslag."] as const;
-
-export function ReliabilityCard({ results, graphConnected, allPairsJudged, raterCount, onContinue }: ReliabilityCardProps) {
+export function ReliabilityCard({ results, graphConnected, allPairsJudged, raterCount, own, onContinue, onOwnJudgements }: ReliabilityCardProps) {
   if (results.length === 0) return null;
 
   const counts = results.map(r => r.judgementCount);
   const status = getReliabilityStatus(counts, graphConnected);
   const isReliable = status === "reliable";
-  const exhausted = allPairsJudged && !isReliable;
-  const [title, advice] = exhausted ? EXHAUSTED : MESSAGES[status];
+  // Alle paren zijn op: verder vergelijken helpt dezelfde beoordelaar niet
+  const exhausted = !own.canContinue && !isReliable;
+  const title = MESSAGES[status][0];
+  const advice = exhausted
+    ? `${allPairsJudged ? "Alle teksten zijn met elkaar vergeleken." : "Er zijn geen paren meer voor jou."} ${own.help.text}${own.help.button ? ` Klik daarvoor op het startscherm op "${own.help.button}".` : ""}`
+    : MESSAGES[status][1];
   const left = comparisonsLeft(counts);
+  // Anders lijkt dit getal in tegenspraak met de teller op het vergelijkscherm
+  const forAll = raterCount > 1 || needsMoreRaters(results.length, raterCount)
+    ? ` voor alle beoordelaars samen${own.left > 0 && own.left < left ? `, waarvan ca. ${own.left} voor jou` : ""}`
+    : "";
   const guideline = comparisonAdvice(results.length, raterCount);
 
   return (
@@ -44,13 +52,20 @@ export function ReliabilityCard({ results, graphConnected, allPairsJudged, rater
           {!graphConnected
             ? "Sommige teksten zijn nog niet met de rest vergeleken. Vergelijk verder voor een volledige rangorde."
             : isReliable ? advice
-              : exhausted ? `${advice} ${guideline}`
-              : `${advice} Nog ca. ${left} ${left === 1 ? "vergelijking" : "vergelijkingen"} te gaan. ${guideline}`}
+              : exhausted ? advice
+              : `${advice} Nog ca. ${left} ${left === 1 ? "vergelijking" : "vergelijkingen"} te gaan${forAll}.`}
         </p>
+        {!isReliable && <p className="mt-2 text-sm text-muted-foreground max-w-prose">{guideline}</p>}
       </div>
-      <Button variant={isReliable || exhausted ? "outline" : "default"} onClick={onContinue} className="no-print">
-        Verder vergelijken
-      </Button>
+      {own.canContinue ? (
+        <Button onClick={onContinue} className="no-print">
+          Verder vergelijken
+        </Button>
+      ) : own.judged && (
+        <Button variant="outline" onClick={onOwnJudgements} className="no-print">
+          Mijn oordelen
+        </Button>
+      )}
     </section>
   );
 }

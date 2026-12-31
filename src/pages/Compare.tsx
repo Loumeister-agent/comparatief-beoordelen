@@ -1,6 +1,6 @@
 // src/pages/Compare.tsx
 import { useEffect, useState, useCallback } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -43,6 +43,7 @@ const Compare = () => {
     totalJudgements,
     expectedTotal,
     guideline,
+    help,
     reliabilityAdvice,
     tieRate,
     textProgress,
@@ -71,7 +72,9 @@ const Compare = () => {
 
   // Revision state (PLAN-19)
   const [supersedesId, setSupersedesId] = useState<number | undefined>();
-  const [myJudgementsOpen, setMyJudgementsOpen] = useState(false);
+  // Start- en resultatenscherm linken met ?oordelen naar deze lijst als er niets meer te vergelijken is
+  const [searchParams] = useSearchParams();
+  const [myJudgementsOpen, setMyJudgementsOpen] = useState(searchParams.has("oordelen"));
 
   // Welk paar staat op het scherm: zelf gekozen of voorgesteld
   const manualTextA = manualActive ? allTexts.find(t => t.id === Number(manualTextAId)) : undefined;
@@ -381,9 +384,9 @@ const Compare = () => {
                   ? "Maak nu het bestand met je oordelen en stuur het naar je collega."
                   : reliabilityAdvice?.isReliable
                     ? "De teksten zijn gemiddeld 20 keer of vaker vergeleken. Volgens onderzoek is de rangorde dan meestal betrouwbaar. Een garantie is het niet."
-                    : "De rangorde is nog voorlopig. Dezelfde teksten nog eens vergelijken helpt niet, een collega laten meebeoordelen wel. Klik daarvoor op het startscherm op \"Deel met collega\"."}
-                {!received && !reliabilityAdvice?.isReliable && ` ${guideline}`}
+                    : `Er is nog niet genoeg vergeleken. ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
               </p>
+              {!received && !reliabilityAdvice?.isReliable && <p className="text-sm text-muted-foreground">{guideline}</p>}
               <div className="flex flex-wrap gap-2">
                 {received && (
                   <Button onClick={handleSendBack}>
@@ -489,7 +492,7 @@ const Compare = () => {
               </>
             )}
           </p>
-          <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:bg-desk max-sm:p-3">
+          <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:bg-desk max-sm:p-3 sm:before:hidden before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-gradient-to-t before:from-desk">
             <ChoiceButtons left={leftText} right={rightText} onChoose={choose} disabled={saving || !!marked} />
           </div>
         </div>
@@ -522,7 +525,7 @@ const Compare = () => {
         </p>
 
         {!showManual && (
-          <div className="mt-8 space-y-4">
+          <div className="mt-20 sm:mt-8 space-y-4">
             <p className="text-sm text-muted-foreground">{guideline}</p>
             <TextProgressCard items={textProgress} />
             {manualPairSelector}

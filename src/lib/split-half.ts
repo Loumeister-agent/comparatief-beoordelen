@@ -101,13 +101,10 @@ function spearmanCorrelation(
   const n = shared.length;
   if (n < 3) return null;
 
-  // Convert thetas to ranks
+  // Convert thetas to ranks; ties share the average rank, otherwise input order looks like agreement
   const rank = (vals: number[]): number[] => {
-    const indexed = vals.map((v, i) => ({ v, i }));
-    indexed.sort((a, b) => b.v - a.v); // descending
-    const ranks = new Array(n).fill(0);
-    indexed.forEach((item, r) => { ranks[item.i] = r + 1; });
-    return ranks;
+    const rounded = vals.map(v => Math.round(v * 1e4));
+    return rounded.map(v => rounded.filter(o => o > v).length + (rounded.filter(o => o === v).length + 1) / 2);
   };
 
   const valsA = shared.map(id => mapA.get(id)!);
@@ -116,14 +113,18 @@ function spearmanCorrelation(
   const ranksA = rank(valsA);
   const ranksB = rank(valsB);
 
-  // Spearman rho = 1 - 6 * Σd² / (n(n²-1))
-  let sumD2 = 0;
+  // Spearman rho = Pearson correlation of the ranks (also valid with ties)
+  const mean = (n + 1) / 2;
+  let cov = 0, varA = 0, varB = 0;
   for (let i = 0; i < n; i++) {
-    const d = ranksA[i] - ranksB[i];
-    sumD2 += d * d;
+    const a = ranksA[i] - mean, b = ranksB[i] - mean;
+    cov += a * b;
+    varA += a * a;
+    varB += b * b;
   }
 
-  return 1 - (6 * sumD2) / (n * (n * n - 1));
+  // All texts equal in one half: there is no order to compare
+  return varA === 0 || varB === 0 ? null : cov / Math.sqrt(varA * varB);
 }
 
 /**

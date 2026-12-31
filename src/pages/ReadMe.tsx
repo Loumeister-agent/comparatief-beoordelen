@@ -171,6 +171,9 @@ const ReadMe = () => {
               <p className="text-muted-foreground">
                 Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, krijg je geen nieuwe paren meer en zie je een rode krul met <strong>"Klaar: er is genoeg vergeleken"</strong>. Je krijgt elk paar maar één keer. Bij minder dan 21 teksten zijn de paren op voordat er genoeg is vergeleken; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
               </p>
+              <p className="mt-2 text-muted-foreground">
+                Ben je klaar en wil je een keuze herzien? Dat kan met "Mijn oordelen" bij de opdracht op het startscherm.
+              </p>
             </div>
 
             <div>
@@ -208,7 +211,7 @@ const ReadMe = () => {
                   <strong>De cijferlijn</strong>: elke tekst ligt als een blad op de plek van het cijfer. Zo zie je welke teksten dicht bij elkaar liggen en waar een gat zit.
                 </li>
                 <li>
-                  <strong>Plek</strong>: de veeg laat zien hoeveel een cijfer nog kan verschuiven. Hoe breder de veeg, hoe minder zeker het cijfer.
+                  <strong>Plek</strong>: de stip is het cijfer (op een telefoon staat hij onder de naam). De veeg laat zien hoeveel een cijfer nog kan verschuiven. Hoe breder de veeg, hoe minder zeker het cijfer.
                 </li>
                 <li>
                   <strong>Label</strong> — Topgroep (beste 10%), Bovengemiddeld, Gemiddeld, of Ondergemiddeld (onderste 10%).
@@ -230,7 +233,7 @@ const ReadMe = () => {
                 </li>
                 <li className="flex items-start gap-2">
                   <AlertCircle className="w-5 h-5 text-foreground flex-shrink-0 mt-0.5" />
-                  <span className="text-muted-foreground"><strong>Voorlopige uitslag</strong> — er zijn nog te weinig vergelijkingen. Klik op "Verder vergelijken".</span>
+                  <span className="text-muted-foreground"><strong>Voorlopige uitslag</strong> — er zijn nog te weinig vergelijkingen. Klik op "Verder vergelijken". Zie je die knop niet, dan heb je alle paren gehad. Er staat dan bij wat nog helpt, bijvoorbeeld een collega laten meebeoordelen.</span>
                 </li>
               </ul>
             </div>
@@ -385,8 +388,8 @@ const ReadMe = () => {
               <p className="text-sm text-muted-foreground">Ja, via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De nieuwe leerling moet dan wel voldoende keer vergeleken worden.</p>
             </div>
             <div>
-              <p className="font-semibold">Waarom staat er "Nog niet" bij "Genoeg vergeleken"?</p>
-              <p className="text-sm text-muted-foreground">Die tekst is nog niet vaak genoeg vergeleken. Klik op "Verder vergelijken" of laat een collega meebeoordelen. In Excel en CSV heet dit "Onvoldoende gegevens". Het systeem kiest automatisch de teksten die het meest nodig zijn.</p>
+              <p className="font-semibold">Waarom is een tekst nog niet genoeg vergeleken?</p>
+              <p className="text-sm text-muted-foreground">Klik op "Verder vergelijken". Heb je alle paren gehad, laat dan een collega meebeoordelen. In Excel en CSV heet dit "Onvoldoende gegevens". Het systeem kiest automatisch de teksten die het meest nodig zijn.</p>
             </div>
             <div>
               <p className="font-semibold">Hoe nauwkeurig zijn de cijfers?</p>

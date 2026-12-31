@@ -26,6 +26,7 @@ const Results = () => {
     loading,
     connected,
     allPairsJudged,
+    own,
     raterCount,
     raterAnalysis,
     splitHalf,
@@ -91,7 +92,9 @@ const Results = () => {
           graphConnected={connected === true}
           allPairsJudged={allPairsJudged}
           raterCount={raterCount}
+          own={own}
           onContinue={() => navigate(`/compare/${assignment?.id}`)}
+          onOwnJudgements={() => navigate(`/compare/${assignment?.id}?oordelen`)}
         />
 
         {clash && (
