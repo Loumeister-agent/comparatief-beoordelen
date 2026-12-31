@@ -51,7 +51,7 @@ async function make(title: string, pages: (i: number) => Blob[] | undefined, cre
 async function ranking(id: number) {
   const texts = await textsOf(id);
   const judgements = await db.judgements.where('assignmentId').equals(id).toArray();
-  return calculateBradleyTerry(texts, getEffectiveJudgements(judgements), 0.1, 0.1)
+  return calculateBradleyTerry(texts, getEffectiveJudgements(judgements), 0.1)
     .map(r => [texts.find(t => t.id === r.textId)!.anonymizedName, r.rank, r.grade, r.theta]);
 }
 
