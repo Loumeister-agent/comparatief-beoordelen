@@ -17,19 +17,19 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    --primary: 217 91% 60%;
+    --primary: 221 83% 48%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 142 76% 36%;
     --secondary-foreground: 0 0% 100%;
 
     --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 16% 42%;
 
     --accent: 210 40% 94%;
     --accent-foreground: 222 47% 11%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 214 32% 91%;
@@ -39,7 +39,7 @@ All colors MUST be HSL.
     --radius: 0.75rem;
 
     /* Custom assessment colors */
-    --choice-a: 221 83% 53%;
+    --choice-a: 221 83% 48%;
     --choice-b: 262 83% 58%;
     --choice-equal: 215 16% 47%;
     --text-bg: 0 0% 100%;
@@ -86,8 +86,8 @@ All colors MUST be HSL.
     --popover: 222 47% 15%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 217 91% 60%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 217 91% 65%;
+    --primary-foreground: 222 47% 11%;
 
     --secondary: 142 76% 36%;
     --secondary-foreground: 0 0% 100%;
@@ -105,7 +105,7 @@ All colors MUST be HSL.
     --input: 217 33% 18%;
     --ring: 217 91% 60%;
     
-    --choice-a: 221 83% 53%;
+    --choice-a: 221 83% 48%;
     --choice-b: 262 83% 58%;
     --choice-equal: 215 20% 65%;
     --text-bg: 222 47% 15%;

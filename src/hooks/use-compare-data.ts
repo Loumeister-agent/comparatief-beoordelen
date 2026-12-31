@@ -98,9 +98,11 @@ export function useRaterIdentification() {
   const [raterNameInput, setRaterNameInput] = useState('');
   const [showRaterPrompt, setShowRaterPrompt] = useState(() => !localStorage.getItem('raterName'));
 
-  const raterId = raterName
+  // Zonder naam krijgt elk apparaat een eigen id, zodat twee naamloze docenten niet als één tellen
+  const anonId = raterName === 'Docent' ? localStorage.getItem('raterAnonId') : null;
+  const raterId = anonId ?? (raterName
     ? `rater-${raterName.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`
-    : 'rater-anon';
+    : 'rater-anon');
 
   const handleRaterNameSubmit = useCallback((nameOverride?: string) => {
     const name = (nameOverride ?? raterNameInput).trim();
@@ -108,6 +110,7 @@ export function useRaterIdentification() {
       setRaterName(name);
       localStorage.setItem('raterName', name);
     } else {
+      if (!localStorage.getItem('raterAnonId')) localStorage.setItem('raterAnonId', `rater-docent-${crypto.randomUUID()}`);
       setRaterName('Docent');
       localStorage.setItem('raterName', 'Docent');
     }

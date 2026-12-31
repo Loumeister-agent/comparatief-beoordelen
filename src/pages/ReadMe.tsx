@@ -232,7 +232,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Downloaden</h4>
               <p className="text-muted-foreground">
-                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of via "Meer" als <strong>CSV</strong> (voor eigen verwerking). <strong>Leerlingfeedback</strong> geeft een PDF met de opmerkingen per leerling.
+                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of via "Meer" als <strong>CSV</strong> (voor eigen verwerking). <strong>Leerlingfeedback</strong> geeft een PDF met de opmerkingen per leerling. In elk bestand staat bij "Tekst 1" ook de bestandsnaam, zodat je weet van wie de tekst is.
               </p>
             </div>
           </CardContent>
@@ -256,31 +256,31 @@ const ReadMe = () => {
               <h4 className="font-semibold mb-3">Stap voor stap</h4>
               <ol className="space-y-4">
                 <li className="flex gap-3">
-                  <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">1</span>
+                  <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">1</span>
                   <div>
                     <p className="text-muted-foreground"><strong>Jij:</strong> maak de opdracht aan en upload de teksten. Klik dan op het startscherm bij de opdracht op <strong>"Deel met collega"</strong>. Er wordt een bestand gedownload naar je computer.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
-                  <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">2</span>
+                  <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">2</span>
                   <div>
                     <p className="text-muted-foreground"><strong>Jij:</strong> stuur het gedownloade bestand naar je collega('s) — per e-mail of via Teams/WhatsApp.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
-                  <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">3</span>
+                  <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">3</span>
                   <div>
                     <p className="text-muted-foreground"><strong>Collega:</strong> opent de app op zijn of haar eigen apparaat, klikt op <strong>"Bestand openen"</strong> op het startscherm en kiest het ontvangen bestand. Vul bij het begin van het beoordelen je naam in — dat is belangrijk zodat de app kan bijhouden wie wie is.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
-                  <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">4</span>
+                  <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">4</span>
                   <div>
                     <p className="text-muted-foreground"><strong>Collega:</strong> de app begint meteen met vergelijken. Klik als je klaar bent bovenaan op <strong>"Stuur terug"</strong> en stuur het gedownloade bestand naar je collega.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
-                  <span className="w-6 h-6 rounded-full bg-primary text-white text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">5</span>
+                  <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">5</span>
                   <div>
                     <p className="text-muted-foreground"><strong>Jij:</strong> importeer het bestand van je collega via <strong>"Bestand openen"</strong> op het startscherm. De oordelen worden automatisch samengevoegd — je hoeft niets handmatig te doen.</p>
                   </div>
@@ -291,7 +291,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Naam invullen is belangrijk</h4>
               <p className="text-muted-foreground">
-                Wanneer een beoordelaar voor het eerst op de vergelijkpagina komt, vraagt de app: <em>"Wat is je naam?"</em> Gebruik per collega een eigen naam. Zo kan de app later tonen wie welk oordeel gaf. Je naam blijft op je eigen apparaat en gaat alleen mee in bestanden die je zelf deelt.
+                Wanneer een beoordelaar voor het eerst op de vergelijkpagina komt, vraagt de app: <em>"Wat is je naam?"</em> Werk je alleen, dan kun je dit leeg laten. Werk je samen, gebruik dan per collega een eigen naam. Zo kan de app later tonen wie welk oordeel gaf. Je naam blijft op je eigen apparaat en gaat alleen mee in bestanden die je zelf deelt.
               </p>
             </div>
 

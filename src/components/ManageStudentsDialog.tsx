@@ -175,7 +175,7 @@ export function ManageStudentsDialog({
                         onClick={() => handleDeleteStudent(student)}
                         disabled={loading}
                       >
-                        <Trash2 className="w-4 h-4 text-destructive" />
+                        <Trash2 className="w-4 h-4 text-destructive dark:text-red-400" />
                       </Button>
                     </div>
                   ))}

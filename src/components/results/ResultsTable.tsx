@@ -229,7 +229,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                       <TableCell className="text-right font-mono text-sm">{r.theta.toFixed(3)}</TableCell>
                       <TableCell className="text-right font-mono text-sm">{r.standardError.toFixed(3)}</TableCell>
                       <TableCell className="text-right font-mono text-sm">
-                        <span className={r.infit != null && (r.infit > 1.3 || r.infit < 0.7) ? 'text-amber-600 dark:text-amber-400 font-medium' : ''}>
+                        <span className={r.infit != null && (r.infit > 1.3 || r.infit < 0.7) ? 'text-amber-700 dark:text-amber-400 font-medium' : ''}>
                           {r.infit != null ? r.infit.toFixed(2) : '–'}
                         </span>
                       </TableCell>

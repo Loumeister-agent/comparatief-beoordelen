@@ -66,24 +66,24 @@ export function RaterOverviewCard({ raterAnalysis }: RaterOverviewCardProps) {
                   <TableCell className="font-medium">{r.raterName}</TableCell>
                   <TableCell className="text-right">{r.judgementCount}</TableCell>
                   <TableCell className="text-right">
-                    <span className={r.modelAgreement < 0.6 ? 'text-destructive font-medium' : ''}>
+                    <span className={r.modelAgreement < 0.6 ? 'text-destructive dark:text-red-400 font-medium' : ''}>
                       {Math.round(r.modelAgreement * 100)}%
                     </span>
                     {r.modelAgreement < 0.6 && (
-                      <span className="text-xs text-destructive ml-1">(laag)</span>
+                      <span className="text-xs text-destructive dark:text-red-400 ml-1">(laag)</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <span className={r.tieRate > 0.4 ? 'text-amber-600 dark:text-amber-400 font-medium' : ''}>
+                    <span className={r.tieRate > 0.4 ? 'text-amber-700 dark:text-amber-400 font-medium' : ''}>
                       {Math.round(r.tieRate * 100)}%
                     </span>
                     {r.tieRate > 0.4 && (
-                      <span className="text-xs text-amber-600 dark:text-amber-400 ml-1">(hoog)</span>
+                      <span className="text-xs text-amber-700 dark:text-amber-400 ml-1">(hoog)</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
                     {r.infit != null ? (
-                      <span className={r.infit > 1.2 ? 'text-destructive font-medium' : 'text-muted-foreground'}>
+                      <span className={r.infit > 1.2 ? 'text-destructive dark:text-red-400 font-medium' : 'text-muted-foreground'}>
                         {r.infit > 1.2 ? 'Wisselend' : 'Ja'}
                       </span>
                     ) : (

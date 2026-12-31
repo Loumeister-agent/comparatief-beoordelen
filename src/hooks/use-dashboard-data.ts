@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
+import { getEffectiveJudgements } from "@/lib/effective-judgements";
 import { SE_RELIABLE } from "@/lib/constants";
 import { openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
@@ -13,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 export interface AssignmentStats {
   texts: number;
   judgements: number;
-  reliabilityPct: number;
+  reliableTexts: number;
   raterCount: number;
 }
 
@@ -37,23 +38,24 @@ export function useDashboardData() {
     const statsMap = new Map<number, AssignmentStats>();
     for (const assign of allAssignments) {
       const texts = await db.texts.where('assignmentId').equals(assign.id!).count();
-      const judgements = await db.judgements.where('assignmentId').equals(assign.id!).count();
+      const allJudgements = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
+      // Zelfde telling als het vergelijk- en resultatenscherm
+      const judgementsData = getEffectiveJudgements(allJudgements);
+      const judgements = judgementsData.length;
 
-      let reliabilityPct = 0;
+      let reliableTexts = 0;
       let raterCount = 0;
       if (judgements > 0 && texts > 0) {
         const textsData = await db.texts.where('assignmentId').equals(assign.id!).toArray();
-        const judgementsData = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
 
         const results = calculateBradleyTerry(textsData, judgementsData);
-        const reliableCount = results.filter(r => r.standardError <= SE_RELIABLE).length;
-        reliabilityPct = Math.round((reliableCount / results.length) * 100);
+        reliableTexts = results.filter(r => r.standardError <= SE_RELIABLE).length;
 
         const raters = new Set(judgementsData.map(j => j.raterId ?? 'unknown'));
         raterCount = raters.size;
       }
 
-      statsMap.set(assign.id!, { texts, judgements, reliabilityPct, raterCount });
+      statsMap.set(assign.id!, { texts, judgements, reliableTexts, raterCount });
     }
     setStats(statsMap);
   }, []);

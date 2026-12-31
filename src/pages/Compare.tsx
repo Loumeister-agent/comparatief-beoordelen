@@ -176,6 +176,8 @@ const Compare = () => {
   // ─── Rater prompt ───
   if (showRaterPrompt) {
     const name = raterNameInput.trim();
+    // Je collega moet kunnen zien van wie een teruggestuurd bestand is
+    const nameOptional = !!assignment && !isReceived(assignment.id!);
 
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -183,7 +185,7 @@ const Compare = () => {
           <CardContent className="p-6">
             <form
               className="space-y-5"
-              onSubmit={(e) => { e.preventDefault(); if (name) handleRaterNameSubmit(name); }}
+              onSubmit={(e) => { e.preventDefault(); if (name || nameOptional) handleRaterNameSubmit(name); }}
             >
               <div>
                 {assignment && <p className="text-sm font-medium text-primary mb-2">{assignment.title}</p>}
@@ -191,7 +193,9 @@ const Compare = () => {
                   <label htmlFor="rater-name">Wat is je naam?</label>
                 </h1>
                 <p id="rater-name-help" className="text-sm text-muted-foreground">
-                  Werk je samen met collega's? Dan zie je later wie wat koos.
+                  {nameOptional
+                    ? "Werk je alleen? Dan kun je dit leeg laten. Werk je samen met collega's, vul dan je naam in. Dan zie je later wie wat koos."
+                    : "Werk je samen met collega's? Dan zie je later wie wat koos."}
                 </p>
               </div>
               <Input
@@ -202,7 +206,7 @@ const Compare = () => {
                 placeholder="Bijv. Jan"
                 autoFocus
               />
-              <Button type="submit" disabled={!name} className="w-full" size="lg">
+              <Button type="submit" disabled={!name && !nameOptional} className="w-full" size="lg">
                 Start met vergelijken
               </Button>
               <p className="text-xs text-muted-foreground">
