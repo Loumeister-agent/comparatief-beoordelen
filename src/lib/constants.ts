@@ -22,3 +22,9 @@ export const SCAN_MAX_WORDS = 20;
 // Vergelijkscherm
 /** Zo lang (ms) staat de krul op het gekozen blad voordat het volgende paar komt */
 export const MARK_MS = 600;
+
+/** Topgroep en Ondergemiddeld: zoveel standaardafwijkingen van het gemiddelde (buitenste 10% van een normale verdeling) */
+export const LABEL_OUTER_SD = 1.28;
+
+/** Kleinste spreiding voor die grens: bij cijfers vlak bij elkaar is een tiende verschil nog geen topgroep */
+export const LABEL_MIN_SPREAD = 0.5;

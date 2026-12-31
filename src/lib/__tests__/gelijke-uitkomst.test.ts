@@ -48,6 +48,8 @@ it('geeft in een klas van 25 hetzelfde cijfer hetzelfde label, en onder het gemi
 
 it('kijkt naar het gemiddelde zoals het er staat, en maakt van een tiende verschil geen topgroep', () => {
   expect(gradeLabels([7, 7, 7, 6.9])).toEqual(Array(4).fill('Gemiddeld')); // gemiddeld 6,975 staat er als 7,0
+  const shown = (5.8 + 5.9) / 2; // de cijferlijn toont dit als 5,8 of 5,9; het label volgt die
+  expect(gradeLabels([5.9, 5.8])[0]).toBe(shown.toFixed(1) === '5.8' ? 'Bovengemiddeld' : 'Gemiddeld');
   expect(gradeLabels([7.1, ...Array(24).fill(7)])[0]).toBe('Bovengemiddeld');
   expect(gradeLabels([7])).toEqual(['Gemiddeld']);
 });
