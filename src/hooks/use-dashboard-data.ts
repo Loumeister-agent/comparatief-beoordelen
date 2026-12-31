@@ -7,6 +7,8 @@ import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
 import { SE_RELIABLE } from "@/lib/constants";
+import { getEffectiveJudgements } from "@/lib/effective-judgements";
+import { countUniqueRaters } from "@/lib/rater-analysis";
 import { openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
 
@@ -45,12 +47,11 @@ export function useDashboardData() {
         const textsData = await db.texts.where('assignmentId').equals(assign.id!).toArray();
         const judgementsData = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
 
-        const results = calculateBradleyTerry(textsData, judgementsData);
+        const results = calculateBradleyTerry(textsData, getEffectiveJudgements(judgementsData));
         const reliableCount = results.filter(r => r.standardError <= SE_RELIABLE).length;
         reliabilityPct = Math.round((reliableCount / results.length) * 100);
 
-        const raters = new Set(judgementsData.map(j => j.raterId ?? 'unknown'));
-        raterCount = raters.size;
+        raterCount = countUniqueRaters(judgementsData.filter(j => !j.isFinal));
       }
 
       statsMap.set(assign.id!, { texts, judgements, reliabilityPct, raterCount });
