@@ -12,6 +12,7 @@ import { assessReliability, ReliabilityAssessment } from "@/lib/reliability";
 import { useToast } from "@/hooks/use-toast";
 import { displayOrder } from "@/lib/display-order";
 import { pairKey } from "@/lib/utils";
+import { assignmentNameKey, currentName, legacySlug, ownIdKey, senderKey, slug } from "@/lib/rater-id";
 import { MIN_BASE, SE_RELIABLE, DEFAULT_COMPARISONS_PER_TEXT, DEFAULT_BATCH_SIZE } from "@/lib/constants";
 
 // ─── BT Maps helper ───
@@ -83,34 +84,57 @@ function nextPairs(
 }
 
 // ─── Rater identification ───
-const slug = (name: string) => name.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-const ownIdKey = (name: string) => `raterId:${name.trim().toLowerCase()}`;
 
-export function useRaterIdentification() {
-  const [raterName, setRaterName] = useState<string>(() => localStorage.getItem('raterName') || '');
+export function useRaterIdentification(assignmentId?: number) {
+  const [raterName, setRaterName] = useState<string>(() => currentName(assignmentId));
   const [raterNameInput, setRaterNameInput] = useState('');
-  const [showRaterPrompt, setShowRaterPrompt] = useState(() => !localStorage.getItem('raterName'));
+  const [promptOpen, setShowRaterPrompt] = useState(() => !currentName(assignmentId));
 
   // Een eigen id per naam gaat voor. Wie geen naam invult krijgt er een, zodat twee naamloze docenten
   // niet als één tellen; bij een latere naam verhuist het mee, anders telt dezelfde docent dubbel.
   const ownId = localStorage.getItem(ownIdKey(raterName));
   const isAnonymous = slug(raterName) === 'docent' && !!ownId;
-  const raterId = !raterName ? 'rater-anon' : ownId ?? `rater-${slug(raterName)}`;
+  const raterId = !raterName ? 'rater-anon' : ownId ?? `rater-${legacySlug(raterName)}`;
+  // Wie dezelfde naam heeft als de afzender, moet eerst een andere kiezen: anders telt maar een van beiden
+  const senderName = assignmentId ? localStorage.getItem(senderKey(assignmentId)) : null;
+  const takenBySender = (name: string) => !!senderName && slug(name) === slug(senderName);
+  const showRaterPrompt = promptOpen || (!isAnonymous && takenBySender(raterName));
 
-  const handleRaterNameSubmit = useCallback((nameOverride?: string) => {
-    const name = (nameOverride ?? raterNameInput).trim() || 'Docent';
-    if (!raterName && !(nameOverride ?? raterNameInput).trim()) {
+  const handleRaterNameSubmit = useCallback((nameOverride?: string): void | Promise<void> => {
+    const typed = (nameOverride ?? raterNameInput).trim();
+    const name = typed || 'Docent';
+    const clashed = !isAnonymous && takenBySender(raterName);
+    if (typed && takenBySender(typed)) return;
+    const finish = () => {
+      setRaterName(name);
+      // Bij een ontvangen opdracht geldt de andere naam alleen daar, niet voor je eigen opdrachten
+      if (assignmentId && (senderName || localStorage.getItem(assignmentNameKey(assignmentId)))) {
+        localStorage.setItem(assignmentNameKey(assignmentId), name);
+        if (!localStorage.getItem('raterName')) localStorage.setItem('raterName', name);
+      } else {
+        localStorage.setItem('raterName', name);
+      }
+      setShowRaterPrompt(false);
+    };
+    if ((!raterName || clashed) && !typed) {
       if (!localStorage.getItem(ownIdKey(name))) localStorage.setItem(ownIdKey(name), `rater-docent-${crypto.randomUUID()}`);
     } else if (isAnonymous && slug(name) !== 'docent') {
       localStorage.setItem(ownIdKey(name), raterId);
       localStorage.removeItem(ownIdKey('Docent'));
       db.judgements.where('raterId').equals(raterId).modify({ raterName: name })
         .catch((error) => console.error('Rename judgements error:', error));
+    } else if (typed && !localStorage.getItem(ownIdKey(name)) && legacySlug(name) !== slug(name)) {
+      // Een nieuwe naam houdt accenten en ander schrift; wie hier al onder het oude id oordeelde, houdt dat
+      const legacy = `rater-${legacySlug(name)}`;
+      return db.judgements.where('raterId').equals(legacy)
+        .filter(j => j.raterName?.trim().toLowerCase() === name.toLowerCase()).count()
+        .then(used => {
+          localStorage.setItem(ownIdKey(name), used ? legacy : `rater-${slug(name)}`);
+          finish();
+        });
     }
-    setRaterName(name);
-    localStorage.setItem('raterName', name);
-    setShowRaterPrompt(false);
-  }, [raterNameInput, raterName, raterId, isAnonymous]);
+    finish();
+  }, [raterNameInput, raterName, raterId, isAnonymous, assignmentId, senderName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // De huidige naam blijft gelden tot er een andere is ingevuld
   const resetRaterPrompt = useCallback(() => {
@@ -118,7 +142,7 @@ export function useRaterIdentification() {
     setShowRaterPrompt(true);
   }, [raterName, isAnonymous]);
 
-  return { raterName, raterId, isAnonymous, raterNameInput, setRaterNameInput, showRaterPrompt, handleRaterNameSubmit, resetRaterPrompt };
+  return { raterName, raterId, isAnonymous, senderName, takenBySender, raterNameInput, setRaterNameInput, showRaterPrompt, handleRaterNameSubmit, resetRaterPrompt };
 }
 
 // ─── Main Compare data hook ───

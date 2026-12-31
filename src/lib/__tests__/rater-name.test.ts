@@ -47,3 +47,34 @@ it('houdt je oordelen bij elkaar als je later een naam invult of de naam niet wi
   act(() => result.current.handleRaterNameSubmit('Jan'));
   expect(result.current.raterId).toBe(raterId);
 });
+
+it('houdt namen met accenten en ander schrift uit elkaar, en laat een gebruikt id staan', async () => {
+  const idFor = async (name: string) => {
+    const { result } = renderHook(() => useRaterIdentification());
+    await act(async () => { await result.current.handleRaterNameSubmit(name); });
+    return result.current.raterId;
+  };
+  const ids = [await idFor('Jos'), await idFor('José'), await idFor('Мария'), await idFor('Олег')];
+  expect(new Set(ids).size).toBe(4);
+  // Eerder onder het oude id geoordeeld op dit apparaat
+  localStorage.clear();
+  await db.judgements.add({ assignmentId: 9, textAId: 1, textBId: 2, winner: 'A', raterId: 'rater-ren', raterName: 'René', createdAt: new Date() });
+  expect(await idFor('René')).toBe('rater-ren');
+  // Wie de naam al had staan vóór de wijziging, houdt zijn id
+  localStorage.clear();
+  localStorage.setItem('raterName', 'Zoë');
+  expect(renderHook(() => useRaterIdentification()).result.current.raterId).toBe('rater-zo');
+});
+
+it('laat de ontvanger een andere naam kiezen dan de afzender, alleen voor die opdracht', async () => {
+  localStorage.setItem('raterName', 'Jan');
+  localStorage.setItem('afzender-7', 'jan');
+  const { result } = renderHook(() => useRaterIdentification(7));
+  expect(result.current.showRaterPrompt).toBe(true);
+  await act(async () => { await result.current.handleRaterNameSubmit('JAN'); });
+  expect(result.current.showRaterPrompt).toBe(true);
+  await act(async () => { await result.current.handleRaterNameSubmit('Jan Bakker'); });
+  expect(result.current).toMatchObject({ raterName: 'Jan Bakker', raterId: 'rater-jan-bakker', showRaterPrompt: false });
+  expect(localStorage.getItem('raterName')).toBe('Jan');
+  expect(renderHook(() => useRaterIdentification(8)).result.current.raterName).toBe('Jan');
+});
