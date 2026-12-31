@@ -12,6 +12,7 @@ import { useAssignmentData } from "@/hooks/use-assignment-data";
 import { useRaterIdentification } from "@/hooks/use-compare-data";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/db";
+import { knownNames } from "@/lib/known-names";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { choiceName, findDisagreements } from "@/lib/rater-analysis";
 import { pairKey } from "@/lib/utils";
@@ -34,6 +35,8 @@ const Discuss = () => {
     return findDisagreements(data.allJudgements, data.texts)
       .filter(d => pair ? pairKey(d.textAId, d.textBId) === pair : !d.finalWinner);
   }, [data, pair]);
+
+  const names = useMemo(() => knownNames(data?.texts ?? []), [data]);
 
   const choose = useCallback((s: Side) => { if (!saving) setSide(s); }, [saving]);
 
@@ -115,7 +118,7 @@ const Discuss = () => {
           <Button onClick={toResults}>Bekijk resultaten</Button>
         </div>
       ) : (
-        <div className="max-w-6xl mx-auto p-3 pb-28 sm:px-6 sm:py-5">
+        <div className={`${order.left.pages || order.right.pages ? "max-w-[100rem]" : "max-w-6xl"} mx-auto p-3 pb-28 sm:px-6 sm:py-5`}>
           {data.assignment.leerdoel && (
             <div className="mb-4 text-center max-w-prose mx-auto">
               <span className="font-medium">Leerdoel: </span>
@@ -159,7 +162,7 @@ const Discuss = () => {
             </div>
           </div>
 
-          <TextPair left={order.left} right={order.right} chosen={side} />
+          <TextPair left={order.left} right={order.right} chosen={side} names={names} />
         </div>
       )}
     </div>

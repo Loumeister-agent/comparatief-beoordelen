@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,8 +10,14 @@ import { ArrowLeft, ChevronDown, ChevronRight, Upload as UploadIcon, X } from 'l
 import { db } from '@/lib/db';
 import { parseDocument, generateAnonymizedName, parseNames, type ParseResult } from '@/lib/document-parser';
 import { checkTexts, isBlocking, type PreflightIssue } from '@/lib/preflight';
+import { boxesFor, coverPhoto, isStorageFull, rotateBox, rotatePhoto, STORAGE_FULL_TOAST, type Covers } from '@/lib/photos';
+import { PageImage } from '@/components/compare/PhotoPages';
+import { CoverCheck, type Sheet } from '@/components/upload/CoverCheck';
 import { useToast } from '@/hooks/use-toast';
 import { HeaderNav } from '@/components/HeaderNav';
+
+const isPhoto = (file: File) => /\.(jpe?g|png|pdf)$/i.test(file.name);
+const nameOf = (item: File[]) => item.map(f => f.name).join(', ');
 
 const Upload = () => {
   const navigate = useNavigate();
@@ -20,7 +26,7 @@ const Upload = () => {
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState('');
   const [leerdoel, setLeerdoel] = useState('');
-  const [files, setFiles] = useState<File[]>([]);
+  const [items, setItems] = useState<File[][]>([]); // per leerling een of meer bestanden
   const [namesText, setNamesText] = useState('');
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -29,16 +35,31 @@ const Upload = () => {
   // Gelezen inhoud per bestand; null = niet te lezen
   const [parsed, setParsed] = useState(new Map<File, ParseResult | null>());
 
+  // Bladen nakijken en namen afdekken, alleen bij foto's en pdf's
+  const [checking, setChecking] = useState(false);
+  const [covers, setCovers] = useState<Covers>({ stripOn: true, strip: 0.12, own: new Map() });
+  useEffect(() => { window.scrollTo(0, 0); }, [checking]);
+
+  const files = items.flat();
   const reading = files.some(f => !parsed.has(f));
+  const pagesOf = (item: File[]) => item.flatMap(f => parsed.get(f)?.pages ?? []);
+  const sheets: Sheet[] = items.flatMap((item, i) => pagesOf(item).map((page, n, all) => ({
+    page, first: n === 0, name: `${generateAnonymizedName(i)}${all.length > 1 ? `, blad ${n + 1} van ${all.length}` : ''}`,
+  })));
   // Alleen opnieuw als de bestanden veranderen, niet bij elke toetsaanslag in de titel
   const issues = useMemo(
-    () => files.every(f => parsed.has(f)) ? checkTexts(files.map(f => ({ name: f.name, parsed: parsed.get(f)! }))) : [],
-    [files, parsed]
+    () => items.flat().every(f => parsed.has(f)) ? checkTexts(items.map(item => ({
+      name: nameOf(item),
+      // Alleen foto's en pdf's gaan samen in één tekst
+      parsed: item.length === 1 ? parsed.get(item[0])!
+        : item.every(f => parsed.get(f)) ? { text: '', pages: item.flatMap(f => parsed.get(f)!.pages ?? []) } : null,
+    }))) : [],
+    [items, parsed]
   );
   const sameNames = [...new Set(names.filter((n, i) => names.findIndex(o => o.toLowerCase() === n.toLowerCase()) < i))];
   const count = (kind: PreflightIssue['kind']) => issues.filter(i => i.kind === kind).length;
   const summary = [
-    `${files.length} ${files.length === 1 ? 'tekst' : 'teksten'} gekozen`,
+    `${items.length} ${items.length === 1 ? 'tekst' : 'teksten'} gekozen`,
     count('unreadable') && `${count('unreadable')} niet te lezen`,
     count('empty') && `${count('empty')} leeg`,
     count('garbled') && `${count('garbled')} met vreemde tekens`,
@@ -48,9 +69,11 @@ const Upload = () => {
   ].filter(Boolean).join(' · ');
 
   const describe = (issue: PreflightIssue) => {
-    const other = issue.other === undefined ? '' : `${generateAnonymizedName(issue.other)} (${files[issue.other].name})`;
+    const other = issue.other === undefined ? '' : `${generateAnonymizedName(issue.other)} (${nameOf(items[issue.other])})`;
     switch (issue.kind) {
-      case 'unreadable': return 'Niet te lezen. Open het bestand in Word, sla het op als .docx en kies het opnieuw.';
+      case 'unreadable': return items[issue.index].some(isPhoto)
+        ? 'Niet te lezen. Open het bestand zelf. Lukt dat, sla het dan opnieuw op als jpg of als pdf zonder wachtwoord en kies het opnieuw.'
+        : 'Niet te lezen. Open het bestand in Word, sla het op als .docx en kies het opnieuw.';
       case 'empty': return 'Leeg: er staat geen tekst in. Haal het weg of kies het goede bestand.';
       case 'garbled': return 'Vreemde tekens (�) in plaats van bijvoorbeeld é. Sla het op als .docx, of als .txt met codering UTF-8, en kies het opnieuw.';
       case 'short': return `Opvallend kort: ${issue.words} woorden, de meeste teksten hebben er ongeveer ${issue.typicalWords}.`;
@@ -59,28 +82,47 @@ const Upload = () => {
     }
   };
 
-  const addFiles = (list: FileList) => {
+  const addFiles = async (list: FileList) => {
     const chosen = Array.from(list);
-    const readable = chosen.filter(f => /\.(docx?|txt)$/i.test(f.name));
-    setFiles(prev => [...prev, ...readable]);
-    readable.forEach(async file => {
+    const readable = chosen.filter(f => isPhoto(f) || /\.(docx?|txt)$/i.test(f.name));
+    setItems(prev => [...prev, ...readable.map(f => [f])]);
+    if (readable.length < chosen.length) {
+      toast({
+        title: 'Niet alle bestanden zijn toegevoegd',
+        description: `Kies foto's (jpg of png), pdf-, Word- of tekstbestanden. Overgeslagen: ${chosen.filter(f => !readable.includes(f)).map(f => f.name).join(', ')}`,
+        variant: 'destructive'
+      });
+    }
+    // Eén voor één: tientallen foto's tegelijk passen niet in het werkgeheugen van een tablet
+    for (const file of readable) {
       const result = await parseDocument(file).catch(error => {
         console.error('Parse error:', error);
         return null;
       });
       setParsed(prev => new Map(prev).set(file, result));
-    });
-    if (readable.length < chosen.length) {
-      toast({
-        title: 'Niet alle bestanden zijn toegevoegd',
-        description: `Kies Word- of tekstbestanden. Overgeslagen: ${chosen.filter(f => !readable.includes(f)).map(f => f.name).join(', ')}`,
-        variant: 'destructive'
-      });
     }
   };
 
-  const removeFile = (index: number) => {
-    setFiles(prev => prev.filter((_, i) => i !== index));
+  const removeItem = (index: number) => setItems(prev => prev.filter((_, i) => i !== index));
+  const joinPrevious = (index: number) =>
+    setItems(prev => prev.flatMap((item, i) => i === index ? [] : [i === index - 1 ? [...item, ...prev[index]] : item]));
+  const separate = (index: number) => setItems(prev => prev.flatMap((item, i) => i === index ? item.map(f => [f]) : [item]));
+
+  const rotateSheet = async (page: Blob) => {
+    try {
+      const next = await rotatePhoto(page);
+      setParsed(prev => new Map([...prev].map(([file, result]) =>
+        [file, result?.pages?.includes(page) ? { ...result, pages: result.pages.map(p => p === page ? next : p) } : result])));
+      setCovers(prev => {
+        const own = new Map(prev.own);
+        const old = own.get(page);
+        own.delete(page);
+        return { ...prev, own: old ? own.set(next, { ...old, boxes: old.boxes.map(rotateBox) }) : own };
+      });
+    } catch (error) {
+      console.error('Rotate error:', error);
+      toast({ title: 'Draaien mislukt', variant: 'destructive' });
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -94,7 +136,7 @@ const Upload = () => {
       return;
     }
 
-    if (mode === 'upload' ? files.length < 2 : names.length < 2) {
+    if (mode === 'upload' ? items.length < 2 : names.length < 2) {
       toast({
         title: mode === 'upload' ? 'Kies minstens twee teksten' : 'Typ minstens twee namen',
         description: mode === 'upload' ? undefined : 'Zet elke naam op een eigen regel.',
@@ -112,17 +154,30 @@ const Upload = () => {
       return;
     }
 
+    if (mode === 'upload' && sheets.length > 0 && !checking) {
+      setChecking(true);
+      return;
+    }
+
     setUploading(true);
 
     try {
-      const texts: { content: string; contentHtml?: string; originalFilename: string; anonymizedName: string }[] =
+      const texts: { content: string; contentHtml?: string; pages?: Blob[]; originalFilename: string; anonymizedName: string }[] =
         mode === 'upload'
-          ? files.map((file, i) => {
-              const { text, html } = parsed.get(file)!;
-              return { content: text, contentHtml: html, originalFilename: file.name, anonymizedName: generateAnonymizedName(i) };
+          ? items.map((item, i) => {
+              const { text, html } = parsed.get(item[0])!;
+              return { content: text, contentHtml: html, originalFilename: nameOf(item), anonymizedName: generateAnonymizedName(i) };
             })
           // Teksten op papier: alleen namen, geen inhoud
           : names.map(name => ({ content: '', originalFilename: name, anonymizedName: name }));
+
+      if (mode === 'upload') {
+        for (const [i, item] of items.entries()) {
+          const pages: Blob[] = [];
+          for (const [n, page] of pagesOf(item).entries()) pages.push(await coverPhoto(page, boxesFor(covers, page, n === 0)));
+          if (pages.length > 0) texts[i].pages = pages;
+        }
+      }
 
       const assignmentId = await db.transaction('rw', db.assignments, db.texts, async () => {
         const id = await db.assignments.add({
@@ -141,7 +196,7 @@ const Upload = () => {
       navigate(`/compare/${assignmentId}`);
     } catch (error) {
       console.error('Upload error:', error);
-      toast({
+      toast(isStorageFull(error) ? STORAGE_FULL_TOAST : {
         title: 'Opdracht maken mislukt',
         description: 'Er is niets opgeslagen. Probeer het opnieuw.',
         variant: 'destructive'
@@ -156,7 +211,7 @@ const Upload = () => {
       <div>
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/')} disabled={uploading} aria-label="Terug naar overzicht" title="Terug naar overzicht">
+            <Button variant="ghost" size="icon" onClick={() => checking ? setChecking(false) : navigate('/')} disabled={uploading} aria-label={checking ? 'Terug naar de bestanden' : 'Terug naar overzicht'} title={checking ? 'Terug naar de bestanden' : 'Terug naar overzicht'}>
               <ArrowLeft className="w-4 h-4" />
             </Button>
             <h1 className="text-lg font-extrabold">Nieuwe opdracht</h1>
@@ -165,9 +220,10 @@ const Upload = () => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="max-w-3xl mx-auto px-4 sm:px-6 py-6">
+      <form onSubmit={handleSubmit} className={`${checking ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-4 sm:px-6 py-6`}>
         <Card>
           <CardContent className="p-5 sm:p-10 space-y-6">
+            {checking ? <CoverCheck sheets={sheets} covers={covers} onChange={setCovers} onRotate={rotateSheet} /> : <>
             <div className="space-y-2">
               <Label htmlFor="title">Titel</Label>
               <Input
@@ -182,7 +238,7 @@ const Upload = () => {
 
             <Tabs value={mode} onValueChange={(v) => setMode(v as 'upload' | 'names')}>
               <TabsList className="grid w-full grid-cols-2 mb-4">
-                <TabsTrigger value="upload">Word-bestanden</TabsTrigger>
+                <TabsTrigger value="upload">Foto, pdf of Word</TabsTrigger>
                 <TabsTrigger value="names">Teksten op papier</TabsTrigger>
               </TabsList>
 
@@ -190,9 +246,9 @@ const Upload = () => {
                 <input
                   type="file"
                   multiple
-                  accept=".docx,.doc,.txt"
+                  accept=".docx,.doc,.txt,.jpg,.jpeg,.png,.pdf"
                   onChange={(e) => {
-                    if (e.target.files) addFiles(e.target.files);
+                    if (e.target.files) void addFiles(e.target.files);
                     e.target.value = '';
                   }}
                   onKeyDown={(e) => {
@@ -206,21 +262,23 @@ const Upload = () => {
                   htmlFor="file-upload"
                   onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                   onDragLeave={() => setDragOver(false)}
-                  onDrop={(e) => { e.preventDefault(); setDragOver(false); addFiles(e.dataTransfer.files); }}
+                  onDrop={(e) => { e.preventDefault(); setDragOver(false); void addFiles(e.dataTransfer.files); }}
                   className={`block border-2 border-dashed border-input rounded-md p-6 sm:p-9 text-center cursor-pointer transition-colors hover:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 ${dragOver ? 'border-primary bg-primary/5' : ''}`}
                 >
                   <UploadIcon className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
                   <span className="block font-medium">Kies de teksten of sleep ze hierheen</span>
-                  <span className="block text-sm text-muted-foreground">Eén bestand per leerling, minstens twee</span>
+                  <span className="block text-sm text-muted-foreground">Eén bestand per leerling, minstens twee. Meer foto's van één leerling voeg je daarna samen.</span>
                 </label>
 
-                {files.length > 0 && (
+                {items.length > 0 && (
                   <div>
                     <p className="text-sm font-medium" aria-live="polite">
-                      {reading ? 'Teksten lezen...' : summary}
+                      {reading ? `Teksten lezen... ${files.filter(f => parsed.has(f)).length} van ${files.length}` : summary}
                     </p>
                     <p className="text-sm text-muted-foreground mb-2">
                       Tijdens het vergelijken zie je alleen het nummer, niet de bestandsnaam.
+                      {files.some(f => !isPhoto(f)) && ' Namen uit de bestandsnamen staan in getypte tekst als [naam]. De app kan er een missen.'}
+                      {files.some(isPhoto) && <strong className="block font-medium text-foreground">Een naam op een foto of pdf blijft zichtbaar tijdens het vergelijken. In de volgende stap kun je namen afdekken.</strong>}
                     </p>
                     {issues.length > 0 && (
                       <div className="mb-3 rounded-lg border p-3 text-sm">
@@ -230,7 +288,7 @@ const Upload = () => {
                             <li key={`${issue.index}-${issue.kind}`} className="flex items-start justify-between gap-3">
                               <span className="min-w-0 break-words">
                                 <strong className="font-medium">{generateAnonymizedName(issue.index)}</strong>{' '}
-                                <span className="text-muted-foreground">{files[issue.index].name}</span>
+                                <span className="text-muted-foreground">{nameOf(items[issue.index])}</span>
                                 <span className={`block ${isBlocking(issue) ? 'text-destructive dark:text-red-400' : ''}`}>
                                   {describe(issue)}
                                 </span>
@@ -239,8 +297,8 @@ const Upload = () => {
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                onClick={() => removeFile(issue.index)}
-                                aria-label={`${files[issue.index].name} weghalen (${generateAnonymizedName(issue.index)})`}
+                                onClick={() => removeItem(issue.index)}
+                                aria-label={`${nameOf(items[issue.index])} weghalen (${generateAnonymizedName(issue.index)})`}
                               >
                                 Weghalen
                               </Button>
@@ -253,24 +311,45 @@ const Upload = () => {
                       </div>
                     )}
                     {/* Scrolt pas boven de acht, en dan met een halve rij onderaan zodat je ziet dat er meer is */}
-                    <ul className={`divide-y border rounded-lg ${files.length > 8 ? 'max-h-[24rem] overflow-y-auto' : ''}`}>
-                      {files.map((file, index) => (
+                    <ul className={`divide-y border rounded-lg ${items.length > 8 ? 'max-h-[24rem] overflow-y-auto' : ''}`}>
+                      {items.map((item, index) => {
+                        const pages = pagesOf(item);
+                        return (
                         <li key={index} className="flex items-center justify-between gap-3 pl-3 pr-1 py-1 text-sm">
-                          <span className="truncate">
-                            <strong className="font-medium">{generateAnonymizedName(index)}</strong>{' '}
-                            <span className="text-muted-foreground">{file.name}</span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate">
+                              <strong className="font-medium">{generateAnonymizedName(index)}</strong>{' '}
+                              <span className="text-muted-foreground">{nameOf(item)}</span>
+                            </span>
+                            {pages.length > 0 && (
+                              <span className="my-1 flex flex-wrap items-center gap-2">
+                                {pages.slice(0, 3).map((page, n) => <PageImage key={n} page={page} alt="" className="h-16 min-w-8 rounded-sm border" />)}
+                                {pages.length > 1 && <span className="text-muted-foreground">{pages.length} bladen</span>}
+                                {index > 0 && pagesOf(items[index - 1]).length > 0 && (
+                                  <Button type="button" variant="outline" size="sm" onClick={() => joinPrevious(index)}>
+                                    Hoort bij {generateAnonymizedName(index - 1)}
+                                  </Button>
+                                )}
+                                {item.length > 1 && (
+                                  <Button type="button" variant="ghost" size="sm" onClick={() => separate(index)} aria-label={`${generateAnonymizedName(index)} weer losmaken`}>
+                                    Losmaken
+                                  </Button>
+                                )}
+                              </span>
+                            )}
                           </span>
                           <Button
                             type="button"
                             variant="ghost"
                             size="sm"
-                            onClick={() => removeFile(index)}
-                            aria-label={`${file.name} weghalen`}
+                            onClick={() => removeItem(index)}
+                            aria-label={`${nameOf(item)} weghalen`}
                           >
                             <X className="w-4 h-4" />
                           </Button>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
                   </div>
                 )}
@@ -332,8 +411,10 @@ const Upload = () => {
               )}
             </div>
 
+            </>}
+
             <Button type="submit" size="lg" className="w-full" disabled={uploading || (mode === 'upload' && reading)}>
-              {uploading ? 'Bezig...' : 'Start met vergelijken'}
+              {uploading ? 'Bezig...' : mode === 'upload' && sheets.length > 0 && !checking ? 'Verder: namen afdekken' : 'Start met vergelijken'}
             </Button>
           </CardContent>
         </Card>

@@ -1,5 +1,5 @@
 // src/pages/Compare.tsx
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +20,7 @@ import { useCompareData, useRaterIdentification } from "@/hooks/use-compare-data
 import { useToast } from "@/hooks/use-toast";
 import { exportDataset } from "@/lib/exportImport";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
+import { knownNames } from "@/lib/known-names";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { comparisonCount, pairKey } from "@/lib/utils";
 import { MARK_MS } from "@/lib/constants";
@@ -65,6 +66,8 @@ const Compare = () => {
   // Je collega moet kunnen zien van wie een teruggestuurd bestand is, ook als je eerder geen naam invulde
   const received = !!assignment && isReceived(assignment.id!);
   const showRaterPrompt = promptOpen || (received && isAnonymous && !loading && myJudgements.length === 0);
+
+  const names = useMemo(() => knownNames(allTexts), [allTexts]);
 
   // Local UI state for comments
   // Per tekst, zodat een opmerking bij haar tekst blijft als het paar wisselt
@@ -484,7 +487,7 @@ const Compare = () => {
       {header}
 
       {/* Comparison Area */}
-      <div className="max-w-6xl mx-auto p-3 pb-28 sm:px-6 sm:py-5">
+      <div className={`${leftText.pages || rightText.pages ? "max-w-[100rem]" : "max-w-6xl"} mx-auto p-3 pb-28 sm:px-6 sm:py-5`}>
         {/* Reliability advice */}
         {reliabilityAdvice?.isReliable && (
           <Alert className="mb-4">
@@ -560,6 +563,7 @@ const Compare = () => {
           right={rightText}
           chosen={marked?.side}
           leaving
+          names={names}
           footer={(text) => (
             <div className="mt-6 border-t pt-4">
               <label htmlFor={`comment-${text.id}`} className="text-sm font-medium">

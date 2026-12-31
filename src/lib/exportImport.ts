@@ -4,10 +4,11 @@ import { pairKey } from './utils';
 import { saveAssignmentMeta } from './assignment-meta';
 import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
+import { fromDataUrl, toDataUrl } from './photos';
 
 export interface DatasetExport {
   assignment: Assignment;
-  texts: Text[];
+  texts: (Omit<Text, 'pages'> & { pages?: string[] })[]; // bladen als data-URL
   judgements: Judgement[];
   assignmentMeta?: AssignmentMeta; // cijferinstellingen en vaste cijfers; ontbreekt in oudere bestanden
   sharedBy?: string; // alleen in een deelbestand: de naam van de afzender
@@ -22,6 +23,10 @@ function gradingDiffers(a: Partial<AssignmentMeta>, b: Partial<AssignmentMeta> =
   return grading(a) !== grading(b);
 }
 
+const textsForFile = async (assignmentId: number): Promise<DatasetExport['texts']> => Promise.all(
+  (await db.texts.where('assignmentId').equals(assignmentId).toArray())
+    .map(async ({ pages, ...text }) => pages ? { ...text, pages: await Promise.all(pages.map(toDataUrl)) } : text));
+
 /**
  * Exporteer beoordelingsdata voor een specifieke opdracht als JSON.
  * Een back-up bevat de instellingen; "Stuur terug" niet (settings: false), want de collega stuurt alleen oordelen.
@@ -32,7 +37,7 @@ export async function exportDataset(assignmentId: number, { settings = true } = 
     throw new Error('Opdracht niet gevonden');
   }
 
-  const texts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
+  const texts = await textsForFile(assignmentId);
   const judgements = await db.judgements.where('assignmentId').equals(assignmentId).toArray();
 
   const data: DatasetExport = {
@@ -65,7 +70,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
     throw new Error('Opdracht niet gevonden');
   }
 
-  const texts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
+  const texts = await textsForFile(assignmentId);
 
   const data: DatasetExport = {
     assignment,
@@ -92,13 +97,15 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
  * Genoeg is een gedeelde tekst (zelfde naam, plus dezelfde inhoud of hetzelfde uploadmoment), of
  * precies dezelfde namen zonder inhoud om te vergelijken (teksten op papier, apart ingevoerd).
  */
-function sameClass(own: Text[], file: Text[]) {
+function sameClass(own: Text[], file: DatasetExport['texts']) {
   if (own.length === 0) return true;
-  const name = (t: Text) => JSON.stringify([t.anonymizedName, t.originalFilename]);
+  const name = (t: Pick<Text, 'anonymizedName' | 'originalFilename'>) => JSON.stringify([t.anonymizedName, t.originalFilename]);
   const shared = file.some(f => own.some(t => name(t) === name(f) &&
     ((!!f.content && t.content === f.content) || new Date(t.createdAt).getTime() === new Date(f.createdAt).getTime())));
-  const names = (list: Text[]) => JSON.stringify(list.map(name).sort());
-  return shared || (names(own) === names(file) && (own.every(t => !t.content) || file.every(t => !t.content)));
+  // Foto's hebben ook geen tekst, maar horen niet bij een andere klas met dezelfde bestandsnamen
+  const onPaper = (t: { content: string; pages?: unknown[] }) => !t.content && !t.pages?.length;
+  const names = (list: Parameters<typeof name>[0][]) => JSON.stringify(list.map(name).sort());
+  return shared || (names(own) === names(file) && (own.every(onPaper) || file.every(onPaper)));
 }
 
 /**
@@ -123,6 +130,8 @@ export async function importDataset(file: File): Promise<{
   replacedFinals: number;
   /** Paren waar een oordeel onder dezelfde naam maar van een ander moment stond: daarvan telt alleen het nieuwste. */
   sameName: { pairs: number; names: string[] };
+  /** Toegevoegde teksten waarvan een of meer foto's niet te lezen waren. */
+  photosMissing: number;
 }> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -139,178 +148,191 @@ export async function importDataset(file: File): Promise<{
 
         const { assignment, texts, judgements } = data;
 
-        // Check of assignment al bestaat: zelfde title + genre en dezelfde klas
-        const sameTitled = await db.assignments
-          .where('title')
-          .equals(assignment.title)
-          .filter(a => a.genre === assignment.genre)
-          .toArray();
-        let existing: Assignment | undefined;
-        for (const candidate of sameTitled) {
-          if (sameClass(await db.texts.where('assignmentId').equals(candidate.id!).toArray(), texts)) {
-            existing = candidate;
-            break;
-          }
-        }
-
-        let assignmentId: number;
-
-        if (existing) {
-          // Gebruik bestaande opdracht
-          assignmentId = existing.id!;
-        } else {
-          // Maak nieuwe opdracht aan (zonder id, laat Dexie auto-increment)
-          const { id, ...assignmentData } = assignment;
-          assignmentId = await db.assignments.add({
-            ...assignmentData,
-            createdAt: assignmentData.createdAt ? new Date(assignmentData.createdAt) : new Date(),
-            updatedAt: new Date(),
-          });
-        }
-
-        // Import texts - vermijd duplicaten op originalFilename + anonymizedName.
-        // Elke bestaande tekst hoort bij hooguit een tekst uit het bestand: twee leerlingen met
-        // dezelfde naam blijven er twee. Eerst koppelen op zelfde uploadmoment en inhoud, dan op volgorde.
-        let newTextsCount = 0;
-        const textIdMap = new Map<number, number>(); // oude id -> nieuwe id
-        const ownTexts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
-        const claimed = new Set<number>();
-
-        for (const exact of [true, false]) {
-          for (const text of texts) {
-            if (textIdMap.has(text.id!)) continue;
-            const match = ownTexts.find(t =>
-              !claimed.has(t.id!) &&
-              t.anonymizedName === text.anonymizedName &&
-              (!text.originalFilename || t.originalFilename === text.originalFilename) &&
-              (!exact || (t.content === text.content &&
-                new Date(t.createdAt).getTime() === new Date(text.createdAt).getTime()))
-            );
-            if (match) {
-              textIdMap.set(text.id!, match.id!);
-              claimed.add(match.id!);
+        // Alles of niets: raakt de opslag vol, dan blijft er geen halve opdracht achter
+        resolve(await db.transaction('rw', db.assignments, db.texts, db.judgements, db.assignmentMeta, async () => {
+          // Check of assignment al bestaat: zelfde title + genre en dezelfde klas
+          const sameTitled = await db.assignments
+            .where('title')
+            .equals(assignment.title)
+            .filter(a => a.genre === assignment.genre)
+            .toArray();
+          let existing: Assignment | undefined;
+          for (const candidate of sameTitled) {
+            if (sameClass(await db.texts.where('assignmentId').equals(candidate.id!).toArray(), texts)) {
+              existing = candidate;
+              break;
             }
           }
-        }
 
-        for (const text of texts) {
-          if (textIdMap.has(text.id!)) continue;
-          // Voeg nieuwe tekst toe
-          const { id, ...textData } = text;
-          const newId = await db.texts.add({
-            ...textData,
-            assignmentId,
-            createdAt: textData.createdAt ? new Date(textData.createdAt) : new Date(),
-          });
-          textIdMap.set(id!, newId);
-          newTextsCount++;
-        }
+          let assignmentId: number;
 
-        // Instellingen alleen bij een nieuwe opdracht; een bestaande houdt de eigen cijferberekening.
-        let settingsSkipped = false;
-        if (data.assignmentMeta) {
-          const meta = {
-            ...data.assignmentMeta,
-            assignmentId,
-            anchors: (data.assignmentMeta.anchors ?? [])
-              .filter(a => textIdMap.has(a.textId))
-              .map(a => ({ ...a, textId: textIdMap.get(a.textId)! })),
-          };
-          if (existing) settingsSkipped = gradingDiffers(meta, await db.assignmentMeta.get(assignmentId));
-          else await saveAssignmentMeta(assignmentId, meta);
-        }
-
-        // Import judgements - dubbel is alleen hetzelfde paar, dezelfde beoordelaar en hetzelfde moment.
-        // createdAt is tekst in het bestand en een Date in de database; ontbreekt het, dan geldt 0.
-        const judgementKey = (a: number, b: number, j: Judgement) =>
-          `${pairKey(a, b)}|${j.raterId ?? ''}|${new Date(j.createdAt ?? 0).getTime()}`;
-        let newJudgementsCount = 0;
-        const judgedPairs = new Set<string>();
-
-        // Haal bestaande oordelen op voor deze opdracht
-        const existingJudgements = await db.judgements
-          .where('assignmentId')
-          .equals(assignmentId)
-          .toArray();
-
-        // Per paar en naam telt alleen het nieuwste oordeel (getEffectiveJudgements); eindoordelen vallen daarbuiten.
-        const raterPair = (a: number, b: number, j: Judgement) => `${pairKey(a, b)}|${j.raterId ?? ''}`;
-        const before = new Set<string>();
-        const raterPairsBefore = new Set<string>();
-        existingJudgements.forEach(j => {
-          judgedPairs.add(judgementKey(j.textAId, j.textBId, j));
-          before.add(judgementKey(j.textAId, j.textBId, j));
-          if (!j.isFinal) raterPairsBefore.add(raterPair(j.textAId, j.textBId, j));
-        });
-        // Bevat het bestand een oordeel dat er al stond, dan is het dezelfde docent die iets herzag.
-        // shortcut: wie jouw back-up opent en onder jouw naam oordeelt, krijgt geen waarschuwing;
-        // uit elkaar houden kan pas met een eigen id per apparaat in de opslag.
-        const sameHistory = new Set<string>();
-        const addedIds = new Set<number>();
-        const added = new Map<string, string>(); // paar+naam -> naam
-
-        for (const judgement of judgements) {
-          // Map oude text IDs naar nieuwe IDs
-          const newTextAId = textIdMap.get(judgement.textAId);
-          const newTextBId = textIdMap.get(judgement.textBId);
-
-          if (!newTextAId || !newTextBId) {
-            console.warn('Judgement overgeslagen: tekst niet gevonden', judgement);
-            continue;
+          if (existing) {
+            // Gebruik bestaande opdracht
+            assignmentId = existing.id!;
+          } else {
+            // Maak nieuwe opdracht aan (zonder id, laat Dexie auto-increment)
+            const { id, ...assignmentData } = assignment;
+            assignmentId = await db.assignments.add({
+              ...assignmentData,
+              createdAt: assignmentData.createdAt ? new Date(assignmentData.createdAt) : new Date(),
+              updatedAt: new Date(),
+            });
           }
 
-          // Check duplicaat
-          const key = judgementKey(newTextAId, newTextBId, judgement);
-          const group = raterPair(newTextAId, newTextBId, judgement);
-          if (before.has(key)) sameHistory.add(group);
-          else if (!judgement.isFinal && raterPairsBefore.has(group)) added.set(group, judgement.raterName || 'onbekend');
-          if (judgedPairs.has(key)) {
-            continue; // Skip duplicaat
+          // Import texts - vermijd duplicaten op originalFilename + anonymizedName.
+          // Elke bestaande tekst hoort bij hooguit een tekst uit het bestand: twee leerlingen met
+          // dezelfde naam blijven er twee. Eerst koppelen op zelfde uploadmoment en inhoud, dan op volgorde.
+          let newTextsCount = 0;
+          let photosMissing = 0;
+          const textIdMap = new Map<number, number>(); // oude id -> nieuwe id
+          const ownTexts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
+          const claimed = new Set<number>();
+
+          for (const exact of [true, false]) {
+            for (const text of texts) {
+              if (textIdMap.has(text.id!)) continue;
+              const match = ownTexts.find(t =>
+                !claimed.has(t.id!) &&
+                t.anonymizedName === text.anonymizedName &&
+                (!text.originalFilename || t.originalFilename === text.originalFilename) &&
+                (!exact || (t.content === text.content &&
+                  new Date(t.createdAt).getTime() === new Date(text.createdAt).getTime()))
+              );
+              if (match) {
+                textIdMap.set(text.id!, match.id!);
+                claimed.add(match.id!);
+              }
+            }
           }
 
-          // Voeg oordeel toe
-          const { id, ...judgementData } = judgement;
-          const newId = await db.judgements.add({
-            ...judgementData,
-            assignmentId,
-            textAId: newTextAId,
-            textBId: newTextBId,
-            createdAt: new Date(judgementData.createdAt ?? 0),
+          for (const text of texts) {
+            const { id, pages, ...textData } = text;
+            const photos = pages?.map(fromDataUrl).filter(p => p !== null);
+            const known = ownTexts.find(t => t.id === textIdMap.get(id!));
+            if (known) {
+              // Foto's die eerder ontbraken, komen er alsnog bij
+              if (photos && photos.length > (known.pages?.length ?? 0) && !known.content) await db.texts.update(known.id!, { pages: photos });
+              continue;
+            }
+            // Voeg nieuwe tekst toe
+            if (photos && photos.length < pages!.length) photosMissing++;
+            const newId = await db.texts.add({
+              ...textData,
+              ...(photos?.length && { pages: photos }),
+              assignmentId,
+              createdAt: textData.createdAt ? new Date(textData.createdAt) : new Date(),
+            });
+            textIdMap.set(id!, newId);
+            newTextsCount++;
+          }
+
+          // Instellingen alleen bij een nieuwe opdracht; een bestaande houdt de eigen cijferberekening.
+          let settingsSkipped = false;
+          if (data.assignmentMeta) {
+            const meta = {
+              ...data.assignmentMeta,
+              assignmentId,
+              anchors: (data.assignmentMeta.anchors ?? [])
+                .filter(a => textIdMap.has(a.textId))
+                .map(a => ({ ...a, textId: textIdMap.get(a.textId)! })),
+            };
+            if (existing) settingsSkipped = gradingDiffers(meta, await db.assignmentMeta.get(assignmentId));
+            else await saveAssignmentMeta(assignmentId, meta);
+          }
+
+          // Import judgements - dubbel is alleen hetzelfde paar, dezelfde beoordelaar en hetzelfde moment.
+          // createdAt is tekst in het bestand en een Date in de database; ontbreekt het, dan geldt 0.
+          const judgementKey = (a: number, b: number, j: Judgement) =>
+            `${pairKey(a, b)}|${j.raterId ?? ''}|${new Date(j.createdAt ?? 0).getTime()}`;
+          let newJudgementsCount = 0;
+          const judgedPairs = new Set<string>();
+
+          // Haal bestaande oordelen op voor deze opdracht
+          const existingJudgements = await db.judgements
+            .where('assignmentId')
+            .equals(assignmentId)
+            .toArray();
+
+          // Per paar en naam telt alleen het nieuwste oordeel (getEffectiveJudgements); eindoordelen vallen daarbuiten.
+          const raterPair = (a: number, b: number, j: Judgement) => `${pairKey(a, b)}|${j.raterId ?? ''}`;
+          const before = new Set<string>();
+          const raterPairsBefore = new Set<string>();
+          existingJudgements.forEach(j => {
+            judgedPairs.add(judgementKey(j.textAId, j.textBId, j));
+            before.add(judgementKey(j.textAId, j.textBId, j));
+            if (!j.isFinal) raterPairsBefore.add(raterPair(j.textAId, j.textBId, j));
           });
+          // Bevat het bestand een oordeel dat er al stond, dan is het dezelfde docent die iets herzag.
+          // shortcut: wie jouw back-up opent en onder jouw naam oordeelt, krijgt geen waarschuwing;
+          // uit elkaar houden kan pas met een eigen id per apparaat in de opslag.
+          const sameHistory = new Set<string>();
+          const addedIds = new Set<number>();
+          const added = new Map<string, string>(); // paar+naam -> naam
+
+          for (const judgement of judgements) {
+            // Map oude text IDs naar nieuwe IDs
+            const newTextAId = textIdMap.get(judgement.textAId);
+            const newTextBId = textIdMap.get(judgement.textBId);
+
+            if (!newTextAId || !newTextBId) {
+              console.warn('Judgement overgeslagen: tekst niet gevonden', judgement);
+              continue;
+            }
+
+            // Check duplicaat
+            const key = judgementKey(newTextAId, newTextBId, judgement);
+            const group = raterPair(newTextAId, newTextBId, judgement);
+            if (before.has(key)) sameHistory.add(group);
+            else if (!judgement.isFinal && raterPairsBefore.has(group)) added.set(group, judgement.raterName || 'onbekend');
+            if (judgedPairs.has(key)) {
+              continue; // Skip duplicaat
+            }
+
+            // Voeg oordeel toe
+            const { id, ...judgementData } = judgement;
+            const newId = await db.judgements.add({
+              ...judgementData,
+              assignmentId,
+              textAId: newTextAId,
+              textBId: newTextBId,
+              createdAt: new Date(judgementData.createdAt ?? 0),
+            });
           
-          judgedPairs.add(key);
-          addedIds.add(newId);
-          newJudgementsCount++;
-        }
+            judgedPairs.add(key);
+            addedIds.add(newId);
+            newJudgementsCount++;
+          }
 
-        // Check of grafiek verbonden is
-        const allTexts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
-        const allJudgements = await db.judgements.where('assignmentId').equals(assignmentId).toArray();
-        const connected = isConnected(allTexts, allJudgements);
+          // Check of grafiek verbonden is
+          const allTexts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
+          const allJudgements = await db.judgements.where('assignmentId').equals(assignmentId).toArray();
+          const connected = isConnected(allTexts, allJudgements);
 
-        const clashes = [...added].filter(([group]) => !sameHistory.has(group));
+          const clashes = [...added].filter(([group]) => !sameHistory.has(group));
 
-        const counting = getEffectiveJudgements(allJudgements);
-        const notCounted = addedIds.size - counting.filter(j => addedIds.has(j.id!)).length;
-        const choice = (j: Judgement) => (j.winner === 'A' ? j.textAId : j.winner === 'B' ? j.textBId : 0);
-        const finalsBefore = getEffectiveJudgements(existingJudgements.filter(j => j.isFinal));
-        const replacedFinals = finalsBefore.filter(old => counting.some(now => addedIds.has(now.id!) &&
-          pairKey(now.textAId, now.textBId) === pairKey(old.textAId, old.textBId) && choice(now) !== choice(old))).length;
+          const counting = getEffectiveJudgements(allJudgements);
+          const notCounted = addedIds.size - counting.filter(j => addedIds.has(j.id!)).length;
+          const choice = (j: Judgement) => (j.winner === 'A' ? j.textAId : j.winner === 'B' ? j.textBId : 0);
+          const finalsBefore = getEffectiveJudgements(existingJudgements.filter(j => j.isFinal));
+          const replacedFinals = finalsBefore.filter(old => counting.some(now => addedIds.has(now.id!) &&
+            pairKey(now.textAId, now.textBId) === pairKey(old.textAId, old.textBId) && choice(now) !== choice(old))).length;
 
-        resolve({
-          sameName: { pairs: clashes.length, names: [...new Set(clashes.map(([, name]) => name))] },
-          newTexts: newTextsCount,
-          newJudgements: newJudgementsCount,
-          assignmentTitle: assignment.title,
-          assignmentId,
-          isNew: !existing,
-          sameTitle: !existing && sameTitled.length > 0,
-          isConnected: connected,
-          settingsSkipped,
-          settingsMissing: !existing && !data.assignmentMeta && judgements.length > 0,
-          notCounted,
-          replacedFinals,
-        });
+          return {
+            sameName: { pairs: clashes.length, names: [...new Set(clashes.map(([, name]) => name))] },
+            newTexts: newTextsCount,
+            newJudgements: newJudgementsCount,
+            assignmentTitle: assignment.title,
+            assignmentId,
+            isNew: !existing,
+            sameTitle: !existing && sameTitled.length > 0,
+            isConnected: connected,
+            settingsSkipped,
+            settingsMissing: !existing && !data.assignmentMeta && judgements.length > 0,
+            notCounted,
+            replacedFinals,
+            photosMissing,
+          };
+        }));
       } catch (error) {
         reject(error);
       }

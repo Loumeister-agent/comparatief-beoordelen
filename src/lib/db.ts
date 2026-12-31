@@ -1,4 +1,5 @@
 import Dexie, { Table } from 'dexie';
+import { fromDataUrl } from './photos';
 
 export interface Assignment {
   id?: number;
@@ -15,6 +16,8 @@ export interface Text {
   assignmentId: number;
   content: string;
   contentHtml?: string; // HTML-opmaak uit .docx (vet, cursief, kopjes, lijsten)
+  // Handgeschreven tekst: elk blad als jpeg. Geen tabel of index erbij, dus geen nieuwe schemaversie; in een bestand een data-URL.
+  pages?: Blob[];
   originalFilename: string;
   anonymizedName: string;
   createdAt: Date;
@@ -170,6 +173,12 @@ export class AssessmentDB extends Dexie {
       scores: '++id, assignmentId, textId, rank',
       previousFits: '++id, assignmentId, calculatedAt',
       assignmentMeta: 'assignmentId'
+    });
+
+    // Een oudere versie van de app bewaart de bladen uit een deelbestand als data-URL
+    this.table('texts').hook('reading', (text: Text) => {
+      if (text?.pages?.some(p => typeof p === 'string')) text.pages = text.pages.map(p => typeof p === 'string' ? fromDataUrl(p) : p).filter(p => p !== null);
+      return text;
     });
   }
 }

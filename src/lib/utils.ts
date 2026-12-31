@@ -46,9 +46,12 @@ export function parseDecimal(input: string): number {
   return /^\d+([.,]\d+)?$/.test(typed) ? Number(typed.replace(",", ".")) : NaN;
 }
 
+/** Achter elke naam: een tekst van meerdere foto's heet "a.jpg, b.jpg" */
+export const FILE_EXTENSIONS = /\.(docx?|txt|jpe?g|png|pdf)(?=, |$)/gi;
+
 /** Bestandsnaam zonder .docx; leeg als die niets toevoegt aan de naam van de tekst */
 export function fileNameOf(text: { originalFilename?: string; anonymizedName: string }): string {
-  const name = (text.originalFilename ?? '').replace(/\.(docx?|txt)$/i, '');
+  const name = (text.originalFilename ?? '').replace(FILE_EXTENSIONS, '');
   return name === text.anonymizedName ? '' : name;
 }
 
