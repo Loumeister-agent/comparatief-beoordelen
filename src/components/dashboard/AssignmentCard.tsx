@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileText, BarChart3, Trash2, Pencil, Download, Users, Settings, UserCheck, Copy, Share2, ChevronDown, ChevronUp } from "lucide-react";
+import { FileText, BarChart3, Trash2, Pencil, Download, Users, Settings, UserCheck, Copy, Send, Share2, ChevronDown, ChevronUp } from "lucide-react";
+import { isReceived } from "@/lib/shared-file";
 import type { Assignment } from "@/lib/db";
 import type { AssignmentStats } from "@/hooks/use-dashboard-data";
 
@@ -15,6 +16,7 @@ interface AssignmentCardProps {
   onDuplicate: (id: number, title: string) => void;
   onExport: (id: number, title: string) => void;
   onShare: (id: number) => void;
+  onSendBack: (id: number) => void;
   onManageStudents: (id: number, title: string) => void;
   onManageGrading: (id: number, title: string) => void;
 }
@@ -27,6 +29,7 @@ export function AssignmentCard({
   onDuplicate,
   onExport,
   onShare,
+  onSendBack,
   onManageStudents,
   onManageGrading,
 }: AssignmentCardProps) {
@@ -72,10 +75,17 @@ export function AssignmentCard({
               Resultaten
             </Button>
           )}
-          <Button variant="outline" onClick={() => onShare(assignment.id!)}>
-            <Share2 className="w-4 h-4 mr-2" />
-            Deel met collega
-          </Button>
+          {stats.judgements > 0 && isReceived(assignment.id!) ? (
+            <Button variant="outline" onClick={() => onSendBack(assignment.id!)}>
+              <Send className="w-4 h-4 mr-2" />
+              Stuur terug
+            </Button>
+          ) : (
+            <Button variant="outline" onClick={() => onShare(assignment.id!)}>
+              <Share2 className="w-4 h-4 mr-2" />
+              Deel met collega
+            </Button>
+          )}
           <Button variant="ghost" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>
             Meer
             {moreOpen ? <ChevronUp className="w-4 h-4 ml-2" /> : <ChevronDown className="w-4 h-4 ml-2" />}

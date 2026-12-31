@@ -330,6 +330,7 @@ export function useCompareData(raterId: string, raterName: string) {
         } else {
           await reloadPairs();
         }
+        return true;
       } catch (error) {
         console.error("Save judgement error:", error);
         toast({ title: "Fout bij opslaan", variant: "destructive" });
@@ -376,6 +377,7 @@ export function useCompareData(raterId: string, raterName: string) {
         setLastJudgementId(newId as number);
         setTotalJudgements((prev) => prev + 1);
         await reloadPairs();
+        return true;
       } catch (error) {
         console.error("Save manual judgement error:", error);
         toast({ title: "Fout bij opslaan", variant: "destructive" });

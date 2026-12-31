@@ -75,6 +75,7 @@ const Upload = () => {
             texts.push({ content: text, contentHtml: html, originalFilename: file.name, anonymizedName: generateAnonymizedName(i) });
           } catch (error) {
             console.error('Parse error:', error);
+            removeFile(i);
             toast({
               title: `${file.name} is niet te lezen`,
               description: 'Open het bestand in Word, sla het op als .docx en kies het opnieuw.',

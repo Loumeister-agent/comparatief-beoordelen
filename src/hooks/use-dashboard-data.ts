@@ -7,7 +7,7 @@ import { db, Assignment } from "@/lib/db";
 import { type DatasetExport, importDataset, importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
 import { SE_RELIABLE } from "@/lib/constants";
-import { markReceived, SHARE_TOAST } from "@/lib/shared-file";
+import { isReceived, markReceived, SEND_BACK_TOAST, SHARE_TOAST } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
 
 export interface AssignmentStats {
@@ -82,6 +82,16 @@ export function useDashboardData() {
     } catch (error) {
       console.error('Export error:', error);
       toast({ title: 'Back-up maken mislukt', variant: 'destructive' });
+    }
+  }, [toast]);
+
+  const handleSendBack = useCallback(async (assignmentId: number) => {
+    try {
+      await exportDataset(assignmentId);
+      toast(SEND_BACK_TOAST);
+    } catch (error) {
+      console.error('Send back error:', error);
+      toast({ title: 'Bestand maken mislukt', variant: 'destructive' });
     }
   }, [toast]);
 
@@ -160,14 +170,18 @@ export function useDashboardData() {
         const result = await importCSV(file);
         toast({ title: 'Bestand geopend', description: importSummary(result) });
       } else if (fileName.endsWith('.json')) {
-        const result = await importDataset(file);
         // importDataset geeft geen id terug; zoek op dezelfde manier als de import zelf
-        const { assignment, texts, judgements } = JSON.parse(await file.text()) as DatasetExport;
-        const imported = await db.assignments.where('title').equals(assignment.title)
-          .filter(a => a.genre === assignment.genre).first();
-        if (judgements.length === 0 && imported) {
-          // Alle teksten nieuw: van een collega gekregen, niet je eigen opdracht
-          if (result.newTexts === texts.length) markReceived(imported.id!);
+        const { assignment, judgements } = JSON.parse(await file.text()) as Partial<DatasetExport>;
+        const findAssignment = () => db.assignments.where('title').equals(assignment?.title ?? '')
+          .filter(a => a.genre === assignment?.genre).first();
+        const existing = await findAssignment();
+        const result = await importDataset(file);
+        // Bestaat er al een eigen opdracht met deze naam, dan hoort die niet als ontvangen te tellen:
+        // terugsturen zou dan ook de eigen leerlingteksten meesturen
+        const received = !existing || isReceived(existing.id!);
+        const imported = await findAssignment();
+        if (judgements?.length === 0 && imported && received) {
+          markReceived(imported.id!);
           navigate(`/compare/${imported.id}`);
           return;
         }
@@ -195,6 +209,7 @@ export function useDashboardData() {
     handleEdit,
     handleExport,
     handleShare,
+    handleSendBack,
     handleDelete,
     handleDuplicate,
     handleImport,

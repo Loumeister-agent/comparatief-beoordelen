@@ -25,6 +25,7 @@ const Dashboard = () => {
     handleEdit: saveEdit,
     handleExport,
     handleShare,
+    handleSendBack,
     handleDelete,
     handleDuplicate,
     handleImport,
@@ -146,6 +147,7 @@ const Dashboard = () => {
                   onDuplicate={handleDuplicate}
                   onExport={handleExport}
                   onShare={handleShare}
+                  onSendBack={handleSendBack}
                   onManageStudents={(id, title) => setManagingStudents({ id, title })}
                   onManageGrading={(id, title) => setManagingGrading({ id, title })}
                 />

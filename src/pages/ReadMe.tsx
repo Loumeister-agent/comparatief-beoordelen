@@ -118,7 +118,8 @@ const ReadMe = () => {
               <h4 className="font-semibold mb-2">Instellingen</h4>
               <ul className="list-disc list-inside space-y-1 text-muted-foreground">
                 <li><strong>Titel</strong> — geef de opdracht een herkenbare naam (bijv. "Betoog 3V").</li>
-                <li><strong>Genre</strong> (optioneel) — bijv. "Betoog", "Verhaal", "Verslag". Puur voor je eigen overzicht.</li>
+                <li><strong>Leerdoel</strong> (optioneel, uitklapbaar) — staat tijdens het vergelijken boven de teksten.</li>
+                <li><strong>Genre</strong> (optioneel, uitklapbaar) — bijv. "Betoog", "Verhaal", "Verslag". Puur voor je eigen overzicht.</li>
               </ul>
             </div>
 

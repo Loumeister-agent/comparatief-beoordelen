@@ -105,7 +105,8 @@ const Compare = () => {
   // Wrap handleJudgement to include local comment state
   const handleJudgement = useCallback(
     async (winner: "A" | "B" | "EQUAL") => {
-      await rawHandleJudgement(winner, commentLeft, commentRight, isFinal);
+      // Mislukt het opslaan, dan blijven de opmerkingen staan
+      if (!await rawHandleJudgement(winner, commentLeft, commentRight, isFinal)) return;
       clearJudgedComments();
       setIsFinal(false);
     },
@@ -135,7 +136,7 @@ const Compare = () => {
       const commentA = leftIsA ? commentLeft.trim() : commentRight.trim();
       const commentB = leftIsA ? commentRight.trim() : commentLeft.trim();
 
-      await saveManualJudgement(aId, bId, winner, commentA, commentB, isFinal, supersedesId);
+      if (!await saveManualJudgement(aId, bId, winner, commentA, commentB, isFinal, supersedesId)) return;
       clearJudgedComments();
       setIsFinal(false);
       setManualActive(false);
