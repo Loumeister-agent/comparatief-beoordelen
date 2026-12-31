@@ -14,7 +14,8 @@ export function Toaster() {
               {description && <ToastDescription>{description}</ToastDescription>}
             </div>
             {action}
-            <ToastClose aria-label="Melding sluiten" />
+            {/* Op een aanraakscherm is er geen hover: daar altijd zichtbaar */}
+            <ToastClose aria-label="Melding sluiten" className="max-sm:opacity-100 [@media(hover:none)]:opacity-100" />
           </Toast>
         );
       })}
