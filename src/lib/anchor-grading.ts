@@ -57,6 +57,20 @@ export function findAnchorConflict<T extends { textId?: number; rank: number; th
   return null;
 }
 
+/**
+ * Laten de vaste cijfers geen verschil tussen hoger en lager zien, dan krijgt iedereen hetzelfde geijkte cijfer.
+ * sameRank: de vastgezette teksten delen één plek in de rangorde.
+ */
+export function findFlatAnchors(
+  results: { textId?: number; rank: number; theta: number }[],
+  anchors: Anchor[],
+): { sameRank: boolean } | null {
+  const fixed = results.filter((r) => anchors.some((a) => a.textId === r.textId));
+  if (fixed.length < 2) return null;
+  const fit = fitAnchors(results.map((r) => ({ textId: r.textId!, theta: r.theta })), anchors, { scale: 1, sigma: 1 });
+  return Math.abs(fit!.b) < 1e-9 ? { sameRank: new Set(fixed.map((r) => r.rank)).size === 1 } : null;
+}
+
 /** De lijn grade = a + b * theta door de ijkpunten, of null als er geen (geldige) ijkpunten zijn */
 export function fitAnchors(
   results: { textId: number; theta: number }[],

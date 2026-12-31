@@ -223,7 +223,7 @@ const ReadMe = () => {
                   <strong>Plek</strong>: de stip is het cijfer (op een telefoon staat hij onder de naam). De veeg laat zien hoeveel een cijfer nog kan verschuiven. Hoe breder de veeg, hoe minder zeker het cijfer.
                 </li>
                 <li>
-                  <strong>Label</strong> — Topgroep (beste 10%), Bovengemiddeld, Gemiddeld, of Ondergemiddeld (onderste 10%). Teksten met dezelfde uitkomst krijgen dezelfde rang en hetzelfde label.
+                  <strong>Label</strong> — volgt uit het cijfer. Boven het gemiddelde van de groep is Bovengemiddeld, en ver daarboven Topgroep. Op of onder het gemiddelde is Gemiddeld, en ver daaronder Ondergemiddeld. Bij hetzelfde cijfer hoort altijd hetzelfde label.
                 </li>
               </ul>
             </div>

@@ -57,11 +57,12 @@ export function AssignmentCard({
           {stats.reliableTexts > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
           {!canCompare && !isDone && <span className="block">Nog niet genoeg vergeleken. {stats.help}</span>}
         </p>
-        <div className="mt-4 mb-5 h-1 rounded-full bg-border" aria-hidden="true">
+        {/* Geen volle balk als jij klaar bent maar er nog niet genoeg is vergeleken */}
+        {(canCompare || isDone) && <div className="mt-4 h-1 rounded-full bg-border" aria-hidden="true">
           <div className="h-full rounded-full bg-primary" style={{ width: `${stats.expected ? Math.min((stats.judgements / stats.expected) * 100, 100) : 0}%` }} />
-        </div>
+        </div>}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 mt-5">
           {canCompare && (
             <Button onClick={() => navigate(`/compare/${assignment.id}`)}>
               {started ? 'Ga verder' : 'Start met vergelijken'}

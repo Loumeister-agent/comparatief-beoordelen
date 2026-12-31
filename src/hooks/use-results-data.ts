@@ -8,7 +8,8 @@ import { db, Assignment, Judgement } from "@/lib/db";
 import type { Anchor } from "@/lib/db";
 import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
-import { calculateAnchoredGrades, findAnchorConflict } from "@/lib/anchor-grading";
+import { gradeLabels } from "@/lib/grade-label";
+import { calculateAnchoredGrades, findAnchorConflict, findFlatAnchors } from "@/lib/anchor-grading";
 import { getEffectiveJudgements, getOwnJudgements } from "@/lib/effective-judgements";
 import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
@@ -106,7 +107,7 @@ export function useResultsData() {
       setAnchors(loadedAnchors);
 
       // BT fit
-      const bt = calculateBradleyTerry(texts, judgements, 0.1, 0.1, grading);
+      const bt = calculateBradleyTerry(texts, judgements, 0.1, grading);
 
       // Rater analysis
       const ownAndFinal = [...getOwnJudgements(allJudgements), ...judgements.filter(j => j.isFinal)];
@@ -175,8 +176,12 @@ export function useResultsData() {
       );
       const anchoredMap = new Map(anchoredResults?.map(r => [r.textId, r.anchoredGrade]) ?? []);
 
+      // Het label hoort bij het cijfer dat telt: geijkt als er vaste cijfers zijn
+      const shown = bt.map(r => roundGrade(anchoredMap.get(r.textId) ?? r.grade));
+      const labels = gradeLabels(shown);
+
       // Map to export format
-      const exportData: ExportData[] = bt.map((r) => {
+      const exportData: ExportData[] = bt.map((r, i) => {
         const text = texts.find((t) => t.id === r.textId)!;
         const comments = commentsMap.get(text.id!);
         const anchoredRaw = anchoredMap.get(r.textId);
@@ -185,7 +190,7 @@ export function useResultsData() {
           originalFilename: text.originalFilename,
           anonymizedName: text.anonymizedName,
           rank: r.rank,
-          label: r.label,
+          label: labels[i],
           grade: roundGrade(r.grade),
           anchoredGrade: anchoredRaw !== undefined ? roundGrade(anchoredRaw) : undefined,
           theta: r.theta,
@@ -202,14 +207,14 @@ export function useResultsData() {
 
       // Persist scores
       await db.scores.where("assignmentId").equals(id).delete();
-      for (const r of bt) {
+      for (const [i, r] of bt.entries()) {
         await db.scores.add({
           assignmentId: id,
           textId: r.textId,
           theta: r.theta,
           standardError: r.standardError,
           rank: r.rank,
-          label: r.label,
+          label: labels[i],
           grade: r.grade,
           reliability: comparisonLabel(judgementCounts.get(r.textId) ?? 0, groupDone),
           calculatedAt: new Date(),
@@ -238,6 +243,8 @@ export function useResultsData() {
     // De uitleg staat boven de tabel, bij een lange lijst dus buiten beeld
     if (findAnchorConflict(results, newAnchors)) {
       toast({ title: "Vaste cijfers gaan tegen de rangorde in", description: "Boven de tabel lees je om welke teksten het gaat.", variant: "destructive" });
+    } else if (findFlatAnchors(results, newAnchors)) {
+      toast({ title: "Iedereen krijgt hetzelfde geijkte cijfer", description: "Boven de tabel lees je hoe dat komt.", variant: "destructive" });
     }
     loadResults();
   }, [assignment, anchors, results, toast, loadResults]);
