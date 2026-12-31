@@ -105,12 +105,14 @@ export function useRaterIdentification(assignmentId?: number) {
     const name = typed || 'Docent';
     const clashed = !isAnonymous && takenBySender(raterName);
     if (typed && takenBySender(typed)) return;
+    // Wie zonder naam oordeelde en er nu een invult, heet overal zo: het id verhuist mee
+    const renamesAnonymous = isAnonymous && slug(name) !== 'docent';
     const finish = () => {
       setRaterName(name);
       // Bij een ontvangen opdracht geldt de andere naam alleen daar, niet voor je eigen opdrachten
       if (assignmentId && (senderName || localStorage.getItem(assignmentNameKey(assignmentId)))) {
         localStorage.setItem(assignmentNameKey(assignmentId), name);
-        if (!localStorage.getItem('raterName')) localStorage.setItem('raterName', name);
+        if (renamesAnonymous || !localStorage.getItem('raterName')) localStorage.setItem('raterName', name);
       } else {
         localStorage.setItem('raterName', name);
       }
@@ -118,7 +120,7 @@ export function useRaterIdentification(assignmentId?: number) {
     };
     if ((!raterName || clashed) && !typed) {
       if (!localStorage.getItem(ownIdKey(name))) localStorage.setItem(ownIdKey(name), `rater-docent-${crypto.randomUUID()}`);
-    } else if (isAnonymous && slug(name) !== 'docent') {
+    } else if (renamesAnonymous) {
       localStorage.setItem(ownIdKey(name), raterId);
       localStorage.removeItem(ownIdKey('Docent'));
       db.judgements.where('raterId').equals(raterId).modify({ raterName: name })

@@ -78,3 +78,13 @@ it('laat de ontvanger een andere naam kiezen dan de afzender, alleen voor die op
   expect(localStorage.getItem('raterName')).toBe('Jan');
   expect(renderHook(() => useRaterIdentification(8)).result.current.raterName).toBe('Jan');
 });
+
+it('houdt een docent zonder naam bij elkaar als een deelbestand om een naam vraagt', async () => {
+  const own = renderHook(() => useRaterIdentification(1));
+  act(() => { void own.result.current.handleRaterNameSubmit(''); });
+  const { raterId } = own.result.current;
+  localStorage.setItem('afzender-2', 'Piet');
+  const received = renderHook(() => useRaterIdentification(2));
+  await act(async () => { await received.result.current.handleRaterNameSubmit('Anna'); });
+  expect(renderHook(() => useRaterIdentification(1)).result.current).toMatchObject({ raterName: 'Anna', raterId });
+});
