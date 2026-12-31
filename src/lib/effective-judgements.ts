@@ -2,6 +2,11 @@
 import { Judgement } from './db';
 import { pairKey } from './utils';
 
+/** Wat beoordelaars zelf kozen, ook over een paar waar later een eindoordeel over viel. */
+export function getOwnJudgements(all: Judgement[]): Judgement[] {
+  return getEffectiveJudgements(all.filter(j => !j.isFinal));
+}
+
 export function getEffectiveJudgements(all: Judgement[]): Judgement[] {
   // groepeer per paar; niet op j.pairKey, die kan na import tekst-ids van een collega bevatten
   const byPair = new Map<string, Judgement[]>();

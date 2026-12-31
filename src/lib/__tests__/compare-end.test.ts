@@ -93,6 +93,18 @@ it('laat een collega dezelfde paren wel beoordelen, maar geen paar met een eindo
   await screen.findByText(/^Klaar:/);
 });
 
+it('vraagt pas om een collega als elke beoordelaar alle paren deed', async () => {
+  const pairs = [[1, 2], [1, 3], [2, 3]];
+  await setup(3, [...pairs.map(([a, b], i) => vote('rater-sam', a, b, 'A', i)), vote('rater-robin', 1, 2, 'A', 9)]);
+  const openResults = () => render(at('/results/1', '/results/:assignmentId', createElement(Results)));
+  openResults();
+  await screen.findByText(/Vergelijk verder|nog een paar vergelijkingen/);
+  cleanup();
+  await db.judgements.bulkAdd([vote('rater-robin', 1, 3, 'A', 10), { ...vote('rater-sam', 2, 3, 'A', 11), isFinal: true }]);
+  openResults();
+  await screen.findByText(/Laat nog iemand meebeoordelen/);
+});
+
 it('schat het totaal voor een gewone klas op tien vergelijkingen per tekst', async () => {
   await setup(25);
   openCompare();

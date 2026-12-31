@@ -9,13 +9,12 @@ import type { Anchor } from "@/lib/db";
 import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
 import { calculateAnchoredGrades } from "@/lib/anchor-grading";
-import { getEffectiveJudgements } from "@/lib/effective-judgements";
+import { getEffectiveJudgements, getOwnJudgements } from "@/lib/effective-judgements";
 import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
 import { isConnected } from "@/lib/graph";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF } from "@/lib/export";
 import { exportDataset } from "@/lib/exportImport";
-import { pairKey } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 export interface GradingConfig {
@@ -79,7 +78,11 @@ export function useResultsData() {
 
       // Connectedness check
       setConnected(isConnected(texts, judgements));
-      setAllPairsJudged(new Set(judgements.map(j => pairKey(j.textAId, j.textBId))).size >= (texts.length * (texts.length - 1)) / 2);
+      // Klaar is pas klaar als elke beoordelaar elk paar deed; een eindoordeel geldt voor iedereen
+      const votes = judgements.filter(j => !j.isFinal);
+      const finals = judgements.length - votes.length;
+      const openPairs = (texts.length * (texts.length - 1)) / 2 - finals;
+      setAllPairsJudged(votes.length >= new Set(votes.map(j => j.raterId)).size * openPairs);
 
       // Meta + grading config
       const meta = await db.assignmentMeta.get(id);
@@ -98,18 +101,14 @@ export function useResultsData() {
       const bt = calculateBradleyTerry(texts, judgements, 0.1, 0.1, grading);
 
       // Rater analysis
-      const raterIds = new Set(judgements.map(j => j.raterId ?? 'unknown'));
-      if (raterIds.size > 1) {
-        const thetaMap = new Map(bt.map(r => [r.textId, r.theta]));
-        setRaterAnalysis(analyzeRaters(judgements, texts, thetaMap));
-      } else {
-        setRaterAnalysis(null);
-      }
+      const ownAndFinal = [...getOwnJudgements(allJudgements), ...judgements.filter(j => j.isFinal)];
+      const analysis = analyzeRaters(ownAndFinal, texts, new Map(bt.map(r => [r.textId, r.theta])));
+      setRaterAnalysis(analysis.uniqueRaterCount > 1 ? analysis : null);
 
       // PLAN-13: Split-half reliability
       setSplitHalf(calculateSplitHalfReliability(texts, judgements, 20, 0.1));
 
-      // Count judgements + aggregate comments/feedback per text (single pass)
+      // Count judgements + aggregate comments/feedback per text
       const judgementCounts = new Map<number, number>();
       const commentsMap = new Map<number, string[]>();
       const feedbackMap = new Map<number, { text: string; raterName?: string }[]>();
@@ -117,7 +116,10 @@ export function useResultsData() {
       for (const j of judgements) {
         judgementCounts.set(j.textAId, (judgementCounts.get(j.textAId) ?? 0) + 1);
         judgementCounts.set(j.textBId, (judgementCounts.get(j.textBId) ?? 0) + 1);
+      }
 
+      // Opmerkingen blijven staan, ook als een eindoordeel de keuze zelf vervangt
+      for (const j of ownAndFinal) {
         if (j.commentA?.trim()) {
           if (!commentsMap.has(j.textAId)) commentsMap.set(j.textAId, []);
           commentsMap.get(j.textAId)!.push(j.commentA.trim());

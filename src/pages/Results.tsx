@@ -125,7 +125,12 @@ const Results = () => {
           )}
         </div>
 
-        {raterAnalysis && <DisagreementsCard raterAnalysis={raterAnalysis} />}
+        {raterAnalysis && (
+          <DisagreementsCard
+            disagreements={raterAnalysis.disagreements}
+            onDiscuss={(pair) => navigate(`/discuss/${assignment?.id}${pair ? `?pair=${pair}` : ""}`)}
+          />
+        )}
         {raterAnalysis && <RaterOverviewCard raterAnalysis={raterAnalysis} />}
 
         <GradeHistogram results={results} />

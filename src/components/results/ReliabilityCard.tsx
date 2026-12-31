@@ -20,7 +20,7 @@ const MESSAGES = {
 } as const;
 
 // Alle paren zijn gedaan: verder vergelijken helpt dezelfde beoordelaar niet
-const EXHAUSTED = ["Voorlopige uitslag", "Alle teksten zijn met elkaar vergeleken. Laat een collega meebeoordelen voor een betrouwbaardere uitslag."] as const;
+const EXHAUSTED = ["Voorlopige uitslag", "Alle teksten zijn met elkaar vergeleken. Laat nog iemand meebeoordelen voor een betrouwbaardere uitslag."] as const;
 
 export function ReliabilityCard({ results, graphConnected, allPairsJudged, onContinue }: ReliabilityCardProps) {
   if (results.length === 0) return null;

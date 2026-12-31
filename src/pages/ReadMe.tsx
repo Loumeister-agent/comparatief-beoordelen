@@ -305,7 +305,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Meningsverschillen</h4>
               <p className="text-muted-foreground">
-                Als collega's het bij bepaalde paren oneens zijn, verschijnt het overzicht <strong>"Meningsverschillen"</strong>. Klik erop om het te openen. Dit zijn precies de teksten die het meest geschikt zijn om samen te bespreken. Gebruik dit als uitgangspunt voor je vakgroepoverleg.
+                Als collega's het bij bepaalde paren oneens zijn, verschijnt het overzicht <strong>"Meningsverschillen"</strong>. Klik op <strong>"Bespreek meningsverschillen"</strong> om ze één voor één langs te lopen. Je kiest eerst zelf; daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie eindoordeel. Dat telt voor dit paar in plaats van de eerdere keuzes. Die blijven wel bewaard, en je kunt het eindoordeel later wijzigen.
               </p>
             </div>
           </CardContent>

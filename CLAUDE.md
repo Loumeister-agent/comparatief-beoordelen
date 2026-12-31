@@ -117,8 +117,8 @@ When changing the schema, increment the version number in `db.ts` and add an `.u
 ## Key Design Decisions
 
 ### Lambda values
-- **Pairing phase** (`Compare.tsx`): `lambda = 0.3` — stronger regularization for stable estimates with sparse data
-- **Final results** (`Results.tsx`): `lambda = 0.1` — less regularization for more accurate final scores
+- **Pair selection** (`use-compare-data.ts`): `lambda = 0.3` — stronger regularization for stable estimates with sparse data
+- **Final results** (`use-results-data.ts`) and the stop advice and per-text progress on the compare screen: `lambda = 0.1` — less regularization for more accurate final scores; both screens must give the same advice
 - This is intentional. Both values must be considered when changing regularization.
 
 ### Effective judgements

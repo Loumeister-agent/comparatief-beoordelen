@@ -65,6 +65,9 @@ Jij klikt op **"Bestand openen"** en opent het bestand van je collega. De oordel
 - Een **beoordelaarsoverzicht**: wie heeft hoeveel beoordeeld, en hoe goed komen de oordelen overeen?
 - Een **meningsverschillen-overzicht**: welke paren hebben jullie anders beoordeeld? Precies de teksten om samen te bespreken.
 
+**Stap 5 — Meningsverschillen bespreken**
+Klik op de resultatenpagina op **"Bespreek meningsverschillen"**. Je ziet één paar tegelijk en kiest eerst zelf. Pas daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie **eindoordeel**. Dat telt voor dit paar in plaats van de eerdere keuzes. Die blijven wel bewaard en je kunt het eindoordeel later wijzigen.
+
 > **Tip voor niet-techneuten:** vertel je collega simpelweg: "Open de link, klik op 'Bestand openen', kies het bestand dat ik gestuurd heb, vul je naam in en ga beoordelen. Als je klaar bent, klik op 'Stuur terug' en stuur dat bestand naar mij." Meer hoeft je collega niet te weten.
 
 ---
@@ -131,7 +134,7 @@ npx vitest run       # 113 tests in src/lib/__tests__/
 
 ### Wiskundig model
 
-- **Bradley-Terry model** met ridge-regularisatie (λ=0.1 voor eindresultaten, λ=0.3 tijdens vergelijken)
+- **Bradley-Terry model** met ridge-regularisatie (λ=0.1 voor eindresultaten en stopadvies, λ=0.3 voor de keuze van paren)
 - **Newton-Raphson optimalisatie** voor θ-schatting
 - **Standard Error** via inverse van de volledige Hessian (Cholesky-decompositie)
 - **Stopadvies**: ≥70% van teksten SE ≤ 0.75, of mediaan(SE) ≤ 0.80 én max(SE) ≤ 1.40

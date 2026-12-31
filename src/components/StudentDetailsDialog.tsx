@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { db } from '@/lib/db';
-import { getEffectiveJudgements } from '@/lib/effective-judgements';
+import { getEffectiveJudgements, getOwnJudgements } from '@/lib/effective-judgements';
 import { CheckCircle, XCircle, Equal } from 'lucide-react';
 
 interface StudentDetailsDialogProps {
@@ -23,6 +23,8 @@ interface JudgementDetail {
   commentStudent?: string;
   commentOpponent?: string;
   raterName?: string;
+  isFinal?: boolean;
+  overruled: boolean; // vervangen door een eindoordeel
 }
 
 export function StudentDetailsDialog({
@@ -47,14 +49,12 @@ export function StudentDetailsDialog({
     setLoading(true);
     try {
       // Get all judgements involving this student
-      const allJudgements = getEffectiveJudgements(await db.judgements
+      const allJudgements = (await db.judgements
         .where('assignmentId')
         .equals(assignmentId)
-        .toArray());
-
-      const studentJudgements = allJudgements.filter(
-        j => j.textAId === textId || j.textBId === textId
-      );
+        .toArray()).filter(j => j.textAId === textId || j.textBId === textId);
+      const effective = new Set(getEffectiveJudgements(allJudgements));
+      const studentJudgements = new Set([...effective, ...getOwnJudgements(allJudgements)]);
 
       // Get all texts to map IDs to names
       const allTexts = await db.texts
@@ -78,13 +78,16 @@ export function StudentDetailsDialog({
         let winner: 'student' | 'opponent' | 'tie';
         if (j.winner === 'EQUAL') {
           winner = 'tie';
-          ties++;
         } else if ((isStudentA && j.winner === 'A') || (!isStudentA && j.winner === 'B')) {
           winner = 'student';
-          wins++;
         } else {
           winner = 'opponent';
-          losses++;
+        }
+        const overruled = !effective.has(j);
+        if (!overruled) {
+          if (winner === 'tie') ties++;
+          else if (winner === 'student') wins++;
+          else losses++;
         }
 
         // Bepaal welke comment bij welke student hoort
@@ -100,6 +103,8 @@ export function StudentDetailsDialog({
           commentStudent,
           commentOpponent,
           raterName: j.raterName || undefined,
+          isFinal: j.isFinal,
+          overruled,
         });
       }
 
@@ -130,7 +135,7 @@ export function StudentDetailsDialog({
           <div className="space-y-4">
             {/* Judgements List */}
             <div>
-              <h3 className="font-semibold mb-3">Vergelijkingen ({judgements.length})</h3>
+              <h3 className="font-semibold mb-3">Vergelijkingen ({judgements.filter(j => !j.overruled).length})</h3>
               <ScrollArea className="h-[300px] border rounded-lg">
                 <div className="p-4 space-y-2">
                   {judgements.length === 0 ? (
@@ -159,6 +164,8 @@ export function StudentDetailsDialog({
                                 {j.raterName && hasMultipleRaters && (
                                   <span className="ml-2 text-primary">• {j.raterName}</span>
                                 )}
+                                {j.isFinal && <span className="ml-2 font-semibold text-foreground">• Eindoordeel</span>}
+                                {j.overruled && <span className="ml-2">• Telt niet mee: er is een eindoordeel</span>}
                               </div>
                             </div>
                           </div>
