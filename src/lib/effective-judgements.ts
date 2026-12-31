@@ -1,11 +1,12 @@
 // src/lib/effective-judgements.ts
 import { Judgement } from './db';
+import { pairKey } from './utils';
 
 export function getEffectiveJudgements(all: Judgement[]): Judgement[] {
-  // groepeer per pairKey
+  // groepeer per paar; niet op j.pairKey, die kan na import tekst-ids van een collega bevatten
   const byPair = new Map<string, Judgement[]>();
   for (const j of all) {
-    const pk = j.pairKey ?? [j.textAId, j.textBId].sort((a,b)=>a-b).join('-');
+    const pk = pairKey(j.textAId, j.textBId);
     if (!byPair.has(pk)) byPair.set(pk, []);
     byPair.get(pk)!.push(j);
   }

@@ -134,15 +134,21 @@ export function analyzeRaters(
     const raterIds = new Set(pairJudgements.map(j => j.raterId ?? 'unknown'));
     if (raterIds.size < 2) continue;
 
+    // Welke tekst links of A was, verschilt per beoordelaar: druk elke keuze uit in de volgorde van het eerste oordeel
+    const first = pairJudgements[0];
+    const votes = pairJudgements.map(j =>
+      j.textAId === first.textAId || j.winner === 'EQUAL'
+        ? j
+        : { ...j, winner: j.winner === 'A' ? 'B' as const : 'A' as const });
+
     // Collect decisive votes (A or B, not EQUAL)
-    const decisiveVotes = pairJudgements.filter(j => j.winner !== 'EQUAL');
+    const decisiveVotes = votes.filter(j => j.winner !== 'EQUAL');
     const hasA = decisiveVotes.some(j => j.winner === 'A');
     const hasB = decisiveVotes.some(j => j.winner === 'B');
 
     if (hasA && hasB) {
       // Genuine disagreement
-      const sample = pairJudgements[0];
-      const raterVotes = pairJudgements.map(j => ({
+      const raterVotes = votes.map(j => ({
         raterName: j.raterName || j.raterId || 'unknown',
         winner: j.winner,
       }));
@@ -152,10 +158,10 @@ export function analyzeRaters(
       const bCount = decisiveVotes.filter(j => j.winner === 'B').length;
 
       disagreements.push({
-        textAId: sample.textAId,
-        textBId: sample.textBId,
-        textAName: textNameMap.get(sample.textAId) || 'Onbekend',
-        textBName: textNameMap.get(sample.textBId) || 'Onbekend',
+        textAId: first.textAId,
+        textBId: first.textBId,
+        textAName: textNameMap.get(first.textAId) || 'Onbekend',
+        textBName: textNameMap.get(first.textBId) || 'Onbekend',
         raterVotes,
         disagreementCount: Math.min(aCount, bCount),
       });
