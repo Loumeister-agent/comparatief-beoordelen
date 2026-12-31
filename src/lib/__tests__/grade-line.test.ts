@@ -7,6 +7,7 @@ describe('cijferlijn', () => {
     expect(gradeRange([7, 7, 7])).toEqual([5, 9]);
     expect(gradeRange([10, 9.8])).toEqual([6, 10]);
     expect(gradeRange([1, 1.2])).toEqual([1, 5]);
+    expect(gradeRange([])).toEqual([5, 9]);
   });
 
   it('zet een cijfer naar verhouding neer en nooit buiten de lijn', () => {

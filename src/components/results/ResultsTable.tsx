@@ -89,8 +89,8 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
     return (
       <div className="relative h-5 min-w-24" aria-hidden="true">
         <div className="absolute inset-x-0 top-1/2 border-t" />
-        <div className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-smear" style={{ left: `${from}%`, width: `${to - from}%` }} />
-        <div className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary" style={{ left: `${gradePosition(grade, range)}%` }} />
+        <div className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-smear [print-color-adjust:exact]" style={{ left: `${from}%`, width: `${to - from}%` }} />
+        <div className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary [print-color-adjust:exact]" style={{ left: `${gradePosition(grade, range)}%` }} />
       </div>
     );
   };

@@ -61,8 +61,12 @@ export function useDashboardData() {
   }, []);
 
   useEffect(() => {
-    void loadAssignments();
-  }, [loadAssignments]);
+    loadAssignments().catch((error) => {
+      console.error('Load assignments error:', error);
+      setAssignments([]);
+      toast({ title: 'Je opdrachten konden niet worden gelezen', description: 'Ze zijn niet verwijderd. Laad de pagina opnieuw.', variant: 'destructive' });
+    });
+  }, [loadAssignments, toast]);
 
   // ─── CRUD ───
 

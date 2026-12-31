@@ -188,7 +188,7 @@ All of the following are live in the current codebase. See `ROADMAP.md` for pend
 | PLAN-4 | 186 unit tests across 21 files | `src/lib/__tests__/` |
 | PLAN-6 | Anchor-based grading: schema v9 `anchors`, single-anchor offset, multi-anchor least-squares | `anchor-grading.ts`, `AnchorDialog.tsx`, `AnchorInfoCard.tsx` |
 | PLAN-9 | Tie guidance: nudge shown when rater's tie rate exceeds 40% | `Compare.tsx` |
-| PLAN-10 | Per-text SE progress card on Compare page (worst-first, color-coded) | `compare/TextProgressCard.tsx` |
+| PLAN-10 | Per-text SE progress card on Compare page (worst-first) | `compare/TextProgressCard.tsx` |
 | PLAN-11 | UX polish: 8 teacher-facing improvements (labels, hints, tooltips) | Various |
 | PLAN-12 | Judge infit per rater (requires ≥10 judgements; flags >1.2 / >1.5) | `rater-analysis.ts`, `RaterOverviewCard.tsx` |
 | PLAN-13 | Split-half reliability: 20 Monte Carlo splits, Spearman-Brown correction | `split-half.ts`, `ResultsTable.tsx` |

@@ -2,6 +2,7 @@
 
 /** Hele cijfers waarbinnen alles past, minstens vier breed zodat kleine verschillen klein ogen */
 export function gradeRange(grades: number[]): [number, number] {
+  if (grades.length === 0) return [5, 9];
   let lo = Math.floor(Math.min(...grades));
   let hi = Math.ceil(Math.max(...grades));
   while (hi - lo < 4) {

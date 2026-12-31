@@ -23,9 +23,7 @@ import { exportDataset } from "@/lib/exportImport";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { pairKey } from "@/lib/utils";
-
-// Zo lang staat de krul op het gekozen blad voordat het volgende paar komt
-const MARK_MS = 600;
+import { MARK_MS } from "@/lib/constants";
 
 const Compare = () => {
   const navigate = useNavigate();
@@ -510,6 +508,7 @@ const Compare = () => {
                 id={`comment-${text.id}`}
                 value={comments[text.id!] ?? ""}
                 onChange={(e) => setComments(prev => ({ ...prev, [text.id!]: e.target.value }))}
+                readOnly={!!marked}
                 placeholder="Bijv. 'goede opbouw' of 'veel spelfouten'"
                 rows={2}
                 className="mt-2 min-h-0"

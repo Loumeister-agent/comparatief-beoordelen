@@ -27,8 +27,10 @@ export function TryOut() {
   }, [chosen]);
 
   // De knop waar de focus op stond is weg: ga verder bij het volgende paar of de uitkomst
+  const shownStep = useRef(step);
   useEffect(() => {
-    if (step > 0) sectionRef.current?.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
+    if (shownStep.current !== step) sectionRef.current?.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
+    shownStep.current = step;
   }, [step]);
 
   const pair = PAIRS[step];
