@@ -131,3 +131,25 @@ it('noemt een groep pas betrouwbaar als het resultatenscherm dat ook doet', asyn
   }
   expect(seen.size).toBe(2);
 });
+
+it('houdt de uitslag na eindoordelen even zeker: de keuzes van beide docenten blijven meetellen', async () => {
+  // Elf teksten en twee docenten: ieder deed alle 55 paren, precies de norm
+  const pairs = Array.from({ length: 11 }, (_, a) => Array.from({ length: 10 - a }, (_, k) => [a + 1, a + k + 2])).flat();
+  await setup(11, ['sam', 'robin'].flatMap((r, n) => pairs.map(([a, b], i) => vote(`rater-${r}`, a, b, n && i % 6 === 0 ? 'B' : 'A', i))));
+  const load = async () => {
+    const { result } = renderHook(() => useResultsData(), {
+      wrapper: ({ children }: { children: ReactNode }) => at('/results/1', '/results/:assignmentId', children),
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    return result.current.results.map(r => [r.judgementCount, r.reliability]);
+  };
+  const enough = Array.from({ length: 11 }, () => [20, 'Vaak genoeg vergeleken']);
+  expect(await load()).toEqual(enough);
+  cleanup();
+  await db.judgements.bulkAdd(pairs.filter((_, i) => i % 6 === 0).map(([a, b]) => ({ ...vote('rater-sam', a, b, 'A', 59), isFinal: true })));
+  expect(await load()).toEqual(enough);
+  cleanup();
+  openCompare();
+  await screen.findByText('Klaar: er is genoeg vergeleken');
+  expect(counter()).toBe('110 vergelijkingen');
+});

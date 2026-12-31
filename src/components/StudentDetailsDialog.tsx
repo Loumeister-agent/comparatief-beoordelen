@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { TextBody } from '@/components/compare/TextCard';
 import { db, type Text } from '@/lib/db';
 import { getEffectiveJudgements, getOwnJudgements } from '@/lib/effective-judgements';
+import { getCountedJudgements } from '@/lib/reliability-status';
 import { CheckCircle, XCircle, Equal } from 'lucide-react';
 
 interface StudentDetailsDialogProps {
@@ -38,6 +39,7 @@ export function StudentDetailsDialog({
   const [text, setText] = useState<Text>();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState({ wins: 0, losses: 0, ties: 0 });
+  const [comparisonCount, setComparisonCount] = useState(0);
   const [hasMultipleRaters, setMultipleRaters] = useState(false);
 
   useEffect(() => {
@@ -115,6 +117,7 @@ export function StudentDetailsDialog({
 
       setJudgements(details);
       setStats({ wins, losses, ties });
+      setComparisonCount(getCountedJudgements(allJudgements).length);
       setMultipleRaters(new Set(details.map(d => d.raterName).filter(Boolean)).size > 1);
     } catch (error) {
       console.error('Error loading judgements:', error);
@@ -143,7 +146,7 @@ export function StudentDetailsDialog({
 
             {/* Judgements List */}
             <div>
-              <h3 className="font-semibold mb-3">Vergelijkingen ({judgements.filter(j => !j.overruled).length})</h3>
+              <h3 className="font-semibold mb-3">Vergelijkingen ({comparisonCount})</h3>
               <div className="space-y-2">
                 {judgements.length === 0 ? (
                   <p className="text-center text-muted-foreground py-8">
@@ -172,7 +175,7 @@ export function StudentDetailsDialog({
                                 <span className="ml-2 text-primary">• {j.raterName}</span>
                               )}
                               {j.isFinal && <span className="ml-2 font-semibold text-foreground">• Eindoordeel</span>}
-                              {j.overruled && <span className="ml-2">• Telt niet mee: er is een eindoordeel</span>}
+                              {j.overruled && <span className="ml-2">• Het eindoordeel bepaalt de rangorde</span>}
                             </div>
                           </div>
                         </div>

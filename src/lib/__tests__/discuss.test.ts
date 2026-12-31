@@ -109,9 +109,9 @@ it('houdt opmerkingen en laat zien wat niet meer meetelt', async () => {
   await screen.findByText('Beoordelaars (2)');
   cleanup();
   render(createElement(StudentDetailsDialog, { textId: 1, studentName: 'Tekst 1', assignmentId: 1, open: true, onOpenChange() {} }));
-  await screen.findByText('Vergelijkingen (3)');
+  await screen.findByText('Vergelijkingen (4)'); // de keuzes van beide docenten blijven vergelijkingen
   expect(screen.getByText('Sterke opbouw')).toBeTruthy();
-  expect(screen.getAllByText(/Telt niet mee/)).toHaveLength(2);
+  expect(screen.getAllByText(/Het eindoordeel bepaalt de rangorde/)).toHaveLength(2);
   expect(screen.getByText('2 keer gekozen, 1 keer niet gekozen en 0 keer gelijkwaardig.')).toBeTruthy();
 });
 
