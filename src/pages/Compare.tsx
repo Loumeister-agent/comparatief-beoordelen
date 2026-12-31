@@ -1,6 +1,6 @@
 // src/pages/Compare.tsx
 import { useEffect, useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -28,7 +28,7 @@ const Compare = () => {
   const navigate = useNavigate();
 
   // Rater identification
-  const { raterName, raterId, isAnonymous, raterNameInput, setRaterNameInput, showRaterPrompt: promptOpen, handleRaterNameSubmit, resetRaterPrompt } = useRaterIdentification();
+  const { raterName, raterId, isAnonymous, raterNameInput, setRaterNameInput, showRaterPrompt: promptOpen, handleRaterNameSubmit, resetRaterPrompt, senderName, takenBySender } = useRaterIdentification(Number(useParams().assignmentId) || undefined);
 
   const { toast } = useToast();
 
@@ -154,6 +154,7 @@ const Compare = () => {
     const name = raterNameInput.trim();
     const nameOptional = !!assignment && !received && (!raterName || isAnonymous);
     const nameMissing = received && isAnonymous && name.toLowerCase() === 'docent';
+    const nameTaken = !!name && takenBySender(name);
 
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
@@ -161,7 +162,7 @@ const Compare = () => {
           <CardContent className="p-6 sm:p-9">
             <form
               className="space-y-5"
-              onSubmit={(e) => { e.preventDefault(); if ((name && !nameMissing) || nameOptional) handleRaterNameSubmit(name); }}
+              onSubmit={(e) => { e.preventDefault(); if (((name && !nameMissing) || nameOptional) && !nameTaken) void handleRaterNameSubmit(name); }}
             >
               <div>
                 {assignment && <p className="font-medium text-muted-foreground mb-2">{assignment.title}</p>}
@@ -183,7 +184,12 @@ const Compare = () => {
                 placeholder="Bijv. Jan"
                 autoFocus
               />
-              <Button type="submit" disabled={(!name && !nameOptional) || nameMissing} className="w-full" size="lg">
+              {senderName && (
+                <p className="text-sm font-medium" role="status">
+                  Je collega werkt onder de naam {senderName}. Kies een andere naam, bijvoorbeeld met je achternaam erbij.
+                </p>
+              )}
+              <Button type="submit" disabled={(!name && !nameOptional) || nameMissing || nameTaken} className="w-full" size="lg">
                 Start met vergelijken
               </Button>
               <p className="text-xs text-muted-foreground">

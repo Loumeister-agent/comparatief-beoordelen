@@ -10,6 +10,7 @@ import Compare from '@/pages/Compare';
 import Dashboard from '@/pages/Dashboard';
 import Results from '@/pages/Results';
 import { db, type Judgement } from '../db';
+import { assignmentNameKey } from '../rater-id';
 import { pairKey } from '../utils';
 
 const date = (i: number) => new Date(2025, 0, 1, 0, i);
@@ -142,6 +143,14 @@ it('telt op het startscherm hetzelfde als op het vergelijkscherm, ook met een co
   cleanup();
   openCompare();
   await waitFor(() => expect(counter()).toBe('9 van ca. 16 vergelijkingen'));
+  // Bij een ontvangen opdracht kan een andere naam gelden: Robin heeft nog veertien paren
+  cleanup();
+  localStorage.setItem(assignmentNameKey(1), 'Robin');
+  render(at('/', '/', createElement(Dashboard)));
+  await screen.findByText(/9 van ca\. 23 vergelijkingen/);
+  cleanup();
+  openCompare();
+  await waitFor(() => expect(counter()).toBe('9 van ca. 23 vergelijkingen'));
 });
 
 it('houdt ongedaan maken bereikbaar tot de volgende keuze, ook op het eindscherm', async () => {

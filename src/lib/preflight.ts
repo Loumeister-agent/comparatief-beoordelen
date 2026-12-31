@@ -4,7 +4,7 @@ import type { ParseResult } from './document-parser';
 /** Controle van de gekozen teksten, vóór het vergelijken begint. */
 export interface PreflightIssue {
   index: number;
-  kind: 'unreadable' | 'empty' | 'short' | 'duplicate' | 'name';
+  kind: 'unreadable' | 'empty' | 'garbled' | 'short' | 'duplicate' | 'name';
   /** Voor 'duplicate' en 'name': de eerdere tekst waar deze op lijkt */
   other?: number;
   words?: number;
@@ -30,12 +30,14 @@ const nameKey = (name: string) => name.replace(/\.(docx?|txt)$/i, '').trim().toL
 /** `parsed: null` betekent dat het bestand niet te lezen was. */
 export function checkTexts(items: { name: string; parsed: ParseResult | null }[]): PreflightIssue[] {
   const texts = items.map(({ name, parsed }) => {
-    // Een nul-teken wijst op een bestand dat geen gewone tekst is
-    const readable = parsed !== null && !parsed.text.includes('\0');
+    // Een nul-teken of pdf-kop wijst op een bestand dat geen gewone tekst is
+    const readable = parsed !== null && !parsed.text.includes('\0') && !parsed.text.startsWith('%PDF-');
+    // U+FFFD staat waar de tekencodering niet klopte
+    const garbled = readable && parsed.text.includes('\uFFFD');
     const words = readable ? toWords(parsed.text) : [];
     // Een foto of scan met hooguit een naam erboven is wel te vergelijken, maar niet op woorden te controleren
     const scan = readable && !!parsed.html?.includes('<img') && words.length < SCAN_MAX_WORDS;
-    return { name: nameKey(name), readable, scan, words, joined: words.join(' '), shingles: shingles(words) };
+    return { name: nameKey(name), readable, garbled, scan, words, joined: words.join(' '), shingles: shingles(words) };
   });
 
   const counts = texts.map(t => t.words.length).filter(n => n > 0).sort((a, b) => a - b);
@@ -49,6 +51,8 @@ export function checkTexts(items: { name: string; parsed: ParseResult | null }[]
     else if (!t.scan && counts.length >= 3 && t.words.length < median * SHORT_TEXT_RATIO) {
       issues.push({ index, kind: 'short', words: t.words.length, typicalWords: Math.round(median) });
     }
+
+    if (t.garbled) issues.push({ index, kind: 'garbled' });
 
     const earlier = texts.slice(0, index);
     const duplicate = t.joined && !t.scan

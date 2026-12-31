@@ -51,3 +51,12 @@ describe('checkTexts', () => {
       .toEqual([{ index: 1, kind: 'name', other: 0 }]);
   });
 });
+
+describe('tekencodering', () => {
+  it('waarschuwt voor vreemde tekens zonder te blokkeren, en houdt een pdf tegen', async () => {
+    const latin1 = new TextDecoder().decode(new Uint8Array([0xc9, 0xe9, 0x6e, 0x20, 0x63, 0x61, 0x66, 0xe9]));
+    const issues = checkTexts([item('a.txt', latin1), item('b.txt', '%PDF-1.7 rommel')]);
+    expect(issues.map(i => [i.index, i.kind])).toEqual([[0, 'garbled'], [1, 'unreadable']]);
+    expect(isBlocking(issues[0])).toBe(false);
+  });
+});

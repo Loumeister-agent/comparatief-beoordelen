@@ -41,6 +41,7 @@ const Upload = () => {
     `${files.length} ${files.length === 1 ? 'tekst' : 'teksten'} gekozen`,
     count('unreadable') && `${count('unreadable')} niet te lezen`,
     count('empty') && `${count('empty')} leeg`,
+    count('garbled') && `${count('garbled')} met vreemde tekens`,
     count('short') && `${count('short')} opvallend kort`,
     count('duplicate') && `${count('duplicate')} mogelijk dubbel`,
     count('name') && `${count('name')} met dezelfde bestandsnaam`,
@@ -51,6 +52,7 @@ const Upload = () => {
     switch (issue.kind) {
       case 'unreadable': return 'Niet te lezen. Open het bestand in Word, sla het op als .docx en kies het opnieuw.';
       case 'empty': return 'Leeg: er staat geen tekst in. Haal het weg of kies het goede bestand.';
+      case 'garbled': return 'Vreemde tekens (�) in plaats van bijvoorbeeld é. Sla het op als .docx, of als .txt met codering UTF-8, en kies het opnieuw.';
       case 'short': return `Opvallend kort: ${issue.words} woorden, de meeste teksten hebben er ongeveer ${issue.typicalWords}.`;
       case 'duplicate': return `Mogelijk dubbel: (bijna) dezelfde tekst als ${other}.`;
       case 'name': return `Dezelfde bestandsnaam als ${other}.`;
