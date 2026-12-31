@@ -4,6 +4,7 @@
 // rank correlation, applies Spearman-Brown correction, and averages over splits.
 
 import type { Judgement, Text } from './db';
+import { fitThetas } from './bradley-terry';
 import { isConnected } from './graph';
 
 /**
@@ -40,46 +41,7 @@ function fitBTThetas(
     }
   }
 
-  // Newton-Raphson with diagonal Hessian
-  const theta = new Array(n).fill(0);
-  const maxIter = 60;
-  const tol = 1e-5;
-
-  for (let iter = 0; iter < maxIter; iter++) {
-    const grad = new Array(n).fill(0);
-    const Hdiag = new Array(n).fill(lambda);
-
-    for (let i = 0; i < n; i++) {
-      let wins_i = 0;
-      for (let j = 0; j < n; j++) {
-        if (i === j) continue;
-        wins_i += w_ij[i][j];
-      }
-      grad[i] = wins_i - lambda * theta[i];
-
-      for (let j = 0; j < n; j++) {
-        const nij = n_ij[i][j];
-        if (i === j || nij === 0) continue;
-        const pij = 1 / (1 + Math.exp(theta[j] - theta[i]));
-        grad[i] -= nij * pij;
-        Hdiag[i] += nij * pij * (1 - pij);
-      }
-    }
-
-    let maxChange = 0;
-    for (let i = 0; i < n; i++) {
-      const delta = grad[i] / Math.max(Hdiag[i], 1e-12);
-      theta[i] += delta;
-      if (Math.abs(delta) > maxChange) maxChange = Math.abs(delta);
-    }
-
-    // Center
-    const mean = theta.reduce((a, b) => a + b, 0) / n;
-    for (let i = 0; i < n; i++) theta[i] -= mean;
-
-    if (maxChange < tol) break;
-  }
-
+  const theta = fitThetas(n_ij, w_ij, lambda);
   const result = new Map<number, number>();
   texts.forEach((t, i) => result.set(t.id!, theta[i]));
   return result;
