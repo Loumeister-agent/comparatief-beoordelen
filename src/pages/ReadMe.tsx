@@ -426,7 +426,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Waarom is een tekst nog niet genoeg vergeleken?</p>
-              <p className="text-sm text-muted-foreground">Klik op "Verder vergelijken". Heb je alle paren gehad, laat dan een collega meebeoordelen. In Excel en CSV heet dit "Onvoldoende gegevens". Het systeem kiest automatisch de teksten die het meest nodig zijn.</p>
+              <p className="text-sm text-muted-foreground">Klik op "Verder vergelijken". Heb je alle paren gehad, laat dan een collega meebeoordelen. In Excel en CSV heet dit "Onvoldoende gegevens", of "Nog niet vergeleken" als er nog geen enkele vergelijking is. Het systeem kiest automatisch de teksten die het meest nodig zijn.</p>
             </div>
             <div>
               <p className="font-semibold">Hoe nauwkeurig zijn de cijfers?</p>

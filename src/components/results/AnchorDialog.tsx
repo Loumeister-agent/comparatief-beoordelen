@@ -11,7 +11,7 @@ import type { GradingConfig } from "@/hooks/use-results-data";
 interface AnchorDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  target: { textId: number; name: string; currentGrade: number } | null;
+  target: { textId: number; name: string; currentGrade?: number } | null;
   anchors: Anchor[];
   gradingConfig: GradingConfig;
   onSave: (textId: number, grade: number) => Promise<void>;
@@ -25,7 +25,8 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
   useEffect(() => {
     if (target) {
       const existing = anchors.find(a => a.textId === target.textId);
-      setGradeInput(formatGrade(existing ? existing.grade : target.currentGrade));
+      const grade = existing ? existing.grade : target.currentGrade;
+      setGradeInput(grade == null ? "" : formatGrade(grade));
     }
   }, [target, anchors]);
 
@@ -64,7 +65,7 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
                 autoFocus
               />
               <span className="text-sm text-muted-foreground">
-                (berekend: {formatGrade(target.currentGrade)})
+                {target.currentGrade == null ? "(nog niet vergeleken)" : `(berekend: ${formatGrade(target.currentGrade)})`}
               </span>
             </div>
             <div className="flex justify-between">

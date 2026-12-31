@@ -54,9 +54,9 @@ const Results = () => {
   const [selectedStudent, setSelectedStudent] = useState<ExportData | null>(null);
   const [feedbackDialogOpen, setFeedbackDialogOpen] = useState(false);
   const [anchorDialogOpen, setAnchorDialogOpen] = useState(false);
-  const [anchorTarget, setAnchorTarget] = useState<{ textId: number; name: string; currentGrade: number } | null>(null);
+  const [anchorTarget, setAnchorTarget] = useState<{ textId: number; name: string; currentGrade?: number } | null>(null);
 
-  const openAnchorDialog = (textId: number, name: string, currentGrade: number) => {
+  const openAnchorDialog = (textId: number, name: string, currentGrade?: number) => {
     setAnchorTarget({ textId, name, currentGrade });
     setAnchorDialogOpen(true);
   };

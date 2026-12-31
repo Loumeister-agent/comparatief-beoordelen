@@ -16,6 +16,7 @@ export function AnchorInfoCard({ anchors, results: all, onClearAll }: AnchorInfo
   if (anchors.length === 0) return null;
   const results = all.filter(isCompared);
   const waiting = all.filter(r => !isCompared(r) && anchors.some(a => a.textId === r.textId));
+  const active = anchors.length - waiting.length;
   const conflict = findAnchorConflict(results, anchors);
   const flat = findFlatAnchors(results, anchors);
 
@@ -28,10 +29,10 @@ export function AnchorInfoCard({ anchors, results: all, onClearAll }: AnchorInfo
             <div>
               <h2 className="font-semibold mb-1">Je hebt cijfers vastgezet</h2>
               <p className="text-sm text-muted-foreground">
-                {anchors.length === 1
+                {active === 0 ? "" : active === 1
                   ? "Eén tekst heeft een vast cijfer (ijkpunt). De app past de andere cijfers daarop aan."
-                  : `${anchors.length} teksten hebben een vast cijfer (ijkpunt). De app zoekt cijfers die daar samen zo goed mogelijk bij passen. Ook een vastgezet cijfer kan daardoor iets anders uitvallen.`}{" "}
-                Gebruik de kolom <strong>Geijkt cijfer</strong>.
+                  : `${active} teksten hebben een vast cijfer (ijkpunt). De app zoekt cijfers die daar samen zo goed mogelijk bij passen. Ook een vastgezet cijfer kan daardoor iets anders uitvallen.`}{" "}
+                {active > 0 && <>Gebruik de kolom <strong>Geijkt cijfer</strong>.</>}
                 {waiting.length > 0 && ` Het vaste cijfer van ${waiting.map(r => r.anonymizedName).join(", ")} telt pas mee als die tekst is vergeleken.`}
               </p>
               {(conflict || flat) && (

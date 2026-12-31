@@ -3,6 +3,13 @@
 import 'fake-indexeddb/auto';
 import ExcelJS from 'exceljs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+// save schrijft in Node een bestand in de werkmap
+const table = vi.hoisted(() => vi.fn());
+vi.mock('jspdf-autotable', () => ({ default: table }));
+vi.mock('jspdf', async (original) => {
+  const { default: PDF } = await original<typeof import('jspdf')>();
+  return { default: class extends PDF { save = vi.fn() as never; } };
+});
 import { db } from '../db';
 import { exportToCSV, exportToPDF, exportToXLSX, type ExportData } from '../export';
 import { importResultsFromXLSX } from '../exportImport';
@@ -89,13 +96,14 @@ it('geeft een tekst zonder vergelijkingen in geen enkel bestand een cijfer, rang
   expect(await csv([{ ...row(1, '', 7.5), anchoredGrade: 8 }, waiting])).toBe('Tekst 9,,,,,,,Nog niet vergeleken,0,');
   expect(await csv([{ ...row(1, '', 7.5), place: { group: 0, doubt: [] } }, waiting])).toBe('Tekst 9,Nog niet vergeleken,,0,');
 
-  await exportToXLSX([row(1, '', 7.5), waiting], 'Zonder vergelijking', 10);
+  await exportToXLSX([waiting, row(1, '', 7.5)], 'Zonder vergelijking', 10);
   const buffer = await read(blob);
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buffer);
-  expect([2, 3, 4, 5, 6].map(c => wb.worksheets[0].getRow(3).getCell(c).value)).toEqual([null, null, null, null, null]);
+  expect([2, 3, 4, 5, 6].map(c => wb.worksheets[0].getRow(2).getCell(c).value)).toEqual([null, null, null, null, null]);
   await importResultsFromXLSX(new File([buffer], 'Zonder vergelijking_resultaten.xlsx'));
   expect(await db.scores.count()).toBe(1); // en na openen geen 7 uit het niets
 
-  expect(() => exportToPDF([row(1, '', 7.5), waiting], 'Verzonnen')).not.toThrow();
+  exportToPDF([row(1, '', 7.5), waiting], 'Verzonnen');
+  expect(table.mock.calls[0][1].body[1]).toEqual(['Tekst 9', '–', '–', '–', 'Nog niet vergeleken', '']);
 });

@@ -179,3 +179,16 @@ it('zet een tekst zonder vergelijkingen in geen groep', async () => {
   expect(screen.getByText('Nog niet vergeleken:').parentElement!.textContent).toBe('Nog niet vergeleken: Tekst 13');
   expect(screen.queryByRole('button', { name: /Tekst 13/ })).toBeNull();
 });
+
+it('laat een vast cijfer op een tekst zonder vergelijkingen niet meetellen, maar wel weghalen', async () => {
+  await setup(13, { comparisonsPerText: 10, gradesShown: true }, votes(12, 60));
+  await db.assignmentMeta.add({ assignmentId: 1, anchors: [{ textId: 13, grade: 9 }] } as never);
+  results();
+  await screen.findByText(/Het vaste cijfer van Tekst 13 telt pas mee als die tekst is vergeleken/);
+  expect(screen.queryByText('Geijkt cijfer')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Vast cijfer aanpassen voor Tekst 13' }));
+  await screen.findByText('(nog niet vergeleken)');
+  fireEvent.click(screen.getByRole('button', { name: 'Niet meer vastzetten' }));
+  await waitFor(async () => expect((await db.assignmentMeta.get(1))!.anchors).toEqual([]));
+  await screen.findByRole('table');
+});

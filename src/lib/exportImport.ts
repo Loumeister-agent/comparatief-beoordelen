@@ -630,7 +630,7 @@ export async function importResultsFromXLSX(file: File): Promise<{
           throw new Error('Dit is de uitslag van een eerste ronde, met groepen en zonder cijfers. Die kun je niet openen in de app. Open de back-up van de opdracht.');
         }
         const requiredColumns = ['Tekst', 'Rang', 'Label', 'Cijfer', 'Theta', 'SE', 'Betrouwbaarheid'];
-        const missingColumns = requiredColumns.filter(col => !(col in firstRow));
+        const missingColumns = requiredColumns.filter(col => !headers.includes(col));
         
         if (missingColumns.length > 0) {
           throw new Error(`Excel mist de volgende kolommen: ${missingColumns.join(', ')}`);

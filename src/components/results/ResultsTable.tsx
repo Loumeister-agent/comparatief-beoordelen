@@ -20,7 +20,7 @@ interface ResultsTableProps {
   splitHalf: SplitHalfResult | null;
   gradingConfig: GradingConfig;
   onSelectStudent: (student: ExportData) => void;
-  onOpenAnchorDialog: (textId: number, name: string, currentGrade: number) => void;
+  onOpenAnchorDialog: (textId: number, name: string, currentGrade?: number) => void;
 }
 
 type SortColumn = 'rank' | 'name';
@@ -75,7 +75,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
     return sortDirection === 'asc' ? comparison : -comparison;
   });
 
-  const hasAnchors = anchors.length > 0;
+  const hasAnchors = results.some(r => isCompared(r) && anchors.some(a => a.textId === r.textId));
 
   // Geldt voor alle teksten hetzelfde, dan één melding in plaats van een kolom vol herhaling
   const reliableOf = (r: ExportData) => RELIABLE_SHORT[r.reliability] ?? 'Nog niet';
@@ -250,7 +250,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                       <span className={`font-extrabold text-xl lining-nums tabular-nums ${hasAnchors ? 'text-muted-foreground' : ''}`}>
                         {isCompared(r) ? formatGrade(r.grade) : '–'}
                       </span>
-                      {isCompared(r) && <button
+                      {(isCompared(r) || isAnchor) && <button
                         type="button"
                         className={`p-2 rounded hover:bg-muted transition-colors no-print ${isAnchor ? 'text-primary' : 'text-muted-foreground'}`}
                         title={isAnchor ? 'Vast cijfer aanpassen' : 'Cijfer vastzetten'}
