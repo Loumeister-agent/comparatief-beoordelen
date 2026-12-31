@@ -119,6 +119,8 @@ const Compare = () => {
 
   // Klaar met een zelf gekozen of herzien paar; na herzien terug naar het zelf gekozen paar van daarvoor
   const endManual = useCallback(() => {
+    // Een leeg veld onthouden we niet: na annuleren geldt de bewaarde opmerking nog, dus die toont een volgende keer weer
+    setComments(prev => Object.fromEntries(Object.entries(prev).filter(([, text]) => text)));
     setManualActive(!!resumePair);
     setManualTextAId(resumePair?.[0] ?? "");
     setManualTextBId(resumePair?.[1] ?? "");
@@ -515,6 +517,7 @@ const Compare = () => {
               <Button
                 variant="ghost"
                 size="sm"
+                disabled={saving || !!marked}
                 onClick={endManual}
               >
                 Annuleren

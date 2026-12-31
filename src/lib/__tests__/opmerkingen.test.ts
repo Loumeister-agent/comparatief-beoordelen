@@ -134,6 +134,15 @@ it('laat een gewiste opmerking weg na ongedaan maken van de herziening', async (
   expect(fields().map(f => f.value)).toEqual(['', '']);
 });
 
+it('toont de bewaarde opmerking weer als je het wissen annuleert', async () => {
+  await setup(4, [{ textAId: 1, textBId: 2, commentA: 'eerst' }]);
+  await revise();
+  type(fields().find(f => f.value === 'eerst')!, '');
+  fireEvent.click(screen.getByRole('button', { name: 'Annuleren' }));
+  await revise();
+  expect(fields().map(f => f.value).sort()).toEqual(['', 'eerst']);
+});
+
 it('stopt met herzien als een andere beoordelaar verdergaat, zonder opmerkingen van de vorige', async () => {
   await setup(4, [{ textAId: 1, textBId: 2, commentA: 'van Sam' }]);
   fields().forEach(f => type(f, 'ook van Sam'));
