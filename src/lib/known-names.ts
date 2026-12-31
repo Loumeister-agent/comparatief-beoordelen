@@ -10,7 +10,7 @@ const NO_NAME = new Set(`tekst text leerling betoog essay opdracht verslag verha
 const fold = (word: string) => word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Losse voor- en achternamen uit de bestandsnamen en de namenlijst van de opdracht. */
-export function knownNames(texts: Pick<Text, 'originalFilename' | 'anonymizedName'>[]): Set<string> {
+export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'anonymizedName'>[]): Set<string> {
   const count = new Map<string, number>();
   for (const t of texts) {
     const source = `${t.originalFilename ?? ''} ${t.anonymizedName}`.replace(/\.(docx?|txt|jpe?g|png|pdf)\b/gi, ' ');
@@ -18,8 +18,13 @@ export function knownNames(texts: Pick<Text, 'originalFilename' | 'anonymizedNam
     const words = `${source} ${source.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')}`.match(/[\p{L}\p{M}]{2,}/gu) ?? [];
     for (const w of new Set(words.map(fold))) if (!NO_NAME.has(w)) count.set(w, (count.get(w) ?? 0) + 1);
   }
+  // Een titel in een bestandsnaam bevat gewone woorden. Die staan bij meer leerlingen ook zonder hoofdletter in de tekst.
+  const ordinary = new Map<string, number>();
+  for (const t of texts) {
+    for (const w of new Set((t.content.match(/[\p{L}\p{M}]+/gu) ?? []).filter(w => /^\p{Ll}/u.test(w)).map(fold))) ordinary.set(w, (ordinary.get(w) ?? 0) + 1);
+  }
   // Een woord in de meeste bestandsnamen is de titel van de opdracht, geen naam
-  return new Set([...count].filter(([, n]) => n === 1 || n <= texts.length / 2).map(([w]) => w));
+  return new Set([...count].filter(([w, n]) => n <= Math.max(2, texts.length / 2) && (ordinary.get(w) ?? 0) < 2).map(([w]) => w));
 }
 
 /** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. */

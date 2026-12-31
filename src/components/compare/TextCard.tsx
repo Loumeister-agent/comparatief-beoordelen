@@ -55,7 +55,8 @@ export function TextCard({ text, chosen, names, className, children }: TextCardP
   const rotate = async (index: number) => {
     setRotating(true);
     try {
-      const next = [...pages!];
+      // Uit de database: een eerdere draai kan net bewaard zijn terwijl dit paar al geladen was
+      const next = [...(await db.texts.get(text.id!))!.pages!];
       next[index] = await rotatePhoto(next[index]);
       await db.texts.update(text.id!, { pages: next });
       text.pages = next; // de volgende paren zijn al geladen en gebruiken ditzelfde object
@@ -115,7 +116,7 @@ export function TextCard({ text, chosen, names, className, children }: TextCardP
       </div>
       {hasNames && (
         <p className="mb-3 text-sm text-muted-foreground">
-          {showNames ? "Je ziet de tekst zoals hij is ingeleverd." : "Namen die de app herkent, staan er als [naam]."}{" "}
+          {showNames ? "Je ziet de tekst zoals hij is ingeleverd." : "Woorden uit de bestandsnamen of de namenlijst staan er als [naam]."}{" "}
           <button
             type="button"
             onClick={() => setShowNames(!showNames)}

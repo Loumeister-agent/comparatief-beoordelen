@@ -28,6 +28,7 @@ function StripSlider({ value, onChange }: { value: number; onChange: (value: num
         max={50}
         value={Math.round(value * 100)}
         onChange={(e) => onChange(Number(e.target.value) / 100)}
+        onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} // zou de opdracht al starten
         className="h-9 w-40 accent-primary"
       />
     </div>

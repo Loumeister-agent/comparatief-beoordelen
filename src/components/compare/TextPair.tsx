@@ -10,9 +10,9 @@ interface TextPairProps {
   chosen?: Side;
   /** De keuze is gemaakt en het volgende paar komt eraan: het andere blad treedt terug */
   leaving?: boolean;
-  /** Onderaan elk blad, bijvoorbeeld een opmerkingveld */
   /** Bekende namen, die in getypte tekst worden afgedekt */
   names?: Set<string>;
+  /** Onderaan elk blad, bijvoorbeeld een opmerkingveld */
   footer?: (text: Text) => ReactNode;
 }
 
