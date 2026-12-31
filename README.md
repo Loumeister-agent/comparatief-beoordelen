@@ -84,7 +84,10 @@ Klik op de resultatenpagina op **"Bespreek meningsverschillen"**. Je ziet één 
 ## Veelgestelde vragen
 
 **Worden mijn gegevens ergens opgeslagen?**
-Alleen in jouw eigen browser. De app stuurt je teksten en keuzes niet naar een server. Als je je browsergegevens wist, zijn je opdrachten weg — maak regelmatig een back-up via "Meer" en dan "Maak back-up" bij de opdracht op het startscherm.
+Alleen in jouw eigen browser. De app stuurt je teksten en keuzes niet naar een server. Als je je browsergegevens wist, zijn je opdrachten weg — klik na elke sessie op "Maak back-up" bij de opdracht op het startscherm. Met "Bestand openen" zet je alles terug, ook op een ander apparaat.
+
+**Kan ik tussendoor stoppen?**
+Ja, elke keuze is meteen bewaard. Op het startscherm zie je hoeveel keuzes en tijd je nog te gaan hebt.
 
 **Wat als ik een fout maak bij het beoordelen?**
 Eén foutje verandert de uitslag meestal weinig. Je kunt oordelen herzien via de knop "Mijn oordelen" op de vergelijkpagina.

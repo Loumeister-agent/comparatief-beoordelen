@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Trash2, Pencil, Download, Users, Settings, SlidersHorizontal, Copy, Send, Share2, ChevronDown, ChevronUp } from "lucide-react";
 import { Krul } from "@/components/Krul";
 import { isReceived } from "@/lib/shared-file";
+import { BackupNote } from "@/components/BackupNote";
+import { timeFor } from "@/lib/per-text";
 import { comparisonCount } from "@/lib/utils";
 import type { Assignment } from "@/lib/db";
 import type { AssignmentStats } from "@/hooks/use-dashboard-data";
@@ -16,7 +18,7 @@ interface AssignmentCardProps {
   onEdit: (assignment: Assignment) => void;
   onDelete: (id: number, title: string) => void;
   onDuplicate: (id: number, title: string) => void;
-  onExport: (id: number, title: string) => void;
+  onExport: (id: number) => void;
   onShare: (id: number) => void;
   onSendBack: (id: number) => void;
   onManageStudents: (id: number, title: string) => void;
@@ -42,6 +44,7 @@ export function AssignmentCard({
   const { isDone } = stats;
   const started = stats.judgements > 0;
   const canCompare = stats.canContinue || !started;
+  const left = stats.canContinue ? stats.expected - stats.judgements : 0;
   const sendBack = started && isReceived(assignment.id!);
 
   return (
@@ -56,6 +59,7 @@ export function AssignmentCard({
         <p className="text-muted-foreground">
           {stats.texts} teksten · {comparisonCount(stats.judgements, stats.expected)}
           {stats.raterCount > 1 && ` · ${stats.raterCount} beoordelaars`}
+          {started && left > 0 && <span className="block font-medium text-foreground">Nog ca. {left} {left === 1 ? 'keuze' : 'keuzes'}{stats.raterCount > 1 && ' voor jullie samen'}, naar schatting {timeFor(left)}</span>}
           {stats.reliableTexts > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
           {!canCompare && !isDone && <span className="block">Nog niet genoeg vergeleken. {stats.help}</span>}
         </p>
@@ -97,6 +101,8 @@ export function AssignmentCard({
           </Button>
         </div>
 
+        {stats.notBackedUp > 0 && <div className="mt-4"><BackupNote count={stats.notBackedUp} onSave={() => onExport(assignment.id!)} /></div>}
+
         {moreOpen && (
           <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t">
             <Button variant="ghost" size="sm" onClick={() => onEdit(assignment)}>
@@ -115,7 +121,7 @@ export function AssignmentCard({
               <Settings className="w-4 h-4" />
               Cijferinstellingen
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => onExport(assignment.id!, assignment.title)}>
+            <Button variant="ghost" size="sm" onClick={() => onExport(assignment.id!)}>
               <Download className="w-4 h-4" />
               Maak back-up
             </Button>

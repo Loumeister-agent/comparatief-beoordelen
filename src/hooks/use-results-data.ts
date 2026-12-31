@@ -18,7 +18,7 @@ import { byGroup, placeInGroups } from "@/lib/groups";
 import { groupsOnly, perTextOf } from "@/lib/per-text";
 import { comparisonLabel, countRaters, getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF } from "@/lib/export";
-import { exportDataset } from "@/lib/exportImport";
+import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
 import { currentName, raterIdFor } from "@/lib/rater-id";
 import { isReceived } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
@@ -293,8 +293,8 @@ export function useResultsData() {
   const handleExportDataset = useCallback(async () => {
     if (!assignment?.id) return;
     try {
-      await exportDataset(assignment.id);
-      toast({ title: "Back-up staat bij je downloads", description: "Met alle teksten, oordelen en cijferinstellingen" });
+      await saveToFile(assignment.id);
+      toast(BACKUP_TOAST);
     } catch (error) {
       console.error("Export dataset error:", error);
       toast({ title: "Bestand maken mislukt", variant: "destructive" });

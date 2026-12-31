@@ -326,3 +326,23 @@ it('belooft op het eindscherm geen groepen als het gemiddelde met een collega er
   await screen.findByText('Klaar met vergelijken');
   screen.getByText(/een volgorde met cijfers/);
 });
+
+it('toont bij terugkomst hoeveel keuzes en tijd er nog zijn, en stelt een back-up voor tot die gemaakt is', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:x');
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  await setup(12, allPairs(12).slice(0, 12).map(([a, b], i) => vote('rater-sam', a, b, 'A', i)));
+  await db.assignments.update(1, { comparisonsPerText: 7 });
+  const open = () => render(at('/', '/', createElement(Dashboard)));
+  open();
+  await screen.findByText('Nog ca. 30 keuzes, naar schatting 1 tot 2 uur');
+  screen.getByText('12 keuzes staan nog niet in een back-up.');
+  fireEvent.click(screen.getByRole('button', { name: 'Maak back-up' }));
+  await waitFor(() => expect(screen.queryByText(/nog niet in een back-up/)).toBeNull());
+  cleanup();
+  // Volgende sessie: alleen de nieuwe keuze telt
+  await db.judgements.add(vote('rater-sam', 5, 6, 'A', 30));
+  open();
+  await screen.findByText('1 keuze staat nog niet in een back-up.');
+  vi.restoreAllMocks();
+});

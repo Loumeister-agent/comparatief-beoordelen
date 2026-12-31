@@ -4,7 +4,8 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { db, Assignment } from "@/lib/db";
-import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
+import { importCSV, importResultsFromXLSX, exportTextsOnly } from "@/lib/exportImport";
+import { BACKUP_TOAST, countNotBackedUp, saveToFile } from "@/lib/backup";
 import { isConnected } from "@/lib/graph";
 import { perTextOf } from "@/lib/per-text";
 import { getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
@@ -24,6 +25,7 @@ export interface AssignmentStats {
   hasOwn: boolean; // en gaf zelf al oordelen
   help: string; // wat nog helpt als je klaar bent
   raterCount: number;
+  notBackedUp: number; // keuzes die nog in geen bestand staan
 }
 
 function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; isConnected: boolean }) {
@@ -62,6 +64,7 @@ export function useDashboardData() {
         help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!), perText).text,
         reliableTexts: isDone ? counts.length : counts.filter(c => c >= perText).length,
         isDone,
+        notBackedUp: await countNotBackedUp(assign.id!),
         raterCount: countUniqueRaters(allJudgements.filter(j => !j.isFinal)),
       });
     }
@@ -89,25 +92,27 @@ export function useDashboardData() {
     }
   }, [toast, loadAssignments]);
 
-  const handleExport = useCallback(async (assignmentId: number, title: string) => {
+  const handleExport = useCallback(async (assignmentId: number) => {
     try {
-      await exportDataset(assignmentId);
-      toast({ title: 'Back-up staat bij je downloads', description: `"${title}" met alle teksten, oordelen en cijferinstellingen` });
+      await saveToFile(assignmentId);
+      toast(BACKUP_TOAST);
+      await loadAssignments();
     } catch (error) {
       console.error('Export error:', error);
       toast({ title: 'Back-up maken mislukt', variant: 'destructive' });
     }
-  }, [toast]);
+  }, [toast, loadAssignments]);
 
   const handleSendBack = useCallback(async (assignmentId: number) => {
     try {
-      await exportDataset(assignmentId, { settings: false });
+      await saveToFile(assignmentId, { settings: false });
       toast(SEND_BACK_TOAST);
+      await loadAssignments();
     } catch (error) {
       console.error('Send back error:', error);
       toast({ title: 'Bestand maken mislukt', variant: 'destructive' });
     }
-  }, [toast]);
+  }, [toast, loadAssignments]);
 
   const handleShare = useCallback(async (assignmentId: number) => {
     try {

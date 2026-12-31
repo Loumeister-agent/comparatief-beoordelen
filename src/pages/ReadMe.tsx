@@ -208,7 +208,7 @@ const ReadMe = () => {
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>Kies altijd de betere tekst, ook als het verschil klein is. Gebruik "Gelijkwaardig" alleen als ze echt even goed zijn.</li>
                 <li>Wees consistent: gebruik dezelfde criteria bij elke vergelijking.</li>
-                <li>Je kunt tussendoor stoppen en later verder gaan — je voortgang wordt automatisch opgeslagen.</li>
+                <li>Je kunt op elk moment stoppen: elke keuze is meteen bewaard. Op het startscherm staat hoeveel keuzes en tijd je nog te gaan hebt. Daar stelt de app ook een back-up voor zolang er keuzes zijn die nog niet in een bestand staan.</li>
                 <li>Maak je geen zorgen over fouten. Eén verkeerd oordeel verandert de uitslag meestal weinig, en je kunt het herzien.</li>
               </ul>
             </div>
@@ -411,7 +411,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Worden mijn gegevens ergens opgeslagen?</p>
-              <p className="text-sm text-muted-foreground">Alleen in je eigen browser. De app stuurt je teksten en keuzes niet naar een server. Als je je browsergegevens wist, zijn je gegevens weg — maak dus regelmatig een back-up via "Meer" en dan "Maak back-up" bij de opdracht op het startscherm.</p>
+              <p className="text-sm text-muted-foreground">Alleen in je eigen browser. De app stuurt je teksten en keuzes niet naar een server. Als je je browsergegevens wist, zijn je gegevens weg — klik dus na elke sessie op "Maak back-up" bij de opdracht op het startscherm en bewaar het bestand op een veilige plek. Met "Bestand openen" zet je alles terug, ook op een ander apparaat.</p>
             </div>
             <div>
               <p className="font-semibold">Kan ik de app op mijn telefoon gebruiken?</p>
@@ -465,7 +465,7 @@ const ReadMe = () => {
             <ul className="list-disc list-inside space-y-2 text-muted-foreground">
               <li>Alle data wordt <strong>lokaal in je browser</strong> opgeslagen. Er is geen account en de app stuurt je teksten nergens heen.</li>
               <li>Niemand anders kan bij je gegevens, tenzij je ze zelf exporteert en deelt.</li>
-              <li>Als je je browsergegevens wist, zijn je gegevens weg. Ook een browser kan ze opruimen als je lang niet komt. Maak regelmatig een back-up.</li>
+              <li>Als je je browsergegevens wist, zijn je gegevens weg. Ook een browser kan ze opruimen als je lang niet komt. Maak na elke sessie een back-up.</li>
               <li>Foto's nemen veel ruimte in, ook in een back-up of deelbestand: reken op ongeveer een halve MB per blad. Is het bestand te groot om te mailen, deel het dan via Teams.</li>
               <li>Voor het openen van de app heb je internet nodig.</li>
             </ul>
