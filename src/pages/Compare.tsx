@@ -11,6 +11,7 @@ import { ArrowLeft, Info, AlertTriangle, ChevronDown, ChevronRight, Shuffle, Cli
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ToastAction } from "@/components/ui/toast";
 import { HeaderNav } from "@/components/HeaderNav";
+import { ChoiceButtons } from "@/components/compare/ChoiceButtons";
 import { TextCard } from "@/components/compare/TextCard";
 import { TextProgressCard } from "@/components/compare/TextProgressCard";
 import { MyJudgementsDialog } from "@/components/compare/MyJudgementsDialog";
@@ -19,6 +20,7 @@ import { useToast } from "@/hooks/use-toast";
 import { exportDataset } from "@/lib/exportImport";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
+import { pairKey } from "@/lib/utils";
 
 const Compare = () => {
   const navigate = useNavigate();
@@ -42,6 +44,7 @@ const Compare = () => {
     tieRate,
     textProgress,
     myJudgements,
+    settledPairs,
     lastJudgementId,
     handleJudgement: rawHandleJudgement,
     saveManualJudgement,
@@ -156,23 +159,6 @@ const Compare = () => {
     window.scrollTo(0, 0);
   }, [displayPair?.textA.id, displayPair?.textB.id]);
 
-  // Sneltoetsen
-  useEffect(() => {
-    const handleKeyPress = (e: KeyboardEvent) => {
-      if (showRaterPrompt || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target as HTMLElement;
-      if (target?.closest?.("input, textarea, select, [role=dialog], [role=combobox], [role=listbox]")) return;
-
-      const key = e.key.toLowerCase();
-      if (key === "a") choose("left");
-      else if (key === "b") choose("right");
-      else if (key === "t" || key === "e") choose("equal");
-    };
-
-    window.addEventListener("keydown", handleKeyPress);
-    return () => window.removeEventListener("keydown", handleKeyPress);
-  }, [choose, showRaterPrompt]);
-
   // ─── Rater prompt ───
   if (showRaterPrompt) {
     const name = raterNameInput.trim();
@@ -226,7 +212,8 @@ const Compare = () => {
 
   // ─── Manual pair selector (shared component) ───
   const sortedTexts = [...allTexts].sort((a, b) => a.anonymizedName.localeCompare(b.anonymizedName));
-  const manualPairValid = manualTextAId && manualTextBId && manualTextAId !== manualTextBId;
+  const manualPairSettled = settledPairs.has(pairKey(Number(manualTextAId), Number(manualTextBId)));
+  const manualPairValid = manualTextAId && manualTextBId && manualTextAId !== manualTextBId && !manualPairSettled;
 
   const manualPairSelector = allTexts.length >= 2 && (
     <Card>
@@ -283,6 +270,11 @@ const Compare = () => {
                 Vergelijk
               </Button>
             </div>
+            {manualPairSettled && (
+              <p className="text-sm" role="status">
+                Over deze teksten is al een eindoordeel gegeven. Dat wijzig je bij de resultaten, onder "Meningsverschillen".
+              </p>
+            )}
           </div>
         )}
       </CardContent>
@@ -377,6 +369,7 @@ const Compare = () => {
           onOpenChange={setMyJudgementsOpen}
           judgements={myJudgements}
           allTexts={allTexts}
+          settledPairs={settledPairs}
           onRevise={(textAId, textBId, oldJudgementId) => {
             setManualTextAId(String(textAId));
             setManualTextBId(String(textBId));
@@ -514,32 +507,8 @@ const Compare = () => {
           <p className="text-sm text-muted-foreground mb-3">
             Lees beide teksten en kies de betere, ook als het verschil klein is.
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-6 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:bg-background max-sm:p-3">
-            <Button
-              onClick={() => choose("left")}
-              disabled={saving}
-              className="h-14 px-2 sm:px-4 text-base font-semibold bg-[hsl(var(--choice-a))] hover:bg-[hsl(var(--choice-a))] hover:opacity-90 text-white"
-            >
-              <span className="truncate">{leftText.anonymizedName} is beter</span>
-              <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets A</kbd>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => choose("equal")}
-              disabled={saving}
-              className="h-10 sm:h-14 text-base order-last col-span-2 sm:order-none sm:col-span-1"
-            >
-              Gelijkwaardig
-              <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets T</kbd>
-            </Button>
-            <Button
-              onClick={() => choose("right")}
-              disabled={saving}
-              className="h-14 px-2 sm:px-4 text-base font-semibold bg-[hsl(var(--choice-b))] hover:bg-[hsl(var(--choice-b))] hover:opacity-90 text-white"
-            >
-              <span className="truncate">{rightText.anonymizedName} is beter</span>
-              <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets B</kbd>
-            </Button>
+          <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:bg-background max-sm:p-3">
+            <ChoiceButtons left={leftText} right={rightText} onChoose={choose} disabled={saving} />
           </div>
         </div>
 
@@ -585,6 +554,7 @@ const Compare = () => {
         onOpenChange={setMyJudgementsOpen}
         judgements={myJudgements}
         allTexts={allTexts}
+        settledPairs={settledPairs}
         onRevise={(textAId, textBId, oldJudgementId) => {
           setManualTextAId(String(textAId));
           setManualTextBId(String(textBId));
