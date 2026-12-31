@@ -1,4 +1,4 @@
-import { db, Assignment, Text, Judgement } from './db';
+import { db, Assignment, AssignmentMeta, Text, Judgement } from './db';
 import { isConnected } from './graph';
 import { pairKey } from './utils';
 
@@ -6,12 +6,23 @@ export interface DatasetExport {
   assignment: Assignment;
   texts: Text[];
   judgements: Judgement[];
+  assignmentMeta?: AssignmentMeta; // cijferinstellingen en vaste cijfers; ontbreekt in oudere bestanden
+}
+
+/** True als het bestand een andere cijferberekening heeft dan de opdracht die er al staat. */
+function gradingDiffers(a: Partial<AssignmentMeta>, b: Partial<AssignmentMeta> = {}) {
+  const grading = (m: Partial<AssignmentMeta>) => JSON.stringify([
+    m.gradeBase ?? 7, m.gradeScale ?? 1.2, m.gradeMin ?? 1, m.gradeMax ?? 10, m.gradeRounding ?? 0.1,
+    (m.anchors ?? []).map(x => `${x.textId}:${x.grade}`).sort(),
+  ]);
+  return grading(a) !== grading(b);
 }
 
 /**
- * Exporteer beoordelingsdata voor een specifieke opdracht als JSON
+ * Exporteer beoordelingsdata voor een specifieke opdracht als JSON.
+ * Een back-up bevat de instellingen; "Stuur terug" niet (settings: false), want de collega stuurt alleen oordelen.
  */
-export async function exportDataset(assignmentId: number): Promise<void> {
+export async function exportDataset(assignmentId: number, { settings = true } = {}): Promise<void> {
   const assignment = await db.assignments.get(assignmentId);
   if (!assignment) {
     throw new Error('Opdracht niet gevonden');
@@ -24,6 +35,7 @@ export async function exportDataset(assignmentId: number): Promise<void> {
     assignment,
     texts,
     judgements,
+    assignmentMeta: settings ? await db.assignmentMeta.get(assignmentId) : undefined,
   };
 
   const json = JSON.stringify(data, null, 2);
@@ -77,6 +89,7 @@ export async function importDataset(file: File): Promise<{
   newJudgements: number;
   assignmentTitle: string;
   isConnected: boolean;
+  settingsSkipped: boolean;
 }> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -146,6 +159,20 @@ export async function importDataset(file: File): Promise<{
           }
         }
 
+        // Instellingen alleen bij een nieuwe opdracht; een bestaande houdt de eigen cijferberekening.
+        let settingsSkipped = false;
+        if (data.assignmentMeta) {
+          const meta = {
+            ...data.assignmentMeta,
+            assignmentId,
+            anchors: (data.assignmentMeta.anchors ?? [])
+              .filter(a => textIdMap.has(a.textId))
+              .map(a => ({ ...a, textId: textIdMap.get(a.textId)! })),
+          };
+          if (existing) settingsSkipped = gradingDiffers(meta, await db.assignmentMeta.get(assignmentId));
+          else await db.assignmentMeta.put(meta);
+        }
+
         // Import judgements - dubbel is alleen hetzelfde paar, dezelfde beoordelaar en hetzelfde moment.
         // createdAt is tekst in het bestand en een Date in de database; ontbreekt het, dan geldt 0.
         const judgementKey = (a: number, b: number, j: Judgement) =>
@@ -203,6 +230,7 @@ export async function importDataset(file: File): Promise<{
           newJudgements: newJudgementsCount,
           assignmentTitle: assignment.title,
           isConnected: connected,
+          settingsSkipped,
         });
       } catch (error) {
         reject(error);

@@ -292,7 +292,7 @@ const Compare = () => {
 
   const handleSendBack = async () => {
     try {
-      await exportDataset(assignment!.id!);
+      await exportDataset(assignment!.id!, { settings: false });
       toast(SEND_BACK_TOAST);
     } catch (error) {
       console.error("Send back error:", error);

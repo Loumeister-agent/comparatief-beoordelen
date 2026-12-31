@@ -78,7 +78,7 @@ export function useDashboardData() {
   const handleExport = useCallback(async (assignmentId: number, title: string) => {
     try {
       await exportDataset(assignmentId);
-      toast({ title: 'Back-up staat bij je downloads', description: `"${title}" met alle teksten en oordelen` });
+      toast({ title: 'Back-up staat bij je downloads', description: `"${title}" met alle teksten, oordelen en cijferinstellingen` });
     } catch (error) {
       console.error('Export error:', error);
       toast({ title: 'Back-up maken mislukt', variant: 'destructive' });
@@ -87,7 +87,7 @@ export function useDashboardData() {
 
   const handleSendBack = useCallback(async (assignmentId: number) => {
     try {
-      await exportDataset(assignmentId);
+      await exportDataset(assignmentId, { settings: false });
       toast(SEND_BACK_TOAST);
     } catch (error) {
       console.error('Send back error:', error);
@@ -175,7 +175,8 @@ export function useDashboardData() {
           navigate(`/compare/${compareId}`);
           return;
         }
-        toast({ title: 'Bestand geopend', description: importSummary(result) });
+        const kept = result.settingsSkipped ? ' Je eigen cijferinstellingen en vaste cijfers blijven gelden; die uit het bestand zijn niet overgenomen.' : '';
+        toast({ title: 'Bestand geopend', description: importSummary(result) + kept });
       } else {
         throw new Error('Ongeldig bestandsformaat. Gebruik .xlsx, .csv of .json');
       }
