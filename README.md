@@ -43,7 +43,11 @@ Onderzoek laat zien dat vergelijkende beoordeling betrouwbaardere en eerlijkere 
 5. Klik op **"Resultaten"** om de rangorde en cijfers te bekijken
 6. Download de resultaten als Excel of PDF
 
-**Hoeveel vergelijkingen?** Ongeveer 7–10 per tekst. Bij 25 leerlingen zijn dat zo'n 90–100 vergelijkingen totaal — dat doe je in 1 à 2 uur.
+**Hoeveel vergelijkingen?** Gemiddeld ongeveer 20 per tekst. Elke vergelijking telt voor twee teksten, dus het totaal is het aantal teksten keer 10: bij 25 leerlingen zo'n 250, met twee beoordelaars ieder zo'n 125. Bij 1 à 2 minuten per vergelijking is dat 2 tot 4 uur per persoon.
+
+Je krijgt elk paar maar één keer. Bij minder dan 21 teksten kun je de richtlijn daarom niet alleen halen; de app zegt dan hoeveel beoordelaars nodig zijn.
+
+De richtlijn komt uit onderzoek ([Kinnear, Jones & Davies, 2025](https://doi.org/10.3758/s13428-025-02744-w); [Verhavert e.a., 2019](https://doi.org/10.1080/0969594X.2019.1602027)). Bij 20 vergelijkingen per tekst is de betrouwbaarheid meestal minstens 0,80, bij 10 tot 14 ongeveer 0,70. Het is een richtwaarde, geen garantie: de 0,80 komt uit studies waarin de paren niet, zoals in deze app, tijdens het beoordelen werden gekozen op basis van eerdere oordelen.
 
 ---
 
@@ -66,7 +70,7 @@ Jij klikt op **"Bestand openen"** en opent het bestand van je collega. De oordel
 - Een **meningsverschillen-overzicht**: welke paren hebben jullie anders beoordeeld? Precies de teksten om samen te bespreken.
 
 **Stap 5 — Meningsverschillen bespreken**
-Klik op de resultatenpagina op **"Bespreek meningsverschillen"**. Je ziet één paar tegelijk en kiest eerst zelf. Pas daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie **eindoordeel**. Dat telt voor dit paar in plaats van de eerdere keuzes. Die blijven wel bewaard en je kunt het eindoordeel later wijzigen.
+Klik op de resultatenpagina op **"Bespreek meningsverschillen"**. Je ziet één paar tegelijk en kiest eerst zelf. Pas daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie **eindoordeel**. Voor de rangorde telt dat in plaats van de eerdere keuzes. Die blijven wel bewaard en je kunt het eindoordeel later wijzigen.
 
 > **Tip voor niet-techneuten:** vertel je collega simpelweg: "Open de link, klik op 'Bestand openen', kies het bestand dat ik gestuurd heb, vul je naam in en ga beoordelen. Als je klaar bent, klik op 'Stuur terug' en stuur dat bestand naar mij." Meer hoeft je collega niet te weten.
 
@@ -84,7 +88,7 @@ Geen probleem. Het systeem is robuust: één foutje heeft nauwelijks invloed als
 De gemiddelde leerling krijgt standaard een 7,0. Via **"Cijferinstellingen"** kun je het basiscijfer en de spreiding aanpassen. Je kunt ook ijkpunten instellen: wijs een tekst een vast cijfer toe (bijv. 6,0) en de rest wordt automatisch herschaald.
 
 **Hoe nauwkeurig zijn de cijfers?**
-De **rangorde** is na voldoende vergelijkingen zeer betrouwbaar. De precieze cijferwaarden (bijv. 7,2 vs 7,3) zijn minder exact — kijk vooral naar de rangorde en de labels (Topgroep, Bovengemiddeld, etc.).
+De **rangorde** is na genoeg vergelijkingen meestal betrouwbaar. De precieze cijferwaarden (bijv. 7,2 vs 7,3) zijn minder exact — kijk vooral naar de rangorde en de labels (Topgroep, Bovengemiddeld, etc.).
 
 **Werkt de app ook offline?**
 Ja, na de eerste keer laden werkt de app ook zonder internet.
@@ -129,7 +133,7 @@ npm install          # installeer afhankelijkheden
 npm run dev          # dev server op poort 8080
 npm run build        # productiebuild naar dist/
 npm run lint         # ESLint
-npx vitest run       # 113 tests in src/lib/__tests__/
+npx vitest run       # tests in src/lib/__tests__/
 ```
 
 ### Wiskundig model
@@ -137,7 +141,7 @@ npx vitest run       # 113 tests in src/lib/__tests__/
 - **Bradley-Terry model** met ridge-regularisatie (λ=0.1 voor eindresultaten en stopadvies, λ=0.3 voor de keuze van paren)
 - **Newton-Raphson optimalisatie** voor θ-schatting
 - **Standard Error** via inverse van de volledige Hessian (Cholesky-decompositie)
-- **Stopadvies**: ≥70% van teksten SE ≤ 0.75, of mediaan(SE) ≤ 0.80 én max(SE) ≤ 1.40
+- **Stopadvies**: gemiddeld ≥20 vergelijkingen per tekst, geen tekst onder 14, en een verbonden vergelijkingsnetwerk
 
 ### Database schema (Dexie v9)
 

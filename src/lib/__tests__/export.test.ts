@@ -9,7 +9,7 @@ import { importResultsFromXLSX } from '../exportImport';
 
 const row = (n: number, originalFilename: string, grade: number): ExportData => ({
   textId: n, anonymizedName: `Tekst ${n}`, originalFilename, rank: n, label: 'Gemiddeld', grade,
-  theta: 1.23456, standardError: 0.7, reliability: 'Resultaat betrouwbaar', judgementCount: 5,
+  theta: 1.23456, standardError: 0.7, reliability: 'Vaak genoeg vergeleken', judgementCount: 5,
 });
 const rows = [row(1, 'verzonnen, a.docx', 7.5), row(2, 'verzonnen-b.docx', 6)];
 

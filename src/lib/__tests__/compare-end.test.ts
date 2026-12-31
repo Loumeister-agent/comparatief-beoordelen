@@ -74,8 +74,8 @@ it('biedt elk paar één keer aan, telt door en eindigt met een weg naar de resu
     fireEvent.keyDown(window, { key: 'a' });
     await waitFor(async () => expect(await db.judgements.count()).toBe(i + 1));
   }
-  await screen.findByText('Klaar: je hebt alle teksten met elkaar vergeleken');
-  screen.getByText(/een collega laten meebeoordelen wel/);
+  await screen.findByText('Klaar: er zijn geen paren meer voor jou');
+  screen.getByText(/een collega laten meebeoordelen wel.*minstens 4 beoordelaars voor nodig, ieder ca. 15/);
   screen.getByRole('button', { name: 'Bekijk resultaten' });
   const pairs = (await db.judgements.toArray()).map(j => pairKey(j.textAId, j.textBId));
   expect(new Set(pairs).size).toBe(15);
@@ -98,17 +98,18 @@ it('vraagt pas om een collega als elke beoordelaar alle paren deed', async () =>
   await setup(3, [...pairs.map(([a, b], i) => vote('rater-sam', a, b, 'A', i)), vote('rater-robin', 1, 2, 'A', 9)]);
   const openResults = () => render(at('/results/1', '/results/:assignmentId', createElement(Results)));
   openResults();
-  await screen.findByText(/Vergelijk verder|nog een paar vergelijkingen/);
+  await screen.findByText(/Vergelijk verder/);
   cleanup();
   await db.judgements.bulkAdd([vote('rater-robin', 1, 3, 'A', 10), { ...vote('rater-sam', 2, 3, 'A', 11), isFinal: true }]);
   openResults();
   await screen.findByText(/Laat nog iemand meebeoordelen/);
 });
 
-it('schat het totaal voor een gewone klas op tien vergelijkingen per tekst', async () => {
+it('schat het totaal voor een gewone klas op twintig vergelijkingen per tekst, ook met een oud opgeslagen aantal', async () => {
   await setup(25);
+  await db.assignments.update(1, { numComparisons: 10 });
   openCompare();
-  await waitFor(() => expect(counter()).toBe('0 van ca. 125 vergelijkingen'));
+  await waitFor(() => expect(counter()).toBe('0 van ca. 250 vergelijkingen'));
 });
 
 it('noemt een groep pas betrouwbaar als het resultatenscherm dat ook doet', async () => {
@@ -120,13 +121,35 @@ it('noemt een groep pas betrouwbaar als het resultatenscherm dat ook doet', asyn
     await setup(6, Array.from({ length: raters }, (_, r) => pairs.map(([a, b], i) => vote(`rater-${r}`, a, b, (i + r) % 3 ? 'A' : 'B', i))).flat());
     openCompare();
     await waitFor(() => counter());
-    const compareReliable = !!screen.queryByText(/de uitslag is betrouwbaar/i);
+    const compareReliable = !!screen.queryByText(/er is genoeg vergeleken/i);
     seen.add(compareReliable);
     cleanup();
     render(at('/results/1', '/results/:assignmentId', createElement(Results)));
     await screen.findByText('Rangorde');
-    expect(!!screen.queryByText('De uitslag is betrouwbaar')).toBe(compareReliable);
+    expect(!!screen.queryByText('Er is genoeg vergeleken')).toBe(compareReliable);
     cleanup();
   }
   expect(seen.size).toBe(2);
+});
+
+it('verlaagt het aantal vergelijkingen niet na eindoordelen: de keuzes van beide docenten blijven meetellen', async () => {
+  // Elf teksten en twee docenten: ieder deed alle 55 paren, precies de norm
+  const pairs = Array.from({ length: 11 }, (_, a) => Array.from({ length: 10 - a }, (_, k) => [a + 1, a + k + 2])).flat();
+  await setup(11, ['sam', 'robin'].flatMap((r, n) => pairs.map(([a, b], i) => vote(`rater-${r}`, a, b, n && i % 6 === 0 ? 'B' : 'A', i))));
+  const load = async () => {
+    const { result } = renderHook(() => useResultsData(), {
+      wrapper: ({ children }: { children: ReactNode }) => at('/results/1', '/results/:assignmentId', children),
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    return result.current.results.map(r => [r.judgementCount, r.reliability]);
+  };
+  const enough = Array.from({ length: 11 }, () => [20, 'Vaak genoeg vergeleken']);
+  expect(await load()).toEqual(enough);
+  cleanup();
+  await db.judgements.bulkAdd(pairs.filter((_, i) => i % 6 === 0).map(([a, b]) => ({ ...vote('rater-sam', a, b, 'A', 59), isFinal: true })));
+  expect(await load()).toEqual(enough);
+  cleanup();
+  openCompare();
+  await screen.findByText('Klaar: er is genoeg vergeleken');
+  expect(counter()).toBe('110 vergelijkingen');
 });
