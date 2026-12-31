@@ -121,7 +121,7 @@ export function useResultsData() {
 
       // Count judgements + aggregate comments/feedback per text
       const raterId = raterIdFor(currentName(id));
-      const perText = perTextOf(assign);
+      const perText = perTextOf(assign, texts.length);
       const { counted, counts, open, expected } = getProgress(texts, allJudgements, raterId, perText);
       setRaterCount(countRaters(counted));
       setOwn({
@@ -279,7 +279,7 @@ export function useResultsData() {
       if (format === "csv") {
         exportToCSV(results, assignment.title);
       } else if (format === "xlsx") {
-        await exportToXLSX(results, assignment.title, perTextOf(assignment), gradingConfig.base);
+        await exportToXLSX(results, assignment.title, perTextOf(assignment, results.length), gradingConfig.base);
       } else {
         exportToPDF(results, assignment.title);
       }

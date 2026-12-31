@@ -49,7 +49,7 @@ export function useDashboardData() {
       const allJudgements = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
       // Zelfde telling als het vergelijk- en resultatenscherm
       const raterId = raterIdFor(currentName(assign.id));
-      const perText = perTextOf(assign);
+      const perText = perTextOf(assign, textsData.length);
       const { counted, counts, open, expected } = getProgress(textsData, allJudgements, raterId, perText);
       const isDone = getReliabilityStatus(counts, isConnected(textsData, counted), perText) === 'reliable';
 

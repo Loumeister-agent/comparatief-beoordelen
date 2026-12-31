@@ -4,9 +4,11 @@ import { doubtText, placeInGroups } from '../groups';
 import { gradeCaution, groupsOnly, minPerText, outlook, perTextOf, suggestedPerText, timeFor, workload } from '../per-text';
 
 it('houdt 20 aan voor opdrachten zonder geldige keuze', () => {
-  expect([undefined, {}, { comparisonsPerText: 0 }, { comparisonsPerText: 7.5 }, { comparisonsPerText: 99 }, { comparisonsPerText: '7' as unknown as number }].map(perTextOf))
+  expect([undefined, {}, { comparisonsPerText: 0 }, { comparisonsPerText: 7.5 }, { comparisonsPerText: 99 }, { comparisonsPerText: '7' as unknown as number }].map(a => perTextOf(a, 28)))
     .toEqual([20, 20, 20, 20, 20, 20]);
-  expect(perTextOf({ comparisonsPerText: 7 })).toBe(7);
+  expect(perTextOf({ comparisonsPerText: 7 }, 28)).toBe(7);
+  // Gekozen bij 3 teksten, daarna 7 teksten erbij
+  expect([3, 10].map(n => perTextOf({ comparisonsPerText: 2 }, n))).toEqual([2, 5]);
 });
 
 it('geeft oudere opdrachten altijd cijfers en nieuwe pas vanaf gemiddeld 10', () => {

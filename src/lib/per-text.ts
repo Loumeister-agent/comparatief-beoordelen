@@ -17,13 +17,17 @@ function choiceOf(assignment?: WithChoice): number | undefined {
   const chosen = assignment?.comparisonsPerText;
   return Number.isInteger(chosen) && chosen! >= 1 && chosen! <= PER_TEXT_MAX ? chosen : undefined;
 }
-export const perTextOf = (assignment?: WithChoice): number => choiceOf(assignment) ?? WITHOUT_CHOICE;
+/** Bij een heel kleine groep gekozen en later teksten erbij: dan geldt weer de gewone ondergrens */
+export const perTextOf = (assignment: WithChoice | undefined, texts: number): number =>
+  Math.max(minPerText(texts), choiceOf(assignment) ?? WITHOUT_CHOICE);
+/** Van vóór de keuze: die opdracht toont altijd cijfers */
+export const hasNoChoice = (assignment?: WithChoice) => choiceOf(assignment) === undefined;
 
 const average = (counts: number[]) => counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length);
 
 /** Oudere opdrachten zonder keuze houden altijd hun cijfers */
 export const groupsOnly = (assignment: WithChoice | undefined, counts: number[]) =>
-  choiceOf(assignment) !== undefined && average(counts) < GRADES_FROM;
+  !hasNoChoice(assignment) && average(counts) < GRADES_FROM;
 
 /** Wie alleen werkt krijgt elk paar één keer, dus elke tekst hoogstens dit aantal keer */
 const mostAlone = (texts: number) => Math.max(1, texts - 1);

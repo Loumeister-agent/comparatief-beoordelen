@@ -300,3 +300,29 @@ it('stelt na een eerste ronde een aantal voor dat cijfers geeft en bewaart dat',
   await waitFor(async () => expect((await db.assignments.get(1))!.comparisonsPerText).toBe(10));
   expect(await db.judgements.count()).toBe(48);
 });
+
+it('laat een oudere opdracht haar cijfers houden als je het aantal ongewijzigd opslaat, en waarschuwt anders', async () => {
+  await setup(12, allPairs(12).slice(0, 30).map(([a, b], i) => vote('rater-sam', a, b, 'A', i)));
+  render(at('/', '/', createElement(Dashboard)));
+  const openDialog = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Aantal vergelijkingen' }));
+    await waitFor(() => expect(screen.getByRole('slider')).toHaveProperty('value', '20'));
+  };
+  fireEvent.click(await screen.findByRole('button', { name: 'Meer' }));
+  await openDialog();
+  expect(screen.queryByText(/toont nu altijd cijfers/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
+  await waitFor(() => expect(screen.queryByRole('slider')).toBeNull());
+  expect((await db.assignments.get(1))!.comparisonsPerText).toBeUndefined();
+  await openDialog();
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '12' } });
+  screen.getByText(/toont nu altijd cijfers/);
+});
+
+it('belooft op het eindscherm geen groepen als het gemiddelde met een collega erbij al cijfers geeft', async () => {
+  await setup(8, ['sam', 'robin'].flatMap(r => allPairs(8).map(([a, b], i) => vote(`rater-${r}`, a, b, 'A', i))));
+  await db.assignments.update(1, { comparisonsPerText: 7 });
+  openCompare();
+  await screen.findByText('Klaar met vergelijken');
+  screen.getByText(/een volgorde met cijfers/);
+});

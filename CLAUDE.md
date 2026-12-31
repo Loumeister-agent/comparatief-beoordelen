@@ -65,7 +65,7 @@ npm run preview      # preview production build
 | `anchor-grading.ts` | Anchor-based grading: refit linear transform through teacher-set anchor points |
 | `grade-label.ts` | Label (Topgroep, Bovengemiddeld, ...) from the shown grade and its distance to the average |
 | `assignment-meta.ts` | Save per-assignment settings, also when the row does not exist yet |
-| `reliability-status.ts` | The one norm for "enough comparisons" on all screens: the chosen average per text, none below 70% of it, connected graph; also number left, per-person advice, which pairs still help (`helpfulPairs`) and what helps when they run out (`whatHelps`) |
+| `reliability-status.ts` | The one norm for "enough comparisons" on all screens: the chosen average per text, none below about 70% of it, connected graph; also number left, per-person advice, which pairs still help (`helpfulPairs`) and what helps when they run out (`whatHelps`) |
 | `utils.ts` | Shared utilities (pairKey, kendallTau, cn) |
 
 ### Custom Hooks (src/hooks/)

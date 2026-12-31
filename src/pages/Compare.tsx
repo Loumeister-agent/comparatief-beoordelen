@@ -23,7 +23,7 @@ import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { knownNames } from "@/lib/known-names";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { comparisonCount, pairKey } from "@/lib/utils";
-import { outlook, perTextOf } from "@/lib/per-text";
+import { groupsOnly, outlook, perTextOf } from "@/lib/per-text";
 import { MARK_MS } from "@/lib/constants";
 import type { Judgement } from "@/lib/db";
 
@@ -433,9 +433,11 @@ const Compare = () => {
     </div>
   );
 
-  const perText = perTextOf(assignment ?? undefined);
-  const expected = outlook(perText);
-  const firstRound = expected.level === 1;
+  const perText = perTextOf(assignment ?? undefined, allTexts.length);
+  // Net als het resultatenscherm op het echte gemiddelde: met een collega erbij kan dat hoger zijn dan het gekozen aantal
+  const counts = textProgress.map(t => t.comparisons);
+  const firstRound = groupsOnly(assignment ?? undefined, counts);
+  const expected = outlook(firstRound ? perText : counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length));
 
   // ─── Klaar: geen paren meer voor deze beoordelaar ───
   if (!order) {
@@ -453,7 +455,7 @@ const Compare = () => {
                 {received
                   ? "Maak nu het bestand met je oordelen en stuur het naar je collega."
                   : reliabilityAdvice?.isReliable
-                    ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken, zoals gekozen. Je krijgt: ${expected.result.charAt(0).toLowerCase()}${expected.result.slice(1)}`
+                    ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken. Je krijgt: ${expected.result.charAt(0).toLowerCase()}${expected.result.slice(1)}`
                     : `Er is nog niet genoeg vergeleken. ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
               </p>
               {!received && !reliabilityAdvice?.isReliable && <p className="text-sm text-muted-foreground">{guideline}</p>}

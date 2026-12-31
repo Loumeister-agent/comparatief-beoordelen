@@ -228,7 +228,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Na een eerste ronde: drie groepen</h4>
               <p className="text-muted-foreground">
-                Is elke tekst gemiddeld minder dan 10 keer vergeleken, dan zie je een bovenste, middelste en onderste groep, zonder cijfers. Bij "Twijfel" ligt de tekst dicht bij de grens met een andere groep: lees die nog eens. In nagespeelde klassen stonden ongeveer 6 van de 10 teksten in de goede groep, met gokken zijn dat er 3. Gebruik de groepen dus als startpunt, bijvoorbeeld om te kiezen welke teksten je nog eens leest. Opdrachten van voor deze keuze houden altijd hun cijfers.
+                Is elke tekst gemiddeld minder dan 10 keer vergeleken, dan zie je een bovenste, middelste en onderste groep, zonder cijfers. Bij "Twijfel" ligt de tekst dicht bij de grens met een andere groep: lees die nog eens. In nagespeelde klassen stonden ongeveer 6 van de 10 teksten in de goede groep, met gokken zijn dat er 3. Gebruik de groepen dus als startpunt, bijvoorbeeld om te kiezen welke teksten je nog eens leest. Opdrachten van voor deze keuze houden hun cijfers, zolang je het aantal niet wijzigt.
               </p>
             </div>
 

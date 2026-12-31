@@ -107,7 +107,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
           <CardTitle className="font-extrabold tracking-normal">Rangorde</CardTitle>
           {allSame && (
             <p className="mt-1.5 text-sm text-muted-foreground">
-              {allSame === 'Ja' ? 'Alle teksten zijn zo vaak vergeleken als gekozen.'
+              {allSame === 'Ja' ? 'Alle teksten zijn vaak genoeg vergeleken voor het doel van deze opdracht.'
                 : allSame === 'Bijna' ? 'Alle teksten zijn bijna vaak genoeg vergeleken.'
                 : 'Nog geen enkele tekst is vaak genoeg vergeleken.'}
             </p>

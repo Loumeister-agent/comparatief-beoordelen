@@ -82,7 +82,7 @@ describe('bestaande gegevens', () => {
 
   it('bewaart het gekozen aantal in back-up en deelbestand, en laat oudere opdrachten op 20 met cijfers', async () => {
     expect(groupsOnly(await db.assignments.get(1), [3, 3, 3, 3])).toBe(false);
-    expect(perTextOf(await db.assignments.get(1))).toBe(20);
+    expect(perTextOf(await db.assignments.get(1), 4)).toBe(20);
 
     let blob!: Blob;
     vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} });
@@ -95,7 +95,7 @@ describe('bestaande gegevens', () => {
       await db.assignments.delete(id);
       await db.texts.where('assignmentId').equals(id).delete();
       await importDataset(new File([blob], 'keuze.json'));
-      expect(perTextOf(await db.assignments.where('title').equals(title).first())).toBe(7);
+      expect(perTextOf(await db.assignments.where('title').equals(title).first(), 28)).toBe(7);
     }
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -174,6 +174,14 @@ describe('Stuur terug bij een ontvangen opdracht', () => {
     expect(isReceived(compareId!)).toBe(true);
     return compareId!;
   };
+
+  it('neemt het nieuwe aantal over als de collega de opdracht opnieuw deelt', async () => {
+    const id = await receive('Opnieuw gedeeld');
+    const again = JSON.parse(await shared('Opnieuw gedeeld').text());
+    again.assignment.comparisonsPerText = 14;
+    expect((await openDataset(new File([JSON.stringify(again)], 'gedeeld.json'))).compareId).toBe(id);
+    expect((await db.assignments.get(id))!.comparisonsPerText).toBe(14);
+  });
 
   it('blijft bij hetzelfde bestand', async () => {
     const id = await receive('Zelfde');

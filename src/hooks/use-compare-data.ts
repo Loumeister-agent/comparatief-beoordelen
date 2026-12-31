@@ -186,7 +186,7 @@ export function useCompareData(raterId: string, raterName: string) {
   const loadPairsFromBT = useCallback(async (id: number, queue: Pair[] = []) => {
     const { texts, all, theta, se, finalFit } = await buildBTMaps(id);
     setAllTexts(texts);
-    const perText = perTextOf(await db.assignments.get(id));
+    const perText = perTextOf(await db.assignments.get(id), texts.length);
 
     const { counted, counts: exposures, donePairs, open, expected } = getProgress(texts, all, raterId, perText);
     setTotalJudgements(counted.length);

@@ -7,7 +7,7 @@ import { comparisonAdvice, comparisonsLeft, getReliabilityStatus, needsMoreRater
 
 interface ReliabilityCardProps {
   results: ExportData[];
-  /** Het gekozen gemiddelde aantal vergelijkingen per tekst */
+  /** Het doel: het gemiddelde aantal vergelijkingen per tekst */
   perText: number;
   graphConnected: boolean;
   allPairsJudged: boolean;
@@ -38,7 +38,7 @@ export function ReliabilityCard({ results, perText, graphConnected, allPairsJudg
   const doubtful = results.filter(r => r.place?.doubt.length).length;
   const doubts = doubtful === 0 ? "" : ` Bij ${doubtful} ${doubtful === 1 ? "tekst" : "teksten"} is de groep onzeker.`;
   const [title, message] = !groups
-    ? [MESSAGES[status][0], isReliable ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken, zoals gekozen. ${gradeCaution(counts) ? "Dat geeft een redelijk beeld. De cijfers geven alleen een richting." : MESSAGES.reliable[1]}` : MESSAGES[status][1]]
+    ? [MESSAGES[status][0], isReliable ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken. ${gradeCaution(counts) ? "Dat geeft een redelijk beeld. De cijfers geven alleen een richting." : MESSAGES.reliable[1]}` : MESSAGES[status][1]]
     : isReliable
       ? ["Eerste ronde klaar", `Je hebt drie groepen.${doubts} Je kunt hier stoppen. Wil je een volgorde met cijfers? Dan is gemiddeld minstens ${GRADES_FROM} keer per tekst nodig; je keuzes tot nu toe blijven meetellen.`]
       : ["Tussenstand", `Dit zijn voorlopige groepen, ze kunnen nog flink veranderen.${perText >= GRADES_FROM ? ` Cijfers zie je vanaf gemiddeld ${GRADES_FROM} vergelijkingen per tekst.` : ""}`];

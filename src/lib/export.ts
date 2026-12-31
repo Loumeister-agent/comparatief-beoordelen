@@ -124,7 +124,7 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string, 
     ...(hasAnchored ? [['Geijkt cijfer', 'Cijfer omgerekend met de cijfers die je hebt vastgezet.']] : []),
     ['Theta', 'Score waaruit het cijfer is berekend. Hoger is beter; het gemiddelde is 0.'],
     ['SE', 'Onzekerheid van die score. Lager is zekerder.'],
-    ['Betrouwbaarheid', `Of de tekst zo vaak is vergeleken als voor deze opdracht is gekozen: gemiddeld ${perText} keer. Dat is geen garantie.`],
+    ['Betrouwbaarheid', `Of het doel voor deze opdracht is gehaald: elke tekst gemiddeld ${perText} keer vergelijken. Dat is geen garantie.`],
   ]);
 
   const buffer = await workbook.xlsx.writeBuffer();

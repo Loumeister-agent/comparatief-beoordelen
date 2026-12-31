@@ -48,7 +48,7 @@ Het is wel werk, en niet per se sneller dan cijfers geven. Een eerste ronde met 
 
 \* Uit een simulatie met de rekenkern van deze app; met gokken zijn het er 3 van de 10. Lijken de teksten sterk op elkaar of zijn docenten het vaak oneens, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
 
-Onder gemiddeld 10 keer toont de app geen cijfers, ook niet in Excel, CSV en PDF. Opdrachten van voor deze keuze houden 20 keer en hun cijfers. Je past het aantal aan via "Meer" en dan "Aantal vergelijkingen"; je keuzes blijven meetellen.
+Onder gemiddeld 10 keer toont de app geen cijfers, ook niet in Excel, CSV en PDF. Opdrachten van voor deze keuze houden 20 keer en hun cijfers, zolang je het aantal niet wijzigt. Je past het aantal aan via "Meer" en dan "Aantal vergelijkingen"; je keuzes blijven meetellen.
 
 Je krijgt elk paar maar één keer. Met 8 teksten kom je alleen dus tot 7 keer per tekst. Wil je meer, dan zegt de app hoeveel beoordelaars nodig zijn.
 
@@ -134,7 +134,7 @@ npx vitest run       # tests in src/lib/__tests__/
 - **Bradley-Terry model** met ridge-regularisatie (λ=0.1 voor eindresultaten en stopadvies, λ=0.3 voor de keuze van paren)
 - **Newton-Raphson optimalisatie** voor θ-schatting, met een rem op te grote stappen
 - **Standard Error** via inverse van de volledige Hessian (Cholesky-decompositie)
-- **Stopadvies**: het gekozen gemiddelde per tekst (5 tot 20), geen tekst onder 70% daarvan, en een verbonden vergelijkingsnetwerk
+- **Stopadvies**: het gekozen gemiddelde per tekst (5 tot 20), geen tekst onder ongeveer 70% daarvan, en een verbonden vergelijkingsnetwerk
 - **Eerste ronde**: onder gemiddeld 10 drie even grote groepen; twijfel als de score binnen een halve standaardfout van een groepsgrens ligt
 
 ### Database schema (Dexie v9)

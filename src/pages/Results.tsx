@@ -95,7 +95,7 @@ const Results = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-3 pb-12 space-y-6">
         <ReliabilityCard
           results={results}
-          perText={perTextOf(assignment ?? undefined)}
+          perText={perTextOf(assignment ?? undefined, results.length)}
           onMore={() => setPerTextOpen(true)}
           graphConnected={connected === true}
           allPairsJudged={allPairsJudged}

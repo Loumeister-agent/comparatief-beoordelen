@@ -75,8 +75,8 @@ export function PerTextChoice({ texts, value, onChange }: PerTextChoiceProps) {
           Doe je dat bij elk kind {value} keer? {expected.child}
         </p>
         <p className="text-muted-foreground">
-          Dit is een schatting uit onderzoek en een simulatie, geen belofte. In nagespeelde klassen stonden bij dit aantal {expected.thirds} teksten in het goede derde deel;
-          met gokken zijn dat er 3. Lijken je teksten sterk op elkaar, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
+          Dit is een schatting uit onderzoek en een simulatie, geen belofte. {value >= 5 && `In nagespeelde klassen stonden bij dit aantal ${expected.thirds} teksten in het goede derde deel; met gokken zijn dat er 3. `}
+          Lijken je teksten sterk op elkaar, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
         </p>
       </div>
     </div>

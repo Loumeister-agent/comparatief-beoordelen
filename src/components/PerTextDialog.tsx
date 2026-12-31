@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { PerTextChoice } from "@/components/PerTextChoice";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/db";
-import { GRADES_FROM, perTextOf } from "@/lib/per-text";
+import { GRADES_FROM, hasNoChoice, perTextOf } from "@/lib/per-text";
 
 interface PerTextDialogProps {
   assignmentId: number;
@@ -19,19 +19,24 @@ export function PerTextDialog({ assignmentId, open, onOpenChange, onSaved, forGr
   const { toast } = useToast();
   const [texts, setTexts] = useState(0);
   const [perText, setPerText] = useState(GRADES_FROM);
+  const [older, setOlder] = useState<number | null>(null); // aantal van een opdracht van vóór deze keuze
 
   useEffect(() => {
     if (!open) return;
     void (async () => {
-      const current = perTextOf(await db.assignments.get(assignmentId));
+      const count = await db.texts.where("assignmentId").equals(assignmentId).count();
+      const assignment = await db.assignments.get(assignmentId);
+      const current = perTextOf(assignment, count);
+      setOlder(hasNoChoice(assignment) ? current : null);
       setPerText(forGrades ? Math.max(GRADES_FROM, current) : current);
-      setTexts(await db.texts.where("assignmentId").equals(assignmentId).count());
+      setTexts(count);
     })();
   }, [open, assignmentId, forGrades]);
 
   const save = async () => {
     try {
-      await db.assignments.update(assignmentId, { comparisonsPerText: perText, updatedAt: new Date() });
+      // Ongewijzigd opslaan mag een oudere opdracht haar cijfers niet kosten
+      if (perText !== older) await db.assignments.update(assignmentId, { comparisonsPerText: perText, updatedAt: new Date() });
       onOpenChange(false);
       onSaved();
     } catch (error) {
@@ -50,6 +55,11 @@ export function PerTextDialog({ assignmentId, open, onOpenChange, onSaved, forGr
         {texts >= 2
           ? <PerTextChoice texts={texts} value={perText} onChange={setPerText} />
           : <p>Voeg eerst minstens twee teksten toe.</p>}
+        {older !== null && perText !== older && (
+          <p role="status" className="font-medium">
+            Let op: deze opdracht toont nu altijd cijfers. Na deze wijziging zie je cijfers en vaste cijfers pas vanaf gemiddeld {GRADES_FROM} vergelijkingen per tekst.
+          </p>
+        )}
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>Annuleren</Button>
           <Button onClick={save} disabled={texts < 2}>Opslaan</Button>
