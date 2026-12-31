@@ -50,6 +50,7 @@ npm run preview      # preview production build
 | `reliability.ts` | Stop advice on the compare screen (rule from `reliability-status.ts`), plus diagnostics: core SE, ladder evidence, convergence |
 | `constants.ts` | Thresholds for pair choice and labels |
 | `per-text.ts` | The teacher's choice per assignment (`comparisonsPerText`): default, workload, time and what to expect, and from which average grades are shown (`GRADES_FROM`) |
+| `backup.ts` | Which judgements are in no file yet (last judgement id per assignment in localStorage); every back-up and "Stuur terug" goes through `saveToFile` |
 | `groups.ts` | First round: three groups with doubtful texts instead of grades |
 | `effective-judgements.ts` | Filters raw judgements: moderation overrides, per-rater dedup |
 | `db.ts` | Dexie schema v9 (6 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta) |
@@ -81,6 +82,7 @@ npm run preview      # preview production build
 ### Components (src/components/)
 
 - `HeaderNav.tsx` — dark mode toggle (accepts optional `className`)
+- `BackupNote.tsx` — suggests a back-up on the dashboard card and the end card
 - `PerTextChoice.tsx` / `PerTextDialog.tsx` — choose how often each text is compared, with work and expectation up front (Upload, dashboard, results)
 - `GradingSettingsDialog.tsx` — configure base grade, scale, min/max, rounding
 - `ManageStudentsDialog.tsx` — edit student list for an assignment

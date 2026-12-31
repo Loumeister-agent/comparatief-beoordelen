@@ -7,6 +7,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { db } from '../db';
 import { exportDataset, exportTextsOnly, importCSV, importDataset, importResultsFromXLSX } from '../exportImport';
 import { saveAssignmentMeta } from '../assignment-meta';
+import { countNotBackedUp } from '../backup';
 import { isReceived, openDataset, withReceivedCheck } from '../shared-file';
 import { calculateBradleyTerry } from '../bradley-terry';
 import { groupsOnly, perTextOf } from '../per-text';
@@ -174,6 +175,15 @@ describe('Stuur terug bij een ontvangen opdracht', () => {
     expect(isReceived(compareId!)).toBe(true);
     return compareId!;
   };
+
+  it('stelt voor een net teruggezette back-up geen nieuwe voor, wel als er een bestand van een collega bij komt', async () => {
+    const backup = { assignment: { ...assignment, title: 'Teruggezet' }, texts, judgements, assignmentMeta: { assignmentId: 1 } };
+    const { result } = await openDataset(new File([JSON.stringify(backup)], 'back-up.json'));
+    expect(await countNotBackedUp(result.assignmentId)).toBe(0);
+    const theirs = { ...backup, assignmentMeta: undefined, judgements: judgements.slice(0, 2).map(j => ({ ...j, raterId: 'rater-robin' })) };
+    await openDataset(new File([JSON.stringify(theirs)], 'terug.json'));
+    expect(await countNotBackedUp(result.assignmentId)).toBe(2);
+  });
 
   it('neemt het nieuwe aantal over als de collega de opdracht opnieuw deelt', async () => {
     const id = await receive('Opnieuw gedeeld');

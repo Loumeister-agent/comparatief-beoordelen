@@ -18,7 +18,8 @@ import { TextProgressCard } from "@/components/compare/TextProgressCard";
 import { MyJudgementsDialog } from "@/components/compare/MyJudgementsDialog";
 import { useCompareData, useRaterIdentification } from "@/hooks/use-compare-data";
 import { useToast } from "@/hooks/use-toast";
-import { exportDataset } from "@/lib/exportImport";
+import { BackupNote } from "@/components/BackupNote";
+import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { knownNames } from "@/lib/known-names";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
@@ -53,6 +54,8 @@ const Compare = () => {
     expectedTotal,
     guideline,
     help,
+    notBackedUp,
+    setNotBackedUp,
     reliabilityAdvice,
     tieRate,
     textProgress,
@@ -350,17 +353,19 @@ const Compare = () => {
     </Card>
   );
 
-  const handleSendBack = async () => {
+  // Een ontvangen opdracht gaat als bestand terug naar de collega; dat is meteen de back-up
+  const saveFile = async (sendBack: boolean) => {
     try {
-      await exportDataset(assignment!.id!, { settings: false });
-      toast(SEND_BACK_TOAST);
+      await saveToFile(assignment!.id!, { settings: !sendBack });
+      setNotBackedUp(0);
+      toast(sendBack ? SEND_BACK_TOAST : BACKUP_TOAST);
     } catch (error) {
-      console.error("Send back error:", error);
+      console.error("Save file error:", error);
       toast({ title: "Bestand maken mislukt", variant: "destructive" });
     }
   };
   const sendBackButton = received && myJudgements.length > 0 && (
-    <Button variant="outline" onClick={handleSendBack} title="Maak een bestand met je oordelen voor je collega">
+    <Button variant="outline" onClick={() => saveFile(true)} title="Maak een bestand met je oordelen voor je collega">
       <Send className="w-4 h-4" />
       <span className="sr-only sm:not-sr-only">Stuur terug</span>
     </Button>
@@ -461,13 +466,14 @@ const Compare = () => {
               {!received && !reliabilityAdvice?.isReliable && <p className="text-sm text-muted-foreground">{guideline}</p>}
               <div className="flex flex-wrap gap-2">
                 {received && (
-                  <Button onClick={handleSendBack}>
+                  <Button onClick={() => saveFile(true)}>
                     <Send className="w-4 h-4" />
                     Stuur terug
                   </Button>
                 )}
                 <Button variant={received ? "outline" : "default"} onClick={() => navigate(`/results/${assignment?.id}`)}>Bekijk resultaten</Button>
               </div>
+              {!received && <BackupNote count={notBackedUp} onSave={() => saveFile(false)} />}
               {undo && <p className="text-sm text-muted-foreground">{undo}</p>}
             </CardContent>
           </Card>

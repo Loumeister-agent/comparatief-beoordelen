@@ -1,4 +1,5 @@
 // Delen met een collega: wie een bestand zonder oordelen opent, stuurt later zijn oordelen terug.
+import { markBackedUp } from "@/lib/backup";
 import { db } from "@/lib/db";
 import { type DatasetExport, importDataset } from "@/lib/exportImport";
 import { perTextOf } from "@/lib/per-text";
@@ -32,8 +33,10 @@ export async function withReceivedCheck<T>(runImport: () => Promise<T>): Promise
 
 /** Opent een JSON-bestand; compareId is gevuld als het een ontvangen opdracht is om te vergelijken. */
 export async function openDataset(file: File) {
-  const { assignment, judgements, sharedBy } = JSON.parse(await file.text()) as Partial<DatasetExport>;
+  const { assignment, assignmentMeta, judgements, sharedBy } = JSON.parse(await file.text()) as Partial<DatasetExport>;
   const result = await withReceivedCheck(() => importDataset(file));
+  // Een teruggezette back-up is zelf al het bestand
+  if (result.isNew && assignmentMeta) await markBackedUp(result.assignmentId);
   if (judgements?.length !== 0 || (!result.isNew && !isReceived(result.assignmentId))) return { result };
   markReceived(result.assignmentId);
   // Wie de opdracht deelt, bepaalt het aantal: zonder dit blijft een collega bij opnieuw delen op het oude aantal steken

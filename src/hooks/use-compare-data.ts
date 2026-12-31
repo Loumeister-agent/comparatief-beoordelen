@@ -15,6 +15,7 @@ import { pairKey } from "@/lib/utils";
 import { assignmentNameKey, currentName, legacySlug, ownIdKey, raterIdFor, senderKey, slug } from "@/lib/rater-id";
 import { isConnected } from "@/lib/graph";
 import { isReceived } from "@/lib/shared-file";
+import { countNotBackedUp } from "@/lib/backup";
 import { leastPerText, perTextOf } from "@/lib/per-text";
 import { comparisonAdvice, comparisonsLeft, countRaters, getProgress, helpfulPairs, whatHelps } from "@/lib/reliability-status";
 import { DEFAULT_BATCH_SIZE } from "@/lib/constants";
@@ -167,6 +168,7 @@ export function useCompareData(raterId: string, raterName: string) {
   const [totalJudgements, setTotalJudgements] = useState(0);
   const [expectedTotal, setExpectedTotal] = useState(0);
   const [guideline, setGuideline] = useState("");
+  const [notBackedUp, setNotBackedUp] = useState(0);
   const [help, setHelp] = useState<ReturnType<typeof whatHelps>>({ text: "" });
   const [reliabilityAdvice, setReliabilityAdvice] = useState<ReliabilityAssessment | null>(null);
   const [tieRate, setTieRate] = useState(0);
@@ -192,6 +194,7 @@ export function useCompareData(raterId: string, raterName: string) {
     setTotalJudgements(counted.length);
     setExpectedTotal(expected);
     setGuideline(comparisonAdvice(texts.length, countRaters(counted), perText));
+    setNotBackedUp(await countNotBackedUp(id));
     setHelp(whatHelps(texts, all, raterId, isReceived(id), perText));
 
     const batch = calculateDynamicBatchSize(exposures, perText);
@@ -432,6 +435,8 @@ export function useCompareData(raterId: string, raterName: string) {
     expectedTotal,
     guideline,
     help,
+    notBackedUp,
+    setNotBackedUp,
     reliabilityAdvice,
     tieRate,
     textProgress,
