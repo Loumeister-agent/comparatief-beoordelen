@@ -48,8 +48,8 @@ const Compare = () => {
   } = useCompareData(raterId, raterName);
 
   // Local UI state for comments
-  const [commentLeft, setCommentLeft] = useState("");
-  const [commentRight, setCommentRight] = useState("");
+  // Per tekst, zodat een opmerking bij haar tekst blijft als het paar wisselt
+  const [comments, setComments] = useState<Record<number, string>>({});
   const [isFinal, setIsFinal] = useState(false);
 
   // Manual pair selection state
@@ -61,6 +61,16 @@ const Compare = () => {
   // Revision state (PLAN-19)
   const [supersedesId, setSupersedesId] = useState<number | undefined>();
   const [myJudgementsOpen, setMyJudgementsOpen] = useState(false);
+
+  // Welk paar staat op het scherm: zelf gekozen of voorgesteld
+  const manualTextA = manualActive ? allTexts.find(t => t.id === Number(manualTextAId)) : undefined;
+  const manualTextB = manualActive ? allTexts.find(t => t.id === Number(manualTextBId)) : undefined;
+  const isManualPair = !!manualTextA && !!manualTextB;
+  const displayPair = isManualPair ? { textA: manualTextA, textB: manualTextB } : pairs[currentIndex];
+  const order = displayPair && displayOrder(displayPair.textA, displayPair.textB);
+  const leftIsA = order?.leftIsA;
+  const commentLeft = comments[order?.left.id ?? -1] ?? "";
+  const commentRight = comments[order?.right.id ?? -1] ?? "";
 
   // Undo timer ref
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -87,8 +97,7 @@ const Compare = () => {
   const handleJudgement = useCallback(
     async (winner: "A" | "B" | "EQUAL") => {
       await rawHandleJudgement(winner, commentLeft, commentRight, isFinal);
-      setCommentLeft("");
-      setCommentRight("");
+      setComments({});
       setIsFinal(false);
     },
     [rawHandleJudgement, commentLeft, commentRight, isFinal],
@@ -118,8 +127,7 @@ const Compare = () => {
       const commentB = leftIsA ? commentRight.trim() : commentLeft.trim();
 
       await saveManualJudgement(aId, bId, winner, commentA, commentB, isFinal, supersedesId);
-      setCommentLeft("");
-      setCommentRight("");
+      setComments({});
       setIsFinal(false);
       setManualActive(false);
       setManualTextAId("");
@@ -128,14 +136,6 @@ const Compare = () => {
     },
     [manualTextAId, manualTextBId, allTexts, commentLeft, commentRight, isFinal, saveManualJudgement, supersedesId],
   );
-
-  // Welk paar staat op het scherm: zelf gekozen of voorgesteld
-  const manualTextA = manualActive ? allTexts.find(t => t.id === Number(manualTextAId)) : undefined;
-  const manualTextB = manualActive ? allTexts.find(t => t.id === Number(manualTextBId)) : undefined;
-  const isManualPair = !!manualTextA && !!manualTextB;
-  const displayPair = isManualPair ? { textA: manualTextA, textB: manualTextB } : pairs[currentIndex];
-  const order = displayPair && displayOrder(displayPair.textA, displayPair.textB);
-  const leftIsA = order?.leftIsA;
 
   const choose = useCallback((side: Side) => {
     if (leftIsA === undefined) return;
@@ -480,19 +480,19 @@ const Compare = () => {
           </div>
         )}
 
-        {/* Keuze: blijft in beeld tijdens het lezen */}
+        {/* Keuze: blijft vanaf tabletbreedte in beeld tijdens het lezen */}
         <div className="sm:sticky sm:top-0 z-10 bg-background pb-4 pt-1">
           <h2 className="text-lg font-semibold">Welke tekst is beter?</h2>
           <p className="text-sm text-muted-foreground mb-3">
             Lees beide teksten en kies de betere, ook als het verschil klein is.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 sm:gap-6">
             <Button
               onClick={() => choose("left")}
               disabled={saving}
               className="h-14 text-base font-semibold bg-[hsl(var(--choice-a))] hover:bg-[hsl(var(--choice-a))] hover:opacity-90 text-white"
             >
-              {leftText.anonymizedName} is beter
+              <span className="truncate">{leftText.anonymizedName} is beter</span>
               <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets A</kbd>
             </Button>
             <Button
@@ -509,7 +509,7 @@ const Compare = () => {
               disabled={saving}
               className="h-14 text-base font-semibold bg-[hsl(var(--choice-b))] hover:bg-[hsl(var(--choice-b))] hover:opacity-90 text-white"
             >
-              {rightText.anonymizedName} is beter
+              <span className="truncate">{rightText.anonymizedName} is beter</span>
               <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets B</kbd>
             </Button>
           </div>
@@ -518,9 +518,9 @@ const Compare = () => {
         {/* Teksten, met de opmerking onder de tekst waar hij bij hoort */}
         <div className="grid sm:grid-cols-2 gap-6">
           {([
-            [leftText, "bg-[hsl(var(--choice-a))] text-white", commentLeft, setCommentLeft],
-            [rightText, "bg-[hsl(var(--choice-b))] text-white", commentRight, setCommentRight],
-          ] as const).map(([text, colorClass, comment, setComment]) => (
+            [leftText, "bg-[hsl(var(--choice-a))] text-white", commentLeft],
+            [rightText, "bg-[hsl(var(--choice-b))] text-white", commentRight],
+          ] as const).map(([text, colorClass, comment]) => (
             <div key={text.id} className="min-w-0 space-y-4">
               <TextCard text={text} colorClass={colorClass} />
               <div>
@@ -530,7 +530,7 @@ const Compare = () => {
                 <Textarea
                   id={`comment-${text.id}`}
                   value={comment}
-                  onChange={(e) => setComment(e.target.value)}
+                  onChange={(e) => setComments(prev => ({ ...prev, [text.id!]: e.target.value }))}
                   placeholder="Bijv. 'goede opbouw' of 'veel spelfouten'"
                   rows={2}
                   className="mt-2"

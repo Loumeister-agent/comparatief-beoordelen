@@ -100,7 +100,7 @@ export function useRaterIdentification() {
 
   const raterId = raterName
     ? `rater-${raterName.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`
-    : `rater-anon-${Date.now()}`;
+    : 'rater-anon';
 
   const handleRaterNameSubmit = useCallback((nameOverride?: string) => {
     const name = (nameOverride ?? raterNameInput).trim();
