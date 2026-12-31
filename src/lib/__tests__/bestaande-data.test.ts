@@ -159,12 +159,13 @@ describe('Stuur terug bij een ontvangen opdracht', () => {
     expect(isReceived(id)).toBe(true);
   });
 
-  it('vervalt als een tweede collega dezelfde titel gebruikt, en komt niet terug', async () => {
+  it('houdt een tweede collega met dezelfde titel maar andere teksten apart', async () => {
     const id = await receive('Dubbel');
-    expect((await openDataset(shared('Dubbel', 'ander'))).compareId).toBeUndefined();
-    expect(isReceived(id)).toBe(false);
-    expect((await openDataset(shared('Dubbel'))).compareId).toBeUndefined();
-    expect(isReceived(id)).toBe(false);
+    const other = (await openDataset(shared('Dubbel', 'ander'))).compareId;
+    expect(other).not.toBe(id);
+    expect(isReceived(other!)).toBe(true);
+    expect(isReceived(id)).toBe(true);
+    expect(await db.texts.where('assignmentId').equals(id).count()).toBe(texts.length);
   });
 
   it('verschijnt niet bij een eigen opdracht met dezelfde titel', async () => {
@@ -334,5 +335,32 @@ describe('gelijke namen en oude back-ups', () => {
     data.assignment.title = 'Nieuw met';
     expect((await importDataset(new File([JSON.stringify(data)], 'x.json'))).settingsMissing).toBe(false);
     expect((await importDataset(file('Deelbestand', paper, []))).settingsMissing).toBe(false);
+  });
+});
+
+describe('andere klas met dezelfde titel', () => {
+  const list = (names: string[], content: (n: string) => string, day = 1) => names.map((n, i) =>
+    ({ id: i + 1, assignmentId: 1, content: content(n), originalFilename: `${n}.txt`, anonymizedName: n, createdAt: new Date(2025, 0, day) }));
+  const file = (title: string, textList: object[]) =>
+    new File([JSON.stringify({ assignment: { ...assignment, title }, texts: textList, judgements: [] })], 'x.json');
+  const count = (id: number) => db.texts.where('assignmentId').equals(id).count();
+
+  it('wordt een aparte opdracht, en opnieuw openen komt weer daar uit', async () => {
+    const first = await importDataset(file('Betoog 4', list(['Sam', 'Kim'], n => `klas a ${n}`)));
+    const other = file('Betoog 4', list(['Sam', 'Kim'], n => `klas b ${n}`, 2));
+    const second = await importDataset(other);
+    expect(second).toMatchObject({ isNew: true, sameTitle: true, newTexts: 2 });
+    expect(await count(first.assignmentId)).toBe(2);
+    expect(await importDataset(other)).toMatchObject({ isNew: false, assignmentId: second.assignmentId, newTexts: 0 });
+  });
+
+  it('voegt samen met een aangevulde opdracht en met dezelfde papieren klas', async () => {
+    const grown = await importDataset(file('Aangevuld', list(['Sam', 'Kim'], n => n)));
+    expect(await importDataset(file('Aangevuld', list(['Sam', 'Kim', 'Bo'], n => n, 2))))
+      .toMatchObject({ assignmentId: grown.assignmentId, newTexts: 1 });
+    const paper = await importDataset(file('Papier', list(['Sam', 'Kim'], () => '')));
+    expect(await importDataset(file('Papier', list(['Sam', 'Kim'], () => '', 2))))
+      .toMatchObject({ assignmentId: paper.assignmentId, newTexts: 0 });
+    expect(await importDataset(file('Papier', list(['Bo', 'Lux'], () => '', 3)))).toMatchObject({ isNew: true });
   });
 });

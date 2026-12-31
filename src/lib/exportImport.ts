@@ -83,6 +83,20 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
 }
 
 /**
+ * Hoort het bestand bij deze opdracht? Dezelfde titel is niet genoeg: een andere klas kan net zo heten.
+ * Genoeg is een gedeelde tekst (zelfde naam, plus dezelfde inhoud of hetzelfde uploadmoment), of
+ * precies dezelfde namen zonder inhoud om te vergelijken (teksten op papier, apart ingevoerd).
+ */
+function sameClass(own: Text[], file: Text[]) {
+  if (own.length === 0) return true;
+  const name = (t: Text) => JSON.stringify([t.anonymizedName, t.originalFilename]);
+  const shared = file.some(f => own.some(t => name(t) === name(f) &&
+    ((!!f.content && t.content === f.content) || new Date(t.createdAt).getTime() === new Date(f.createdAt).getTime())));
+  const names = (list: Text[]) => JSON.stringify(list.map(name).sort());
+  return shared || (names(own) === names(file) && (own.every(t => !t.content) || file.every(t => !t.content)));
+}
+
+/**
  * Importeer beoordelingsdata uit een JSON-bestand
  * Retourneert stats over toegevoegde data
  */
@@ -90,6 +104,10 @@ export async function importDataset(file: File): Promise<{
   newTexts: number;
   newJudgements: number;
   assignmentTitle: string;
+  assignmentId: number;
+  isNew: boolean;
+  /** Nieuw aangemaakt terwijl er al een opdracht met deze titel stond, met andere teksten. */
+  sameTitle: boolean;
   isConnected: boolean;
   settingsSkipped: boolean;
   /** Een nieuwe opdracht uit een bestand met oordelen maar zonder cijferinstellingen: de standaardcijfers gelden. */
@@ -112,12 +130,19 @@ export async function importDataset(file: File): Promise<{
 
         const { assignment, texts, judgements } = data;
 
-        // Check of assignment al bestaat (op basis van title + genre)
-        const existing = await db.assignments
+        // Check of assignment al bestaat: zelfde title + genre en dezelfde klas
+        const sameTitled = await db.assignments
           .where('title')
           .equals(assignment.title)
           .filter(a => a.genre === assignment.genre)
-          .first();
+          .toArray();
+        let existing: Assignment | undefined;
+        for (const candidate of sameTitled) {
+          if (sameClass(await db.texts.where('assignmentId').equals(candidate.id!).toArray(), texts)) {
+            existing = candidate;
+            break;
+          }
+        }
 
         let assignmentId: number;
 
@@ -259,6 +284,9 @@ export async function importDataset(file: File): Promise<{
           newTexts: newTextsCount,
           newJudgements: newJudgementsCount,
           assignmentTitle: assignment.title,
+          assignmentId,
+          isNew: !existing,
+          sameTitle: !existing && sameTitled.length > 0,
           isConnected: connected,
           settingsSkipped,
           settingsMissing: !existing && !data.assignmentMeta && judgements.length > 0,
