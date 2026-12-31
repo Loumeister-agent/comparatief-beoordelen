@@ -55,7 +55,7 @@ export function AssignmentCard({
           {stats.texts} teksten · {comparisonCount(stats.judgements, stats.expected)}
           {stats.raterCount > 1 && ` · ${stats.raterCount} beoordelaars`}
           {stats.reliableTexts > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
-          {!canCompare && !isDone && <span className="block">Nog voorlopig. {stats.help}</span>}
+          {!canCompare && !isDone && <span className="block">Nog niet genoeg vergeleken. {stats.help}</span>}
         </p>
         <div className="mt-4 mb-5 h-1 rounded-full bg-border" aria-hidden="true">
           <div className="h-full rounded-full bg-primary" style={{ width: `${stats.expected ? Math.min((stats.judgements / stats.expected) * 100, 100) : 0}%` }} />

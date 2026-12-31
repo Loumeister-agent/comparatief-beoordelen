@@ -384,7 +384,7 @@ const Compare = () => {
                   ? "Maak nu het bestand met je oordelen en stuur het naar je collega."
                   : reliabilityAdvice?.isReliable
                     ? "De teksten zijn gemiddeld 20 keer of vaker vergeleken. Volgens onderzoek is de rangorde dan meestal betrouwbaar. Een garantie is het niet."
-                    : `De rangorde is nog voorlopig. ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
+                    : `Er is nog niet genoeg vergeleken. ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
               </p>
               {!received && !reliabilityAdvice?.isReliable && <p className="text-sm text-muted-foreground">{guideline}</p>}
               <div className="flex flex-wrap gap-2">

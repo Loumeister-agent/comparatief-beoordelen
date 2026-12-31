@@ -191,7 +191,7 @@ it('zegt op het startscherm dat een collega nodig is als je zelf klaar bent maar
   await setup(3, [vote('rater-sam', 1, 2, 'A', 1), vote('rater-sam', 2, 3, 'A', 2), vote('rater-sam', 1, 3, 'A', 3)]);
   render(at('/', '/', createElement(Dashboard)));
   await screen.findByText(/3 teksten · 3 vergelijkingen/);
-  screen.getByText('Nog voorlopig. Laat ook een collega meebeoordelen.');
+  screen.getByText('Nog niet genoeg vergeleken. Laat ook een collega meebeoordelen.');
   expect(screen.queryByRole('button', { name: 'Ga verder' })).toBeNull();
   // Je oordelen blijven te herzien
   cleanup();
