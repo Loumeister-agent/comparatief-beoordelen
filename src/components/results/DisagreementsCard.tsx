@@ -30,8 +30,8 @@ export function DisagreementsCard({ disagreements, onDiscuss }: DisagreementsCar
           onClick={() => setExpanded(!expanded)}
           aria-expanded={expanded}
         >
-          <Icon className={`w-5 h-5 ${open.length > 0 ? "text-amber-500" : "text-secondary"}`} />
-          <h2 className="font-semibold text-lg flex-1">
+          <Icon className={`w-5 h-5 ${open.length > 0 ? "text-foreground" : "text-secondary"}`} />
+          <h2 className="font-extrabold text-xl flex-1">
             Meningsverschillen ({disagreements.length})
           </h2>
           {expanded ? <ChevronUp className="w-4 h-4 no-print" /> : <ChevronDown className="w-4 h-4 no-print" />}

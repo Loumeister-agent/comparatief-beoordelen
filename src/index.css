@@ -2,69 +2,63 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
+/* Lettertypes staan in de app zelf (public/fonts, met de OFL-licenties); er wordt niets van buiten geladen. */
+@font-face { font-family: "Alegreya Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/alegreya-sans-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0303, U+1E00-1E9F, U+1EA0-1EF9; }
+@font-face { font-family: "Alegreya Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/alegreya-sans-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: "Alegreya Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/alegreya-sans-latin-ext-500-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0303, U+1E00-1E9F, U+1EA0-1EF9; }
+@font-face { font-family: "Alegreya Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/alegreya-sans-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: "Alegreya Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/alegreya-sans-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0303, U+1E00-1E9F, U+1EA0-1EF9; }
+@font-face { font-family: "Alegreya Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/alegreya-sans-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: "Alegreya Sans"; font-style: normal; font-weight: 800; font-display: swap; src: url("/fonts/alegreya-sans-latin-ext-800-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0303, U+1E00-1E9F, U+1EA0-1EF9; }
+@font-face { font-family: "Alegreya Sans"; font-style: normal; font-weight: 800; font-display: swap; src: url("/fonts/alegreya-sans-latin-800-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: "Literata"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("/fonts/literata-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0303, U+1E00-1E9F, U+1EA0-1EF9; }
+@font-face { font-family: "Literata"; font-style: normal; font-weight: 200 900; font-display: swap; src: url("/fonts/literata-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: "Literata"; font-style: italic; font-weight: 200 900; font-display: swap; src: url("/fonts/literata-latin-ext-wght-italic.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0303, U+1E00-1E9F, U+1EA0-1EF9; }
+@font-face { font-family: "Literata"; font-style: italic; font-weight: 200 900; font-display: swap; src: url("/fonts/literata-latin-wght-italic.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
 
+/* Ontwerp "De krul": witte bladen op een bureau, nagekeken met rode pen.
+   Kleuren als HSL. --desk is het bureau, --background en --card zijn papier. */
 @layer base {
   :root {
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
+    --desk: 134 15% 77%;
+
+    --background: 0 0% 100%;
+    --foreground: 168 45% 13%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 168 45% 13%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 168 45% 13%;
 
-    --primary: 221 83% 48%;
+    --primary: 168 45% 13%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 142 72% 29%;
+    --secondary: 160 40% 26%;
     --secondary-foreground: 0 0% 100%;
 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 42%;
+    --muted: 137 18% 92%;
+    --muted-foreground: 165 23% 27%;
 
-    --accent: 210 40% 94%;
-    --accent-foreground: 222 47% 11%;
+    /* Doorzichtig, zodat het op bureau en papier werkt */
+    --accent: 160 40% 26% / 0.12;
+    --accent-foreground: 168 45% 13%;
 
-    --destructive: 0 72% 45%;
+    --destructive: 0 72% 40%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 217 91% 60%;
+    --border: 138 14% 85%;
+    --input: 152 11% 48%;
+    --ring: 168 45% 13%;
 
-    --radius: 0.75rem;
+    --radius: 0.375rem;
 
-    /* Custom assessment colors */
-    --choice-a: 221 83% 48%;
-    --choice-b: 262 83% 58%;
-    --choice-equal: 215 16% 47%;
-    --text-bg: 0 0% 100%;
-    
-    /* Label colors - Controlled Chaos palette */
-    --label-topgroep: 159 42% 50%;        /* Veridian Mist #4AA37C */
-    --label-topgroep-fg: 0 0% 100%;
-    --label-bovengemiddeld: 227 84% 65%;  /* Cobalt Glow #597CF2 */
-    --label-bovengemiddeld-fg: 0 0% 100%;
-    --label-gemiddeld: 32 7% 40%;         /* Ash Taupe #6A665F */
-    --label-gemiddeld-fg: 210 40% 98%;
-    --label-ondergemiddeld: 13 100% 66%;  /* Tangerine Mist #FF7755 */
-    --label-ondergemiddeld-fg: 222 47% 11%;
-    --label-onvoldoende: 8 42% 51%;       /* Rust Clay #B45E4D */
-    --label-onvoldoende-fg: 210 40% 98%;
-    
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(217 91% 60%), hsl(262 83% 58%));
-    
-    /* Shadows */
-    --shadow-soft: 0 2px 10px -2px hsl(222 47% 11% / 0.10);
-    --shadow-medium: 0 4px 20px -4px hsl(222 47% 11% / 0.16);
-    
-    /* Animations */
-    --transition-smooth: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    /* De rode pen: alleen voor de krul en het gelijkteken */
+    --pen: 357 82% 43%;
+    /* Hoeveel een cijfer nog kan verschuiven */
+    --smear: 148 12% 54%;
+
+    --shadow-paper: 0 1px 1px hsl(168 45% 13% / 0.15), 0 10px 24px -12px hsl(168 45% 13% / 0.4);
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5% 26%;
@@ -77,53 +71,40 @@ All colors MUST be HSL.
   }
 
   .dark {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
+    --desk: 164 27% 11%;
 
-    --card: 222 47% 15%;
-    --card-foreground: 210 40% 98%;
+    --background: 160 21% 17%;
+    --foreground: 127 17% 91%;
 
-    --popover: 222 47% 15%;
-    --popover-foreground: 210 40% 98%;
+    --card: 160 21% 17%;
+    --card-foreground: 127 17% 91%;
 
-    --primary: 217 91% 65%;
-    --primary-foreground: 222 47% 11%;
+    --popover: 160 21% 17%;
+    --popover-foreground: 127 17% 91%;
 
-    --secondary: 142 72% 29%;
-    --secondary-foreground: 0 0% 100%;
+    --primary: 134 21% 88%;
+    --primary-foreground: 168 45% 13%;
 
-    --muted: 217 33% 18%;
-    --muted-foreground: 215 20% 65%;
+    --secondary: 152 25% 72%;
+    --secondary-foreground: 168 45% 13%;
 
-    --accent: 217 33% 18%;
-    --accent-foreground: 210 40% 98%;
+    --muted: 157 20% 21%;
+    --muted-foreground: 150 13% 72%;
 
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
+    --accent: 134 21% 88% / 0.12;
+    --accent-foreground: 127 17% 91%;
 
-    --border: 217 33% 18%;
-    --input: 217 33% 18%;
-    --ring: 217 91% 60%;
-    
-    --choice-a: 221 83% 48%;
-    --choice-b: 262 83% 58%;
-    --choice-equal: 215 20% 65%;
-    --text-bg: 222 47% 15%;
-    
-    /* Label colors - dark mode (slightly tempered) */
-    --label-topgroep: 159 42% 50%;
-    --label-topgroep-fg: 0 0% 100%;
-    --label-bovengemiddeld: 227 84% 65%;
-    --label-bovengemiddeld-fg: 0 0% 100%;
-    --label-gemiddeld: 32 7% 40%;
-    --label-gemiddeld-fg: 210 40% 98%;
-    --label-ondergemiddeld: 13 100% 66%;
-    --label-ondergemiddeld-fg: 222 47% 11%;
-    --label-onvoldoende: 8 42% 51%;
-    --label-onvoldoende-fg: 210 40% 98%;
-    
-    --shadow-soft: 0 2px 10px -2px hsl(0 0% 0% / 0.35);
-    --shadow-medium: 0 4px 20px -4px hsl(0 0% 0% / 0.50);
+    --destructive: 0 63% 36%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 157 15% 27%;
+    --input: 152 12% 55%;
+    --ring: 134 21% 88%;
+
+    --pen: 5 100% 73%;
+    --smear: 152 12% 55%;
+
+    --shadow-paper: 0 12px 26px -12px hsl(0 0% 0%);
 
     --sidebar-background: 240 6% 10%;
     --sidebar-foreground: 240 5% 96%;
@@ -141,11 +122,43 @@ All colors MUST be HSL.
     @apply border-border;
   }
 
+  /* Alegreya Sans valt klein uit. Een percentage volgt de tekstgrootte die iemand in de browser koos. */
+  html {
+    font-size: 112.5%;
+  }
+
   body {
-    @apply bg-background text-foreground;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    @apply bg-desk text-foreground;
+    font-variant-numeric: lining-nums;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* De krul: verschijnt in één pennenstreek op het gekozen blad */
+.pen {
+  fill: none;
+  stroke: hsl(var(--pen));
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pen-draw path {
+  stroke-dasharray: 1;
+  animation: pen-draw 0.38s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+
+@keyframes pen-draw {
+  from { stroke-dashoffset: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -239,6 +252,11 @@ All colors MUST be HSL.
   /* Remove card shadows */
   * {
     box-shadow: none !important;
+  }
+
+  /* Zonder schaduw zijn de bladen op de cijferlijn anders niet te zien */
+  .sheet {
+    border: 1px solid #666 !important;
   }
 
   /* Ensure table borders print */

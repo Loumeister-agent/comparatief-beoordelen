@@ -28,7 +28,7 @@ export function useDashboardData() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[] | null>(null); // null: nog niet gelezen
   const [stats, setStats] = useState<Map<number, AssignmentStats>>(new Map());
   const [importing, setImporting] = useState(false);
 

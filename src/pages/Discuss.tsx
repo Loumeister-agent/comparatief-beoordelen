@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { HeaderNav } from "@/components/HeaderNav";
 import { ChoiceButtons } from "@/components/compare/ChoiceButtons";
-import { TextCard } from "@/components/compare/TextCard";
+import { TextPair } from "@/components/compare/TextPair";
 import { useAssignmentData } from "@/hooks/use-assignment-data";
 import { useRaterIdentification } from "@/hooks/use-compare-data";
 import { useToast } from "@/hooks/use-toast";
@@ -46,7 +46,7 @@ const Discuss = () => {
 
   if (loading || !data) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <p className="text-muted-foreground">Laden...</p>
       </div>
     );
@@ -91,15 +91,15 @@ const Discuss = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="border-b bg-card">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+    <div className="min-h-screen">
+      <div>
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <Button variant="ghost" size="icon" onClick={toResults} aria-label="Terug naar resultaten" title="Terug naar resultaten">
               <ArrowLeft className="w-4 h-4" />
             </Button>
             <div className="min-w-0">
-              <h1 className="text-lg font-bold truncate">{data.assignment.title}</h1>
+              <h1 className="text-lg font-extrabold leading-tight truncate">{data.assignment.title}</h1>
               <p className="text-sm text-muted-foreground">
                 Meningsverschillen bespreken{queue.length > 1 && ` • ${index + 1} van ${queue.length}`}
               </p>
@@ -111,22 +111,22 @@ const Discuss = () => {
 
       {!order ? (
         <div className="max-w-3xl mx-auto p-8 space-y-4">
-          <p className="text-lg font-medium">Er is niets meer te bespreken</p>
+          <p className="text-2xl font-extrabold">Er is niets meer te bespreken</p>
           <Button onClick={toResults}>Bekijk resultaten</Button>
         </div>
       ) : (
-        <div className="max-w-7xl mx-auto p-3 sm:p-6">
+        <div className="max-w-6xl mx-auto p-3 pb-28 sm:px-6 sm:py-5">
           {data.assignment.leerdoel && (
-            <div className="mb-4 rounded-lg border bg-muted/40 px-4 py-3 text-sm">
+            <div className="mb-4 text-center max-w-prose mx-auto">
               <span className="font-medium">Leerdoel: </span>
               {data.assignment.leerdoel}
             </div>
           )}
 
-          <div className="sm:sticky sm:top-0 z-10 bg-background pb-4 pt-1">
+          <div className="sm:sticky sm:top-0 z-10 bg-desk pb-4 pt-1">
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
-                <h2 ref={headingRef} tabIndex={-1} className="text-lg font-semibold outline-none">
+                <h2 ref={headingRef} tabIndex={-1} className="text-xl sm:text-2xl font-extrabold leading-tight outline-none">
                   {side ? "Wat is jullie eindoordeel?" : "Welke tekst is beter?"}
                 </h2>
                 <p className="text-sm text-muted-foreground">
@@ -137,7 +137,9 @@ const Discuss = () => {
               </div>
               <Button variant="ghost" onClick={next} disabled={saving}>Sla over</Button>
             </div>
-            <ChoiceButtons left={order.left} right={order.right} onChoose={choose} disabled={saving} selected={side} />
+            <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:bg-desk max-sm:p-3">
+              <ChoiceButtons left={order.left} right={order.right} onChoose={choose} disabled={saving} selected={side} />
+            </div>
             <div role="status">
               {side && (
                 <Card className="mt-4">
@@ -157,10 +159,7 @@ const Discuss = () => {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-6">
-            <TextCard key={order.left.id} text={order.left} colorClass="bg-[hsl(var(--choice-a))] text-white" />
-            <TextCard key={order.right.id} text={order.right} colorClass="bg-[hsl(var(--choice-b))] text-white" />
-          </div>
+          <TextPair left={order.left} right={order.right} chosen={side} />
         </div>
       )}
     </div>

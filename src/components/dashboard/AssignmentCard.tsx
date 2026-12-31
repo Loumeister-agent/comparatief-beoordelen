@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileText, BarChart3, Trash2, Pencil, Download, Users, Settings, UserCheck, Copy, Send, Share2, ChevronDown, ChevronUp } from "lucide-react";
+import { Trash2, Pencil, Download, Users, Settings, Copy, Send, Share2, ChevronDown, ChevronUp } from "lucide-react";
+import { Krul } from "@/components/Krul";
 import { isReceived } from "@/lib/shared-file";
 import type { Assignment } from "@/lib/db";
 import type { AssignmentStats } from "@/hooks/use-dashboard-data";
@@ -38,33 +39,21 @@ export function AssignmentCard({
   const isDone = stats.judgements > 0 && stats.reliableTexts === stats.texts;
 
   return (
-    <Card className="hover:shadow-lg transition-shadow border-l-[3px] border-l-primary/40">
-      <CardHeader>
-        <CardTitle className="text-xl">{assignment.title}</CardTitle>
+    <Card className="relative">
+      {isDone && <Krul className="absolute right-5 top-4 h-14" />}
+      <CardHeader className={isDone ? "pr-20" : ""}>
+        <CardTitle className="font-extrabold tracking-normal [overflow-wrap:anywhere]">{assignment.title}</CardTitle>
         {/* 'Algemeen' is de standaardwaarde als er geen genre is ingevuld */}
         {assignment.genre !== 'Algemeen' && <CardDescription>{assignment.genre}</CardDescription>}
       </CardHeader>
       <CardContent>
-        <div className="flex items-center gap-2 flex-wrap mb-4 text-sm text-muted-foreground">
-          <div className="flex items-center gap-1.5 bg-muted/60 rounded px-2 py-0.5">
-            <FileText className="w-3.5 h-3.5" />
-            <span>{stats.texts} teksten</span>
-          </div>
-          <div className="flex items-center gap-1.5 bg-muted/60 rounded px-2 py-0.5">
-            <BarChart3 className="w-3.5 h-3.5" />
-            <span>{stats.judgements} vergelijkingen</span>
-          </div>
-          {stats.judgements > 0 && (
-            <div className="flex items-center gap-1.5 bg-muted/60 rounded px-2 py-0.5">
-              <span>{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>
-            </div>
-          )}
-          {stats.raterCount > 1 && (
-            <div className="flex items-center gap-1.5 bg-muted/60 rounded px-2 py-0.5">
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>{stats.raterCount} beoordelaars</span>
-            </div>
-          )}
+        <p className="text-muted-foreground">
+          {stats.texts} teksten · {stats.judgements} vergelijkingen
+          {stats.raterCount > 1 && ` · ${stats.raterCount} beoordelaars`}
+          {stats.judgements > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
+        </p>
+        <div className="mt-4 mb-5 h-1 rounded-full bg-border" aria-hidden="true">
+          <div className="h-full rounded-full bg-primary" style={{ width: `${stats.texts ? (stats.reliableTexts / stats.texts) * 100 : 0}%` }} />
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -78,45 +67,45 @@ export function AssignmentCard({
           )}
           {stats.judgements > 0 && isReceived(assignment.id!) ? (
             <Button variant="outline" onClick={() => onSendBack(assignment.id!)}>
-              <Send className="w-4 h-4 mr-2" />
+              <Send className="w-4 h-4" />
               Stuur terug
             </Button>
           ) : (
             <Button variant="outline" onClick={() => onShare(assignment.id!)}>
-              <Share2 className="w-4 h-4 mr-2" />
+              <Share2 className="w-4 h-4" />
               Deel met collega
             </Button>
           )}
           <Button variant="ghost" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>
             Meer
-            {moreOpen ? <ChevronUp className="w-4 h-4 ml-2" /> : <ChevronDown className="w-4 h-4 ml-2" />}
+            {moreOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </Button>
         </div>
 
         {moreOpen && (
           <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t">
             <Button variant="ghost" size="sm" onClick={() => onEdit(assignment)}>
-              <Pencil className="w-4 h-4 mr-2" />
+              <Pencil className="w-4 h-4" />
               Titel aanpassen
             </Button>
             <Button variant="ghost" size="sm" onClick={() => onManageStudents(assignment.id!, assignment.title)}>
-              <Users className="w-4 h-4 mr-2" />
+              <Users className="w-4 h-4" />
               Leerlingbeheer
             </Button>
             <Button variant="ghost" size="sm" onClick={() => onManageGrading(assignment.id!, assignment.title)}>
-              <Settings className="w-4 h-4 mr-2" />
+              <Settings className="w-4 h-4" />
               Cijferinstellingen
             </Button>
             <Button variant="ghost" size="sm" onClick={() => onExport(assignment.id!, assignment.title)}>
-              <Download className="w-4 h-4 mr-2" />
+              <Download className="w-4 h-4" />
               Maak back-up
             </Button>
             <Button variant="ghost" size="sm" onClick={() => onDuplicate(assignment.id!, assignment.title)}>
-              <Copy className="w-4 h-4 mr-2" />
+              <Copy className="w-4 h-4" />
               Kopieer opdracht
             </Button>
             <Button variant="ghost" size="sm" className="text-destructive dark:text-red-400" onClick={() => onDelete(assignment.id!, assignment.title)}>
-              <Trash2 className="w-4 h-4 mr-2" />
+              <Trash2 className="w-4 h-4" />
               Verwijder opdracht
             </Button>
           </div>
