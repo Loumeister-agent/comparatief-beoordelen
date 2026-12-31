@@ -38,6 +38,9 @@ export function AssignmentCard({
   const navigate = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
   const { isDone } = stats;
+  const started = stats.judgements > 0;
+  const canCompare = stats.canContinue || !started;
+  const sendBack = started && isReceived(assignment.id!);
 
   return (
     <Card className="relative">
@@ -52,23 +55,30 @@ export function AssignmentCard({
           {stats.texts} teksten · {comparisonCount(stats.judgements, stats.expected)}
           {stats.raterCount > 1 && ` · ${stats.raterCount} beoordelaars`}
           {stats.reliableTexts > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
-          {stats.allPairsJudged && stats.judgements > 0 && !isDone && !isReceived(assignment.id!) && <span className="block">Nog voorlopig: laat ook een collega meebeoordelen.</span>}
+          {!canCompare && !isDone && <span className="block">Nog voorlopig. {stats.help}</span>}
         </p>
         <div className="mt-4 mb-5 h-1 rounded-full bg-border" aria-hidden="true">
           <div className="h-full rounded-full bg-primary" style={{ width: `${stats.expected ? Math.min((stats.judgements / stats.expected) * 100, 100) : 0}%` }} />
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button variant={isDone ? 'outline' : 'default'} onClick={() => navigate(`/compare/${assignment.id}`)}>
-            {stats.judgements > 0 ? 'Ga verder' : 'Start met vergelijken'}
-          </Button>
-          {stats.judgements > 0 && (
-            <Button variant={isDone ? 'default' : 'outline'} onClick={() => navigate(`/results/${assignment.id}`)}>
+          {canCompare && (
+            <Button onClick={() => navigate(`/compare/${assignment.id}`)}>
+              {started ? 'Ga verder' : 'Start met vergelijken'}
+            </Button>
+          )}
+          {started && (
+            <Button variant={canCompare || sendBack ? 'outline' : 'default'} onClick={() => navigate(`/results/${assignment.id}`)}>
               Resultaten
             </Button>
           )}
-          {stats.judgements > 0 && isReceived(assignment.id!) ? (
-            <Button variant="outline" onClick={() => onSendBack(assignment.id!)}>
+          {!canCompare && stats.hasOwn && (
+            <Button variant="outline" onClick={() => navigate(`/compare/${assignment.id}?oordelen`)}>
+              Mijn oordelen
+            </Button>
+          )}
+          {sendBack ? (
+            <Button variant={canCompare ? 'outline' : 'default'} onClick={() => onSendBack(assignment.id!)}>
               <Send className="w-4 h-4" />
               Stuur terug
             </Button>

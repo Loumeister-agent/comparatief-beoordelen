@@ -52,7 +52,7 @@ export function TextPair({ left, right, chosen, leaving, footer }: TextPairProps
             <TextCard
               text={text}
               chosen={chosen === side}
-              className={swipe ? "max-sm:h-[calc(100svh-21rem)] max-sm:min-h-72 max-sm:overflow-y-auto" : undefined}
+              className={swipe ? "max-sm:h-[calc(100svh-21rem)] max-sm:min-h-72 max-sm:overflow-y-auto more-below" : undefined}
             >
               {footer?.(text)}
             </TextCard>

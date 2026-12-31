@@ -7,10 +7,10 @@ import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportDataset, exportTextsOnly } from "@/lib/exportImport";
 import { COMPARISONS_TARGET } from "@/lib/constants";
 import { isConnected } from "@/lib/graph";
-import { getProgress, getReliabilityStatus } from "@/lib/reliability-status";
+import { getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { currentName, raterIdFor } from "@/lib/rater-id";
 import { countUniqueRaters } from "@/lib/rater-analysis";
-import { clashKey, openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
+import { clashKey, isReceived, openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
 import { useToast } from "@/hooks/use-toast";
 
 export interface AssignmentStats {
@@ -19,7 +19,9 @@ export interface AssignmentStats {
   expected: number; // hetzelfde totaal als op het vergelijkscherm
   reliableTexts: number;
   isDone: boolean;
-  allPairsJudged: boolean; // deze beoordelaar heeft geen paren meer over
+  canContinue: boolean; // deze beoordelaar heeft nog paren die helpen
+  hasOwn: boolean; // en gaf zelf al oordelen
+  help: string; // wat nog helpt als je klaar bent
   raterCount: number;
 }
 
@@ -53,7 +55,9 @@ export function useDashboardData() {
         texts: textsData.length,
         judgements: counted.length,
         expected,
-        allPairsJudged: open.length === 0,
+        canContinue: open.length > 0,
+        hasOwn: allJudgements.some(j => j.raterId === raterId && !j.isFinal),
+        help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!)).text,
         reliableTexts: isDone ? counts.length : counts.filter(c => c >= COMPARISONS_TARGET).length,
         isDone,
         raterCount: countUniqueRaters(allJudgements.filter(j => !j.isFinal)),

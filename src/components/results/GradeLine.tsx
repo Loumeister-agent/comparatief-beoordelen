@@ -44,7 +44,7 @@ export function GradeLine({ results, onSelectStudent }: GradeLineProps) {
                   type="button"
                   onClick={() => onSelectStudent(r)}
                   aria-label={`${r.anonymizedName}, cijfer ${formatGrade(grades[i])}`}
-                  className="sheet absolute w-7 md:w-10 -translate-x-1/2 rounded-lg bg-card pt-1 md:pt-1.5 text-sm md:text-base font-extrabold leading-none shadow-sm flex justify-center transition-transform hover:-translate-y-1.5 focus-visible:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="sheet absolute w-7 md:w-10 -translate-x-1/2 rounded-lg bg-card dark:bg-secondary dark:text-secondary-foreground pt-1 md:pt-1.5 text-sm md:text-base font-extrabold leading-none shadow-sm flex justify-center transition-transform hover:-translate-y-1.5 focus-visible:-translate-y-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   style={{ left: `${positions[i]}%`, bottom: levels[i] * step + 3, height: sheetHeight, zIndex: top - levels[i] + 1 }}
                 >
                   {shortName(r.anonymizedName)}

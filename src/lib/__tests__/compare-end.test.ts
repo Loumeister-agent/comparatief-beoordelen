@@ -77,7 +77,8 @@ it('biedt elk paar één keer aan, telt door en eindigt met een weg naar de resu
     await waitFor(async () => expect(await db.judgements.count()).toBe(i + 1));
   }
   await screen.findByText('Klaar: er zijn geen paren meer voor jou');
-  screen.getByText(/een collega laten meebeoordelen wel.*minstens 4 beoordelaars voor nodig, ieder ca. 15/);
+  screen.getByText(/Laat ook een collega meebeoordelen\. Klik daarvoor op het startscherm op "Deel met collega"/);
+  screen.getByText(/minstens 4 beoordelaars voor nodig, ieder ca. 15/);
   screen.getByRole('button', { name: 'Bekijk resultaten' });
   const pairs = (await db.judgements.toArray()).map(j => pairKey(j.textAId, j.textBId));
   expect(new Set(pairs).size).toBe(15);
@@ -95,16 +96,23 @@ it('laat een collega dezelfde paren wel beoordelen, maar geen paar met een eindo
   await screen.findByText(/^Klaar:/);
 });
 
-it('vraagt pas om een collega als elke beoordelaar alle paren deed', async () => {
+it('stuurt wie alle paren deed niet terug naar het vergelijkscherm, ook als een collega nog bezig is', async () => {
   const pairs = [[1, 2], [1, 3], [2, 3]];
   await setup(3, [...pairs.map(([a, b], i) => vote('rater-sam', a, b, 'A', i)), vote('rater-robin', 1, 2, 'A', 9)]);
   const openResults = () => render(at('/results/1', '/results/:assignmentId', createElement(Results)));
   openResults();
-  await screen.findByText(/Vergelijk verder/);
+  await screen.findByText(/Er zijn geen paren meer voor jou\. Laat nog een collega meebeoordelen/);
+  expect(screen.queryByRole('button', { name: 'Verder vergelijken' })).toBeNull();
+  screen.getByRole('button', { name: 'Mijn oordelen' });
+  cleanup();
+  localStorage.setItem('raterName', 'Robin');
+  openResults();
+  await screen.findByText(/Vergelijk verder.*voor alle beoordelaars samen, waarvan ca. 2 voor jou/);
+  screen.getByRole('button', { name: 'Verder vergelijken' });
   cleanup();
   await db.judgements.bulkAdd([vote('rater-robin', 1, 3, 'A', 10), { ...vote('rater-sam', 2, 3, 'A', 11), isFinal: true }]);
   openResults();
-  await screen.findByText(/Laat nog iemand meebeoordelen/);
+  await screen.findByText(/Alle teksten zijn met elkaar vergeleken\. Laat nog een collega meebeoordelen/);
 });
 
 it('schat het totaal voor een gewone klas op twintig vergelijkingen per tekst, ook met een oud opgeslagen aantal', async () => {
@@ -182,7 +190,12 @@ it('zegt op het startscherm dat een collega nodig is als je zelf klaar bent maar
   await setup(3, [vote('rater-sam', 1, 2, 'A', 1), vote('rater-sam', 2, 3, 'A', 2), vote('rater-sam', 1, 3, 'A', 3)]);
   render(at('/', '/', createElement(Dashboard)));
   await screen.findByText(/3 teksten · 3 vergelijkingen/);
-  screen.getByText('Nog voorlopig: laat ook een collega meebeoordelen.');
+  screen.getByText('Nog voorlopig. Laat ook een collega meebeoordelen.');
+  expect(screen.queryByRole('button', { name: 'Ga verder' })).toBeNull();
+  // Je oordelen blijven te herzien
+  cleanup();
+  render(at('/compare/1?oordelen', '/compare/:assignmentId', createElement(Compare)));
+  await screen.findByText('Mijn oordelen (3)');
 });
 
 it('verlaagt het aantal vergelijkingen niet na eindoordelen: de keuzes van beide docenten blijven meetellen', async () => {
