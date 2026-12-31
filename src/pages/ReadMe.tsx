@@ -169,7 +169,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Wanneer stoppen?</h4>
               <p className="text-muted-foreground">
-                Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, verschijnt een groen bericht: <strong>"Er is genoeg vergeleken"</strong>. Je kunt dan stoppen. Je krijgt elk paar maar één keer. Bij minder dan 21 teksten zijn de paren op voordat er genoeg is vergeleken; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
+                Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, krijg je geen nieuwe paren meer en zie je: <strong>"Klaar: er is genoeg vergeleken"</strong>. Je krijgt elk paar maar één keer. Bij minder dan 21 teksten zijn de paren op voordat er genoeg is vergeleken; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
               </p>
             </div>
 
@@ -360,7 +360,7 @@ const ReadMe = () => {
           <CardContent className="space-y-4">
             <div>
               <p className="font-semibold">Hoeveel vergelijkingen moet ik doen?</p>
-              <p className="text-sm text-muted-foreground">Gemiddeld ongeveer 20 per tekst. Elke vergelijking telt voor twee teksten, dus bij 25 leerlingen zijn dat er samen zo'n 250. Met twee beoordelaars doet ieder er ongeveer 125. Het systeem geeft automatisch aan wanneer je kunt stoppen.</p>
+              <p className="text-sm text-muted-foreground">Gemiddeld ongeveer 20 per tekst. Elke vergelijking telt voor twee teksten, dus bij 25 leerlingen zijn dat er samen zo'n 250. Met twee beoordelaars doet ieder er ongeveer 125. Bij 1 à 2 minuten per vergelijking is dat 2 tot 4 uur per persoon. Het systeem geeft automatisch aan wanneer je kunt stoppen.</p>
             </div>
             <div>
               <p className="font-semibold">Wat als ik per ongeluk de verkeerde kies?</p>
@@ -379,7 +379,7 @@ const ReadMe = () => {
               <p className="text-sm text-muted-foreground">Ja, via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De nieuwe leerling moet dan wel voldoende keer vergeleken worden.</p>
             </div>
             <div>
-              <p className="font-semibold">Waarom staat er "Nog niet" bij "Vaak genoeg vergeleken"?</p>
+              <p className="font-semibold">Waarom staat er "Nog niet" bij "Genoeg vergeleken"?</p>
               <p className="text-sm text-muted-foreground">Die tekst is nog niet vaak genoeg vergeleken. Klik op "Verder vergelijken" of laat een collega meebeoordelen. In Excel en CSV heet dit "Onvoldoende gegevens". Het systeem kiest automatisch de teksten die het meest nodig zijn.</p>
             </div>
             <div>
@@ -407,7 +407,7 @@ const ReadMe = () => {
               <li><strong>Wees consistent</strong> — beoordeel alle paren op dezelfde criteria. Bedenk van tevoren wat je belangrijk vindt (bijv. inhoud, structuur, taalgebruik).</li>
               <li><strong>Kies altijd</strong> — probeer altijd een voorkeur aan te geven, ook als het verschil klein is. "Gelijkwaardig" is alleen voor teksten die echt even goed zijn.</li>
               <li><strong>Niet te lang nadenken</strong> — je eerste indruk is vaak de juiste. Besteed niet meer dan 1-2 minuten per vergelijking.</li>
-              <li><strong>Doe het in één of twee sessies</strong> — zo blijf je consistent. Je kunt tussendoor pauzeren; je voortgang wordt bewaard.</li>
+              <li><strong>Verdeel het over meerdere sessies</strong> — zo blijf je scherp. Je kunt tussendoor pauzeren; je voortgang wordt bewaard.</li>
               <li><strong>Werk samen</strong> — meerdere beoordelaars maken het resultaat betrouwbaarder. Met twee beoordelaars doet ieder de helft van de vergelijkingen.</li>
             </ul>
           </CardContent>

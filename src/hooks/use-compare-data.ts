@@ -13,7 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { displayOrder } from "@/lib/display-order";
 import { pairKey } from "@/lib/utils";
 import { isConnected } from "@/lib/graph";
-import { comparisonAdvice, comparisonsLeft, countPerText, getCountedJudgements } from "@/lib/reliability-status";
+import { comparisonAdvice, comparisonsLeft, countPerText, countRaters, getCountedJudgements } from "@/lib/reliability-status";
 import { COMPARISONS_MODERATE, COMPARISONS_TARGET, DEFAULT_BATCH_SIZE } from "@/lib/constants";
 
 // ─── BT Maps helper ───
@@ -71,11 +71,12 @@ export function nextPairs(
   const shared = generatePairs(texts, judgements, { ...options(), allowRepeats: true, maxPairRejudgements: Infinity });
   if (shared.length > 0) return shared.slice(0, left);
 
-  // De paarkeuze slaat uitersten tegen elkaar over. Heeft een tekst dan nog te weinig vergelijkingen: de overige paren
-  // met die teksten, de spannendste eerst
+  // De paarkeuze slaat uitersten tegen elkaar over. Is de norm dan nog niet gehaald: de overige paren, eerst die met
+  // een tekst die achterblijft, dan de spannendste
   const short = new Set(texts.filter((_, i) => exposures[i] < COMPARISONS_TARGET).map((t) => t.id!));
   const gap = (p: Pair) => Math.abs((bt.theta.get(p.textA.id!) ?? 0) - (bt.theta.get(p.textB.id!) ?? 0));
-  return open.filter((p) => short.has(p.textA.id!) || short.has(p.textB.id!)).sort((a, b) => gap(a) - gap(b)).slice(0, Math.min(batch, left));
+  const rest = (p: Pair) => (short.has(p.textA.id!) || short.has(p.textB.id!) ? 0 : 1);
+  return [...open].sort((a, b) => rest(a) - rest(b) || gap(a) - gap(b)).slice(0, Math.min(batch, left));
 }
 
 // ─── Rater identification ───
@@ -158,8 +159,7 @@ export function useCompareData(raterId: string, raterName: string) {
     // Meer dan de overgebleven paren kan niet
     setTotalJudgements(counted.length);
     setExpectedTotal(counted.length + Math.min(comparisonsLeft(exposures), open.length));
-    const raters = new Set([raterId, ...counted.filter((j) => !j.isFinal).map((j) => j.raterId ?? "unknown")]);
-    setGuideline(comparisonAdvice(texts.length, raters.size));
+    setGuideline(comparisonAdvice(texts.length, countRaters(counted)));
 
     const batch = calculateDynamicBatchSize(exposures);
     setReliabilityAdvice(assessReliability(finalFit, texts, counted));

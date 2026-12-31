@@ -43,7 +43,7 @@ Onderzoek laat zien dat vergelijkende beoordeling betrouwbaardere en eerlijkere 
 5. Klik op **"Resultaten"** om de rangorde en cijfers te bekijken
 6. Download de resultaten als Excel of PDF
 
-**Hoeveel vergelijkingen?** Gemiddeld ongeveer 20 per tekst. Elke vergelijking telt voor twee teksten, dus het totaal is het aantal teksten keer 10: bij 25 leerlingen zo'n 250, met twee beoordelaars ieder zo'n 125.
+**Hoeveel vergelijkingen?** Gemiddeld ongeveer 20 per tekst. Elke vergelijking telt voor twee teksten, dus het totaal is het aantal teksten keer 10: bij 25 leerlingen zo'n 250, met twee beoordelaars ieder zo'n 125. Bij 1 à 2 minuten per vergelijking is dat 2 tot 4 uur per persoon.
 
 Je krijgt elk paar maar één keer. Bij minder dan 21 teksten kun je de richtlijn daarom niet alleen halen; de app zegt dan hoeveel beoordelaars nodig zijn.
 

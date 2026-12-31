@@ -27,7 +27,7 @@ npm run lint         # ESLint
 npm run preview      # preview production build
 ```
 
-**Testing**: Vitest is configured with 113 tests across 10 test files in `src/lib/__tests__/`. Run with `npx vitest run`.
+**Testing**: Vitest tests live in `src/lib/__tests__/`. Run with `npx vitest run`.
 
 ## Architecture
 
@@ -179,7 +179,7 @@ All of the following are live in the current codebase. See `ROADMAP.md` for pend
 | PLAN-1 | Multi-rater collaboration: rater identification, JSON share/merge, per-rater overview, disagreements | `Compare.tsx`, `rater-analysis.ts`, `Results.tsx` |
 | PLAN-2 | Judge consistency metrics: agreement %, tie rate, pairwise disagreements | `rater-analysis.ts`, `RaterOverviewCard.tsx`, `DisagreementsCard.tsx` |
 | PLAN-3 | Item infit/outfit per text (threshold 0.7–1.3), shown behind technical-details toggle | `bradley-terry.ts`, `ResultsTable.tsx` |
-| PLAN-4 | 113 unit tests across 10 files | `src/lib/__tests__/` |
+| PLAN-4 | Unit tests | `src/lib/__tests__/` |
 | PLAN-6 | Anchor-based grading: schema v9 `anchors`, single-anchor offset, multi-anchor least-squares | `anchor-grading.ts`, `AnchorDialog.tsx`, `AnchorInfoCard.tsx` |
 | PLAN-9 | Tie guidance: nudge shown when rater's tie rate exceeds 40% | `Compare.tsx` |
 | PLAN-10 | Per-text progress card on Compare page (worst-first, color-coded) | `compare/TextProgressCard.tsx` |

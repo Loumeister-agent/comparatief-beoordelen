@@ -14,7 +14,6 @@ type BTInfo = {
 };
 
 type Options = {
-  targetComparisonsPerText?: number;
   batchSize?: number;
   bt?: BTInfo;
   judgedPairsCounts?: Map<string, number>;
@@ -55,7 +54,6 @@ function median(arr: number[]): number {
 }
 
 export function generatePairs(texts: Text[], existing: Judgement[], opts: Options = {}): Pair[] {
-  const target = opts.targetComparisonsPerText ?? COMPARISONS_TARGET;
   const batchSize = Math.max(2, opts.batchSize ?? DEFAULT_BATCH_SIZE);
   const allowRepeats = opts.allowRepeats ?? false;
   const maxRejudgements = Math.max(1, opts.maxPairRejudgements ?? 3);
@@ -118,7 +116,7 @@ export function generatePairs(texts: Text[], existing: Judgement[], opts: Option
   // wie heeft nog werk?
   const underCap = (iIdx: number): boolean => {
     if (!allInOneComponent(dsu, n)) return true; // bridging eerst
-    return exposure[iIdx] < target;
+    return exposure[iIdx] < COMPARISONS_TARGET;
   };
 
   // score voor kandidaat

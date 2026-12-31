@@ -7,7 +7,7 @@ import { calculateBradleyTerry } from '../bradley-terry';
 import type { Judgement, Text } from '../db';
 import { isConnected } from '../graph';
 import {
-  comparisonAdvice, comparisonLabel, comparisonsLeft, countPerText, getCountedJudgements, getReliabilityStatus, needsMoreRaters,
+  comparisonAdvice, comparisonLabel, comparisonsLeft, countPerText, countRaters, getCountedJudgements, getReliabilityStatus, needsMoreRaters,
 } from '../reliability-status';
 import { pairKey } from '../utils';
 
@@ -44,6 +44,12 @@ describe('norm', () => {
     expect(comparisonAdvice(6, 1)).toContain('minstens 4 beoordelaars voor nodig, ieder ca. 15 vergelijkingen');
     expect(comparisonAdvice(25, 1)).toBe('Richtlijn: ca. 250 vergelijkingen. Met een collega erbij is dat ca. 125 per persoon.');
     expect(comparisonAdvice(25, 2)).toBe('Richtlijn: samen ca. 250 vergelijkingen, met 2 beoordelaars ca. 125 per persoon.');
+  });
+
+  it('telt alleen wie al iets koos als beoordelaar', () => {
+    expect(countRaters([])).toBe(1);
+    expect(countRaters([{ ...vote('x', 1, 2), raterId: undefined }])).toBe(1);
+    expect(countRaters([vote('sam', 1, 2), vote('robin', 1, 2), vote('noor', 1, 3, true)])).toBe(2);
   });
 
   it('telt vergelijkingen niet lager door een eindoordeel', () => {
@@ -101,6 +107,16 @@ describe('paarkeuze', () => {
     const { judgements, status } = judge(25, ['a', 'b'], [...half('a'), ...half('b')]);
     expect(status).toBe('reliable');
     expect(judgements.length).toBeLessThanOrEqual(260);
+  });
+
+  it('biedt de laatste open paren aan als geen daarvan een tekst bevat die achterblijft', () => {
+    const texts = mkTexts(4);
+    const open = [{ textA: texts[2], textB: texts[3] }];
+    const done = new Set(['1-2', '1-3', '1-4', '2-3', '2-4']);
+    const judgements = [...done].map(k => vote('sam', +k[0], +k[2]));
+    const fit = new Map(texts.map(t => [t.id!, 0]));
+    // Tekst 1 en 2 blijven achter, maar met die teksten deed deze beoordelaar alles al
+    expect(nextPairs(texts, judgements, [18, 19, 21, 20], 2, { theta: fit, se: fit }, open, done)).toHaveLength(1);
   });
 
   it('verbindt eerst losse groepjes, ook als elke tekst al vaak genoeg is vergeleken', () => {

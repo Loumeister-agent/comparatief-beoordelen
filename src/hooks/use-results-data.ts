@@ -13,7 +13,7 @@ import { getEffectiveJudgements, getOwnJudgements } from "@/lib/effective-judgem
 import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
 import { isConnected } from "@/lib/graph";
-import { comparisonLabel, countPerText, getCountedJudgements, getReliabilityStatus } from "@/lib/reliability-status";
+import { comparisonLabel, countPerText, countRaters, getCountedJudgements, getReliabilityStatus } from "@/lib/reliability-status";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF } from "@/lib/export";
 import { exportDataset } from "@/lib/exportImport";
 import { useToast } from "@/hooks/use-toast";
@@ -86,7 +86,6 @@ export function useResultsData() {
       const finals = judgements.length - votes.length;
       const openPairs = (texts.length * (texts.length - 1)) / 2 - finals;
       const raters = new Set(votes.map(j => j.raterId)).size;
-      setRaterCount(Math.max(1, raters));
       setAllPairsJudged(votes.length >= raters * openPairs);
 
       // Meta + grading config
@@ -114,7 +113,9 @@ export function useResultsData() {
       setSplitHalf(calculateSplitHalfReliability(texts, judgements, 20, 0.1));
 
       // Count judgements + aggregate comments/feedback per text
-      const counts = countPerText(texts, getCountedJudgements(allJudgements));
+      const counted = getCountedJudgements(allJudgements);
+      setRaterCount(countRaters(counted));
+      const counts = countPerText(texts, counted);
       const groupDone = getReliabilityStatus(counts, graphConnected) === "reliable";
       const judgementCounts = new Map(texts.map((t, i) => [t.id!, counts[i]]));
       const commentsMap = new Map<number, string[]>();

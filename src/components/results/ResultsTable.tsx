@@ -173,7 +173,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                   </TableHead>
                 </>
               )}
-              <TableHead className="hidden sm:table-cell">Vaak genoeg vergeleken</TableHead>
+              <TableHead className="hidden sm:table-cell">Genoeg vergeleken</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -197,7 +197,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                     {fileNameOf(r) && (
                       <div className="text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</div>
                     )}
-                    <div className="sm:hidden text-xs font-normal text-muted-foreground">Vaak genoeg vergeleken: {reliable.toLowerCase()}</div>
+                    <div className="sm:hidden text-xs font-normal text-muted-foreground">Genoeg vergeleken: {reliable.toLowerCase()}</div>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
                     {r.label}

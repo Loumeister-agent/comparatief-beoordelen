@@ -4,6 +4,7 @@
 import { COMPARISONS_MODERATE, COMPARISONS_TARGET } from "@/lib/constants";
 import type { Judgement, Text } from "@/lib/db";
 import { getOwnJudgements } from "@/lib/effective-judgements";
+import { countUniqueRaters } from "@/lib/rater-analysis";
 import { pairKey } from "@/lib/utils";
 
 /**
@@ -51,6 +52,9 @@ export function comparisonLabel(count: number, groupDone: boolean) {
   return "Onvoldoende gegevens";
 }
 
+/** Wie al iets koos; nog niemand telt als één */
+export const countRaters = (counted: Judgement[]) => Math.max(1, countUniqueRaters(counted.filter((j) => !j.isFinal)));
+
 /** Kunnen deze beoordelaars de norm halen als ieder elk paar één keer beoordeelt? */
 export const needsMoreRaters = (texts: number, raters: number) => raters * (texts - 1) < COMPARISONS_TARGET;
 
@@ -59,7 +63,8 @@ export function comparisonAdvice(texts: number, raters: number): string {
   const total = (texts * COMPARISONS_TARGET) / 2;
   if (needsMoreRaters(texts, raters)) {
     const needed = Math.ceil(COMPARISONS_TARGET / (texts - 1));
-    return `Richtlijn: elke tekst ca. ${COMPARISONS_TARGET} keer vergelijken. Met ${texts} teksten zijn daar minstens ${needed} beoordelaars voor nodig, ieder ca. ${Math.ceil(total / needed)} vergelijkingen.`;
+    const each = Math.ceil(total / needed);
+    return `Richtlijn: elke tekst ca. ${COMPARISONS_TARGET} keer vergelijken. Met ${texts} teksten zijn daar minstens ${needed} beoordelaars voor nodig, ieder ca. ${each} ${each === 1 ? "vergelijking" : "vergelijkingen"}.`;
   }
   return raters > 1
     ? `Richtlijn: samen ca. ${total} vergelijkingen, met ${raters} beoordelaars ca. ${Math.ceil(total / raters)} per persoon.`
