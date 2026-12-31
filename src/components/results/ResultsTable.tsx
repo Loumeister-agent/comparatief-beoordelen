@@ -9,7 +9,7 @@ import { Eye, EyeOff, ArrowUpDown, ArrowUp, ArrowDown, Lock, MessageSquare, Help
 import { ExportData } from "@/lib/export";
 import type { Anchor as AnchorType } from "@/lib/db";
 import type { SplitHalfResult } from "@/lib/split-half";
-import { formatGrade } from "@/lib/utils";
+import { fileNameOf, formatGrade } from "@/lib/utils";
 
 interface ResultsTableProps {
   results: ExportData[];
@@ -100,7 +100,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
         <Table>
           <TableHeader>
             <TableRow>
-              {sortHeader('rank', 'Rang', 'w-16 sm:w-20')}
+              {sortHeader('rank', 'Rang', 'w-16 px-2 sm:w-20 sm:px-4')}
               {sortHeader('name', 'Tekst')}
               <TableHead className="hidden sm:table-cell">Label</TableHead>
               <TableHead className="text-right">
@@ -173,15 +173,16 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                   </TableHead>
                 </>
               )}
-              <TableHead>Betrouwbaar</TableHead>
+              <TableHead className="hidden sm:table-cell">Betrouwbaar</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {sortedResults.map((r) => {
               const isAnchor = anchors.some(a => a.textId === r.textId);
+              const reliable = RELIABLE_SHORT[r.reliability] ?? 'Nog niet';
               return (
                 <TableRow key={r.textId} className="cursor-pointer hover:bg-muted/50" onClick={() => onSelectStudent(r)}>
-                  <TableCell className="font-bold text-lg">{r.rank}</TableCell>
+                  <TableCell className="font-bold text-lg px-2 sm:px-4">{r.rank}</TableCell>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
                       <button
@@ -193,9 +194,10 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                       </button>
                       {r.comments && <MessageSquare className="w-4 h-4 text-muted-foreground" aria-label="Met opmerkingen" />}
                     </div>
-                    {r.originalFilename && r.originalFilename !== r.anonymizedName && (
-                      <div className="text-xs font-normal text-muted-foreground break-all">{r.originalFilename}</div>
+                    {fileNameOf(r) && (
+                      <div className="text-xs font-normal text-muted-foreground break-words">{fileNameOf(r)}</div>
                     )}
+                    <div className="sm:hidden text-xs font-normal text-muted-foreground">Betrouwbaar: {reliable.toLowerCase()}</div>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
                     {r.label}
@@ -236,8 +238,8 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                       <TableCell className="text-right font-mono text-sm">{r.judgementCount}</TableCell>
                     </>
                   )}
-                  <TableCell>
-                    {RELIABLE_SHORT[r.reliability] ?? 'Nog niet'}
+                  <TableCell className="hidden sm:table-cell">
+                    {reliable}
                   </TableCell>
                 </TableRow>
               );

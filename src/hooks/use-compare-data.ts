@@ -98,33 +98,29 @@ export function useRaterIdentification() {
   const [raterNameInput, setRaterNameInput] = useState('');
   const [showRaterPrompt, setShowRaterPrompt] = useState(() => !localStorage.getItem('raterName'));
 
-  // Zonder naam krijgt elk apparaat een eigen id, zodat twee naamloze docenten niet als één tellen
-  const anonId = raterName === 'Docent' ? localStorage.getItem('raterAnonId') : null;
-  const raterId = anonId ?? (raterName
-    ? `rater-${raterName.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`
-    : 'rater-anon');
+  // Wie geen naam invult krijgt een eigen id, zodat twee naamloze docenten niet als één tellen.
+  // Dat id blijft bij een latere naam: anders telt dezelfde docent dubbel.
+  const ownId = localStorage.getItem('raterId');
+  const isAnonymous = raterName === 'Docent' && !!ownId;
+  const raterId = !raterName ? 'rater-anon'
+    : ownId ?? `rater-${raterName.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`;
 
   const handleRaterNameSubmit = useCallback((nameOverride?: string) => {
     const name = (nameOverride ?? raterNameInput).trim();
-    if (name) {
-      setRaterName(name);
-      localStorage.setItem('raterName', name);
-    } else {
-      if (!localStorage.getItem('raterAnonId')) localStorage.setItem('raterAnonId', `rater-docent-${crypto.randomUUID()}`);
-      setRaterName('Docent');
-      localStorage.setItem('raterName', 'Docent');
-    }
+    if (!name) localStorage.setItem('raterId', `rater-docent-${crypto.randomUUID()}`);
+    else if (name !== raterName && !isAnonymous) localStorage.removeItem('raterId');
+    setRaterName(name || 'Docent');
+    localStorage.setItem('raterName', name || 'Docent');
     setShowRaterPrompt(false);
-  }, [raterNameInput]);
+  }, [raterNameInput, raterName, isAnonymous]);
 
+  // De huidige naam blijft gelden tot er een andere is ingevuld
   const resetRaterPrompt = useCallback(() => {
-    localStorage.removeItem('raterName');
-    setRaterName('');
-    setRaterNameInput('');
+    setRaterNameInput(isAnonymous ? '' : raterName);
     setShowRaterPrompt(true);
-  }, []);
+  }, [raterName, isAnonymous]);
 
-  return { raterName, raterId, raterNameInput, setRaterNameInput, showRaterPrompt, handleRaterNameSubmit, resetRaterPrompt };
+  return { raterName, raterId, isAnonymous, raterNameInput, setRaterNameInput, showRaterPrompt, handleRaterNameSubmit, resetRaterPrompt };
 }
 
 // ─── Main Compare data hook ───

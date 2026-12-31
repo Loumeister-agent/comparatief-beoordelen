@@ -24,7 +24,7 @@ const Compare = () => {
   const navigate = useNavigate();
 
   // Rater identification
-  const { raterName, raterId, raterNameInput, setRaterNameInput, showRaterPrompt, handleRaterNameSubmit, resetRaterPrompt } = useRaterIdentification();
+  const { raterName, raterId, isAnonymous, raterNameInput, setRaterNameInput, showRaterPrompt: promptOpen, handleRaterNameSubmit, resetRaterPrompt } = useRaterIdentification();
 
   const { toast } = useToast();
 
@@ -48,6 +48,10 @@ const Compare = () => {
     undoLastJudgement,
     loadData,
   } = useCompareData(raterId, raterName);
+
+  // Je collega moet kunnen zien van wie een teruggestuurd bestand is, ook als je eerder geen naam invulde
+  const received = !!assignment && isReceived(assignment.id!);
+  const showRaterPrompt = promptOpen || (received && isAnonymous && !loading && myJudgements.length === 0);
 
   // Local UI state for comments
   // Per tekst, zodat een opmerking bij haar tekst blijft als het paar wisselt
@@ -83,7 +87,7 @@ const Compare = () => {
     const { dismiss } = toast({
       title: "Oordeel opgeslagen",
       action: (
-        <ToastAction altText="Ongedaan maken" onClick={() => {
+        <ToastAction altText="Ongedaan maken" className="hover:bg-accent" onClick={() => {
           if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
           void undoLastJudgement(judgementId);
         }}>
@@ -176,8 +180,8 @@ const Compare = () => {
   // ─── Rater prompt ───
   if (showRaterPrompt) {
     const name = raterNameInput.trim();
-    // Je collega moet kunnen zien van wie een teruggestuurd bestand is
-    const nameOptional = !!assignment && !isReceived(assignment.id!);
+    const nameOptional = !!assignment && !received && !raterName;
+    const nameMissing = received && isAnonymous && name === 'Docent';
 
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -185,7 +189,7 @@ const Compare = () => {
           <CardContent className="p-6">
             <form
               className="space-y-5"
-              onSubmit={(e) => { e.preventDefault(); if (name || nameOptional) handleRaterNameSubmit(name); }}
+              onSubmit={(e) => { e.preventDefault(); if ((name && !nameMissing) || nameOptional) handleRaterNameSubmit(name); }}
             >
               <div>
                 {assignment && <p className="text-sm font-medium text-primary mb-2">{assignment.title}</p>}
@@ -196,6 +200,7 @@ const Compare = () => {
                   {nameOptional
                     ? "Werk je alleen? Dan kun je dit leeg laten. Werk je samen met collega's, vul dan je naam in. Dan zie je later wie wat koos."
                     : "Werk je samen met collega's? Dan zie je later wie wat koos."}
+                  {isAnonymous && " Wat je eerder zonder naam koos, hoort dan ook bij deze naam."}
                 </p>
               </div>
               <Input
@@ -206,7 +211,7 @@ const Compare = () => {
                 placeholder="Bijv. Jan"
                 autoFocus
               />
-              <Button type="submit" disabled={!name && !nameOptional} className="w-full" size="lg">
+              <Button type="submit" disabled={(!name && !nameOptional) || nameMissing} className="w-full" size="lg">
                 Start met vergelijken
               </Button>
               <p className="text-xs text-muted-foreground">
@@ -302,7 +307,7 @@ const Compare = () => {
       toast({ title: "Bestand maken mislukt", variant: "destructive" });
     }
   };
-  const sendBackButton = assignment && isReceived(assignment.id!) && myJudgements.length > 0 && (
+  const sendBackButton = received && myJudgements.length > 0 && (
     <Button variant="outline" onClick={handleSendBack} title="Maak een bestand met je oordelen voor je collega">
       <Send className="w-4 h-4 sm:mr-2" />
       <span className="sr-only sm:not-sr-only">Stuur terug</span>

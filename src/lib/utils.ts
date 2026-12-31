@@ -39,3 +39,9 @@ export function kendallTau(ranks1: number[], ranks2: number[]): number {
 export function formatGrade(grade: number): string {
   return grade.toFixed(1).replace(".", ",");
 }
+
+/** Bestandsnaam zonder .docx; leeg als die niets toevoegt aan de naam van de tekst */
+export function fileNameOf(text: { originalFilename?: string; anonymizedName: string }): string {
+  const name = (text.originalFilename ?? '').replace(/\.(docx?|txt)$/i, '');
+  return name === text.anonymizedName ? '' : name;
+}

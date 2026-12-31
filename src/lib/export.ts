@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { SE_RELIABLE } from './constants';
+import { fileNameOf } from './utils';
 
 export interface ExportData {
   textId?: number;          // intern, niet geëxporteerd
@@ -18,10 +19,6 @@ export interface ExportData {
   infit?: number;
   infitLabel?: string;
 }
-
-// Alleen tonen als de bestandsnaam iets toevoegt, net als op het resultatenscherm
-const fileNameOf = (d: { originalFilename?: string; anonymizedName: string }) =>
-  d.originalFilename && d.originalFilename !== d.anonymizedName ? d.originalFilename : '';
 
 const csvText = (value: string) => /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 
