@@ -27,6 +27,14 @@ describe('berekening van de rangorde', () => {
     expect(a.grade).toBeGreaterThan(b.grade);
   });
 
+  it('vindt de juiste scores bij sterk ongelijke aantallen, waar een hele rekenstap doorschiet', () => {
+    // Elke tekst wint altijd van de volgende; zonder halveren van de stap komt deze berekening niet tot een uitkomst
+    const wins = [[1, 2, 19], [2, 3, 47], [3, 4, 31], [4, 5, 21], [5, 6, 8], [6, 7, 7], [7, 8, 2], [1, 8, 3]];
+    const judgements = wins.flatMap(([a, b, times]) => Array.from({ length: times }, (_, i) => vote(a, b, 'A', i)));
+    const expected = [9.12, 6.13, 2.74, -0.05, -2.42, -3.84, -5.45, -6.24];
+    byId(8, judgements).forEach((r, i) => expect(r.theta).toBeCloseTo(expected[i], 1));
+  });
+
   it('laat de cijfers staan van een opdracht die al goed uitkwam', () => {
     // Waarden uit de berekening van vóór issue 54
     const judgements = [1, 2].flatMap((r) => mkTexts(8).flatMap(({ id: a }) => [1, 2, 3].map((step) => {

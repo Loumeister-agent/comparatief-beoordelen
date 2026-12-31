@@ -164,8 +164,9 @@ export function calculateBradleyTerry(
 }
 
 /**
- * Newton met de volledige matrix. Elke stap wordt gehalveerd tot de fit niet slechter wordt: zonder die rem
- * kan de berekening doorschieten en de rangorde omkeren (2 teksten, 3 keer A en 1 keer B).
+ * Newton met de volledige matrix. Met alleen de diagonaal schiet de berekening door en kan de rangorde omkeren
+ * (2 teksten, 3 keer A en 1 keer B). Een stap die de uitkomst slechter maakt wordt gehalveerd; dat is zelden nodig,
+ * bij sterk ongelijke aantallen.
  */
 export function fitThetas(n_ij: number[][], w_ij: number[][], lambda: number): number[] {
   const n = n_ij.length;
