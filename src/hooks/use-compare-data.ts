@@ -274,7 +274,7 @@ export function useCompareData(raterId: string, raterName: string) {
 
       const pair = pairs[currentIndex];
 
-      const { leftIsA } = displayOrder(pair.textA, pair.textB);
+      const { leftIsA } = displayOrder(pair.textA, pair.textB, raterId);
 
       try {
         setSaving(true);
