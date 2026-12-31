@@ -59,7 +59,7 @@ export function AssignmentCard({
         <p className="text-muted-foreground">
           {stats.texts} teksten · {comparisonCount(stats.judgements, stats.expected)}
           {stats.raterCount > 1 && ` · ${stats.raterCount} beoordelaars`}
-          {started && left > 0 && <span className="block font-medium text-foreground">Nog ca. {left} {left === 1 ? 'keuze' : 'keuzes'}{stats.raterCount > 1 && ' voor jullie samen'}, naar schatting {timeFor(left)}</span>}
+          {started && left > 0 && <span className="block font-medium text-foreground">Nog ca. {left} {left === 1 ? 'keuze' : 'keuzes'}{stats.raterCount > 1 && ' voor jou'}, naar schatting {timeFor(left)}</span>}
           {stats.reliableTexts > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
           {!canCompare && !isDone && <span className="block">Nog niet genoeg vergeleken. {stats.help}</span>}
         </p>

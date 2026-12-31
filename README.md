@@ -84,7 +84,7 @@ Klik op de resultatenpagina op **"Bespreek meningsverschillen"**. Je ziet één 
 ## Veelgestelde vragen
 
 **Worden mijn gegevens ergens opgeslagen?**
-Alleen in jouw eigen browser. De app stuurt je teksten en keuzes niet naar een server. Als je je browsergegevens wist, zijn je opdrachten weg — klik na elke sessie op "Maak back-up" bij de opdracht op het startscherm. Met "Bestand openen" zet je alles terug, ook op een ander apparaat.
+Alleen in jouw eigen browser. De app stuurt je teksten en keuzes niet naar een server. Als je je browsergegevens wist, zijn je opdrachten weg — klik na elke sessie op "Maak back-up" bij de opdracht op het startscherm. Met "Bestand openen" zet je de opdracht terug, ook op een ander apparaat. Vul daar dezelfde naam in, dan herkent de app je eigen keuzes.
 
 **Kan ik tussendoor stoppen?**
 Ja, elke keuze is meteen bewaard. Op het startscherm zie je hoeveel keuzes en tijd je nog te gaan hebt.

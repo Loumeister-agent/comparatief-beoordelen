@@ -411,7 +411,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Worden mijn gegevens ergens opgeslagen?</p>
-              <p className="text-sm text-muted-foreground">Alleen in je eigen browser. De app stuurt je teksten en keuzes niet naar een server. Als je je browsergegevens wist, zijn je gegevens weg — klik dus na elke sessie op "Maak back-up" bij de opdracht op het startscherm en bewaar het bestand op een veilige plek. Met "Bestand openen" zet je alles terug, ook op een ander apparaat.</p>
+              <p className="text-sm text-muted-foreground">Alleen in je eigen browser. De app stuurt je teksten en keuzes niet naar een server. Als je je browsergegevens wist, zijn je gegevens weg — klik dus na elke sessie op "Maak back-up" bij de opdracht op het startscherm en bewaar het bestand op een veilige plek. Met "Bestand openen" zet je de opdracht terug, ook op een ander apparaat. Vul daar dezelfde naam in, dan herkent de app je eigen keuzes.</p>
             </div>
             <div>
               <p className="font-semibold">Kan ik de app op mijn telefoon gebruiken?</p>

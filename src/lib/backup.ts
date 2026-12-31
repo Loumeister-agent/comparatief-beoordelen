@@ -8,9 +8,9 @@ const key = (assignmentId: number) => `back-up-${assignmentId}`;
 const idsOf = async (assignmentId: number) =>
   (await db.judgements.where("assignmentId").equals(assignmentId).primaryKeys()) as number[];
 
-/** Alles wat er nu is, staat in een bestand */
-export async function markBackedUp(assignmentId: number) {
-  localStorage.setItem(key(assignmentId), String(Math.max(0, ...await idsOf(assignmentId))));
+/** Deze oordelen staan in een bestand; standaard alles wat er nu is */
+export async function markBackedUp(assignmentId: number, ids?: number[]) {
+  localStorage.setItem(key(assignmentId), String(Math.max(0, ...ids ?? await idsOf(assignmentId))));
 }
 
 export async function countNotBackedUp(assignmentId: number): Promise<number> {
@@ -25,6 +25,7 @@ export const BACKUP_TOAST = {
 
 /** Maakt het bestand; ook "Stuur terug" (settings: false) bevat alle teksten en keuzes */
 export async function saveToFile(assignmentId: number, options?: { settings: boolean }) {
+  const ids = await idsOf(assignmentId); // vooraf: een keuze uit een ander tabblad kan het bestand net missen
   await exportDataset(assignmentId, options);
-  await markBackedUp(assignmentId);
+  await markBackedUp(assignmentId, ids);
 }
