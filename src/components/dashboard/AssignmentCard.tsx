@@ -35,7 +35,7 @@ export function AssignmentCard({
 }: AssignmentCardProps) {
   const navigate = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
-  const isDone = stats.judgements > 0 && stats.reliabilityPct === 100;
+  const isDone = stats.judgements > 0 && stats.reliableTexts === stats.texts;
 
   return (
     <Card className="hover:shadow-lg transition-shadow border-l-[3px] border-l-primary/40">
@@ -56,7 +56,7 @@ export function AssignmentCard({
           </div>
           {stats.judgements > 0 && (
             <div className="flex items-center gap-1.5 bg-muted/60 rounded px-2 py-0.5">
-              <span>{stats.reliabilityPct}% betrouwbaar</span>
+              <span>{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>
             </div>
           )}
           {stats.raterCount > 1 && (
@@ -115,7 +115,7 @@ export function AssignmentCard({
               <Copy className="w-4 h-4 mr-2" />
               Kopieer opdracht
             </Button>
-            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => onDelete(assignment.id!, assignment.title)}>
+            <Button variant="ghost" size="sm" className="text-destructive dark:text-red-400" onClick={() => onDelete(assignment.id!, assignment.title)}>
               <Trash2 className="w-4 h-4 mr-2" />
               Verwijder opdracht
             </Button>

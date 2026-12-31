@@ -1,10 +1,11 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { Score, Text } from './db';
+import { SE_RELIABLE } from './constants';
+import { fileNameOf } from './utils';
 
 export interface ExportData {
   textId?: number;          // intern, niet geëxporteerd
-  originalFilename?: string; // alleen op het scherm, niet geëxporteerd
+  originalFilename?: string;
   anonymizedName: string;
   rank: number;
   label: string;
@@ -19,18 +20,22 @@ export interface ExportData {
   infitLabel?: string;
 }
 
+const csvText = (value: string) => /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+
 /**
  * Export results to CSV
  */
 export function exportToCSV(data: ExportData[], assignmentTitle: string) {
   const hasAnchored = data.some(d => d.anchoredGrade != null);
+  const hasFileNames = data.some(d => fileNameOf(d));
   const headers = [
-    'Tekst', 'Rang', 'Label', 'Cijfer',
+    'Tekst', ...(hasFileNames ? ['Bestandsnaam'] : []), 'Rang', 'Label', 'Cijfer',
     ...(hasAnchored ? ['Geijkt cijfer'] : []),
     'Theta', 'SE', 'Betrouwbaarheid', 'Aantal beoordelingen', 'Opmerkingen'
   ];
   const rows = data.map(d => [
-    d.anonymizedName,
+    csvText(d.anonymizedName),
+    ...(hasFileNames ? [csvText(fileNameOf(d))] : []),
     d.rank,
     d.label,
     d.grade.toFixed(1),
@@ -58,14 +63,20 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string, 
   const worksheet = workbook.addWorksheet('Resultaten');
 
   const hasAnchored = data.some(d => d.anchoredGrade != null);
+  const hasFileNames = data.some(d => fileNameOf(d));
+  // Echte getallen, zodat Excel ermee rekent en in het Nederlands een komma toont
+  const number = (value: number, digits: number) => Number.isFinite(value) ? Number(value.toFixed(digits)) : String(value);
+  const grade = { numFmt: '0.0' };
+  const score = { numFmt: '0.000' };
   worksheet.columns = [
     { header: 'Tekst', key: 'tekst', width: 20 },
+    ...(hasFileNames ? [{ header: 'Bestandsnaam', key: 'bestandsnaam', width: 30 }] : []),
     { header: 'Rang', key: 'rang', width: 10 },
     { header: 'Label', key: 'label', width: 15 },
-    { header: 'Cijfer', key: 'cijfer', width: 10 },
-    ...(hasAnchored ? [{ header: 'Geijkt cijfer', key: 'geijktCijfer', width: 12 }] : []),
-    { header: 'Theta', key: 'theta', width: 10 },
-    { header: 'SE', key: 'se', width: 10 },
+    { header: 'Cijfer', key: 'cijfer', width: 10, style: grade },
+    ...(hasAnchored ? [{ header: 'Geijkt cijfer', key: 'geijktCijfer', width: 12, style: grade }] : []),
+    { header: 'Theta', key: 'theta', width: 10, style: score },
+    { header: 'SE', key: 'se', width: 10, style: score },
     { header: 'Betrouwbaarheid', key: 'betrouwbaarheid', width: 20 },
     { header: 'Aantal beoordelingen', key: 'aantalBeoordelingen', width: 20 },
     { header: 'Opmerkingen', key: 'opmerkingen', width: 30 }
@@ -74,17 +85,29 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string, 
   data.forEach(d => {
     worksheet.addRow({
       tekst: d.anonymizedName,
+      ...(hasFileNames ? { bestandsnaam: fileNameOf(d) } : {}),
       rang: d.rank,
       label: d.label,
-      cijfer: d.grade.toFixed(1),
-      ...(hasAnchored ? { geijktCijfer: d.anchoredGrade != null ? d.anchoredGrade.toFixed(1) : '' } : {}),
-      theta: d.theta.toFixed(3),
-      se: d.standardError.toFixed(3),
+      cijfer: number(d.grade, 1),
+      ...(hasAnchored ? { geijktCijfer: d.anchoredGrade != null ? number(d.anchoredGrade, 1) : '' } : {}),
+      theta: number(d.theta, 3),
+      se: number(d.standardError, 3),
       betrouwbaarheid: d.reliability,
       aantalBeoordelingen: d.judgementCount,
       opmerkingen: d.comments || ''
     });
   });
+
+  // Tweede blad: de kolomkoppen zelf blijven gelijk, want het importeren leest die
+  const explanation = workbook.addWorksheet('Uitleg');
+  explanation.columns = [{ width: 24 }, { width: 100 }];
+  explanation.addRows([
+    ['Cijfer', 'Vergelijkt de teksten met elkaar: de gemiddelde tekst krijgt standaard een 7,0.'],
+    ...(hasAnchored ? [['Geijkt cijfer', 'Cijfer omgerekend met de cijfers die je hebt vastgezet.']] : []),
+    ['Theta', 'Score waaruit het cijfer is berekend. Hoger is beter; het gemiddelde is 0.'],
+    ['SE', `Onzekerheid van die score. Lager is zekerder; tot en met ${SE_RELIABLE.toLocaleString('nl-NL')} heet het resultaat betrouwbaar.`],
+    ['Betrouwbaarheid', 'Of de tekst vaak genoeg is vergeleken.'],
+  ]);
 
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -120,7 +143,7 @@ export function exportToPDF(data: ExportData[], assignmentTitle: string) {
     head: [pdfHeaders],
     body: data.map(d => {
       const row = [
-        d.anonymizedName,
+        [d.anonymizedName, fileNameOf(d)].filter(Boolean).join('\n'),
         d.rank.toString(),
         d.label,
         d.grade.toFixed(1),
@@ -146,6 +169,7 @@ export function exportToPDF(data: ExportData[], assignmentTitle: string) {
  */
 export interface StudentFeedback {
   anonymizedName: string;
+  originalFilename?: string;
   grade: number;
   anchoredGrade?: number;
   label: string;
@@ -192,6 +216,12 @@ export function exportFeedbackPDF(
     doc.setFontSize(20);
     doc.setTextColor(0, 0, 0);
     doc.text(`Feedback: ${s.anonymizedName}`, margin, y);
+    if (fileNameOf(s)) {
+      y += 6;
+      doc.setFontSize(10);
+      doc.setTextColor(100, 100, 100);
+      doc.text(fileNameOf(s), margin, y);
+    }
     y += 10;
 
     // Grade + label line (optional)

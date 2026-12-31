@@ -15,7 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 export interface AssignmentStats {
   texts: number;
   judgements: number;
-  reliabilityPct: number;
+  reliableTexts: number;
   raterCount: number;
 }
 
@@ -39,22 +39,23 @@ export function useDashboardData() {
     const statsMap = new Map<number, AssignmentStats>();
     for (const assign of allAssignments) {
       const texts = await db.texts.where('assignmentId').equals(assign.id!).count();
-      const judgements = await db.judgements.where('assignmentId').equals(assign.id!).count();
+      const allJudgements = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
+      // Zelfde telling als het vergelijk- en resultatenscherm
+      const judgementsData = getEffectiveJudgements(allJudgements);
+      const judgements = judgementsData.length;
 
-      let reliabilityPct = 0;
+      let reliableTexts = 0;
       let raterCount = 0;
       if (judgements > 0 && texts > 0) {
         const textsData = await db.texts.where('assignmentId').equals(assign.id!).toArray();
-        const judgementsData = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
 
-        const results = calculateBradleyTerry(textsData, getEffectiveJudgements(judgementsData));
-        const reliableCount = results.filter(r => r.standardError <= SE_RELIABLE).length;
-        reliabilityPct = Math.round((reliableCount / results.length) * 100);
+        const results = calculateBradleyTerry(textsData, judgementsData);
+        reliableTexts = results.filter(r => r.standardError <= SE_RELIABLE).length;
 
-        raterCount = countUniqueRaters(judgementsData.filter(j => !j.isFinal));
+        raterCount = countUniqueRaters(allJudgements.filter(j => !j.isFinal));
       }
 
-      statsMap.set(assign.id!, { texts, judgements, reliabilityPct, raterCount });
+      statsMap.set(assign.id!, { texts, judgements, reliableTexts, raterCount });
     }
     setStats(statsMap);
   }, []);
