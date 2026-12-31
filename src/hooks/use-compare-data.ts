@@ -105,7 +105,7 @@ export function useRaterIdentification() {
   // Een eigen id per naam gaat voor. Wie geen naam invult krijgt er een, zodat twee naamloze docenten
   // niet als één tellen; bij een latere naam verhuist het mee, anders telt dezelfde docent dubbel.
   const ownId = localStorage.getItem(ownIdKey(raterName));
-  const isAnonymous = raterName === 'Docent' && !!ownId;
+  const isAnonymous = slug(raterName) === 'docent' && !!ownId;
   const raterId = !raterName ? 'rater-anon' : ownId ?? `rater-${slug(raterName)}`;
 
   const handleRaterNameSubmit = useCallback((nameOverride?: string) => {

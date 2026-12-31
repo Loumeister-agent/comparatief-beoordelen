@@ -32,6 +32,7 @@ it('houdt je oordelen bij elkaar als je later een naam invult of de naam niet wi
   act(() => result.current.handleRaterNameSubmit(''));
   const { raterId } = result.current;
   await db.judgements.add({ assignmentId: 1, textAId: 1, textBId: 2, winner: 'A', raterId, raterName: 'Docent', createdAt: new Date() });
+  act(() => result.current.handleRaterNameSubmit('docent'));
   act(() => result.current.resetRaterPrompt());
   act(() => result.current.handleRaterNameSubmit('Jan'));
   expect(result.current).toMatchObject({ raterName: 'Jan', raterId, isAnonymous: false });
