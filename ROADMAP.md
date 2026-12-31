@@ -116,6 +116,8 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 
 ### PLAN-26: Upload Preflight / Dataset Health Check
 
+**Status**: gebouwd voor het uploaden van nieuwe teksten (`src/lib/preflight.ts`, `src/pages/Upload.tsx`)
+
 **Priority**: High — trust and error prevention
 
 **Complexity**: Low–Medium
