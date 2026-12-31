@@ -20,7 +20,7 @@ export interface AssignmentStats {
 }
 
 function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; isConnected: boolean }) {
-  const summary = `${result.assignmentTitle}: ${result.newTexts} teksten en ${result.newJudgements} oordelen toegevoegd.`;
+  const summary = `${result.assignmentTitle}: ${result.newTexts} ${result.newTexts === 1 ? 'tekst' : 'teksten'} en ${result.newJudgements} ${result.newJudgements === 1 ? 'oordeel' : 'oordelen'} toegevoegd.`;
   return result.isConnected ? summary : `${summary} Vergelijk nog een paar teksten voor een volledige rangorde.`;
 }
 
