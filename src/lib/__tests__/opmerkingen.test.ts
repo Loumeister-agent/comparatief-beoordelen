@@ -44,6 +44,7 @@ const saved = async () => (await db.judgements.toArray()).map(j => [j.commentA, 
 
 beforeAll(() => {
   window.scrollTo = vi.fn();
+  Element.prototype.scrollIntoView = vi.fn();
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
 });
 beforeEach(async () => {
@@ -113,8 +114,54 @@ it('zet na ongedaan maken van een herziening het eerdere oordeel terug en laat j
   expect(names()).toEqual(pair);
   expect(fields().map(f => f.value).sort()).toEqual(['', 'later']);
   expect(await saved()).toEqual([['eerst', undefined]]);
+  screen.getByText(/^1 van ca\. 6 vergelijkingen/);
   fireEvent.click(screen.getByRole('button', { name: 'Annuleren' }));
   expect(fields().map(f => f.value)).toEqual(['', '']);
+  await revise();
+  expect(fields().map(f => f.value).sort()).toEqual(['', 'later']);
+  await choose('b');
+  await screen.findByRole('button', { name: 'Ongedaan maken' });
+  screen.getByText(/^1 van ca\. 6 vergelijkingen/);
+});
+
+it('laat een gewiste opmerking weg na ongedaan maken van de herziening', async () => {
+  await setup(4, [{ textAId: 1, textBId: 2, commentA: 'eerst' }]);
+  await revise();
+  type(fields().find(f => f.value === 'eerst')!, '');
+  await choose('b');
+  await undo();
+  await screen.findByText('herziet');
+  expect(fields().map(f => f.value)).toEqual(['', '']);
+});
+
+it('stopt met herzien als een andere beoordelaar verdergaat, zonder opmerkingen van de vorige', async () => {
+  await setup(4, [{ textAId: 1, textBId: 2, commentA: 'van Sam' }]);
+  fields().forEach(f => type(f, 'ook van Sam'));
+  await revise();
+  fireEvent.click(screen.getByRole('button', { name: 'Naam wijzigen' }));
+  type(screen.getByLabelText('Wat is je naam?'), 'Kim');
+  fireEvent.click(screen.getByRole('button', { name: 'Start met vergelijken' }));
+  await ready();
+  expect(screen.queryByText('herziet')).toBeNull();
+  expect(fields().map(f => f.value)).toEqual(['', '']);
+});
+
+it('gaat na herzien terug naar het zelf gekozen paar, met wat je daar typte', async () => {
+  await setup(4, [{ textAId: 1, textBId: 2 }]);
+  fireEvent.click(screen.getByRole('button', { name: 'Kies zelf een paar' }));
+  for (const [i, name] of ['Tekst 3', 'Tekst 4'].entries()) {
+    fireEvent.keyDown(screen.getAllByRole('combobox')[i], { key: 'Enter' });
+    fireEvent.keyDown(await screen.findByRole('option', { name }), { key: 'Enter' });
+  }
+  fireEvent.click(screen.getByRole('button', { name: 'Vergelijk' }));
+  await screen.findByText('zelf gekozen paar');
+  const chosen = names();
+  type(fields()[0], 'al getypt');
+  await revise();
+  await choose('b');
+  await screen.findByText('zelf gekozen paar');
+  await waitFor(() => expect(names()).toEqual(chosen));
+  expect(fields()[0].value).toBe('al getypt');
 });
 
 it('bewaart 6.5 en 1.5 met een punt goed, en weigert wat geen cijfer is', async () => {

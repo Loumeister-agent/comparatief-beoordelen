@@ -31,9 +31,6 @@ const commentsOf = (j: Judgement): [number, string][] => {
   return [[j.textAId, j.commentA || shared || ""], [j.textBId, j.commentB || shared || ""]];
 };
 
-/** Herzien heeft eigen velden, zodat wat je bij een ander paar al typte blijft staan */
-const commentKey = (textId: number | undefined, supersedesId: number | undefined) => `${supersedesId ?? ""}:${textId}`;
-
 const Compare = () => {
   const navigate = useNavigate();
 
@@ -70,7 +67,9 @@ const Compare = () => {
 
   // Local UI state for comments
   // Per tekst, zodat een opmerking bij haar tekst blijft als het paar wisselt
-  const [comments, setComments] = useState<Record<string, string>>({});
+  const [comments, setComments] = useState<Record<string, string | undefined>>({});
+  // Herzien heeft eigen velden, zodat wat je bij een ander paar al typte blijft staan; elke beoordelaar ook
+  const commentKey = useCallback((textId: number | undefined, supersedes: number | undefined) => `${raterId}:${supersedes ?? ""}:${textId}`, [raterId]);
   const [isFinal, setIsFinal] = useState(false);
 
   // Manual pair selection state
@@ -81,6 +80,7 @@ const Compare = () => {
 
   // Revision state (PLAN-19)
   const [supersedesId, setSupersedesId] = useState<number | undefined>();
+  const [resumePair, setResumePair] = useState<[string, string] | null>(null); // zelf gekozen paar waar je was toen je ging herzien
   const [myJudgementsOpen, setMyJudgementsOpen] = useState(false);
 
   // Welk paar staat op het scherm: zelf gekozen of voorgesteld
@@ -102,8 +102,8 @@ const Compare = () => {
   const leftId = order?.left.id;
   const rightId = order?.right.id;
   const clearJudgedComments = useCallback(() => {
-    setComments(prev => ({ ...prev, [commentKey(leftId, revisingId)]: "", [commentKey(rightId, revisingId)]: "" }));
-  }, [leftId, rightId, revisingId]);
+    setComments(prev => ({ ...prev, [commentKey(leftId, revisingId)]: undefined, [commentKey(rightId, revisingId)]: undefined }));
+  }, [leftId, rightId, revisingId, commentKey]);
 
   // Wrap handleJudgement to include local comment state
   const handleJudgement = useCallback(
@@ -116,6 +116,24 @@ const Compare = () => {
     },
     [rawHandleJudgement, commentLeft, commentRight, isFinal, clearJudgedComments],
   );
+
+  // Klaar met een zelf gekozen of herzien paar; na herzien terug naar het zelf gekozen paar van daarvoor
+  const endManual = useCallback(() => {
+    setManualActive(!!resumePair);
+    setManualTextAId(resumePair?.[0] ?? "");
+    setManualTextBId(resumePair?.[1] ?? "");
+    setSupersedesId(undefined);
+    setResumePair(null);
+  }, [resumePair]);
+
+  // Een andere beoordelaar herziet niet jouw oordeel
+  useEffect(() => {
+    setManualActive(false);
+    setManualTextAId("");
+    setManualTextBId("");
+    setSupersedesId(undefined);
+    setResumePair(null);
+  }, [raterId]);
 
   // Handle manual pair judgement
   const handleManualJudgement = useCallback(
@@ -137,13 +155,10 @@ const Compare = () => {
       if (!await saveManualJudgement(aId, bId, winner, commentA, commentB, isFinal, supersedesId)) return false;
       clearJudgedComments();
       setIsFinal(false);
-      setManualActive(false);
-      setManualTextAId("");
-      setManualTextBId("");
-      setSupersedesId(undefined);
+      endManual();
       return true;
     },
-    [manualTextAId, manualTextBId, allTexts, commentLeft, commentRight, isFinal, saveManualJudgement, supersedesId, clearJudgedComments, raterId],
+    [manualTextAId, manualTextBId, allTexts, commentLeft, commentRight, isFinal, saveManualJudgement, supersedesId, clearJudgedComments, endManual, raterId],
   );
 
   const choose = useCallback(async (side: Side) => {
@@ -157,8 +172,9 @@ const Compare = () => {
   const revise = (j: Judgement) => {
     setComments(prev => ({
       ...prev,
-      ...Object.fromEntries(commentsOf(j).map(([id, text]) => [commentKey(id, j.id), prev[commentKey(id, j.id)] || text])),
+      ...Object.fromEntries(commentsOf(j).map(([id, text]) => [commentKey(id, j.id), prev[commentKey(id, j.id)] ?? text])),
     }));
+    if (isManualPair && !supersedesId) setResumePair([manualTextAId, manualTextBId]);
     setManualTextAId(String(j.textAId));
     setManualTextBId(String(j.textBId));
     setSupersedesId(j.id);
@@ -499,7 +515,7 @@ const Compare = () => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => { setManualActive(false); setManualTextAId(""); setManualTextBId(""); setSupersedesId(undefined); }}
+                onClick={endManual}
               >
                 Annuleren
               </Button>
