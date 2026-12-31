@@ -23,6 +23,7 @@ import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { knownNames } from "@/lib/known-names";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { comparisonCount, pairKey } from "@/lib/utils";
+import { groupsOnly, outlook, perTextOf } from "@/lib/per-text";
 import { MARK_MS } from "@/lib/constants";
 import type { Judgement } from "@/lib/db";
 
@@ -432,6 +433,12 @@ const Compare = () => {
     </div>
   );
 
+  const perText = perTextOf(assignment ?? undefined, allTexts.length);
+  // Net als het resultatenscherm op het echte gemiddelde: met een collega erbij kan dat hoger zijn dan het gekozen aantal
+  const counts = textProgress.map(t => t.comparisons);
+  const firstRound = groupsOnly(assignment ?? undefined, counts);
+  const expected = outlook(firstRound ? perText : counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length));
+
   // ─── Klaar: geen paren meer voor deze beoordelaar ───
   if (!order) {
     return (
@@ -442,13 +449,13 @@ const Compare = () => {
             <CardContent className="p-6 sm:p-10 space-y-5">
               {(received || reliabilityAdvice?.isReliable) && <Krul draw className="float-right ml-4 h-28 sm:h-40" />}
               <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight text-balance">
-                {reliabilityAdvice?.isReliable ? "Klaar: er is genoeg vergeleken" : "Klaar: er zijn geen paren meer voor jou"}
+                {reliabilityAdvice?.isReliable ? firstRound ? "Klaar: de eerste ronde zit erop" : "Klaar met vergelijken" : "Klaar: er zijn geen paren meer voor jou"}
               </h2>
               <p className="text-muted-foreground">
                 {received
                   ? "Maak nu het bestand met je oordelen en stuur het naar je collega."
                   : reliabilityAdvice?.isReliable
-                    ? "De teksten zijn gemiddeld 20 keer of vaker vergeleken. Volgens onderzoek is de rangorde dan meestal betrouwbaar. Een garantie is het niet."
+                    ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken. Je krijgt: ${expected.result.charAt(0).toLowerCase()}${expected.result.slice(1)}`
                     : `Er is nog niet genoeg vergeleken. ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
               </p>
               {!received && !reliabilityAdvice?.isReliable && <p className="text-sm text-muted-foreground">{guideline}</p>}
@@ -493,7 +500,7 @@ const Compare = () => {
           <Alert className="mb-4">
             <Krul className="!top-2.5 h-8" />
             <AlertDescription className="ml-2">
-              <strong>Er is genoeg vergeleken.</strong> Je kunt stoppen en de resultaten bekijken.
+              <strong>Klaar met vergelijken.</strong> Je kunt stoppen en de resultaten bekijken.
             </AlertDescription>
           </Alert>
         )}
@@ -582,7 +589,7 @@ const Compare = () => {
           )}
         />
         <p className="mt-3 text-sm text-muted-foreground text-center">
-          Je ziet opmerkingen terug bij de resultaten en in de leerlingfeedback. Ze tellen niet mee voor het cijfer.
+          Je ziet opmerkingen terug bij de resultaten en in de leerlingfeedback. Ze tellen niet mee voor de uitslag.
         </p>
 
         {!showManual && (

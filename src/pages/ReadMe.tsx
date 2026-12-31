@@ -38,11 +38,11 @@ const ReadMe = () => {
             <CardTitle>Snel aan de slag</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <p>In drie stappen van leerlingteksten naar cijfers:</p>
+            <p>In drie stappen van leerlingteksten naar een uitslag:</p>
             <ol className="list-decimal list-inside space-y-2">
-              <li><strong>Maak een opdracht aan</strong> — klik op "Nieuwe opdracht" en upload de teksten van je leerlingen.</li>
-              <li><strong>Vergelijk</strong> — je krijgt steeds twee teksten te zien. Klik op de betere. Herhaal dit tot het systeem aangeeft dat je kunt stoppen.</li>
-              <li><strong>Bekijk resultaten</strong> — het systeem berekent automatisch een rangorde met cijfers. Download als Excel of PDF.</li>
+              <li><strong>Maak een opdracht aan</strong>: klik op "Nieuwe opdracht", kies de teksten en kies hoe vaak je elke tekst wilt vergelijken. Je ziet vooraf hoeveel werk dat is.</li>
+              <li><strong>Vergelijk</strong>: je krijgt steeds twee teksten te zien. Klik op de betere. Ga door tot de app zegt dat je klaar bent.</li>
+              <li><strong>Bekijk de resultaten</strong>: na een eerste ronde zie je drie groepen, bij meer vergelijkingen een rangorde met cijfers. Je kunt ze downloaden als Excel of PDF.</li>
             </ol>
             <p className="text-sm text-muted-foreground mt-2">
               Dat is alles! Hieronder vind je uitgebreidere uitleg per onderdeel.
@@ -57,11 +57,13 @@ const ReadMe = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <p>
-              Schrijfopdrachten een eerlijk cijfer geven is moeilijk. Twee docenten die dezelfde tekst beoordelen, komen vaak tot een ander cijfer. Rubriceringen helpen, maar ze lossen het probleem niet volledig op: elke docent interpreteert criteria toch anders.
+              Twee docenten die dezelfde tekst beoordelen, komen vaak tot een ander cijfer. Met deze app geef je niet meteen een cijfer, maar kies je steeds: "welke van deze twee is beter?" Uit al die keuzes berekent de app hoe de teksten zich tot elkaar verhouden.
             </p>
-            <p>
-              Deze app gebruikt een methode die is gebaseerd op wat mensen van nature goed kunnen: <strong>vergelijken</strong>. In plaats van een tekst direct een punt te geven, kies je steeds: "welke van deze twee is beter?" Dat is makkelijker, consistenter en — bewezen door onderzoek — betrouwbaarder.
-            </p>
+            <ul className="list-disc list-inside space-y-1 text-muted-foreground">
+              <li><strong>Gratis</strong> en zonder account.</li>
+              <li><strong>De teksten blijven in je browser</strong> tot je ze zelf deelt.</li>
+              <li><strong>Het is wel werk.</strong> Een eerste ronde met 28 teksten is ongeveer 98 keuzes, naar schatting 3,5 tot 6,5 uur. Dat is niet per se sneller dan cijfers geven. Je kunt het over meer dagen verdelen.</li>
+            </ul>
             <p className="text-sm bg-muted/50 p-3 rounded-lg">
               <strong>Geschikt voor:</strong> elke schrijfopdracht waarbij je wilt weten hoe leerlingen zich tot elkaar verhouden — betogen, verhalen, verslagen, brieven, en meer.
             </p>
@@ -75,20 +77,20 @@ const ReadMe = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <p>
-              Bij vergelijkende beoordeling geef je <strong>niet direct een cijfer</strong>. In plaats daarvan vergelijk je steeds twee teksten en kies je welke beter is. Uit al die vergelijkingen berekent het systeem een betrouwbare rangorde.
+              Bij vergelijkende beoordeling geef je <strong>niet direct een cijfer</strong>. Je vergelijkt steeds twee teksten en kiest welke beter is. Uit al die vergelijkingen berekent de app een volgorde.
             </p>
 
             <div>
-              <h4 className="font-semibold mb-2">Waarom werkt dit beter dan cijfers geven?</h4>
+              <h4 className="font-semibold mb-2">Wat kun je ervan verwachten?</h4>
               <ul className="list-disc list-inside space-y-1 text-muted-foreground">
-                <li><strong>Eerlijker</strong> — je vergelijkt altijd met dezelfde maatstaf, omdat je twee teksten direct naast elkaar ziet.</li>
-                <li><strong>Betrouwbaarder</strong> — onderzoek toont aan dat mensen beter zijn in vergelijken dan in absoluut beoordelen.</li>
-                <li><strong>Sneller</strong> — je hoeft niet na te denken over rubrics of punten. Alleen: welke is beter?</li>
+                <li>Je hoeft geen punten te tellen: je zegt alleen welke tekst beter is.</li>
+                <li>Hoe vaker elke tekst aan de beurt komt, hoe steviger de uitslag. Helemaal zeker wordt het nooit.</li>
+                <li>Doe je het alleen, dan is het jouw oordeel. Een collega kan anders kiezen.</li>
               </ul>
             </div>
 
             <p className="text-sm bg-muted/50 p-3 rounded-lg">
-              <strong>Vuistregel:</strong> elke tekst moet gemiddeld ongeveer 20 keer vergeleken worden. Reken op tien keer zoveel vergelijkingen als er teksten zijn. Het systeem geeft aan wanneer er genoeg zijn gedaan.
+              <strong>In gewone woorden:</strong> stel dat je een klas op lengte wilt zetten, maar je mag steeds maar twee kinderen naast elkaar zien. Na een paar keer weet je wie bij de langen hoort en wie bij de korten. Voor de precieze plek in de rij moet je vaker kijken. En kinderen die bijna even lang zijn, blijven lastig.
             </p>
           </CardContent>
         </Card>
@@ -122,6 +124,21 @@ const ReadMe = () => {
                 <li><strong>Deel met collega</strong> — de bestandsnamen gaan niet mee. In een getypte tekst zelf blijven namen wel staan; je collega ziet ze op het scherm als [naam] en kan ze tonen. Alleen jouw opdracht en je eigen back-up onthouden welk bestand bij welke tekst hoort.</li>
                 <li>De app kan een naam missen, en een handschrift of de inhoud kan ook verraden wie het schreef.</li>
               </ul>
+            </div>
+
+            <div>
+              <h4 className="font-semibold mb-2">Hoe vaak vergelijken?</h4>
+              <p className="text-muted-foreground mb-2">
+                Met de schuif kies je hoe vaak elke tekst gemiddeld aan de beurt komt. Je ziet meteen het aantal keuzes, de geschatte tijd en wat je ervan mag verwachten.
+              </p>
+              <ul className="list-disc list-inside space-y-1 text-muted-foreground">
+                <li><strong>Minder dan 10 keer: eerste indruk.</strong> Je krijgt drie groepen en een lijst met twijfelgevallen. Geen cijfers, ook niet in de downloads. De app stelt 7 keer voor.</li>
+                <li><strong>10 tot 13 keer: redelijk beeld.</strong> Je krijgt een rangorde met cijfers. De cijfers geven alleen een richting.</li>
+                <li><strong>14 tot 20 keer: vrij stevig beeld.</strong> Ook dan zegt een klein verschil in cijfer weinig.</li>
+              </ul>
+              <p className="mt-2 text-muted-foreground">
+                Dit zijn schattingen uit onderzoek en een simulatie, geen belofte. Je krijgt elk paar maar één keer. Met 8 teksten kom je dus alleen tot 7 keer; voor meer heb je collega's nodig. Het aantal verander je later via "Meer" en dan "Aantal vergelijkingen" op het startscherm. Je keuzes blijven meetellen.
+              </p>
             </div>
 
             <div>
@@ -172,14 +189,14 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Opmerkingen</h4>
               <p className="text-muted-foreground">
-                Onder elke tekst kun je een korte opmerking typen (bijv. "goede opbouw" of "veel spelfouten"). Dit is optioneel en telt niet mee voor het cijfer. Je ziet de opmerkingen terug bij de resultaten per leerling en in de leerlingfeedback.
+                Onder elke tekst kun je een korte opmerking typen (bijv. "goede opbouw" of "veel spelfouten"). Dit is optioneel en telt niet mee voor de uitslag. Je ziet de opmerkingen terug bij de resultaten per leerling en in de leerlingfeedback.
               </p>
             </div>
 
             <div>
               <h4 className="font-semibold mb-2">Wanneer stoppen?</h4>
               <p className="text-muted-foreground">
-                Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, krijg je geen nieuwe paren meer en zie je een rode krul met <strong>"Klaar: er is genoeg vergeleken"</strong>. Je krijgt elk paar maar één keer. Bij minder dan 21 teksten zijn de paren op voordat er genoeg is vergeleken; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
+                Bovenaan zie je een voortgangsbalk. Is het gekozen aantal gehaald, dan krijg je geen nieuwe paren meer en zie je een rode krul met <strong>"Klaar"</strong>. Na een eerste ronde kun je echt stoppen, of bij de resultaten kiezen voor "Doorgaan voor cijfers". Je krijgt elk paar maar één keer. Bij een kleine groep kunnen de paren op zijn voordat het gekozen aantal is gehaald; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
               </p>
               <p className="mt-2 text-muted-foreground">
                 Ben je klaar en wil je een keuze herzien? Dat kan met "Mijn oordelen" bij de opdracht op het startscherm.
@@ -192,7 +209,7 @@ const ReadMe = () => {
                 <li>Kies altijd de betere tekst, ook als het verschil klein is. Gebruik "Gelijkwaardig" alleen als ze echt even goed zijn.</li>
                 <li>Wees consistent: gebruik dezelfde criteria bij elke vergelijking.</li>
                 <li>Je kunt tussendoor stoppen en later verder gaan — je voortgang wordt automatisch opgeslagen.</li>
-                <li>Maak je geen zorgen over fouten. Een enkel verkeerd oordeel heeft nauwelijks invloed op het eindresultaat.</li>
+                <li>Maak je geen zorgen over fouten. Eén verkeerd oordeel verandert de uitslag meestal weinig, en je kunt het herzien.</li>
               </ul>
             </div>
           </CardContent>
@@ -205,11 +222,18 @@ const ReadMe = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <p>
-              Klik op <strong>"Resultaten"</strong> bij een opdracht. Je ziet de rangorde van alle leerlingen met cijfers.
+              Klik op <strong>"Resultaten"</strong> bij een opdracht. Wat je ziet, hangt af van hoe vaak de teksten zijn vergeleken.
             </p>
 
             <div>
-              <h4 className="font-semibold mb-2">Wat zie je?</h4>
+              <h4 className="font-semibold mb-2">Na een eerste ronde: drie groepen</h4>
+              <p className="text-muted-foreground">
+                Is elke tekst gemiddeld minder dan 10 keer vergeleken, dan zie je een bovenste, middelste en onderste groep, zonder cijfers. Bij "Twijfel" ligt de tekst dicht bij de grens met een andere groep: lees die nog eens. In nagespeelde klassen stonden ongeveer 6 van de 10 teksten in de goede groep, met gokken zijn dat er 3. Gebruik de groepen dus als startpunt, bijvoorbeeld om te kiezen welke teksten je nog eens leest. Opdrachten van voor deze keuze houden hun cijfers, zolang je het aantal niet wijzigt.
+              </p>
+            </div>
+
+            <div>
+              <h4 className="font-semibold mb-2">Vanaf gemiddeld 10 keer: rangorde en cijfers</h4>
               <ul className="list-disc list-inside space-y-2 text-muted-foreground">
                 <li>
                   <strong>Rangorde</strong> — alle teksten gesorteerd van best naar minst goed. Klik op een naam om de tekst zelf te lezen, met alle vergelijkingen en opmerkingen.
@@ -231,19 +255,19 @@ const ReadMe = () => {
 
             <div>
               <h4 className="font-semibold mb-2">Betrouwbaarheid</h4>
-              <p className="text-muted-foreground mb-2">Bovenaan zie je of er genoeg is vergeleken. De richtlijn van 20 keer per tekst komt uit onderzoek: de rangorde is dan meestal betrouwbaar, maar een garantie is het niet.</p>
+              <p className="text-muted-foreground mb-2">Bovenaan zie je of het gekozen aantal is gehaald. Meer vergelijkingen maken de uitslag steviger, maar een garantie is er nooit.</p>
               <ul className="space-y-2">
                 <li className="flex items-start gap-2">
                   <CheckCircle className="w-5 h-5 text-secondary flex-shrink-0 mt-0.5" />
-                  <span className="text-muted-foreground"><strong>Er is genoeg vergeleken</strong> — de teksten zijn gemiddeld 20 keer of vaker vergeleken en alle teksten hangen via vergelijkingen met elkaar samen.</span>
+                  <span className="text-muted-foreground"><strong>Eerste ronde klaar</strong> of <strong>Klaar met vergelijken</strong>: het gekozen aantal is gehaald en alle teksten hangen via vergelijkingen met elkaar samen.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <AlertCircle className="w-5 h-5 text-foreground flex-shrink-0 mt-0.5" />
-                  <span className="text-muted-foreground"><strong>Redelijke uitslag</strong> — elke tekst is minstens 14 keer vergeleken. De rangorde is bruikbaar, maar met meer vergelijkingen wordt hij zekerder.</span>
+                  <span className="text-muted-foreground"><strong>Bijna klaar</strong>: elke tekst zit dicht bij het gekozen aantal. De rangorde is bruikbaar, maar met meer vergelijkingen wordt hij zekerder.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <AlertCircle className="w-5 h-5 text-foreground flex-shrink-0 mt-0.5" />
-                  <span className="text-muted-foreground"><strong>Voorlopige uitslag</strong> — er zijn nog te weinig vergelijkingen. Klik op "Verder vergelijken". Zie je die knop niet, dan heb je alle paren gehad. Er staat dan bij wat nog helpt, bijvoorbeeld een collega laten meebeoordelen.</span>
+                  <span className="text-muted-foreground"><strong>Tussenstand</strong> of <strong>Voorlopige uitslag</strong>: er zijn nog te weinig vergelijkingen. Klik op "Verder vergelijken". Zie je die knop niet, dan heb je alle paren gehad. Er staat dan bij wat nog helpt, bijvoorbeeld een collega laten meebeoordelen.</span>
                 </li>
               </ul>
             </div>
@@ -264,7 +288,7 @@ const ReadMe = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <p>
-              Je kunt dezelfde set teksten met meerdere collega's beoordelen. Dat maakt de resultaten nog betrouwbaarder — en je ziet achteraf precies wie wat beoordeeld heeft en waar jullie het oneens zijn.
+              Je kunt dezelfde set teksten met meerdere collega's beoordelen. Dan hangt de uitslag minder af van de smaak van één docent, en je ziet achteraf precies wie wat beoordeeld heeft en waar jullie het oneens zijn.
             </p>
 
             <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
@@ -379,15 +403,15 @@ const ReadMe = () => {
           <CardContent className="space-y-4">
             <div>
               <p className="font-semibold">Hoeveel vergelijkingen moet ik doen?</p>
-              <p className="text-sm text-muted-foreground">Gemiddeld ongeveer 20 per tekst. Elke vergelijking telt voor twee teksten, dus bij 25 leerlingen zijn dat er samen zo'n 250. Met twee beoordelaars doet ieder er ongeveer 125. Bij 1 à 2 minuten per vergelijking is dat 2 tot 4 uur per persoon. Het systeem geeft automatisch aan wanneer je kunt stoppen.</p>
+              <p className="text-sm text-muted-foreground">Dat kies je zelf. Elke vergelijking telt voor twee teksten: 28 teksten elk gemiddeld 7 keer is 98 keuzes, 10 keer is 140 en 20 keer is 280. Reken op 2 tot 4 minuten per keuze; korte teksten gaan sneller. Met een collega erbij doet ieder ongeveer de helft.</p>
             </div>
             <div>
               <p className="font-semibold">Wat als ik per ongeluk de verkeerde kies?</p>
-              <p className="text-sm text-muted-foreground">Geen probleem. Het systeem is robuust: één foutje heeft nauwelijks invloed als je genoeg vergelijkingen maakt. Gewoon doorgaan.</p>
+              <p className="text-sm text-muted-foreground">Klik onder de vraag op "Ongedaan maken", of herzie de keuze later via "Mijn oordelen".</p>
             </div>
             <div>
               <p className="font-semibold">Worden mijn gegevens ergens opgeslagen?</p>
-              <p className="text-sm text-muted-foreground">Nee. Alle data staat alleen in je eigen browser. Er wordt niets naar een server gestuurd. Als je je browsergegevens wist, zijn je gegevens weg — maak dus regelmatig een back-up via "Meer" en dan "Maak back-up" bij de opdracht op het startscherm.</p>
+              <p className="text-sm text-muted-foreground">Alleen in je eigen browser. De app stuurt je teksten en keuzes niet naar een server. Als je je browsergegevens wist, zijn je gegevens weg — maak dus regelmatig een back-up via "Meer" en dan "Maak back-up" bij de opdracht op het startscherm.</p>
             </div>
             <div>
               <p className="font-semibold">Kan ik de app op mijn telefoon gebruiken?</p>
@@ -403,7 +427,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Hoe nauwkeurig zijn de cijfers?</p>
-              <p className="text-sm text-muted-foreground">Na genoeg vergelijkingen is de rangorde meestal betrouwbaar. De precieze cijfers (bijv. 7,2 vs 7,3) zijn minder exact — kijk vooral naar de rangorde en de labels.</p>
+              <p className="text-sm text-muted-foreground">Niet op de tiende. In nagespeelde klassen zat bij 10 keer per tekst ongeveer 1 op de 6 cijfers er meer dan een heel punt naast, bij 20 keer ongeveer 1 op de 11. Kijk vooral naar de rangorde en de labels en houd je eigen oordeel ernaast.</p>
             </div>
             <div>
               <p className="font-semibold">Mijn collega kan het bestand niet importeren — wat nu?</p>
@@ -425,9 +449,9 @@ const ReadMe = () => {
             <ul className="list-disc list-inside space-y-2 text-muted-foreground">
               <li><strong>Wees consistent</strong> — beoordeel alle paren op dezelfde criteria. Bedenk van tevoren wat je belangrijk vindt (bijv. inhoud, structuur, taalgebruik).</li>
               <li><strong>Kies altijd</strong> — probeer altijd een voorkeur aan te geven, ook als het verschil klein is. "Gelijkwaardig" is alleen voor teksten die echt even goed zijn.</li>
-              <li><strong>Niet te lang nadenken</strong> — je eerste indruk is vaak de juiste. Besteed niet meer dan 1-2 minuten per vergelijking.</li>
+              <li><strong>Blijf niet hangen</strong>: is het verschil klein, kies dan de tekst die je net iets beter vindt.</li>
               <li><strong>Verdeel het over meerdere sessies</strong> — zo blijf je scherp. Je kunt tussendoor pauzeren; je voortgang wordt bewaard.</li>
-              <li><strong>Werk samen</strong> — meerdere beoordelaars maken het resultaat betrouwbaarder. Met twee beoordelaars doet ieder de helft van de vergelijkingen.</li>
+              <li><strong>Werk samen</strong> — met meer beoordelaars hangt het resultaat minder af van één persoon. Met twee beoordelaars doet ieder de helft van de vergelijkingen.</li>
             </ul>
           </CardContent>
         </Card>
@@ -439,11 +463,11 @@ const ReadMe = () => {
           </CardHeader>
           <CardContent className="space-y-3">
             <ul className="list-disc list-inside space-y-2 text-muted-foreground">
-              <li>Alle data wordt <strong>lokaal in je browser</strong> opgeslagen. Er is geen server, geen account, geen cloud.</li>
+              <li>Alle data wordt <strong>lokaal in je browser</strong> opgeslagen. Er is geen account en de app stuurt je teksten nergens heen.</li>
               <li>Niemand anders kan bij je gegevens, tenzij je ze zelf exporteert en deelt.</li>
-              <li>Als je je browsergegevens wist, zijn je gegevens weg. Maak regelmatig een back-up.</li>
+              <li>Als je je browsergegevens wist, zijn je gegevens weg. Ook een browser kan ze opruimen als je lang niet komt. Maak regelmatig een back-up.</li>
               <li>Foto's nemen veel ruimte in, ook in een back-up of deelbestand: reken op ongeveer een halve MB per blad. Is het bestand te groot om te mailen, deel het dan via Teams.</li>
-              <li>De app werkt ook offline (na de eerste keer laden).</li>
+              <li>Voor het openen van de app heb je internet nodig.</li>
             </ul>
           </CardContent>
         </Card>

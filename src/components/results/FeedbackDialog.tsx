@@ -10,9 +10,10 @@ interface FeedbackDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onExport: (showGrades: boolean) => void;
+  withGrades: boolean; // na een eerste ronde zijn er nog geen cijfers
 }
 
-export function FeedbackDialog({ open, onOpenChange, onExport }: FeedbackDialogProps) {
+export function FeedbackDialog({ open, onOpenChange, onExport, withGrades }: FeedbackDialogProps) {
   const [showGrades, setShowGrades] = useState(true);
 
   return (
@@ -25,7 +26,7 @@ export function FeedbackDialog({ open, onOpenChange, onExport }: FeedbackDialogP
           <p className="text-sm text-muted-foreground">
             Download één PDF met per leerling de opmerkingen die je tijdens het vergelijken typte.
           </p>
-          <div className="flex items-center gap-2">
+          {withGrades && <div className="flex items-center gap-2">
             <Checkbox
               id="feedback-grades"
               checked={showGrades}
@@ -34,7 +35,7 @@ export function FeedbackDialog({ open, onOpenChange, onExport }: FeedbackDialogP
             <Label htmlFor="feedback-grades" className="text-sm cursor-pointer">
               Zet cijfer, label en rang erbij
             </Label>
-          </div>
+          </div>}
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Annuleren

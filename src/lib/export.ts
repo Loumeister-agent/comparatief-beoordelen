@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { COMPARISONS_TARGET } from './constants';
+import { doubtText, GROUPS, type GroupPlace } from './groups';
+import { gradeCaution, GRADES_FROM } from './per-text';
 import { fileNameOf, formatGrade } from './utils';
 
 export interface ExportData {
@@ -18,9 +19,13 @@ export interface ExportData {
   comments?: string;
   infit?: number;
   infitLabel?: string;
+  place?: GroupPlace;       // eerste ronde: groep in plaats van rang, cijfer en scores
 }
 
 const csvText = (value: string) => /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+
+const firstRound = (data: ExportData[]) => data.some(d => d.place);
+const FIRST_ROUND_NOTE = `Eerste ronde: drie groepen, nog geen cijfers. Bij twijfel ligt de tekst dicht bij een grens. Cijfers geeft de app vanaf gemiddeld ${GRADES_FROM} vergelijkingen per tekst.`;
 
 /**
  * Export results to CSV
@@ -29,20 +34,22 @@ export function exportToCSV(data: ExportData[], assignmentTitle: string) {
   const hasAnchored = data.some(d => d.anchoredGrade != null);
   const hasFileNames = data.some(d => fileNameOf(d));
   const headers = [
-    'Tekst', ...(hasFileNames ? ['Bestandsnaam'] : []), 'Rang', 'Label', 'Cijfer',
-    ...(hasAnchored ? ['Geijkt cijfer'] : []),
-    'Theta', 'SE', 'Betrouwbaarheid', 'Aantal beoordelingen', 'Opmerkingen'
+    'Tekst', ...(hasFileNames ? ['Bestandsnaam'] : []),
+    ...(firstRound(data) ? ['Groep', 'Twijfel'] : ['Rang', 'Label', 'Cijfer', ...(hasAnchored ? ['Geijkt cijfer'] : []), 'Theta', 'SE', 'Betrouwbaarheid']),
+    'Aantal beoordelingen', 'Opmerkingen'
   ];
   const rows = data.map(d => [
     csvText(d.anonymizedName),
     ...(hasFileNames ? [csvText(fileNameOf(d))] : []),
-    d.rank,
-    d.label,
-    csvText(formatGrade(d.grade)),
-    ...(hasAnchored ? [d.anchoredGrade != null ? csvText(formatGrade(d.anchoredGrade)) : ''] : []),
-    d.theta.toFixed(3),
-    d.standardError.toFixed(3),
-    d.reliability,
+    ...(d.place ? [GROUPS[d.place.group], doubtText(d.place)] : [
+      d.rank,
+      d.label,
+      csvText(formatGrade(d.grade)),
+      ...(hasAnchored ? [d.anchoredGrade != null ? csvText(formatGrade(d.anchoredGrade)) : ''] : []),
+      d.theta.toFixed(3),
+      d.standardError.toFixed(3),
+      d.reliability,
+    ]),
     d.judgementCount,
     d.comments ? `"${d.comments.replace(/"/g, '""')}"` : ''
   ]);
@@ -57,13 +64,14 @@ export function exportToCSV(data: ExportData[], assignmentTitle: string) {
 /**
  * Export results to Excel
  */
-export async function exportToXLSX(data: ExportData[], assignmentTitle: string, gradeBase = 7) {
+export async function exportToXLSX(data: ExportData[], assignmentTitle: string, perText: number, gradeBase = 7) {
   const ExcelJS = (await import('exceljs')).default;
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Resultaten');
 
   const hasAnchored = data.some(d => d.anchoredGrade != null);
   const hasFileNames = data.some(d => fileNameOf(d));
+  const groups = firstRound(data);
   // Echte getallen, zodat Excel ermee rekent en in het Nederlands een komma toont
   const number = (value: number, digits: number) => Number.isFinite(value) ? Number(value.toFixed(digits)) : String(value);
   const grade = { numFmt: '0.0' };
@@ -71,13 +79,18 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string, 
   worksheet.columns = [
     { header: 'Tekst', key: 'tekst', width: 20 },
     ...(hasFileNames ? [{ header: 'Bestandsnaam', key: 'bestandsnaam', width: 30 }] : []),
-    { header: 'Rang', key: 'rang', width: 10 },
-    { header: 'Label', key: 'label', width: 15 },
-    { header: 'Cijfer', key: 'cijfer', width: 10, style: grade },
-    ...(hasAnchored ? [{ header: 'Geijkt cijfer', key: 'geijktCijfer', width: 12, style: grade }] : []),
-    { header: 'Theta', key: 'theta', width: 10, style: score },
-    { header: 'SE', key: 'se', width: 10, style: score },
-    { header: 'Betrouwbaarheid', key: 'betrouwbaarheid', width: 20 },
+    ...(groups ? [
+      { header: 'Groep', key: 'groep', width: 18 },
+      { header: 'Twijfel', key: 'twijfel', width: 30 },
+    ] : [
+      { header: 'Rang', key: 'rang', width: 10 },
+      { header: 'Label', key: 'label', width: 15 },
+      { header: 'Cijfer', key: 'cijfer', width: 10, style: grade },
+      ...(hasAnchored ? [{ header: 'Geijkt cijfer', key: 'geijktCijfer', width: 12, style: grade }] : []),
+      { header: 'Theta', key: 'theta', width: 10, style: score },
+      { header: 'SE', key: 'se', width: 10, style: score },
+      { header: 'Betrouwbaarheid', key: 'betrouwbaarheid', width: 20 },
+    ]),
     { header: 'Aantal beoordelingen', key: 'aantalBeoordelingen', width: 20 },
     { header: 'Opmerkingen', key: 'opmerkingen', width: 30 }
   ];
@@ -86,29 +99,32 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string, 
     worksheet.addRow({
       tekst: d.anonymizedName,
       ...(hasFileNames ? { bestandsnaam: fileNameOf(d) } : {}),
-      rang: d.rank,
-      label: d.label,
-      cijfer: number(d.grade, 1),
-      ...(hasAnchored ? { geijktCijfer: d.anchoredGrade != null ? number(d.anchoredGrade, 1) : '' } : {}),
-      theta: number(d.theta, 3),
-      se: number(d.standardError, 3),
-      betrouwbaarheid: d.reliability,
+      ...(d.place ? { groep: GROUPS[d.place.group], twijfel: doubtText(d.place) } : {
+        rang: d.rank,
+        label: d.label,
+        cijfer: number(d.grade, 1),
+        ...(hasAnchored ? { geijktCijfer: d.anchoredGrade != null ? number(d.anchoredGrade, 1) : '' } : {}),
+        theta: number(d.theta, 3),
+        se: number(d.standardError, 3),
+        betrouwbaarheid: d.reliability,
+      }),
       aantalBeoordelingen: d.judgementCount,
       opmerkingen: d.comments || ''
     });
   });
 
-  for (const key of ['theta', 'se']) worksheet.getRow(1).getCell(key).note = 'Uitleg staat op het tabblad Uitleg.';
+  if (!groups) for (const key of ['theta', 'se']) worksheet.getRow(1).getCell(key).note = 'Uitleg staat op het tabblad Uitleg.';
 
   // Tweede blad: de kolomkoppen zelf blijven gelijk, want het importeren leest die
+  const caution = gradeCaution(data.map(d => d.judgementCount));
   const explanation = workbook.addWorksheet('Uitleg');
   explanation.columns = [{ width: 24 }, { width: 100 }];
-  explanation.addRows([
-    ['Cijfer', 'Vergelijkt de teksten met elkaar: de gemiddelde tekst krijgt een ' + formatGrade(gradeBase) + '.'],
+  explanation.addRows(groups ? [['Groep', FIRST_ROUND_NOTE]] : [
+    ['Cijfer', 'Vergelijkt de teksten met elkaar: de gemiddelde tekst krijgt een ' + formatGrade(gradeBase) + '.' + (caution ? ` ${caution}` : '')],
     ...(hasAnchored ? [['Geijkt cijfer', 'Cijfer omgerekend met de cijfers die je hebt vastgezet.']] : []),
     ['Theta', 'Score waaruit het cijfer is berekend. Hoger is beter; het gemiddelde is 0.'],
     ['SE', 'Onzekerheid van die score. Lager is zekerder.'],
-    ['Betrouwbaarheid', `Of de tekst vaak genoeg is vergeleken. De richtlijn uit onderzoek is ${COMPARISONS_TARGET} keer; dat is geen garantie.`],
+    ['Betrouwbaarheid', `Of het doel voor deze opdracht is gehaald: elke tekst gemiddeld ${perText} keer vergelijken. Dat is geen garantie.`],
   ]);
 
   const buffer = await workbook.xlsx.writeBuffer();
@@ -134,18 +150,26 @@ export function exportToPDF(data: ExportData[], assignmentTitle: string) {
   doc.setFontSize(12);
   doc.text('Vergelijkende beoordeling - Resultaten', 14, 28);
 
+  const groups = firstRound(data);
+  const note = groups ? FIRST_ROUND_NOTE : gradeCaution(data.map(d => d.judgementCount));
+  doc.setFontSize(10);
+  const noteLines: string[] = note ? doc.splitTextToSize(note, 180) : [];
+  if (note) doc.text(noteLines, 14, 35);
+
   // Table
   const hasAnchored = data.some(d => d.anchoredGrade != null);
-  const pdfHeaders = ['Tekst', 'Rang', 'Label', 'Cijfer'];
-  if (hasAnchored) pdfHeaders.push('Geijkt cijfer');
-  pdfHeaders.push('Betrouwbaarheid', 'Opmerkingen');
+  const pdfHeaders = groups
+    ? ['Tekst', 'Groep', 'Twijfel', 'Opmerkingen']
+    : ['Tekst', 'Rang', 'Label', 'Cijfer', ...(hasAnchored ? ['Geijkt cijfer'] : []), 'Betrouwbaarheid', 'Opmerkingen'];
 
   autoTable(doc, {
-    startY: 35,
+    startY: 35 + noteLines.length * 5,
     head: [pdfHeaders],
     body: data.map(d => {
+      const name = [d.anonymizedName, fileNameOf(d)].filter(Boolean).join('\n');
+      if (d.place) return [name, GROUPS[d.place.group], doubtText(d.place), d.comments || ''];
       const row = [
-        [d.anonymizedName, fileNameOf(d)].filter(Boolean).join('\n'),
+        name,
         d.rank.toString(),
         d.label,
         formatGrade(d.grade),

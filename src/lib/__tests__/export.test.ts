@@ -40,7 +40,7 @@ it('laat de kolom weg als de naam al in de tekst staat', async () => {
 });
 
 it('zet in Excel getallen, bestandsnamen en uitleg, en blijft te importeren', async () => {
-  await exportToXLSX(rows, 'Verzonnen');
+  await exportToXLSX(rows, 'Verzonnen', 20);
   const buffer = await read(blob);
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buffer);
@@ -57,4 +57,25 @@ it('zet in Excel getallen, bestandsnamen en uitleg, en blijft te importeren', as
   await importResultsFromXLSX(new File([buffer], 'Verzonnen_resultaten.xlsx'));
   expect((await db.scores.orderBy('rank').toArray()).map(s => [s.grade, s.theta, s.standardError]))
     .toEqual([[7.5, 1.235, 0.7], [6, 1.235, 0.7]]);
+});
+
+it('zet na een eerste ronde groepen en geen cijfer, rang of score in CSV en Excel', async () => {
+  const groups = rows.map((r, i) => ({ ...r, place: { group: i, doubt: i ? [0] : [] } }));
+  exportToCSV(groups, 'Verzonnen');
+  const csv = new TextDecoder().decode(await read(blob));
+  expect(csv.split('\n')).toEqual([
+    'Tekst,Bestandsnaam,Groep,Twijfel,Aantal beoordelingen,Opmerkingen',
+    'Tekst 1,"verzonnen, a",Bovenste groep,,5,',
+    'Tekst 2,verzonnen-b,Middelste groep,Bovenste of middelste groep,5,',
+  ]);
+
+  await exportToXLSX(groups, 'Verzonnen', 7);
+  const buffer = await read(blob);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer);
+  const cells: string[] = [];
+  wb.eachSheet(s => s.eachRow(r => r.eachCell(c => { cells.push(String(c.value)); })));
+  expect(cells).toEqual(expect.arrayContaining(['Groep', 'Bovenste groep', 'Bovenste of middelste groep']));
+  expect(cells.filter(c => /^(Cijfer|Rang|Label|Theta|SE|7\.5|6|1\.235|0\.7)$/.test(c))).toEqual([]);
+  await expect(importResultsFromXLSX(new File([buffer], 'x.xlsx'))).rejects.toThrow('eerste ronde');
 });

@@ -14,6 +14,8 @@ import { getEffectiveJudgements, getOwnJudgements } from "@/lib/effective-judgem
 import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
 import { isConnected } from "@/lib/graph";
+import { byGroup, placeInGroups } from "@/lib/groups";
+import { groupsOnly, perTextOf } from "@/lib/per-text";
 import { comparisonLabel, countRaters, getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF } from "@/lib/export";
 import { exportDataset } from "@/lib/exportImport";
@@ -119,15 +121,16 @@ export function useResultsData() {
 
       // Count judgements + aggregate comments/feedback per text
       const raterId = raterIdFor(currentName(id));
-      const { counted, counts, open, expected } = getProgress(texts, allJudgements, raterId);
+      const perText = perTextOf(assign, texts.length);
+      const { counted, counts, open, expected } = getProgress(texts, allJudgements, raterId, perText);
       setRaterCount(countRaters(counted));
       setOwn({
         canContinue: open.length > 0,
         left: expected - counted.length,
         judged: allJudgements.some(j => j.raterId === raterId && !j.isFinal),
-        help: whatHelps(texts, allJudgements, raterId, isReceived(id)),
+        help: whatHelps(texts, allJudgements, raterId, isReceived(id), perText),
       });
-      const groupDone = getReliabilityStatus(counts, graphConnected) === "reliable";
+      const groupDone = getReliabilityStatus(counts, graphConnected, perText) === "reliable";
       const judgementCounts = new Map(texts.map((t, i) => [t.id!, counts[i]]));
       const commentsMap = new Map<number, string[]>();
       const feedbackMap = new Map<number, { text: string; raterName?: string }[]>();
@@ -180,6 +183,9 @@ export function useResultsData() {
       const shown = bt.map(r => roundGrade(anchoredMap.get(r.textId) ?? r.grade));
       const labels = gradeLabels(shown);
 
+      // Eerste ronde: groepen in plaats van cijfers, op het scherm en in elke download
+      const places = groupsOnly(assign, counts) ? placeInGroups(bt) : null;
+
       // Map to export format
       const exportData: ExportData[] = bt.map((r, i) => {
         const text = texts.find((t) => t.id === r.textId)!;
@@ -195,15 +201,16 @@ export function useResultsData() {
           anchoredGrade: anchoredRaw !== undefined ? roundGrade(anchoredRaw) : undefined,
           theta: r.theta,
           standardError: r.standardError,
-          reliability: comparisonLabel(judgementCounts.get(r.textId) ?? 0, groupDone),
+          reliability: comparisonLabel(judgementCounts.get(r.textId) ?? 0, groupDone, perText),
           judgementCount: judgementCounts.get(text.id!) ?? 0,
           comments: comments ? comments.join(' | ') : undefined,
           infit: r.infit,
           infitLabel: r.infitLabel,
+          place: places?.[i],
         };
       });
 
-      setResults(exportData);
+      setResults(places ? byGroup(exportData) : exportData);
 
       // Persist scores
       await db.scores.where("assignmentId").equals(id).delete();
@@ -216,7 +223,7 @@ export function useResultsData() {
           rank: r.rank,
           label: labels[i],
           grade: r.grade,
-          reliability: comparisonLabel(judgementCounts.get(r.textId) ?? 0, groupDone),
+          reliability: comparisonLabel(judgementCounts.get(r.textId) ?? 0, groupDone, perText),
           calculatedAt: new Date(),
         });
       }
@@ -272,7 +279,7 @@ export function useResultsData() {
       if (format === "csv") {
         exportToCSV(results, assignment.title);
       } else if (format === "xlsx") {
-        await exportToXLSX(results, assignment.title, gradingConfig.base);
+        await exportToXLSX(results, assignment.title, perTextOf(assignment, results.length), gradingConfig.base);
       } else {
         exportToPDF(results, assignment.title);
       }
@@ -306,7 +313,7 @@ export function useResultsData() {
       comments: r.textId != null ? (feedbackData.get(r.textId) ?? []) : [],
     }));
     const hasMultipleRaters = (raterAnalysis?.uniqueRaterCount ?? 0) > 1;
-    const success = exportFeedbackPDF(students, assignment.title, hasMultipleRaters, showGrades);
+    const success = exportFeedbackPDF(students, assignment.title, hasMultipleRaters, showGrades && !results.some(r => r.place));
     if (success) {
       toast({ title: "Leerlingfeedback staat bij je downloads" });
     } else {

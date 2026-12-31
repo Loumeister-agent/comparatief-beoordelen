@@ -14,6 +14,8 @@ import { boxesFor, coverPhoto, isStorageFull, rotateBox, rotatePhoto, STORAGE_FU
 import { PageImage } from '@/components/compare/PhotoPages';
 import { CoverCheck, type Sheet } from '@/components/upload/CoverCheck';
 import { useToast } from '@/hooks/use-toast';
+import { PerTextChoice } from '@/components/PerTextChoice';
+import { minPerText, suggestedPerText } from '@/lib/per-text';
 import { HeaderNav } from '@/components/HeaderNav';
 
 const isPhoto = (file: File) => /\.(jpe?g|png|pdf)$/i.test(file.name);
@@ -31,6 +33,9 @@ const Upload = () => {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const names = parseNames(namesText);
+  const [chosenPerText, setChosenPerText] = useState<number | null>(null); // null: het voorstel
+  const textCount = mode === 'upload' ? items.length : names.length;
+  const perText = Math.max(minPerText(textCount), chosenPerText ?? suggestedPerText(textCount));
   const [uploading, setUploading] = useState(false);
   // Gelezen inhoud per bestand; null = niet te lezen
   const [parsed, setParsed] = useState(new Map<File, ParseResult | null>());
@@ -184,6 +189,7 @@ const Upload = () => {
           title: title.trim(),
           genre: genre.trim() || 'Algemeen',
           leerdoel: leerdoel.trim() || undefined,
+          comparisonsPerText: perText,
           createdAt: new Date(),
           updatedAt: new Date()
         });
@@ -374,6 +380,8 @@ const Upload = () => {
                 )}
               </TabsContent>
             </Tabs>
+
+            {textCount >= 2 && <PerTextChoice texts={textCount} value={perText} onChange={setChosenPerText} />}
 
             <div>
               <button

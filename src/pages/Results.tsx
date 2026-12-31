@@ -14,6 +14,9 @@ import { AnchorInfoCard } from "@/components/results/AnchorInfoCard";
 import { ResultsTable } from "@/components/results/ResultsTable";
 import { AnchorDialog } from "@/components/results/AnchorDialog";
 import { FeedbackDialog } from "@/components/results/FeedbackDialog";
+import { GroupsCard } from "@/components/results/GroupsCard";
+import { PerTextDialog } from "@/components/PerTextDialog";
+import { perTextOf } from "@/lib/per-text";
 import { GradeLine } from "@/components/results/GradeLine";
 import { clashKey } from "@/lib/shared-file";
 
@@ -43,6 +46,7 @@ const Results = () => {
   } = useResultsData();
 
   // Local UI state
+  const [perTextOpen, setPerTextOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [clashHidden, setClashHidden] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<ExportData | null>(null);
@@ -69,6 +73,8 @@ const Results = () => {
     setClashHidden(true);
   };
 
+  const groups = results.some(r => r.place);
+
   return (
     <div className="min-h-screen">
       <div>
@@ -89,6 +95,8 @@ const Results = () => {
       <div className="max-w-6xl mx-auto px-4 sm:px-8 pt-3 pb-12 space-y-6">
         <ReliabilityCard
           results={results}
+          perText={perTextOf(assignment ?? undefined, results.length)}
+          onMore={() => setPerTextOpen(true)}
           graphConnected={connected === true}
           allPairsJudged={allPairsJudged}
           raterCount={raterCount}
@@ -104,6 +112,7 @@ const Results = () => {
           </div>
         )}
 
+        {groups ? <GroupsCard results={results} onSelectStudent={setSelectedStudent} /> : <>
         <GradeLine results={results} onSelectStudent={setSelectedStudent} />
 
         <AnchorInfoCard anchors={anchors} results={results} onClearAll={clearAllAnchors} />
@@ -116,6 +125,7 @@ const Results = () => {
           onSelectStudent={setSelectedStudent}
           onOpenAnchorDialog={openAnchorDialog}
         />
+        </>}
 
         <div className="flex flex-wrap gap-2 no-print">
           <Button variant="outline" onClick={() => handleExport("xlsx")}>
@@ -166,11 +176,20 @@ const Results = () => {
         onOpenChange={(open) => !open && setSelectedStudent(null)}
       />
 
+      <PerTextDialog
+        assignmentId={assignment?.id ?? 0}
+        open={perTextOpen}
+        onOpenChange={setPerTextOpen}
+        onSaved={() => navigate(`/compare/${assignment?.id}`)}
+        forGrades
+      />
+
       {/* Feedback Export Dialog */}
       <FeedbackDialog
         open={feedbackDialogOpen}
         onOpenChange={setFeedbackDialogOpen}
         onExport={handleExportFeedback}
+        withGrades={!groups}
       />
 
       {/* Anchor Setting Dialog */}

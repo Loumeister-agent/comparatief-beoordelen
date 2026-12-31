@@ -79,7 +79,7 @@ it('biedt elk paar één keer aan, telt door en eindigt met een weg naar de resu
   }
   await screen.findByText('Klaar: er zijn geen paren meer voor jou');
   screen.getByText(/Laat ook een collega meebeoordelen\. Klik daarvoor op het startscherm op "Deel met collega"/);
-  screen.getByText(comparisonAdvice(6, 1));
+  screen.getByText(comparisonAdvice(6, 1, 20));
   screen.getByRole('button', { name: 'Bekijk resultaten' });
   const pairs = (await db.judgements.toArray()).map(j => pairKey(j.textAId, j.textBId));
   expect(new Set(pairs).size).toBe(15);
@@ -132,12 +132,12 @@ it('noemt een groep pas betrouwbaar als het resultatenscherm dat ook doet', asyn
     await setup(6, Array.from({ length: raters }, (_, r) => pairs.map(([a, b], i) => vote(`rater-${r}`, a, b, (i + r) % 3 ? 'A' : 'B', i))).flat());
     openCompare();
     await waitFor(() => counter());
-    const compareReliable = !!screen.queryByText(/er is genoeg vergeleken/i);
+    const compareReliable = !!screen.queryByText(/klaar met vergelijken/i);
     seen.add(compareReliable);
     cleanup();
     render(at('/results/1', '/results/:assignmentId', createElement(Results)));
     await screen.findByText('Rangorde');
-    expect(!!screen.queryByText('Er is genoeg vergeleken')).toBe(compareReliable);
+    expect(!!screen.queryByText('Klaar met vergelijken')).toBe(compareReliable);
     cleanup();
   }
   expect(seen.size).toBe(2);
@@ -218,7 +218,7 @@ it('verlaagt het aantal vergelijkingen niet na eindoordelen: de keuzes van beide
   expect(await load()).toEqual(enough);
   cleanup();
   openCompare();
-  await screen.findByText('Klaar: er is genoeg vergeleken');
+  await screen.findByText('Klaar met vergelijken');
   expect(counter()).toBe('110 vergelijkingen');
 });
 
@@ -264,4 +264,65 @@ it('laat het label het geijkte en afgeronde cijfer volgen, zonder de cijfers te 
       "5.2 4 Ondergemiddeld",
     ]
   `);
+});
+
+const allPairs = (n: number) => Array.from({ length: n }, (_, a) => Array.from({ length: n - 1 - a }, (_, k) => [a + 1, a + k + 2])).flat();
+
+it('geeft na een eerste ronde drie groepen, zonder cijfers of scores op het scherm, en stopt met vergelijken', async () => {
+  await setup(9, allPairs(9).map(([a, b], i) => vote('rater-sam', a, b, 'A', i)));
+  await db.assignments.update(1, { comparisonsPerText: 8 });
+  openCompare();
+  await screen.findByText('Klaar: de eerste ronde zit erop');
+  cleanup();
+  const { container } = render(at('/results/1', '/results/:assignmentId', createElement(Results)));
+  await screen.findByText('Eerste ronde klaar');
+  for (const group of ['Bovenste groep', 'Middelste groep', 'Onderste groep']) expect(screen.getByRole('heading', { name: group }).parentElement!.querySelectorAll('li')).toHaveLength(3);
+  expect(container.textContent).not.toMatch(/\d,\d|theta|Rangorde|Topgroep/i);
+  expect(screen.queryByRole('button', { name: /achtergrondscores|vastzetten/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Leerlingfeedback' }));
+  await screen.findByRole('button', { name: 'Download PDF' });
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  // Met een collega erbij komt het gemiddelde boven de 10: dan wel cijfers
+  cleanup();
+  await db.judgements.bulkAdd(allPairs(9).map(([a, b], i) => vote('rater-robin', a, b, 'A', i)));
+  render(at('/results/1', '/results/:assignmentId', createElement(Results)));
+  await screen.findByText('Rangorde');
+  expect(screen.queryByText('Bovenste groep')).toBeNull();
+});
+
+it('stelt na een eerste ronde een aantal voor dat cijfers geeft en bewaart dat', async () => {
+  await setup(12, allPairs(12).filter(([a, b]) => (b - a) % 12 <= 4 || b - a >= 8).map(([a, b], i) => vote('rater-sam', a, b, 'A', i)));
+  await db.assignments.update(1, { comparisonsPerText: 7 });
+  render(at('/results/1', '/results/:assignmentId', createElement(Results)));
+  fireEvent.click(await screen.findByRole('button', { name: 'Doorgaan voor cijfers' }));
+  await waitFor(() => expect(screen.getByRole('slider')).toHaveProperty('value', '10'));
+  fireEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
+  await waitFor(async () => expect((await db.assignments.get(1))!.comparisonsPerText).toBe(10));
+  expect(await db.judgements.count()).toBe(48);
+});
+
+it('laat een oudere opdracht haar cijfers houden als je het aantal ongewijzigd opslaat, en waarschuwt anders', async () => {
+  await setup(12, allPairs(12).slice(0, 30).map(([a, b], i) => vote('rater-sam', a, b, 'A', i)));
+  render(at('/', '/', createElement(Dashboard)));
+  const openDialog = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Aantal vergelijkingen' }));
+    await waitFor(() => expect(screen.getByRole('slider')).toHaveProperty('value', '20'));
+  };
+  fireEvent.click(await screen.findByRole('button', { name: 'Meer' }));
+  await openDialog();
+  expect(screen.queryByText(/toont nu altijd cijfers/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
+  await waitFor(() => expect(screen.queryByRole('slider')).toBeNull());
+  expect((await db.assignments.get(1))!.comparisonsPerText).toBeUndefined();
+  await openDialog();
+  fireEvent.change(screen.getByRole('slider'), { target: { value: '12' } });
+  screen.getByText(/toont nu altijd cijfers/);
+});
+
+it('belooft op het eindscherm geen groepen als het gemiddelde met een collega erbij al cijfers geeft', async () => {
+  await setup(8, ['sam', 'robin'].flatMap(r => allPairs(8).map(([a, b], i) => vote(`rater-${r}`, a, b, 'A', i))));
+  await db.assignments.update(1, { comparisonsPerText: 7 });
+  openCompare();
+  await screen.findByText('Klaar met vergelijken');
+  screen.getByText(/een volgorde met cijfers/);
 });

@@ -626,6 +626,9 @@ export async function importResultsFromXLSX(file: File): Promise<{
 
         // Valideer kolommen
         const firstRow = jsonData[0];
+        if (headers.includes('Groep') && !headers.includes('Cijfer')) {
+          throw new Error('Dit is de uitslag van een eerste ronde, met groepen en zonder cijfers. Die kun je niet openen in de app. Open de back-up van de opdracht.');
+        }
         const requiredColumns = ['Tekst', 'Rang', 'Label', 'Cijfer', 'Theta', 'SE', 'Betrouwbaarheid'];
         const missingColumns = requiredColumns.filter(col => !(col in firstRow));
         

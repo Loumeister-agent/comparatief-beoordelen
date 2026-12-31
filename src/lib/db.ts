@@ -7,7 +7,8 @@ export interface Assignment {
   genre: string;
   leerdoel?: string; // Optioneel leidraad voor beoordelaars
   names?: string[]; // uit een deelbestand zonder bestandsnamen: woorden om in getypte tekst af te dekken
-  numComparisons?: number; // staat nog in oude opdrachten; de norm staat in constants.ts
+  comparisonsPerText?: number; // keuze van de docent; ontbreekt bij oudere opdrachten, lees via perTextOf (per-text.ts)
+  numComparisons?: number; // staat nog in oude opdrachten en wordt niet gebruikt
   createdAt: Date;
   updatedAt: Date;
 }

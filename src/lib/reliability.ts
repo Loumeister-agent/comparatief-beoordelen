@@ -70,6 +70,7 @@ export function assessReliability(
   currentResults: BTResult[],
   texts: Text[],
   judgements: Judgement[],
+  perText: number,
   previousResults?: { textId: number; rank: number; grade: number }[],
   seThreshold: number = SE_RELIABLE
 ): ReliabilityAssessment {
@@ -110,7 +111,7 @@ export function assessReliability(
   const coreReliableCount = core.filter((r) => r.standardError <= seThreshold).length;
   const corePercentage = core.length > 0 ? (coreReliableCount / core.length) * 100 : 0;
   const coreReliable = corePercentage >= 80;
-  const stopCriterionMet = getReliabilityStatus(counts, true) === "reliable";
+  const stopCriterionMet = getReliabilityStatus(counts, true, perText) === "reliable";
 
   // 2. UITERSTEN ladder-bewijs (top/bottom 10%, minstens 1 tekst per kant)
   let topHasLadder = true;
@@ -173,7 +174,7 @@ export function assessReliability(
     if (!graphConnected) issues.push("vergelijkingsnetwerk is nog niet verbonden");
     if (!stopCriterionMet) {
       issues.push(
-        `nog ca. ${comparisonsLeft(counts)} vergelijkingen tot de richtlijn`
+        `nog ca. ${comparisonsLeft(counts, perText)} vergelijkingen tot het gekozen aantal`
       );
     }
     if (!convergenceOk) issues.push("rangorde nog niet stabiel");
