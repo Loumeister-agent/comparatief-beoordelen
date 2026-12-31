@@ -198,7 +198,7 @@ export function useCompareData(raterId: string, raterName: string) {
     // Deduplicate per pair, keeping newest (for review dialog)
     const myEffective = new Map<string, Judgement>();
     for (const j of myRaterJudgements) {
-      const pk = j.pairKey ?? pairKey(j.textAId, j.textBId);
+      const pk = pairKey(j.textAId, j.textBId);
       const prev = myEffective.get(pk);
       if (!prev || j.createdAt > prev.createdAt) {
         myEffective.set(pk, j);
@@ -310,7 +310,7 @@ export function useCompareData(raterId: string, raterName: string) {
           textBId: pair.textB.id!, winner, commentA: commentA || undefined,
           commentB: commentB || undefined, createdAt: now, raterId,
           raterName: raterName || undefined, source: "human" as const, pairKey: pk,
-        }, ...prev.filter(j => j.pairKey !== pk)]);
+        }, ...prev.filter(j => pairKey(j.textAId, j.textBId) !== pk)]);
 
         setTotalJudgements((prev) => prev + 1);
 
