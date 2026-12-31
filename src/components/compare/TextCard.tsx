@@ -69,7 +69,7 @@ export function TextCard({ text, chosen, className, children }: TextCardProps) {
           <DialogHeader>
             <DialogTitle>{text.anonymizedName}</DialogTitle>
           </DialogHeader>
-          <div className="overflow-y-auto flex-1 mt-2 text-lg" tabIndex={0}>
+          <div className="overflow-y-auto flex-1 mt-2 text-lg more-below" tabIndex={0}>
             <TextBody text={text} />
           </div>
         </DialogContent>

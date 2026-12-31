@@ -4,10 +4,11 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { calculateDynamicBatchSize, nextPairs } from '@/hooks/use-compare-data';
 import { calculateBradleyTerry } from '../bradley-terry';
+import { COMPARISONS_TARGET } from '../constants';
 import type { Judgement, Text } from '../db';
 import { isConnected } from '../graph';
 import {
-  comparisonAdvice, comparisonLabel, comparisonsLeft, countPerText, countRaters, getCountedJudgements, getReliabilityStatus, needsMoreRaters,
+  comparisonAdvice, comparisonLabel, comparisonsLeft, countPerText, countRaters, getCountedJudgements, getProgress, getReliabilityStatus, needsMoreRaters, whatHelps,
 } from '../reliability-status';
 import { pairKey } from '../utils';
 
@@ -57,6 +58,40 @@ describe('norm', () => {
     expect(countPerText(mkTexts(3), getCountedJudgements(own))).toEqual([2, 3, 1]);
     const all = [...own, vote('sam', 1, 2, true), vote('sam', 1, 3, true), vote('robin', 1, 3, true)];
     expect(countPerText(mkTexts(3), getCountedJudgements(all))).toEqual([3, 3, 2]);
+  });
+});
+
+describe('als je paren op zijn', () => {
+  const allPairs = (n: number) => mkTexts(n).flatMap(a => mkTexts(n).filter(b => b.id! > a.id!).map(b => [a.id!, b.id!]));
+  const did = (raterId: string, n: number, count = Infinity) => allPairs(n).slice(0, count).map(([a, b]) => vote(raterId, a, b));
+
+  // Aantallen volgen uit de norm, zodat deze tests blijven kloppen als die verandert
+  const SOLO = COMPARISONS_TARGET + 1; // één beoordelaar haalt met alle paren precies de norm
+  const DUO = Math.ceil(COMPARISONS_TARGET / 2) + 1; // twee beoordelaars halen hem samen
+
+  it('vraagt alleen om een collega als die er nog bij moet', () => {
+    const texts = mkTexts(3);
+    expect(whatHelps(texts, did('sam', 3), 'sam', false)).toEqual({ text: 'Laat ook een collega meebeoordelen.', button: 'Deel met collega' });
+    expect(whatHelps(texts, [...did('sam', 3), ...did('joost', 3, 1)], 'sam', false).text).toBe('Laat nog een collega meebeoordelen.');
+    expect(whatHelps(texts, did('sam', 3), 'sam', true)).toEqual({ text: 'Stuur je oordelen terug naar je collega.', button: 'Stuur terug' });
+  });
+
+  it('verwijst naar de collega die nog paren over heeft', () => {
+    const two = [...did('sam', DUO), ...did('joost', DUO, 1)];
+    expect(whatHelps(mkTexts(DUO), two, 'sam', false)).toEqual({ text: 'Vraag je collega om verder te vergelijken: die heeft nog paren over.' });
+    expect(whatHelps(mkTexts(DUO), [...two, ...did('noor', DUO, 1)], 'sam', false).text).toMatch(/^Vraag je collega's/);
+  });
+
+  it('biedt niets meer aan zodra de norm is gehaald, behalve voor een tekst die achterblijft', () => {
+    const done = did('sam', SOLO);
+    expect(getProgress(mkTexts(SOLO), done, 'robin').open).toEqual([]);
+    // Een later toegevoegde tekst hangt eerst los (elk paar mag) en daarna helpen alleen paren met die tekst
+    const late = SOLO + 1;
+    const both = [...done, ...did('joost', SOLO)];
+    expect(getProgress(mkTexts(late), both, 'robin').open).toHaveLength(allPairs(late).length);
+    const { open } = getProgress(mkTexts(late), [...both, vote('sam', 1, late)], 'robin');
+    expect(open).toHaveLength(SOLO);
+    expect(open.every(p => p.textB.id === late)).toBe(true);
   });
 });
 

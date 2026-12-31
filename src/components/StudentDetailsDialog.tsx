@@ -137,7 +137,7 @@ export function StudentDetailsDialog({
         </DialogHeader>
 
         {!loading && (
-          <div className="space-y-6 overflow-y-auto flex-1 min-h-0" tabIndex={0}>
+          <div className="space-y-6 overflow-y-auto flex-1 min-h-0 more-below" tabIndex={0}>
             {(text?.content || text?.contentHtml) && (
               <div className="border rounded-lg p-4">
                 <TextBody text={text} />

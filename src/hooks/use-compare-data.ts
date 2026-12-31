@@ -14,7 +14,8 @@ import { displayOrder } from "@/lib/display-order";
 import { pairKey } from "@/lib/utils";
 import { assignmentNameKey, currentName, legacySlug, ownIdKey, raterIdFor, senderKey, slug } from "@/lib/rater-id";
 import { isConnected } from "@/lib/graph";
-import { comparisonAdvice, comparisonsLeft, countRaters, getProgress } from "@/lib/reliability-status";
+import { isReceived } from "@/lib/shared-file";
+import { comparisonAdvice, comparisonsLeft, countRaters, getProgress, helpfulPairs, whatHelps } from "@/lib/reliability-status";
 import { COMPARISONS_MODERATE, COMPARISONS_TARGET, DEFAULT_BATCH_SIZE } from "@/lib/constants";
 
 // ─── BT Maps helper ───
@@ -55,20 +56,19 @@ export function nextPairs(
   });
 
   const gap = (p: Pair) => Math.abs((bt.theta.get(p.textA.id!) ?? 0) - (bt.theta.get(p.textB.id!) ?? 0));
-  const byGap = [...open].sort((a, b) => gap(a) - gap(b));
+  const byGap = [...helpfulPairs(texts, judgements, exposures, open)].sort((a, b) => gap(a) - gap(b));
   const withTextBelow = (limit: number) => {
     const ids = new Set(texts.filter((_, i) => exposures[i] < limit).map((t) => t.id!));
     return (p: Pair) => ids.has(p.textA.id!) || ids.has(p.textB.id!);
   };
 
-  // Niet verder dan de norm, behalve om losse groepjes te verbinden
+  if (byGap.length === 0) return [];
   const connected = isConnected(texts, judgements);
   const left = connected ? comparisonsLeft(exposures) : batch;
-  if (left === 0) return [];
 
-  // Het gemiddelde is gehaald, maar een tekst blijft achter (bijvoorbeeld later toegevoegd): alleen paren met die tekst helpen
+  // Alleen nog paren met een tekst die achterblijft
   if (connected && exposures.reduce((a, b) => a + b, 0) >= texts.length * COMPARISONS_TARGET) {
-    return byGap.filter(withTextBelow(COMPARISONS_MODERATE)).slice(0, Math.min(batch, left));
+    return byGap.slice(0, Math.min(batch, left));
   }
 
   const pairs = generatePairs(texts, judgements, options());
@@ -164,6 +164,7 @@ export function useCompareData(raterId: string, raterName: string) {
   const [totalJudgements, setTotalJudgements] = useState(0);
   const [expectedTotal, setExpectedTotal] = useState(0);
   const [guideline, setGuideline] = useState("");
+  const [help, setHelp] = useState<ReturnType<typeof whatHelps>>({ text: "" });
   const [reliabilityAdvice, setReliabilityAdvice] = useState<ReliabilityAssessment | null>(null);
   const [tieRate, setTieRate] = useState(0);
   const [textProgress, setTextProgress] = useState<Array<{
@@ -187,6 +188,7 @@ export function useCompareData(raterId: string, raterName: string) {
     setTotalJudgements(counted.length);
     setExpectedTotal(expected);
     setGuideline(comparisonAdvice(texts.length, countRaters(counted)));
+    setHelp(whatHelps(texts, all, raterId, isReceived(id)));
 
     const batch = calculateDynamicBatchSize(exposures);
     setReliabilityAdvice(assessReliability(finalFit, texts, counted));
@@ -422,6 +424,7 @@ export function useCompareData(raterId: string, raterName: string) {
     totalJudgements,
     expectedTotal,
     guideline,
+    help,
     reliabilityAdvice,
     tieRate,
     textProgress,

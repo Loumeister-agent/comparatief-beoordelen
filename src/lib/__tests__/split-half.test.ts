@@ -143,9 +143,8 @@ describe('calculateSplitHalfReliability', () => {
     }
 
     const result = calculateSplitHalfReliability(texts, judgements);
-    expect(result).not.toBeNull();
-    // With all ties, coefficient should still be finite
-    expect(Number.isFinite(result!.coefficient)).toBe(true);
+    // All texts equal: there is no order to agree on, so no 1.00 either
+    expect(result).toBeNull();
   });
 
   it('coefficient is clamped between 0 and 1', () => {

@@ -76,6 +76,11 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
 
   const hasAnchors = anchors.length > 0;
 
+  // Geldt voor alle teksten hetzelfde, dan één melding in plaats van een kolom vol herhaling
+  const reliableOf = (r: ExportData) => RELIABLE_SHORT[r.reliability] ?? 'Nog niet';
+  const allSame = new Set(results.map(reliableOf)).size === 1 ? reliableOf(results[0]) : null;
+  const groupDone = results.every(r => r.reliability === "Vaak genoeg vergeleken");
+
   // Dezelfde lijn als boven de tabel; de veeg is één standaardfout naar elke kant, omgerekend naar cijfers
   const range = gradeRange(results.map(r => r.anchoredGrade ?? r.grade));
   const slope = Math.abs(
@@ -98,7 +103,16 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
-        <CardTitle className="font-extrabold tracking-normal">Rangorde</CardTitle>
+        <div>
+          <CardTitle className="font-extrabold tracking-normal">Rangorde</CardTitle>
+          {allSame && (
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {allSame === 'Ja' ? 'Alle teksten zijn vaak genoeg vergeleken.'
+                : allSame === 'Bijna' ? 'Alle teksten zijn bijna vaak genoeg vergeleken.'
+                : 'Nog geen enkele tekst is vaak genoeg vergeleken.'}
+            </p>
+          )}
+        </div>
         {results.length > 10 && (
           <div className="flex items-center gap-2 no-print">
             {query && (
@@ -197,13 +211,13 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                   </TableHead>
                 </>
               )}
-              <TableHead className="hidden sm:table-cell">Genoeg vergeleken</TableHead>
+              {!allSame && <TableHead className="hidden sm:table-cell">Genoeg vergeleken</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {sortedResults.map((r) => {
               const isAnchor = anchors.some(a => a.textId === r.textId);
-              const reliable = RELIABLE_SHORT[r.reliability] ?? 'Nog niet';
+              const reliable = reliableOf(r);
               return (
                 <TableRow key={r.textId} className="cursor-pointer hover:bg-muted/50" onClick={() => onSelectStudent(r)}>
                   <TableCell className="font-extrabold text-xl">{r.rank}</TableCell>
@@ -221,7 +235,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                     {fileNameOf(r) && (
                       <div className="text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</div>
                     )}
-                    <div className="sm:hidden text-xs font-normal text-muted-foreground">Genoeg vergeleken: {reliable.toLowerCase()}</div>
+                    {!allSame && <div className="sm:hidden text-xs font-normal text-muted-foreground">Genoeg vergeleken: {reliable.toLowerCase()}</div>}
                     <div className="sm:hidden mt-1">{place(r)}</div>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
@@ -264,9 +278,11 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                       <TableCell className="text-right font-mono text-sm">{r.judgementCount}</TableCell>
                     </>
                   )}
-                  <TableCell className="hidden sm:table-cell">
-                    {reliable}
-                  </TableCell>
+                  {!allSame && (
+                    <TableCell className="hidden sm:table-cell">
+                      {reliable}
+                    </TableCell>
+                  )}
                 </TableRow>
               );
             })}
@@ -274,7 +290,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
         </Table>
 
         <p className="mt-4 text-sm text-muted-foreground">
-          De cijfers vergelijken leerlingen met elkaar: de gemiddelde tekst krijgt een {formatGrade(gradingConfig.base)}. Hoe breder de veeg bij <strong>Plek</strong>, hoe meer het cijfer nog kan verschuiven. Met het potlood zet je een cijfer vast.
+          De cijfers vergelijken leerlingen met elkaar: de gemiddelde tekst krijgt een {formatGrade(gradingConfig.base)}. Hoe breder de veeg om de stip, hoe meer het cijfer nog kan verschuiven. Met het potlood zet je een cijfer vast.
           Klik op een tekst om de vergelijkingen en opmerkingen te zien, en de tekst zelf als die in de app staat.
         </p>
         <Button variant="ghost" size="sm" onClick={() => setShowDetails(!showDetails)} aria-expanded={showDetails} className="mt-2 -ml-3 text-muted-foreground no-print">
@@ -283,7 +299,10 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
         </Button>
         {showDetails && splitHalf && (
           <p className="mt-2 text-sm text-muted-foreground">
-            Betrouwbaarheidscoëfficiënt (split-half): <strong>{splitHalf.coefficient.toFixed(2)}</strong>. Vanaf 0,80 is de rangorde stabiel.
+            Betrouwbaarheidscoëfficiënt (split-half): <strong>{splitHalf.coefficient.toFixed(2).replace('.', ',')}</strong>.{' '}
+            {groupDone
+              ? 'Vanaf 0,80 is de rangorde meestal stabiel.'
+              : 'Er is nog niet genoeg vergeleken. Daarom zegt dit getal nog niet of de rangorde stabiel is, ook niet als het hoog is.'}
           </p>
         )}
       </CardContent>
