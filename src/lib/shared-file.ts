@@ -30,16 +30,11 @@ export async function withReceivedCheck<T>(runImport: () => Promise<T>): Promise
 
 /** Opent een JSON-bestand; compareId is gevuld als het een ontvangen opdracht is om te vergelijken. */
 export async function openDataset(file: File) {
-  // importDataset geeft geen id terug; zoek op dezelfde manier als de import zelf
-  const { assignment, judgements } = JSON.parse(await file.text()) as Partial<DatasetExport>;
-  const findAssignment = () => db.assignments.where("title").equals(assignment?.title ?? "")
-    .filter(a => a.genre === assignment?.genre).first();
-  const existing = await findAssignment();
+  const { judgements } = JSON.parse(await file.text()) as Partial<DatasetExport>;
   const result = await withReceivedCheck(() => importDataset(file));
-  const imported = await findAssignment();
-  if (judgements?.length !== 0 || !imported || (existing && !isReceived(existing.id!))) return { result };
-  markReceived(imported.id!);
-  return { result, compareId: imported.id };
+  if (judgements?.length !== 0 || (!result.isNew && !isReceived(result.assignmentId))) return { result };
+  markReceived(result.assignmentId);
+  return { result, compareId: result.assignmentId };
 }
 
 export const SHARE_TOAST = {
