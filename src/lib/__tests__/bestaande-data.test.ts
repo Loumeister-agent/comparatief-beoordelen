@@ -5,7 +5,7 @@ import Dexie from 'dexie';
 import ExcelJS from 'exceljs';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { db } from '../db';
-import { importCSV, importDataset, importResultsFromXLSX } from '../exportImport';
+import { exportDataset, exportTextsOnly, importCSV, importDataset, importResultsFromXLSX } from '../exportImport';
 import { saveAssignmentMeta } from '../assignment-meta';
 import { isReceived, openDataset, withReceivedCheck } from '../shared-file';
 import { calculateBradleyTerry } from '../bradley-terry';
@@ -211,5 +211,58 @@ describe('instellingen bewaren', () => {
     await saveAssignmentMeta(id, { gradeBase: 6 });
     await saveAssignmentMeta(id, { anchors: [{ textId: 1, grade: 8 }] });
     expect(await db.assignmentMeta.get(id)).toMatchObject({ gradeBase: 6, anchors: [{ textId: 1, grade: 8 }], judgementMode: 'accumulate' });
+  });
+});
+
+describe('instellingen in de back-up', () => {
+  let blob: Blob;
+  beforeAll(() => {
+    vi.stubGlobal('document', { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } });
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { blob = b as Blob; return 'blob:x'; });
+  });
+  afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  const settings = { gradeBase: 6, gradeScale: 1.5, gradeMin: 2, gradeMax: 9, gradeRounding: 0.5 as const };
+  const find = async (title: string) => (await db.assignments.where('title').equals(title).first())!.id!;
+  const exported = async (run: Promise<void>) => { await run; return JSON.parse(await blob.text()); };
+  const open = (data: object) => importDataset(new File([JSON.stringify(data)], 'x.json'));
+
+  /** Opdracht met eigen instellingen en een vast cijfer op Tekst 2. */
+  async function make(title: string) {
+    await open({ assignment: { ...assignment, title }, texts, judgements });
+    const id = await find(title);
+    const text = (await db.texts.where('assignmentId').equals(id).toArray()).find(t => t.anonymizedName === 'Tekst 2')!;
+    await saveAssignmentMeta(id, { ...settings, anchors: [{ textId: text.id!, grade: 8 }] });
+    return id;
+  }
+
+  it('zet cijferinstellingen en vaste cijfers terug, op de nieuwe tekst-ids', async () => {
+    const data = await exported(exportDataset(await make('Bron')));
+    await open({ ...data, assignment: { ...data.assignment, title: 'Hersteld' } });
+    const id = await find('Hersteld');
+    const meta = (await db.assignmentMeta.get(id))!;
+    expect(meta).toMatchObject(settings);
+    const anchored = await db.texts.get(meta.anchors![0].textId);
+    expect(anchored).toMatchObject({ assignmentId: id, anonymizedName: 'Tekst 2' });
+  });
+
+  it('overschrijft bestaande instellingen niet en meldt dat', async () => {
+    const data = await exported(exportDataset(await make('Samenvoegen')));
+    expect((await open(data)).settingsSkipped).toBe(false);
+    const result = await open({ ...data, assignmentMeta: { ...data.assignmentMeta, gradeBase: 8 } });
+    expect(result.settingsSkipped).toBe(true);
+    expect(await db.assignmentMeta.get(await find('Samenvoegen'))).toMatchObject(settings);
+  });
+
+  it('maakt bij een oude back-up geen instellingen aan', async () => {
+    const result = await open({ assignment: { ...assignment, title: 'Oud' }, texts, judgements });
+    expect(result.settingsSkipped).toBe(false);
+    expect(await db.assignmentMeta.get(await find('Oud'))).toBeUndefined();
+  });
+
+  it('stuurt geen instellingen mee bij Stuur terug of Deel met collega', async () => {
+    const id = await make('Delen');
+    expect(await exported(exportDataset(id, { settings: false }))).not.toHaveProperty('assignmentMeta');
+    expect(await exported(exportTextsOnly(id))).not.toHaveProperty('assignmentMeta');
   });
 });
