@@ -184,7 +184,7 @@ const Upload = () => {
                 <TabsTrigger value="names">Teksten op papier</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="upload" className="space-y-4">
+              <TabsContent value="upload" tabIndex={-1} className="space-y-4">
                 <input
                   type="file"
                   multiple
@@ -192,6 +192,10 @@ const Upload = () => {
                   onChange={(e) => {
                     if (e.target.files) addFiles(e.target.files);
                     e.target.value = '';
+                  }}
+                  onKeyDown={(e) => {
+                    // De browser opent de bestandskiezer zelf alleen met de spatiebalk
+                    if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.click(); }
                   }}
                   className="peer sr-only"
                   id="file-upload"
@@ -269,7 +273,7 @@ const Upload = () => {
                 )}
               </TabsContent>
 
-              <TabsContent value="names" className="space-y-2">
+              <TabsContent value="names" tabIndex={-1} className="space-y-2">
                 <Label htmlFor="names">Namen van de leerlingen, één per regel</Label>
                 <Textarea
                   id="names"

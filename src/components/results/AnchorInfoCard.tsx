@@ -28,7 +28,7 @@ export function AnchorInfoCard({ anchors, onClearAll }: AnchorInfoCardProps) {
               </p>
             </div>
           </div>
-          <Button variant="ghost" size="sm" onClick={onClearAll} className="text-muted-foreground hover:text-destructive no-print">
+          <Button variant="ghost" size="sm" onClick={onClearAll} className="text-muted-foreground hover:text-destructive dark:hover:text-red-400 no-print">
             <X className="w-4 h-4 mr-1" />
             Vaste cijfers wissen
           </Button>

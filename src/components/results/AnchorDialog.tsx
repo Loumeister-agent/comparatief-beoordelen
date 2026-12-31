@@ -75,7 +75,7 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-destructive hover:text-destructive"
+                  className="text-destructive hover:text-destructive dark:text-red-400 dark:hover:text-red-400"
                   onClick={async () => {
                     await onRemove(target.textId);
                     onOpenChange(false);
