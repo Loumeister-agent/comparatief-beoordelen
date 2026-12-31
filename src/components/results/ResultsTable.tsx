@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Eye, EyeOff, ArrowUpDown, ArrowUp, ArrowDown, Lock, MessageSquare, HelpCircle, Pencil, Search } from "lucide-react";
-import { ExportData } from "@/lib/export";
+import { type ExportData, isCompared } from "@/lib/export";
 import type { Anchor as AnchorType } from "@/lib/db";
 import type { SplitHalfResult } from "@/lib/split-half";
 import { fitAnchors } from "@/lib/anchor-grading";
@@ -20,7 +20,7 @@ interface ResultsTableProps {
   splitHalf: SplitHalfResult | null;
   gradingConfig: GradingConfig;
   onSelectStudent: (student: ExportData) => void;
-  onOpenAnchorDialog: (textId: number, name: string, currentGrade: number) => void;
+  onOpenAnchorDialog: (textId: number, name: string, currentGrade?: number) => void;
 }
 
 type SortColumn = 'rank' | 'name';
@@ -70,11 +70,12 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
       const comparison = a.anonymizedName.localeCompare(b.anonymizedName, 'nl');
       return sortDirection === 'asc' ? comparison : -comparison;
     }
+    if (!isCompared(a) || !isCompared(b)) return Number(isCompared(b)) - Number(isCompared(a)); // altijd onderaan
     const comparison = a.rank - b.rank;
     return sortDirection === 'asc' ? comparison : -comparison;
   });
 
-  const hasAnchors = anchors.length > 0;
+  const hasAnchors = results.some(r => isCompared(r) && anchors.some(a => a.textId === r.textId));
 
   // Geldt voor alle teksten hetzelfde, dan één melding in plaats van een kolom vol herhaling
   const reliableOf = (r: ExportData) => RELIABLE_SHORT[r.reliability] ?? 'Nog niet';
@@ -82,12 +83,14 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
   const groupDone = results.every(r => r.reliability === "Vaak genoeg vergeleken");
 
   // Dezelfde lijn als boven de tabel; de veeg is één standaardfout naar elke kant, omgerekend naar cijfers
-  const range = gradeRange(results.map(r => r.anchoredGrade ?? r.grade));
+  const compared = results.filter(isCompared);
+  const range = gradeRange(compared.map(r => r.anchoredGrade ?? r.grade));
   const slope = Math.abs(
-    fitAnchors(results.map(r => ({ textId: r.textId!, theta: r.theta })), anchors, gradingConfig)?.b
+    fitAnchors(compared.map(r => ({ textId: r.textId!, theta: r.theta })), anchors, gradingConfig)?.b
       ?? gradingConfig.scale / gradingConfig.sigma,
   );
   const place = (r: ExportData) => {
+    if (!isCompared(r)) return <span className="text-sm text-muted-foreground">Nog niet vergeleken</span>;
     const grade = r.anchoredGrade ?? r.grade;
     const from = gradePosition(grade - slope * r.standardError, range);
     const to = gradePosition(grade + slope * r.standardError, range);
@@ -220,7 +223,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
               const reliable = reliableOf(r);
               return (
                 <TableRow key={r.textId} className="cursor-pointer hover:bg-muted/50" onClick={() => onSelectStudent(r)}>
-                  <TableCell className="font-extrabold text-xl">{r.rank}</TableCell>
+                  <TableCell className="font-extrabold text-xl">{r.rank ?? '–'}</TableCell>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-2">
                       <button
@@ -239,15 +242,15 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                     <div className="sm:hidden mt-1">{place(r)}</div>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    {r.label}
+                    {r.label ?? '–'}
                   </TableCell>
                   {!showDetails && <TableCell className="hidden sm:table-cell">{place(r)}</TableCell>}
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <span className={`font-extrabold text-xl lining-nums tabular-nums ${hasAnchors ? 'text-muted-foreground' : ''}`}>
-                        {formatGrade(r.grade)}
+                        {isCompared(r) ? formatGrade(r.grade) : '–'}
                       </span>
-                      <button
+                      {(isCompared(r) || isAnchor) && <button
                         type="button"
                         className={`p-2 rounded hover:bg-muted transition-colors no-print ${isAnchor ? 'text-primary' : 'text-muted-foreground'}`}
                         title={isAnchor ? 'Vast cijfer aanpassen' : 'Cijfer vastzetten'}
@@ -258,7 +261,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                         }}
                       >
                         {isAnchor ? <Lock className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
-                      </button>
+                      </button>}
                     </div>
                   </TableCell>
                   {hasAnchors && (
@@ -268,8 +271,8 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                   )}
                   {showDetails && (
                     <>
-                      <TableCell className="text-right font-mono text-sm">{r.theta.toFixed(3)}</TableCell>
-                      <TableCell className="text-right font-mono text-sm">{r.standardError.toFixed(3)}</TableCell>
+                      <TableCell className="text-right font-mono text-sm">{r.theta?.toFixed(3) ?? '–'}</TableCell>
+                      <TableCell className="text-right font-mono text-sm">{r.standardError?.toFixed(3) ?? '–'}</TableCell>
                       <TableCell className="text-right font-mono text-sm">
                         <span className={r.infit != null && (r.infit > 1.3 || r.infit < 0.7) ? 'text-amber-700 dark:text-amber-400 font-medium' : ''}>
                           {r.infit != null ? r.infit.toFixed(2) : '–'}

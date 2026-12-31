@@ -4,16 +4,17 @@ import { doubtText, GROUPS, type GroupPlace } from './groups';
 import { gradeCaution, GRADES_FROM } from './per-text';
 import { fileNameOf, formatGrade } from './utils';
 
+/** Zolang judgementCount 0 is, ontbreken rang, label, cijfers en scores: over die tekst is nog niets bekend (isCompared) */
 export interface ExportData {
   textId?: number;          // intern, niet geëxporteerd
   originalFilename?: string;
   anonymizedName: string;
-  rank: number;
-  label: string;
-  grade: number;
+  rank?: number;
+  label?: string;
+  grade?: number;
   anchoredGrade?: number;  // geijkt cijfer (PLAN-6)
-  theta: number;
-  standardError: number;
+  theta?: number;
+  standardError?: number;
   reliability: string;
   judgementCount: number;
   comments?: string;
@@ -21,6 +22,10 @@ export interface ExportData {
   infitLabel?: string;
   place?: GroupPlace;       // eerste ronde: groep in plaats van rang, cijfer en scores
 }
+
+type Compared = ExportData & Required<Pick<ExportData, 'rank' | 'label' | 'grade' | 'theta' | 'standardError'>>;
+export const isCompared = (d: ExportData): d is Compared => d.judgementCount > 0;
+const groupName = (d: ExportData) => d.place ? GROUPS[d.place.group] : d.reliability;
 
 const csvText = (value: string) => /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 
@@ -41,7 +46,7 @@ export function exportToCSV(data: ExportData[], assignmentTitle: string) {
   const rows = data.map(d => [
     csvText(d.anonymizedName),
     ...(hasFileNames ? [csvText(fileNameOf(d))] : []),
-    ...(d.place ? [GROUPS[d.place.group], doubtText(d.place)] : [
+    ...(firstRound(data) ? [groupName(d), d.place ? doubtText(d.place) : ''] : !isCompared(d) ? ['', '', '', ...(hasAnchored ? [''] : []), '', '', d.reliability] : [
       d.rank,
       d.label,
       csvText(formatGrade(d.grade)),
@@ -99,7 +104,7 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string, 
     worksheet.addRow({
       tekst: d.anonymizedName,
       ...(hasFileNames ? { bestandsnaam: fileNameOf(d) } : {}),
-      ...(d.place ? { groep: GROUPS[d.place.group], twijfel: doubtText(d.place) } : {
+      ...(groups ? { groep: groupName(d), twijfel: d.place ? doubtText(d.place) : '' } : !isCompared(d) ? { betrouwbaarheid: d.reliability } : {
         rang: d.rank,
         label: d.label,
         cijfer: number(d.grade, 1),
@@ -167,7 +172,8 @@ export function exportToPDF(data: ExportData[], assignmentTitle: string) {
     head: [pdfHeaders],
     body: data.map(d => {
       const name = [d.anonymizedName, fileNameOf(d)].filter(Boolean).join('\n');
-      if (d.place) return [name, GROUPS[d.place.group], doubtText(d.place), d.comments || ''];
+      if (groups) return [name, groupName(d), d.place ? doubtText(d.place) : '', d.comments || ''];
+      if (!isCompared(d)) return [name, '–', '–', '–', ...(hasAnchored ? ['–'] : []), d.reliability, ''];
       const row = [
         name,
         d.rank.toString(),

@@ -162,6 +162,9 @@ Below an average of `GRADES_FROM` (10) an assignment with a choice that never sh
 ### Grading is norm-referenced
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.
 
+### A text without comparisons has no result
+`use-results-data.ts` fits only the texts that were compared. The others would sit at the average, get the base grade and shift everyone else's grade. They stay in `results` with `judgementCount: 0` and no rank, label, grade or score; check `isCompared()` (`export.ts`) before using those fields. Screen and exports say "Nog niet vergeleken".
+
 ### Labels follow the shown grade
 `gradeLabels()` in `grade-label.ts` compares the shown grade (calibrated if there are fixed grades, after rounding) with the shown average: above is Bovengemiddeld, at or below is Gemiddeld, and 1.28 standard deviations away (the outer 10% of a normal distribution; the deviation counts as at least 0.5) is Topgroep or Ondergemiddeld. So one grade never gets two labels, and nothing below the average is called Bovengemiddeld. Texts with an equal outcome share one rank (1, 2, 2, 4).
 

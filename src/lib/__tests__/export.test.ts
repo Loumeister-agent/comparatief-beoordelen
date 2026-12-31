@@ -3,8 +3,15 @@
 import 'fake-indexeddb/auto';
 import ExcelJS from 'exceljs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+// save schrijft in Node een bestand in de werkmap
+const table = vi.hoisted(() => vi.fn());
+vi.mock('jspdf-autotable', () => ({ default: table }));
+vi.mock('jspdf', async (original) => {
+  const { default: PDF } = await original<typeof import('jspdf')>();
+  return { default: class extends PDF { save = vi.fn() as never; } };
+});
 import { db } from '../db';
-import { exportToCSV, exportToXLSX, type ExportData } from '../export';
+import { exportToCSV, exportToPDF, exportToXLSX, type ExportData } from '../export';
 import { importResultsFromXLSX } from '../exportImport';
 
 const row = (n: number, originalFilename: string, grade: number): ExportData => ({
@@ -78,4 +85,25 @@ it('zet na een eerste ronde groepen en geen cijfer, rang of score in CSV en Exce
   expect(cells).toEqual(expect.arrayContaining(['Groep', 'Bovenste groep', 'Bovenste of middelste groep']));
   expect(cells.filter(c => /^(Cijfer|Rang|Label|Theta|SE|7\.5|6|1\.235|0\.7)$/.test(c))).toEqual([]);
   await expect(importResultsFromXLSX(new File([buffer], 'x.xlsx'))).rejects.toThrow('eerste ronde');
+});
+
+const waiting: ExportData = { textId: 9, anonymizedName: 'Tekst 9', reliability: 'Nog niet vergeleken', judgementCount: 0 };
+
+it('geeft een tekst zonder vergelijkingen in geen enkel bestand een cijfer, rang, label of groep', async () => {
+  await db.scores.clear();
+  const csv = async (data: ExportData[]) => { exportToCSV(data, 'Verzonnen'); return new TextDecoder().decode(await read(blob)).split('\n').at(-1); };
+  expect(await csv([row(1, '', 7.5), waiting])).toBe('Tekst 9,,,,,,Nog niet vergeleken,0,');
+  expect(await csv([{ ...row(1, '', 7.5), anchoredGrade: 8 }, waiting])).toBe('Tekst 9,,,,,,,Nog niet vergeleken,0,');
+  expect(await csv([{ ...row(1, '', 7.5), place: { group: 0, doubt: [] } }, waiting])).toBe('Tekst 9,Nog niet vergeleken,,0,');
+
+  await exportToXLSX([waiting, row(1, '', 7.5)], 'Zonder vergelijking', 10);
+  const buffer = await read(blob);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buffer);
+  expect([2, 3, 4, 5, 6].map(c => wb.worksheets[0].getRow(2).getCell(c).value)).toEqual([null, null, null, null, null]);
+  await importResultsFromXLSX(new File([buffer], 'Zonder vergelijking_resultaten.xlsx'));
+  expect(await db.scores.count()).toBe(1); // en na openen geen 7 uit het niets
+
+  exportToPDF([row(1, '', 7.5), waiting], 'Verzonnen');
+  expect(table.mock.calls[0][1].body[1]).toEqual(['Tekst 9', '–', '–', '–', 'Nog niet vergeleken', '']);
 });

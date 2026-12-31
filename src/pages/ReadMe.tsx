@@ -154,7 +154,7 @@ const ReadMe = () => {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Je kunt later altijd leerlingen toevoegen of verwijderen via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De uitslag kan daardoor verschuiven. Cijfers die je al had, blijven staan.
+              Je kunt later altijd leerlingen toevoegen of verwijderen via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De uitslag kan daardoor verschuiven. Cijfers die je al had, blijven staan. Een nieuwe leerling krijgt pas een plek en een cijfer na de eerste vergelijking.
             </p>
           </CardContent>
         </Card>
@@ -422,11 +422,11 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Kan ik later nog leerlingen toevoegen?</p>
-              <p className="text-sm text-muted-foreground">Ja, via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De nieuwe leerling moet dan wel voldoende keer vergeleken worden.</p>
+              <p className="text-sm text-muted-foreground">Ja, via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De nieuwe leerling moet dan wel voldoende keer vergeleken worden. Tot de eerste vergelijking staat er "Nog niet vergeleken" en telt de leerling niet mee voor de cijfers van de anderen.</p>
             </div>
             <div>
               <p className="font-semibold">Waarom is een tekst nog niet genoeg vergeleken?</p>
-              <p className="text-sm text-muted-foreground">Klik op "Verder vergelijken". Heb je alle paren gehad, laat dan een collega meebeoordelen. In Excel en CSV heet dit "Onvoldoende gegevens". Het systeem kiest automatisch de teksten die het meest nodig zijn.</p>
+              <p className="text-sm text-muted-foreground">Klik op "Verder vergelijken". Heb je alle paren gehad, laat dan een collega meebeoordelen. In Excel en CSV heet dit "Onvoldoende gegevens", of "Nog niet vergeleken" als er nog geen enkele vergelijking is. Het systeem kiest automatisch de teksten die het meest nodig zijn.</p>
             </div>
             <div>
               <p className="font-semibold">Hoe nauwkeurig zijn de cijfers?</p>
