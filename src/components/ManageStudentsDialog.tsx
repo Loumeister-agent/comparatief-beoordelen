@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Trash2, UserPlus } from 'lucide-react';
+import { fileNameOf } from '@/lib/utils';
 import { db, Text } from '@/lib/db';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -167,7 +168,7 @@ export function ManageStudentsDialog({
                     >
                       <div className="flex-1">
                         <p className="font-medium">{student.anonymizedName}</p>
-                        <p className="text-xs text-muted-foreground">{student.originalFilename}</p>
+                        <p className="text-xs text-muted-foreground">{fileNameOf(student)}</p>
                       </div>
                       <Button
                         variant="ghost"

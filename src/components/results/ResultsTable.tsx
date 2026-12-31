@@ -195,7 +195,7 @@ export function ResultsTable({ results, anchors, splitHalf, onSelectStudent, onO
                       {r.comments && <MessageSquare className="w-4 h-4 text-muted-foreground" aria-label="Met opmerkingen" />}
                     </div>
                     {fileNameOf(r) && (
-                      <div className="text-xs font-normal text-muted-foreground break-words">{fileNameOf(r)}</div>
+                      <div className="text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</div>
                     )}
                     <div className="sm:hidden text-xs font-normal text-muted-foreground">Betrouwbaar: {reliable.toLowerCase()}</div>
                   </TableCell>

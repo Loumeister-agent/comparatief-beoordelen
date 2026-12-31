@@ -94,26 +94,34 @@ function generatePairsWithFallback(
 }
 
 // ─── Rater identification ───
+const slug = (name: string) => name.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+const ownIdKey = (name: string) => `raterId:${name.trim().toLowerCase()}`;
+
 export function useRaterIdentification() {
   const [raterName, setRaterName] = useState<string>(() => localStorage.getItem('raterName') || '');
   const [raterNameInput, setRaterNameInput] = useState('');
   const [showRaterPrompt, setShowRaterPrompt] = useState(() => !localStorage.getItem('raterName'));
 
-  // Wie geen naam invult krijgt een eigen id, zodat twee naamloze docenten niet als één tellen.
-  // Dat id blijft bij een latere naam: anders telt dezelfde docent dubbel.
-  const ownId = localStorage.getItem('raterId');
+  // Een eigen id per naam gaat voor. Wie geen naam invult krijgt er een, zodat twee naamloze docenten
+  // niet als één tellen; bij een latere naam verhuist het mee, anders telt dezelfde docent dubbel.
+  const ownId = localStorage.getItem(ownIdKey(raterName));
   const isAnonymous = raterName === 'Docent' && !!ownId;
-  const raterId = !raterName ? 'rater-anon'
-    : ownId ?? `rater-${raterName.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`;
+  const raterId = !raterName ? 'rater-anon' : ownId ?? `rater-${slug(raterName)}`;
 
   const handleRaterNameSubmit = useCallback((nameOverride?: string) => {
-    const name = (nameOverride ?? raterNameInput).trim();
-    if (!name) localStorage.setItem('raterId', `rater-docent-${crypto.randomUUID()}`);
-    else if (name !== raterName && !isAnonymous) localStorage.removeItem('raterId');
-    setRaterName(name || 'Docent');
-    localStorage.setItem('raterName', name || 'Docent');
+    const name = (nameOverride ?? raterNameInput).trim() || 'Docent';
+    if (!raterName && !(nameOverride ?? raterNameInput).trim()) {
+      if (!localStorage.getItem(ownIdKey(name))) localStorage.setItem(ownIdKey(name), `rater-docent-${crypto.randomUUID()}`);
+    } else if (isAnonymous && slug(name) !== 'docent') {
+      localStorage.setItem(ownIdKey(name), raterId);
+      localStorage.removeItem(ownIdKey('Docent'));
+      db.judgements.where('raterId').equals(raterId).modify({ raterName: name })
+        .catch((error) => console.error('Rename judgements error:', error));
+    }
+    setRaterName(name);
+    localStorage.setItem('raterName', name);
     setShowRaterPrompt(false);
-  }, [raterNameInput, raterName, isAnonymous]);
+  }, [raterNameInput, raterName, raterId, isAnonymous]);
 
   // De huidige naam blijft gelden tot er een andere is ingevuld
   const resetRaterPrompt = useCallback(() => {

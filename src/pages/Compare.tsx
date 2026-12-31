@@ -166,8 +166,8 @@ const Compare = () => {
   // ─── Rater prompt ───
   if (showRaterPrompt) {
     const name = raterNameInput.trim();
-    const nameOptional = !!assignment && !received && !raterName;
-    const nameMissing = received && isAnonymous && name === 'Docent';
+    const nameOptional = !!assignment && !received && (!raterName || isAnonymous);
+    const nameMissing = received && isAnonymous && name.toLowerCase() === 'docent';
 
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
