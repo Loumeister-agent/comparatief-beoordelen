@@ -364,3 +364,22 @@ describe('andere klas met dezelfde titel', () => {
     expect(await importDataset(file('Papier', list(['Bo', 'Lux'], () => '', 3)))).toMatchObject({ isNew: true });
   });
 });
+
+describe('instellingen uit een ouder bestand alsnog overnemen', () => {
+  it('via back-up, verwijderen, oud bestand en back-up openen blijft alles bewaard', async () => {
+    const data = (gradeBase: number, textList: object[], list: object[]) => new File([JSON.stringify({
+      assignment: { ...assignment, title: 'Uitweg' }, texts: textList, judgements: list, assignmentMeta: { assignmentId: 1, gradeBase },
+    })], 'x.json');
+    const old = () => data(6, texts.slice(0, 3), judgements.slice(0, 2));
+    const newer = data(8, texts, judgements); // de back-up met later toegevoegde leerling en oordelen
+    const first = await importDataset(old());
+    await db.texts.where('assignmentId').equals(first.assignmentId).delete();
+    await db.judgements.where('assignmentId').equals(first.assignmentId).delete();
+    await db.assignments.delete(first.assignmentId);
+    const { assignmentId } = await importDataset(old());
+    await importDataset(newer);
+    expect(await db.texts.where('assignmentId').equals(assignmentId).count()).toBe(4);
+    expect(await db.judgements.where('assignmentId').equals(assignmentId).count()).toBe(judgements.length);
+    expect(await db.assignmentMeta.get(assignmentId)).toMatchObject({ gradeBase: 6 });
+  });
+});
