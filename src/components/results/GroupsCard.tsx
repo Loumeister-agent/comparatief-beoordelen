@@ -1,5 +1,5 @@
 import { MessageSquare } from "lucide-react";
-import type { ExportData } from "@/lib/export";
+import { isCompared, type ExportData } from "@/lib/export";
 import { doubtText, GROUPS } from "@/lib/groups";
 import { fileNameOf } from "@/lib/utils";
 
@@ -10,6 +10,7 @@ interface GroupsCardProps {
 
 /** Uitslag van de eerste ronde: drie groepen met twijfelgevallen, zonder volgorde en zonder cijfers */
 export function GroupsCard({ results, onSelectStudent }: GroupsCardProps) {
+  const waiting = results.filter((r) => !isCompared(r));
   const sizes = GROUPS.map((_, group) => results.filter((r) => r.place?.group === group).length);
   return (
     <section aria-label="Drie groepen">
@@ -42,6 +43,9 @@ export function GroupsCard({ results, onSelectStudent }: GroupsCardProps) {
           );
         })}
       </div>
+      {waiting.length > 0 && (
+        <p className="mt-4"><strong>Nog niet vergeleken:</strong> {waiting.map((r) => r.anonymizedName).join(", ")}</p>
+      )}
       <p className="mt-4 text-sm text-muted-foreground max-w-prose">
         {Math.max(...sizes) - Math.min(...sizes) > 1 && "De groepen zijn niet even groot, want teksten met dezelfde uitslag blijven bij elkaar. "}
         Binnen een groep staan de teksten op naam, niet op volgorde. De groepen vergelijken de teksten met elkaar: ook in een sterke klas is er een onderste groep.

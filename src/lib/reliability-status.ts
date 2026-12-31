@@ -119,7 +119,7 @@ export function getReliabilityStatus(counts: number[], graphConnected: boolean, 
 export function comparisonLabel(count: number, groupDone: boolean, perText: number) {
   if (groupDone || count >= perText) return "Vaak genoeg vergeleken";
   if (count >= leastPerText(perText)) return "Nog enkele vergelijkingen nodig";
-  return "Onvoldoende gegevens";
+  return count === 0 ? "Nog niet vergeleken" : "Onvoldoende gegevens";
 }
 
 /** Wie al iets koos; nog niemand telt als één */

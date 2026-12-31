@@ -706,6 +706,8 @@ export async function importResultsFromXLSX(file: File): Promise<{
             newTextsCount++;
           }
 
+          if (!row['Rang']) continue; // nog niet vergeleken: geen score
+
           // Voeg score toe
           await db.scores.add({
             assignmentId,
