@@ -1,6 +1,7 @@
 import { db, Assignment, AssignmentMeta, Text, Judgement } from './db';
 import { isConnected } from './graph';
 import { pairKey } from './utils';
+import { saveAssignmentMeta } from './assignment-meta';
 
 export interface DatasetExport {
   assignment: Assignment;
@@ -35,7 +36,8 @@ export async function exportDataset(assignmentId: number, { settings = true } = 
     assignment,
     texts,
     judgements,
-    assignmentMeta: settings ? await db.assignmentMeta.get(assignmentId) : undefined,
+    // Een back-up heeft het veld altijd; ontbreekt het, dan komt het bestand van een oudere versie (of is het "Stuur terug").
+    assignmentMeta: settings ? (await db.assignmentMeta.get(assignmentId)) ?? { assignmentId } : undefined,
   };
 
   const json = JSON.stringify(data, null, 2);
@@ -90,6 +92,8 @@ export async function importDataset(file: File): Promise<{
   assignmentTitle: string;
   isConnected: boolean;
   settingsSkipped: boolean;
+  /** Een nieuwe opdracht uit een bestand met oordelen maar zonder cijferinstellingen: de standaardcijfers gelden. */
+  settingsMissing: boolean;
   /** Paren waar een oordeel onder dezelfde naam maar van een ander moment stond: daarvan telt alleen het nieuwste. */
   sameName: { pairs: number; names: string[] };
 }> {
@@ -130,35 +134,42 @@ export async function importDataset(file: File): Promise<{
           });
         }
 
-        // Import texts - vermijd duplicaten op originalFilename + anonymizedName
+        // Import texts - vermijd duplicaten op originalFilename + anonymizedName.
+        // Elke bestaande tekst hoort bij hooguit een tekst uit het bestand: twee leerlingen met
+        // dezelfde naam blijven er twee. Eerst koppelen op zelfde uploadmoment en inhoud, dan op volgorde.
         let newTextsCount = 0;
         const textIdMap = new Map<number, number>(); // oude id -> nieuwe id
+        const ownTexts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
+        const claimed = new Set<number>();
+
+        for (const exact of [true, false]) {
+          for (const text of texts) {
+            if (textIdMap.has(text.id!)) continue;
+            const match = ownTexts.find(t =>
+              !claimed.has(t.id!) &&
+              t.anonymizedName === text.anonymizedName &&
+              (!text.originalFilename || t.originalFilename === text.originalFilename) &&
+              (!exact || (t.content === text.content &&
+                new Date(t.createdAt).getTime() === new Date(text.createdAt).getTime()))
+            );
+            if (match) {
+              textIdMap.set(text.id!, match.id!);
+              claimed.add(match.id!);
+            }
+          }
+        }
 
         for (const text of texts) {
-          const existingText = await db.texts
-            .where('assignmentId')
-            .equals(assignmentId)
-            .filter(t => 
-              t.anonymizedName === text.anonymizedName &&
-              (!text.originalFilename || t.originalFilename === text.originalFilename)
-            )
-            .first();
-
-          if (existingText) {
-            // Map oude id naar bestaande id
-            textIdMap.set(text.id!, existingText.id!);
-          } else {
-            // Voeg nieuwe tekst toe
-            const oldId = text.id!;
-            const { id, ...textData } = text;
-            const newId = await db.texts.add({
-              ...textData,
-              assignmentId,
-              createdAt: textData.createdAt ? new Date(textData.createdAt) : new Date(),
-            });
-            textIdMap.set(oldId, newId);
-            newTextsCount++;
-          }
+          if (textIdMap.has(text.id!)) continue;
+          // Voeg nieuwe tekst toe
+          const { id, ...textData } = text;
+          const newId = await db.texts.add({
+            ...textData,
+            assignmentId,
+            createdAt: textData.createdAt ? new Date(textData.createdAt) : new Date(),
+          });
+          textIdMap.set(id!, newId);
+          newTextsCount++;
         }
 
         // Instellingen alleen bij een nieuwe opdracht; een bestaande houdt de eigen cijferberekening.
@@ -172,7 +183,7 @@ export async function importDataset(file: File): Promise<{
               .map(a => ({ ...a, textId: textIdMap.get(a.textId)! })),
           };
           if (existing) settingsSkipped = gradingDiffers(meta, await db.assignmentMeta.get(assignmentId));
-          else await db.assignmentMeta.put(meta);
+          else await saveAssignmentMeta(assignmentId, meta);
         }
 
         // Import judgements - dubbel is alleen hetzelfde paar, dezelfde beoordelaar en hetzelfde moment.
@@ -250,6 +261,7 @@ export async function importDataset(file: File): Promise<{
           assignmentTitle: assignment.title,
           isConnected: connected,
           settingsSkipped,
+          settingsMissing: !existing && !data.assignmentMeta && judgements.length > 0,
         });
       } catch (error) {
         reject(error);

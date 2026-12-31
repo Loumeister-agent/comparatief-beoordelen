@@ -279,3 +279,60 @@ describe('instellingen in de back-up', () => {
     expect((await importDataset(file(4))).sameName).toEqual({ pairs: 6, names: ['Docent'] });
   });
 });
+
+describe('gelijke namen en oude back-ups', () => {
+  let blob: Blob;
+  beforeAll(() => {
+    vi.stubGlobal('document', { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } });
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { blob = b as Blob; return 'blob:x'; });
+  });
+  afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  const names = ['Sam', 'Sam', 'Kim', 'Bo'];
+  // Teksten op papier: geen inhoud, bestandsnaam = naam, soms op dezelfde milliseconde
+  const paper = names.map((name, i) => ({ id: i + 1, assignmentId: 1, content: '', originalFilename: name, anonymizedName: name, createdAt: new Date(2025, 0, 1) }));
+  const file = (title: string, textList: object[] = paper, list: object[] = judgements) =>
+    new File([JSON.stringify({ assignment: { ...assignment, title }, texts: textList, judgements: list })], 'x.json');
+  const find = async (title: string) => (await db.assignments.where('title').equals(title).first())!.id!;
+  const own = (id: number) => db.texts.where('assignmentId').equals(id).toArray();
+  const backup = async (id: number) => { await exportDataset(id); return JSON.parse(await blob.text()); };
+
+  it('houdt twee leerlingen met dezelfde naam uit elkaar bij terugzetten, met elk hun vaste cijfer', async () => {
+    await importDataset(file('Sam bron'));
+    const id = await find('Sam bron');
+    const [sam1, sam2] = await own(id);
+    await saveAssignmentMeta(id, { anchors: [{ textId: sam1.id!, grade: 9 }, { textId: sam2.id!, grade: 4 }] });
+    const data = await backup(id);
+    data.assignment.title = 'Sam hersteld';
+    await importDataset(new File([JSON.stringify(data)], 'x.json'));
+    const restored = await find('Sam hersteld');
+    expect((await own(restored)).map(t => t.anonymizedName)).toEqual(names);
+    expect(await ranking(restored)).toEqual(await ranking(id));
+    const { anchors } = (await db.assignmentMeta.get(restored))!;
+    expect(new Set(anchors!.map(a => a.textId)).size).toBe(2);
+  });
+
+  it('voegt bij opnieuw openen niets toe', async () => {
+    await importDataset(file('Sam nogmaals'));
+    expect(await importDataset(file('Sam nogmaals'))).toMatchObject({ newTexts: 0, newJudgements: 0 });
+  });
+
+  it('koppelt op uploadmoment als een van de twee gelijke namen al verwijderd is', async () => {
+    const dated = paper.map((t, i) => ({ ...t, createdAt: new Date(2025, 0, 1, i) }));
+    await importDataset(file('Sam weg', dated, []));
+    const id = await find('Sam weg');
+    const [first, second] = await own(id);
+    await db.texts.delete(first.id!);
+    await importDataset(file('Sam weg', dated, [judgements[3]])); // paar 1-3: de eerste Sam tegen Kim
+    const [judgement] = await db.judgements.where('assignmentId').equals(id).toArray();
+    expect(judgement.textAId).not.toBe(second.id);
+  });
+
+  it('meldt ontbrekende instellingen bij een oude back-up, niet bij een nieuwe of een deelbestand', async () => {
+    expect((await importDataset(file('Oud zonder'))).settingsMissing).toBe(true);
+    const data = await backup(await find('Oud zonder')); // nooit iets ingesteld
+    data.assignment.title = 'Nieuw met';
+    expect((await importDataset(new File([JSON.stringify(data)], 'x.json'))).settingsMissing).toBe(false);
+    expect((await importDataset(file('Deelbestand', paper, []))).settingsMissing).toBe(false);
+  });
+});
