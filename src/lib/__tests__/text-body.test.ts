@@ -10,3 +10,15 @@ it('houdt opmaak maar laat geen scripts uit een document door', () => {
   expect(container.querySelector('strong')!.textContent).toBe('Vet');
   expect(container.innerHTML).not.toMatch(/javascript:|onerror/);
 });
+
+it('laadt niets van buiten en houdt plaatjes en opmaak uit Word', () => {
+  const x = 'https://voorbeeld.invalid/x';
+  const word = '<h1>Kop</h1><ul><li>punt</li></ul><table><tbody><tr><td colspan="2">cel</td></tr></tbody></table><p><img src="data:image/png;base64,AAAA" alt="tekening"> <a href="https://voorbeeld.invalid/bron">bron</a></p>';
+  const outside = `<img src="${x}"><img src=" HTTPS://voorbeeld.invalid/x"><img src="//voorbeeld.invalid/x"><img srcset="${x} 2x"><picture><source srcset="${x}"></picture>`
+    + `<video src="${x}" poster="${x}"></video><audio src="${x}"></audio><p style="background:url(${x})">stijl</p><style>p{background:url(${x})}</style>`
+    + `<table background="${x}"></table><svg><image href="${x}"/><use href="${x}"/></svg><input type="image" src="${x}"><iframe src="${x}"></iframe><link rel="stylesheet" href="${x}">`
+    + `<form action="${x}"><button>verstuur</button></form>`;
+  const { container } = render(createElement(TextBody, { text: { content: '', contentHtml: word + outside } }));
+  expect(container.firstElementChild!.innerHTML.startsWith(word)).toBe(true);
+  expect(container.innerHTML.replace(word, '')).not.toMatch(/voorbeeld\.invalid|<form|<style/i);
+});

@@ -26,11 +26,20 @@ const ZOOMS = [1, 1.5, 2, 3];
 
 const BODY = "font-read text-[1.03rem] leading-[1.65] max-w-[36em] text-foreground [overflow-wrap:anywhere]";
 
-// Tekst van een leerling of uit een gedeeld bestand: eerst scripts en javascript-links eruit
+// Tekst van een leerling of uit een gedeeld bestand. Alleen opmaak die uit een Word-bestand kan komen: geen scripts,
+// en niets dat bij het openen iets van buiten laadt, zoals een plaatje, een video of een stijl met een webadres.
+const WORD_HTML = {
+  ALLOWED_TAGS: "p h1 h2 h3 h4 h5 h6 strong b em i u s sup sub br a img ul ol li dl dt dd table thead tbody tr th td input #text".split(" "),
+  ALLOWED_ATTR: ["href", "src", "alt", "id", "colspan", "rowspan", "type", "checked"],
+};
+DOMPurify.addHook("uponSanitizeAttribute", (_node, attribute) => {
+  if (attribute.attrName === "src" && !attribute.attrValue.startsWith("data:image/")) attribute.keepAttr = false;
+});
+
 export function TextBody({ text }: { text: Pick<Text, "content" | "contentHtml" | "pages"> & { anonymizedName?: string } }) {
   if (text.pages?.length) return <PhotoPages name={text.anonymizedName ?? "Tekst"} pages={text.pages} />;
   return text.contentHtml ? (
-    <div className={`docx-content ${BODY}`} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(text.contentHtml) }} />
+    <div className={`docx-content ${BODY}`} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(text.contentHtml, WORD_HTML) }} />
   ) : (
     <div className={`whitespace-pre-wrap ${BODY}`}>{text.content}</div>
   );
