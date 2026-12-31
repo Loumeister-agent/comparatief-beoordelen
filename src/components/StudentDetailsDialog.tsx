@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { TextBody } from '@/components/compare/TextCard';
+import { hasBody, TextBody } from '@/components/compare/TextCard';
 import { db, type Text } from '@/lib/db';
 import { getEffectiveJudgements, getOwnJudgements } from '@/lib/effective-judgements';
 import { getCountedJudgements } from '@/lib/reliability-status';
@@ -138,7 +138,7 @@ export function StudentDetailsDialog({
 
         {!loading && (
           <div className="space-y-6 overflow-y-auto flex-1 min-h-0" tabIndex={0}>
-            {(text?.content || text?.contentHtml) && (
+            {text && hasBody(text) && (
               <div className="border rounded-lg p-4">
                 <TextBody text={text} />
               </div>

@@ -11,6 +11,8 @@ interface TextPairProps {
   /** De keuze is gemaakt en het volgende paar komt eraan: het andere blad treedt terug */
   leaving?: boolean;
   /** Onderaan elk blad, bijvoorbeeld een opmerkingveld */
+  /** Bekende namen, die in getypte tekst worden afgedekt */
+  names?: Set<string>;
   footer?: (text: Text) => ReactNode;
 }
 
@@ -18,7 +20,7 @@ interface TextPairProps {
  * Twee bladen naast elkaar, ook op een telefoon: daar schuif of tik je naar het andere blad.
  * Elk blad scrolt daar apart, zodat je bij beide teksten blijft waar je was.
  */
-export function TextPair({ left, right, chosen, leaving, footer }: TextPairProps) {
+export function TextPair({ left, right, chosen, leaving, names, footer }: TextPairProps) {
   const swipe = hasBody(left) || hasBody(right);
 
   return (
@@ -52,6 +54,7 @@ export function TextPair({ left, right, chosen, leaving, footer }: TextPairProps
             <TextCard
               text={text}
               chosen={chosen === side}
+              names={names}
               className={swipe ? "max-sm:h-[calc(100svh-21rem)] max-sm:min-h-72 max-sm:overflow-y-auto" : undefined}
             >
               {footer?.(text)}
