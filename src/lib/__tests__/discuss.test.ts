@@ -121,7 +121,7 @@ it('vergelijken stelt een paar met eindoordeel niet meer voor en laat het niet h
   await db.judgements.filter(j => j.textAId === 3 || j.textBId === 3).delete();
   await settle('B');
   open('/compare/1');
-  await screen.findByText('Alle teksten zijn vergeleken');
+  await screen.findByText(/^Klaar:/);
   await click(/Mijn oordelen/);
   await screen.findByText('Eindoordeel gegeven');
   expect(screen.queryByRole('button', { name: 'Herzie' })).toBeNull();

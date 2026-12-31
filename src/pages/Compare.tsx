@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Info, AlertTriangle, ChevronDown, ChevronRight, Shuffle, ClipboardList, RotateCcw, Pencil, Send } from "lucide-react";
+import { ArrowLeft, BarChart3, Info, AlertTriangle, ChevronDown, ChevronRight, Shuffle, ClipboardList, RotateCcw, Pencil, Send } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ToastAction } from "@/components/ui/toast";
 import { HeaderNav } from "@/components/HeaderNav";
@@ -49,7 +49,6 @@ const Compare = () => {
     handleJudgement: rawHandleJudgement,
     saveManualJudgement,
     undoLastJudgement,
-    loadData,
   } = useCompareData(raterId, raterName);
 
   // Je collega moet kunnen zien van wie een teruggestuurd bestand is, ook als je eerder geen naam invulde
@@ -306,70 +305,87 @@ const Compare = () => {
     </Button>
   );
 
-  // ─── No pairs ───
+  const progress = expectedTotal > 0 ? Math.min((totalJudgements / expectedTotal) * 100, 100) : 0;
+  const header = (
+    <div className="border-b bg-card">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3">
+        <div className="flex flex-wrap items-center justify-between mb-3 gap-3">
+          <div className="flex flex-1 items-center gap-2 min-w-36">
+            <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Terug naar overzicht" title="Terug naar overzicht">
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold truncate">{assignment?.title}</h1>
+              <p className="text-sm text-muted-foreground flex items-center flex-wrap gap-x-1">
+                {totalJudgements < expectedTotal ? `${totalJudgements} van ca. ${expectedTotal}` : totalJudgements} {expectedTotal === 1 ? "vergelijking" : "vergelijkingen"}
+                {raterName && (
+                  <span className="inline-flex items-center gap-1">
+                    • {raterName}
+                    <button
+                      onClick={resetRaterPrompt}
+                      className="p-1 text-muted-foreground hover:text-foreground"
+                      title="Naam wijzigen"
+                      aria-label="Naam wijzigen"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
+            {myJudgements.length > 0 && (
+              <Button variant="outline" onClick={() => setMyJudgementsOpen(true)}>
+                <ClipboardList className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Mijn oordelen</span>
+                <span className="ml-1">({myJudgements.length})</span>
+              </Button>
+            )}
+            {sendBackButton}
+            {totalJudgements > 0 && (
+              <Button variant={reliabilityAdvice?.isReliable ? "default" : "outline"} onClick={() => navigate(`/results/${assignment?.id}`)}>
+                <BarChart3 className="w-4 h-4 sm:mr-2" />
+                <span className="sr-only sm:not-sr-only">Resultaten</span>
+              </Button>
+            )}
+            <HeaderNav />
+          </div>
+        </div>
+        <Progress value={progress} className="h-2 bg-muted" aria-label="Voortgang" />
+      </div>
+    </div>
+  );
+
+  // ─── Klaar: geen paren meer voor deze beoordelaar ───
   if (!order) {
     return (
       <div className="min-h-screen bg-background">
-        <div className="border-b bg-card">
-          <div className="max-w-7xl mx-auto p-4">
-            <div className="flex items-center justify-between mb-4 gap-2">
-              <Button variant="ghost" onClick={() => navigate("/")}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Terug
-              </Button>
-              <div className="flex items-center gap-2 flex-shrink-0">
-                {myJudgements.length > 0 && (
-                  <Button variant="outline" size="sm" onClick={() => setMyJudgementsOpen(true)}>
-                    <ClipboardList className="w-4 h-4 mr-1" />
-                    <span className="hidden sm:inline">Mijn oordelen </span>
-                    ({myJudgements.length})
+        {header}
+        <div className="max-w-3xl mx-auto px-4 sm:px-8 py-6">
+          <Card>
+            <CardContent className="p-6 space-y-4">
+              <h2 className="text-lg font-semibold">
+                {reliabilityAdvice?.isReliable ? "Klaar: de uitslag is betrouwbaar" : "Klaar: je hebt alle teksten met elkaar vergeleken"}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {received
+                  ? "Maak nu het bestand met je oordelen en stuur het naar je collega."
+                  : reliabilityAdvice?.isReliable
+                    ? "Je hoeft niets meer te vergelijken."
+                    : "De rangorde is nog voorlopig. Dezelfde teksten nog eens vergelijken helpt niet, een collega laten meebeoordelen wel. Klik daarvoor op het startscherm op \"Deel met collega\"."}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {received && (
+                  <Button onClick={handleSendBack}>
+                    <Send className="w-4 h-4 mr-2" />
+                    Stuur terug
                   </Button>
                 )}
-                {sendBackButton}
-                <HeaderNav />
-              </div>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-bold">{assignment?.title}</h1>
-            {raterName && (
-              <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
-                beoordelaar: <strong>{raterName}</strong>
-                <button
-                  onClick={resetRaterPrompt}
-                  className="text-muted-foreground hover:text-foreground"
-                  title="Naam wijzigen"
-                  aria-label="Naam wijzigen"
-                >
-                  <Pencil className="w-3 h-3" />
-                </button>
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="max-w-3xl mx-auto p-8">
-          <Card className="shadow-lg">
-            <CardContent className="p-6 space-y-4">
-              <p className="text-lg font-medium">Alle teksten zijn vergeleken</p>
-              <p className="text-sm text-muted-foreground">
-                Er zijn geen nieuwe vergelijkingen meer nodig. Dit kan betekenen:
-              </p>
-              <ul className="text-sm text-muted-foreground list-disc ml-5 space-y-1">
-                <li>Alle teksten zijn voldoende met elkaar vergeleken</li>
-                <li>Of er zijn nog maar 1 of 0 teksten — voeg er meer toe via het dashboard</li>
-              </ul>
-              <p className="text-sm text-muted-foreground">
-                Je kunt nu de resultaten bekijken, of probeer opnieuw te laden als je denkt dat er nog vergelijkingen open staan.
-              </p>
-              <div className="flex gap-2">
-                <Button variant="default" onClick={() => navigate(`/results/${assignment?.id}`)}>
-                  Bekijk resultaten
-                </Button>
-                <Button variant="outline" onClick={loadData}>
-                  Opnieuw laden
-                </Button>
+                <Button variant={received ? "outline" : "default"} onClick={() => navigate(`/results/${assignment?.id}`)}>Bekijk resultaten</Button>
               </div>
             </CardContent>
           </Card>
-          <div className="mt-6">{manualPairSelector}</div>
         </div>
 
         {/* My Judgements dialog (PLAN-19) */}
@@ -393,78 +409,19 @@ const Compare = () => {
 
   // ─── Main comparison UI ───
   const { left: leftText, right: rightText } = order;
-  const progress = expectedTotal > 0 ? Math.min((totalJudgements / expectedTotal) * 100, 100) : 0;
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b bg-card">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3">
-          <div className="flex items-center justify-between mb-3 gap-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Terug naar overzicht" title="Terug naar overzicht">
-                <ArrowLeft className="w-4 h-4" />
-              </Button>
-              <div className="min-w-0">
-                <h1 className="text-lg font-bold truncate">{assignment?.title}</h1>
-                <p className="text-sm text-muted-foreground flex items-center flex-wrap gap-x-1">
-                  {totalJudgements} van ca. {expectedTotal} vergelijkingen
-                  {raterName && (
-                    <span className="inline-flex items-center gap-1">
-                      • {raterName}
-                      <button
-                        onClick={resetRaterPrompt}
-                        className="p-1 text-muted-foreground hover:text-foreground"
-                        title="Naam wijzigen"
-                        aria-label="Naam wijzigen"
-                      >
-                        <Pencil className="w-3 h-3" />
-                      </button>
-                    </span>
-                  )}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              {myJudgements.length > 0 && (
-                <Button variant="outline" onClick={() => setMyJudgementsOpen(true)}>
-                  <ClipboardList className="w-4 h-4 sm:mr-2" />
-                  <span className="hidden sm:inline">Mijn oordelen</span>
-                  <span className="ml-1">({myJudgements.length})</span>
-                </Button>
-              )}
-              {sendBackButton}
-              <HeaderNav />
-            </div>
-          </div>
-          <Progress value={progress} className="h-2 bg-muted" aria-label="Voortgang" />
-        </div>
-      </div>
+      {header}
 
       {/* Comparison Area */}
       <div className="max-w-7xl mx-auto p-3 pb-36 sm:p-6">
         {/* Reliability advice */}
-        {reliabilityAdvice && reliabilityAdvice.corePercentage > 80 && (
-          <Alert
-            className={`mb-4 ${reliabilityAdvice.isReliable ? "bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800" : "bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800"}`}
-          >
+        {reliabilityAdvice?.isReliable && (
+          <Alert className="mb-4 bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800">
             <Info className="h-4 w-4" />
             <AlertDescription className="ml-2">
-              <div className="font-medium mb-1">
-                {reliabilityAdvice.isReliable
-                  ? "✓ Advies: Resultaten zijn betrouwbaar"
-                  : "ℹ️ Advies: Meer vergelijkingen aanbevolen"}
-              </div>
-              <div className="text-sm text-muted-foreground">
-                {reliabilityAdvice.message} Je kunt altijd doorgaan met beoordelen of{" "}
-                <button
-                  onClick={() => navigate(`/results/${assignment?.id}`)}
-                  className="underline hover:text-foreground"
-                >
-                  bekijk de huidige resultaten
-                </button>
-                .
-              </div>
+              <strong>De uitslag is betrouwbaar.</strong> Je kunt stoppen en de resultaten bekijken. Doorgaan mag ook.
             </AlertDescription>
           </Alert>
         )}

@@ -134,7 +134,7 @@ npx vitest run       # 113 tests in src/lib/__tests__/
 
 ### Wiskundig model
 
-- **Bradley-Terry model** met ridge-regularisatie (λ=0.1 voor eindresultaten, λ=0.3 tijdens vergelijken)
+- **Bradley-Terry model** met ridge-regularisatie (λ=0.1 voor eindresultaten en stopadvies, λ=0.3 voor de keuze van paren)
 - **Newton-Raphson optimalisatie** voor θ-schatting
 - **Standard Error** via inverse van de volledige Hessian (Cholesky-decompositie)
 - **Stopadvies**: ≥70% van teksten SE ≤ 0.75, of mediaan(SE) ≤ 0.80 én max(SE) ≤ 1.40

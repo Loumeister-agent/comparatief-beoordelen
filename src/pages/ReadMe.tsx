@@ -169,7 +169,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Wanneer stoppen?</h4>
               <p className="text-muted-foreground">
-                Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, verschijnt een groen bericht: <strong>"Resultaten zijn betrouwbaar"</strong>. Je kunt dan stoppen, maar je mag altijd doorgaan voor nog nauwkeurigere resultaten.
+                Bovenaan zie je een voortgangsbalk. Zodra er genoeg vergelijkingen zijn, verschijnt een groen bericht: <strong>"De uitslag is betrouwbaar"</strong>. Je kunt dan stoppen, maar doorgaan mag. Je krijgt elk paar maar één keer. Bij een kleine groep zijn de paren op voordat de uitslag betrouwbaar is; laat dan een collega meebeoordelen. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
               </p>
             </div>
 

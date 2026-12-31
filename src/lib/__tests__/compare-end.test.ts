@@ -1,0 +1,132 @@
+// @vitest-environment jsdom
+// Einde, teller en advies bij het vergelijken. Alle gegevens zijn verzonnen.
+import 'fake-indexeddb/auto';
+import { createElement, type ReactNode } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { useResultsData } from '@/hooks/use-results-data';
+import Compare from '@/pages/Compare';
+import Results from '@/pages/Results';
+import { db, type Judgement } from '../db';
+import { pairKey } from '../utils';
+
+const date = (i: number) => new Date(2025, 0, 1, 0, i);
+const vote = (raterId: string, textAId: number, textBId: number, winner: Judgement['winner'], i: number): Judgement =>
+  ({ assignmentId: 1, textAId, textBId, winner, raterId, createdAt: date(i) });
+
+const setup = async (count: number, judgements: Judgement[] = []) => {
+  await db.assignments.add({ id: 1, title: 'Verzonnen opdracht', genre: 'Betoog', createdAt: date(0), updatedAt: date(0) });
+  await db.texts.bulkAdd(Array.from({ length: count }, (_, i) => ({
+    id: i + 1, assignmentId: 1, content: `Verzonnen ${i + 1}`, originalFilename: `v${i + 1}.txt`,
+    anonymizedName: `Tekst ${i + 1}`, createdAt: date(0),
+  })));
+  await db.judgements.bulkAdd(judgements);
+};
+
+const at = (path: string, route: string, element: ReactNode) =>
+  createElement(MemoryRouter, { initialEntries: [path] },
+    createElement(Routes, null, createElement(Route, { path: route, element })));
+
+beforeAll(() => {
+  window.scrollTo = vi.fn();
+  window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
+});
+beforeEach(async () => {
+  await Promise.all(db.tables.map(t => t.clear()));
+  localStorage.setItem('raterName', 'Sam');
+});
+afterEach(() => { cleanup(); localStorage.clear(); });
+
+// Vastgelegd met de code van vóór de wijziging aan het vergelijkscherm
+it('laat rangorde, cijfers en zekerheid op het resultatenscherm gelijk', async () => {
+  await setup(5, [
+    vote('rater-sam', 1, 2, 'A', 1), vote('rater-sam', 2, 3, 'A', 2), vote('rater-sam', 3, 4, 'EQUAL', 3),
+    vote('rater-sam', 4, 5, 'A', 4), vote('rater-sam', 1, 5, 'A', 5), vote('rater-sam', 1, 2, 'B', 6),
+    vote('rater-robin', 1, 2, 'A', 7), vote('rater-robin', 3, 5, 'B', 8), vote('rater-robin', 2, 4, 'A', 9),
+  ]);
+  const { result } = renderHook(() => useResultsData(), {
+    wrapper: ({ children }: { children: ReactNode }) => at('/results/1', '/results/:assignmentId', children),
+  });
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.results.map(r => `${r.rank}. ${r.anonymizedName}: ${r.grade} ${r.theta.toFixed(3)} ${r.standardError.toFixed(3)}`))
+    .toMatchInlineSnapshot(`
+      [
+        "1. Tekst 2: 8.4 1.449 1.138",
+        "2. Tekst 1: 8.4 1.360 1.230",
+        "3. Tekst 4: 6.6 -0.366 1.081",
+        "4. Tekst 5: 6.1 -0.934 1.094",
+        "5. Tekst 3: 5.5 -1.510 1.184",
+      ]
+    `);
+});
+
+const openCompare = () => render(at('/compare/1', '/compare/:assignmentId', createElement(Compare)));
+const counter = () => document.querySelector('h1 + p')!.textContent!.split('•')[0].trim();
+
+it('biedt elk paar één keer aan, telt door en eindigt met een weg naar de resultaten', async () => {
+  await setup(6);
+  openCompare();
+  for (let i = 0; i < 15; i++) {
+    await waitFor(() => expect(counter()).toBe(`${i} van ca. 15 vergelijkingen`));
+    if (i === 10) { cleanup(); openCompare(); await waitFor(() => expect(counter()).toBe('10 van ca. 15 vergelijkingen')); }
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /is beter/ })[0]).toHaveProperty('disabled', false));
+    fireEvent.keyDown(window, { key: 'a' });
+    await waitFor(async () => expect(await db.judgements.count()).toBe(i + 1));
+  }
+  await screen.findByText('Klaar: je hebt alle teksten met elkaar vergeleken');
+  screen.getByText(/een collega laten meebeoordelen wel/);
+  screen.getByRole('button', { name: 'Bekijk resultaten' });
+  const pairs = (await db.judgements.toArray()).map(j => pairKey(j.textAId, j.textBId));
+  expect(new Set(pairs).size).toBe(15);
+});
+
+it('laat een collega dezelfde paren wel beoordelen, maar geen paar met een eindoordeel', async () => {
+  await setup(3, [vote('rater-robin', 1, 2, 'A', 1), vote('rater-robin', 2, 3, 'A', 2), { ...vote('rater-robin', 1, 3, 'A', 3), isFinal: true }]);
+  openCompare();
+  for (let i = 3; i < 5; i++) {
+    await waitFor(() => expect(counter()).toBe(`${i} van ca. 5 vergelijkingen`));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /is beter/ })[0]).toHaveProperty('disabled', false));
+    fireEvent.keyDown(window, { key: 'a' });
+    await waitFor(async () => expect(await db.judgements.count()).toBe(i + 1));
+  }
+  await screen.findByText(/^Klaar:/);
+});
+
+it('vraagt pas om een collega als elke beoordelaar alle paren deed', async () => {
+  const pairs = [[1, 2], [1, 3], [2, 3]];
+  await setup(3, [...pairs.map(([a, b], i) => vote('rater-sam', a, b, 'A', i)), vote('rater-robin', 1, 2, 'A', 9)]);
+  const openResults = () => render(at('/results/1', '/results/:assignmentId', createElement(Results)));
+  openResults();
+  await screen.findByText(/Vergelijk verder|nog een paar vergelijkingen/);
+  cleanup();
+  await db.judgements.bulkAdd([vote('rater-robin', 1, 3, 'A', 10), { ...vote('rater-sam', 2, 3, 'A', 11), isFinal: true }]);
+  openResults();
+  await screen.findByText(/Laat nog iemand meebeoordelen/);
+});
+
+it('schat het totaal voor een gewone klas op tien vergelijkingen per tekst', async () => {
+  await setup(25);
+  openCompare();
+  await waitFor(() => expect(counter()).toBe('0 van ca. 125 vergelijkingen'));
+});
+
+it('noemt een groep pas betrouwbaar als het resultatenscherm dat ook doet', async () => {
+  // Zelfde oordelen op beide schermen, rond de grens
+  const pairs = Array.from({ length: 6 }, (_, a) => Array.from({ length: 5 - a }, (_, k) => [a + 1, a + k + 2])).flat();
+  const seen = new Set<boolean>();
+  for (const raters of [1, 2, 3, 4, 5]) {
+    await Promise.all(db.tables.map(t => t.clear()));
+    await setup(6, Array.from({ length: raters }, (_, r) => pairs.map(([a, b], i) => vote(`rater-${r}`, a, b, (i + r) % 3 ? 'A' : 'B', i))).flat());
+    openCompare();
+    await waitFor(() => counter());
+    const compareReliable = !!screen.queryByText(/de uitslag is betrouwbaar/i);
+    seen.add(compareReliable);
+    cleanup();
+    render(at('/results/1', '/results/:assignmentId', createElement(Results)));
+    await screen.findByText('Rangorde');
+    expect(!!screen.queryByText('De uitslag is betrouwbaar')).toBe(compareReliable);
+    cleanup();
+  }
+  expect(seen.size).toBe(2);
+});

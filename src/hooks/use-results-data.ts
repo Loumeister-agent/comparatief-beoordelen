@@ -46,6 +46,7 @@ export function useResultsData() {
   const [results, setResults] = useState<ExportData[]>([]);
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [allPairsJudged, setAllPairsJudged] = useState(false);
   const [raterAnalysis, setRaterAnalysis] = useState<RaterAnalysis | null>(null);
   const [splitHalf, setSplitHalf] = useState<SplitHalfResult | null>(null);
   const [anchors, setAnchors] = useState<Anchor[]>([]);
@@ -77,6 +78,11 @@ export function useResultsData() {
 
       // Connectedness check
       setConnected(isConnected(texts, judgements));
+      // Klaar is pas klaar als elke beoordelaar elk paar deed; een eindoordeel geldt voor iedereen
+      const votes = judgements.filter(j => !j.isFinal);
+      const finals = judgements.length - votes.length;
+      const openPairs = (texts.length * (texts.length - 1)) / 2 - finals;
+      setAllPairsJudged(votes.length >= new Set(votes.map(j => j.raterId)).size * openPairs);
 
       // Meta + grading config
       const meta = await db.assignmentMeta.get(id);
@@ -289,6 +295,7 @@ export function useResultsData() {
     results,
     loading,
     connected,
+    allPairsJudged,
     raterAnalysis,
     splitHalf,
     anchors,

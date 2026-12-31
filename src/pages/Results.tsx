@@ -24,6 +24,7 @@ const Results = () => {
     results,
     loading,
     connected,
+    allPairsJudged,
     raterAnalysis,
     splitHalf,
     anchors,
@@ -79,6 +80,7 @@ const Results = () => {
         <ReliabilityCard
           results={results}
           graphConnected={connected === true}
+          allPairsJudged={allPairsJudged}
           onContinue={() => navigate(`/compare/${assignment?.id}`)}
         />
 
