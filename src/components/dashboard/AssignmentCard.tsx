@@ -41,7 +41,8 @@ export function AssignmentCard({
     <Card className="hover:shadow-lg transition-shadow border-l-[3px] border-l-primary/40">
       <CardHeader>
         <CardTitle className="text-xl">{assignment.title}</CardTitle>
-        <CardDescription>{assignment.genre}</CardDescription>
+        {/* 'Algemeen' is de standaardwaarde als er geen genre is ingevuld */}
+        {assignment.genre !== 'Algemeen' && <CardDescription>{assignment.genre}</CardDescription>}
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-2 flex-wrap mb-4 text-sm text-muted-foreground">

@@ -199,7 +199,7 @@ const ReadMe = () => {
               <h4 className="font-semibold mb-2">Wat zie je?</h4>
               <ul className="list-disc list-inside space-y-2 text-muted-foreground">
                 <li>
-                  <strong>Rangorde</strong> — alle teksten gesorteerd van best naar minst goed. Klik op een naam om alle vergelijkingen en opmerkingen van die leerling te zien.
+                  <strong>Rangorde</strong> — alle teksten gesorteerd van best naar minst goed. Klik op een naam om de tekst zelf te lezen, met alle vergelijkingen en opmerkingen.
                 </li>
                 <li>
                   <strong>Cijfer</strong> — automatisch berekend. De gemiddelde leerling krijgt standaard een 7,0. Dit kun je aanpassen via "Cijferinstellingen" op het startscherm.

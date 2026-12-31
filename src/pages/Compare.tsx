@@ -440,7 +440,7 @@ const Compare = () => {
       </div>
 
       {/* Comparison Area */}
-      <div className="max-w-7xl mx-auto p-3 sm:p-6">
+      <div className="max-w-7xl mx-auto p-3 pb-36 sm:p-6">
         {/* Reliability advice */}
         {reliabilityAdvice && reliabilityAdvice.corePercentage > 80 && (
           <Alert
@@ -508,17 +508,17 @@ const Compare = () => {
           </div>
         )}
 
-        {/* Keuze: blijft vanaf tabletbreedte in beeld tijdens het lezen */}
+        {/* Keuze: blijft in beeld tijdens het lezen; op een telefoon onderaan, waar je duim zit */}
         <div className="sm:sticky sm:top-0 z-10 bg-background pb-4 pt-1">
           <h2 className="text-lg font-semibold">Welke tekst is beter?</h2>
           <p className="text-sm text-muted-foreground mb-3">
             Lees beide teksten en kies de betere, ook als het verschil klein is.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-3 sm:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 sm:gap-6 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:bg-background max-sm:p-3">
             <Button
               onClick={() => choose("left")}
               disabled={saving}
-              className="h-14 text-base font-semibold bg-[hsl(var(--choice-a))] hover:bg-[hsl(var(--choice-a))] hover:opacity-90 text-white"
+              className="h-14 px-2 sm:px-4 text-base font-semibold bg-[hsl(var(--choice-a))] hover:bg-[hsl(var(--choice-a))] hover:opacity-90 text-white"
             >
               <span className="truncate">{leftText.anonymizedName} is beter</span>
               <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets A</kbd>
@@ -527,7 +527,7 @@ const Compare = () => {
               variant="outline"
               onClick={() => choose("equal")}
               disabled={saving}
-              className="h-14 text-base order-last sm:order-none"
+              className="h-10 sm:h-14 text-base order-last col-span-2 sm:order-none sm:col-span-1"
             >
               Gelijkwaardig
               <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets T</kbd>
@@ -535,7 +535,7 @@ const Compare = () => {
             <Button
               onClick={() => choose("right")}
               disabled={saving}
-              className="h-14 text-base font-semibold bg-[hsl(var(--choice-b))] hover:bg-[hsl(var(--choice-b))] hover:opacity-90 text-white"
+              className="h-14 px-2 sm:px-4 text-base font-semibold bg-[hsl(var(--choice-b))] hover:bg-[hsl(var(--choice-b))] hover:opacity-90 text-white"
             >
               <span className="truncate">{rightText.anonymizedName} is beter</span>
               <kbd className="hidden lg:inline ml-2 text-xs font-normal">toets B</kbd>
