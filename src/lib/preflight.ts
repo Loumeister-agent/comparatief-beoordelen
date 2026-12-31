@@ -1,0 +1,63 @@
+import { NEAR_DUPLICATE_OVERLAP, SHORT_TEXT_RATIO } from './constants';
+import type { ParseResult } from './document-parser';
+
+/** Controle van de gekozen teksten, vóór het vergelijken begint. */
+export interface PreflightIssue {
+  index: number;
+  kind: 'unreadable' | 'empty' | 'short' | 'duplicate' | 'name';
+  /** Voor 'duplicate' en 'name': de eerdere tekst waar deze op lijkt */
+  other?: number;
+  words?: number;
+  typicalWords?: number;
+}
+
+/** Deze teksten kun je niet vergelijken; de rest is alleen een waarschuwing. */
+export const isBlocking = (issue: PreflightIssue) => issue.kind === 'unreadable' || issue.kind === 'empty';
+
+const toWords = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+const shingles = (words: string[]) =>
+  new Set(words.slice(4).map((_, i) => words.slice(i, i + 5).join(' ')));
+
+function overlap(a: Set<string>, b: Set<string>): number {
+  let shared = 0;
+  a.forEach(s => { if (b.has(s)) shared++; });
+  return shared / (a.size + b.size - shared || 1);
+}
+
+const nameKey = (name: string) => name.replace(/\.(docx?|txt)$/i, '').trim().toLowerCase();
+
+/** `parsed: null` betekent dat het bestand niet te lezen was. */
+export function checkTexts(items: { name: string; parsed: ParseResult | null }[]): PreflightIssue[] {
+  const texts = items.map(({ name, parsed }) => {
+    // Een nul-teken wijst op een bestand dat geen gewone tekst is
+    const readable = parsed !== null && !parsed.text.includes('\0');
+    const words = readable ? toWords(parsed.text) : [];
+    // Een Word-bestand met alleen een foto of scan is wel te vergelijken
+    const image = readable && !!parsed.html?.includes('<img');
+    return { name: nameKey(name), readable, image, words, joined: words.join(' '), shingles: shingles(words) };
+  });
+
+  const counts = texts.map(t => t.words.length).filter(n => n > 0).sort((a, b) => a - b);
+  const mid = Math.floor(counts.length / 2);
+  const median = counts.length % 2 ? counts[mid] : (counts[mid - 1] + counts[mid]) / 2;
+
+  const issues: PreflightIssue[] = [];
+  texts.forEach((t, index) => {
+    if (!t.readable) issues.push({ index, kind: 'unreadable' });
+    else if (!t.words.length && !t.image) issues.push({ index, kind: 'empty' });
+    else if (!t.image && counts.length >= 3 && t.words.length < median * SHORT_TEXT_RATIO) {
+      issues.push({ index, kind: 'short', words: t.words.length, typicalWords: Math.round(median) });
+    }
+
+    const earlier = texts.slice(0, index);
+    const duplicate = t.joined && !t.image
+      ? earlier.findIndex(o => !o.image && (o.joined === t.joined || overlap(o.shingles, t.shingles) >= NEAR_DUPLICATE_OVERLAP))
+      : -1;
+    if (duplicate >= 0) issues.push({ index, kind: 'duplicate', other: duplicate });
+
+    const sameName = earlier.findIndex(o => o.name === t.name);
+    if (sameName >= 0) issues.push({ index, kind: 'name', other: sameName });
+  });
+  return issues;
+}
