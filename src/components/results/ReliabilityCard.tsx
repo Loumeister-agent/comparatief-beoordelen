@@ -29,10 +29,11 @@ export function ReliabilityCard({ results, graphConnected, allPairsJudged, rater
   const status = getReliabilityStatus(counts, graphConnected);
   const isReliable = status === "reliable";
   // Alle paren zijn op: verder vergelijken helpt dezelfde beoordelaar niet
-  const exhausted = (allPairsJudged || !own.canContinue) && !isReliable;
-  const [title, advice] = exhausted
-    ? ["Voorlopige uitslag", `${allPairsJudged ? "Alle teksten zijn met elkaar vergeleken." : "Er zijn geen paren meer voor jou."} ${own.help.text}${own.help.button ? ` Klik daarvoor op het startscherm op "${own.help.button}".` : ""}`]
-    : MESSAGES[status];
+  const exhausted = !own.canContinue && !isReliable;
+  const title = MESSAGES[status][0];
+  const advice = exhausted
+    ? `${allPairsJudged ? "Alle teksten zijn met elkaar vergeleken." : "Er zijn geen paren meer voor jou."} ${own.help.text}${own.help.button ? ` Klik daarvoor op het startscherm op "${own.help.button}".` : ""}`
+    : MESSAGES[status][1];
   const left = comparisonsLeft(counts);
   // Anders lijkt dit getal in tegenspraak met de teller op het vergelijkscherm
   const forAll = raterCount > 1 || needsMoreRaters(results.length, raterCount)
@@ -57,7 +58,7 @@ export function ReliabilityCard({ results, graphConnected, allPairsJudged, rater
         {!isReliable && <p className="mt-2 text-sm text-muted-foreground max-w-prose">{guideline}</p>}
       </div>
       {own.canContinue ? (
-        <Button variant={exhausted ? "outline" : "default"} onClick={onContinue} className="no-print">
+        <Button onClick={onContinue} className="no-print">
           Verder vergelijken
         </Button>
       ) : own.judged && (

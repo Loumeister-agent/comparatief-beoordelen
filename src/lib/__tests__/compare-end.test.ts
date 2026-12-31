@@ -11,6 +11,7 @@ import Dashboard from '@/pages/Dashboard';
 import Results from '@/pages/Results';
 import { db, type Judgement } from '../db';
 import { assignmentNameKey } from '../rater-id';
+import { comparisonAdvice } from '../reliability-status';
 import { pairKey } from '../utils';
 
 const date = (i: number) => new Date(2025, 0, 1, 0, i);
@@ -78,7 +79,7 @@ it('biedt elk paar één keer aan, telt door en eindigt met een weg naar de resu
   }
   await screen.findByText('Klaar: er zijn geen paren meer voor jou');
   screen.getByText(/Laat ook een collega meebeoordelen\. Klik daarvoor op het startscherm op "Deel met collega"/);
-  screen.getByText(/minstens 4 beoordelaars voor nodig, ieder ca. 15/);
+  screen.getByText(comparisonAdvice(6, 1));
   screen.getByRole('button', { name: 'Bekijk resultaten' });
   const pairs = (await db.judgements.toArray()).map(j => pairKey(j.textAId, j.textBId));
   expect(new Set(pairs).size).toBe(15);

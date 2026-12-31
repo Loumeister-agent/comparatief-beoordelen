@@ -103,7 +103,7 @@ function spearmanCorrelation(
 
   // Convert thetas to ranks; ties share the average rank, otherwise input order looks like agreement
   const rank = (vals: number[]): number[] => {
-    const rounded = vals.map(v => Math.round(v * 1e6));
+    const rounded = vals.map(v => Math.round(v * 1e4));
     return rounded.map(v => rounded.filter(o => o > v).length + (rounded.filter(o => o === v).length + 1) / 2);
   };
 

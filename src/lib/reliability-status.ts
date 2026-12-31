@@ -101,7 +101,7 @@ export function whatHelps(texts: Text[], all: Judgement[], raterId: string, rece
         : "Vraag je collega's om verder te vergelijken: zij hebben nog paren over.",
     };
   }
-  return { text: `Laat ${raters.size > 1 ? "nog" : "ook"} een collega meebeoordelen.`, button: "Deel met collega" };
+  return { text: `Laat ${others.length > 0 ? "nog" : "ook"} een collega meebeoordelen.`, button: "Deel met collega" };
 }
 
 /** Richtlijn in gewone taal: totaal, aantal per persoon en of er collega's bij moeten */
