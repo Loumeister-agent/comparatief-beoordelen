@@ -227,3 +227,11 @@ it('weigert rommel uit een bestand en houdt de nieuwste versie', () => {
   expect(readRemarks([null, 3, { id: 'a' }, { ...remark('b', 'goed'), text: {} }, remark('d', 'x', 1e300), { ...remark('c', 'goed'), extra: 1 }])).toEqual([remark('c', 'goed')]);
   expect(mergeRemarks([remark('a', 'nieuw', 3)], [remark('a', 'oud', 2), remark('b', 'x')]).map(r => r.text)).toEqual(['nieuw', 'x']);
 });
+
+it('brengt je vanuit de waarschuwing bij het veld van een losse opmerking', async () => {
+  await saveRemark(2, remark('a', 'beter dan Noor'));
+  await openDialog();
+  fireEvent.click(screen.getByRole('button', { name: /^\d+ leerling(en hebben| heeft) al een opmerking$/ })); // dicht
+  fireEvent.click(screen.getByRole('button', { name: 'Pas de opmerking bij Tekst 2 aan' }));
+  expect(document.activeElement).toBe(screen.getByLabelText(/^Opmerking bij Tekst 2/));
+});

@@ -1,5 +1,6 @@
 // src/components/results/FeedbackDialog.tsx
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -57,6 +58,15 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRat
   const hintAbove = isMentioned(ownJudged);
   const hintInList = !hintAbove && [...feedback.values()].flat().some(ownJudged);
   const [texts, setTexts] = useState<Map<number, Text>>(new Map());
+  // Het veld van een eigen losse opmerking; een opmerking van een ander heeft er geen
+  const fieldOf = (textId: number, text: string) =>
+    feedback.get(textId)?.find((c) => c.text === text && ownRemarks(textId).some((o) => o.id === c.id))?.id;
+  const goTo = (id: string) => {
+    flushSync(() => setOthersOpen(true));
+    const field = [...document.querySelectorAll<HTMLElement>("[data-remark]")].find((el) => el.dataset.remark === id);
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: "center" });
+  };
   useEffect(() => {
     db.texts.bulkGet(results.map((r) => r.textId!))
       .then((found) => setTexts(new Map(found.flatMap((t) => t ? [[t.id!, t]] : []))), (error) => console.error("Load texts error:", error));
@@ -99,11 +109,15 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRat
               </span>
             </p>
             <ul className="max-h-36 overflow-y-auto space-y-1" tabIndex={0} aria-label="Opmerkingen met een klasgenoot">
-              {mentions.map(({ student, text }) => (
-                <li key={`${student.textId} ${text}`} className="[overflow-wrap:anywhere]">
-                  <span className="text-muted-foreground">{student.anonymizedName} {fileNameOf(student)}:</span> {text}
-                </li>
-              ))}
+              {mentions.map(({ student, text }) => {
+                const field = fieldOf(student.textId!, text);
+                return (
+                  <li key={`${student.textId} ${text}`} className="[overflow-wrap:anywhere]">
+                    <span className="text-muted-foreground">{student.anonymizedName} {fileNameOf(student)}:</span> {text}
+                    {field && <button type="button" className="ml-2 inline-flex min-h-11 items-center underline underline-offset-2 font-medium sm:min-h-0" aria-label={`Pas de opmerking bij ${student.anonymizedName} aan`} onClick={() => goTo(field)}>Pas aan</button>}
+                  </li>
+                );
+              })}
             </ul>
             {hintAbove && hint}
           </div>
@@ -201,7 +215,7 @@ function Row({ student, text, feedback, own, onChange, names }: RowProps) {
         const classmate = classmateRemarks([student], new Map([[student.textId!, [{ text: value.trim() }]]]), names).length > 0;
         return (
           <div key={key} className="space-y-2">
-            <Textarea id={i === 0 ? id : undefined} aria-label={i === 0 ? undefined : `Opmerking ${i + 1} bij ${student.anonymizedName}`} value={value} onChange={(e) => onChange(key, e.target.value)}
+            <Textarea data-remark={key} id={i === 0 ? id : undefined} aria-label={i === 0 ? undefined : `Opmerking ${i + 1} bij ${student.anonymizedName}`} value={value} onChange={(e) => onChange(key, e.target.value)}
               placeholder="Wat is de eerste verbetering?" rows={2} className="min-h-0 scroll-mb-32" />
             {classmate && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een klasgenoot te staan.</p>}
           </div>

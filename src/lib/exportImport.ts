@@ -522,6 +522,11 @@ export async function importCSV(file: File): Promise<{
         const requiredColumns = ['title', 'genre', 'originalFilename', 'anonymizedName'];
         const hasRequired = requiredColumns.every(col => header.includes(col));
         
+        // Onze eigen uitslag-CSV: daarin staan geen teksten of oordelen om te openen
+        if (header[0] === 'Tekst' && header.includes('Aantal beoordelingen')) {
+          throw new Error('Dit is de uitslag als CSV. Die kun je niet openen in de app. Open de back-up van de opdracht.');
+        }
+
         if (!hasRequired) {
           throw new Error(`CSV moet de volgende kolommen bevatten: ${requiredColumns.join(', ')}`);
         }
