@@ -30,7 +30,7 @@ const Jury = () => {
     <div className="min-h-screen">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Terug naar het startscherm" title="Terug naar het startscherm">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/in-de-les")} aria-label="Terug naar In de les" title="Terug naar In de les">
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <p className="text-lg font-extrabold leading-tight">De klas als jury</p>

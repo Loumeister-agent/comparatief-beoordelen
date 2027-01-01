@@ -198,7 +198,7 @@ it('toont na de jury bij terugbladeren eerst een leeg scherm voor de uitslag met
 });
 
 it('houdt na het lesbord elke pagina met namen achter het lege scherm, ook bij terug, vooruit en verversen', async () => {
-  for (const path of ['/', '/upload', '/upload/1', '/compare/1', '/results/1', '/discuss/1', '/klasbeeld/1', '/voorbeelden', '/les', '/les/1', '/bestaat-niet']) {
+  for (const path of ['/', '/upload', '/upload/1', '/compare/1', '/results/1', '/discuss/1', '/klasbeeld/1', '/in-de-les', '/voorbeelden', '/les', '/les/1', '/bestaat-niet']) {
     open('/klasbeeld/1');
     cleanup();
     sessionStorage.clear();
@@ -239,4 +239,43 @@ it('kijkt opnieuw als de browser een bewaarde pagina terugzet, en laat die tot d
 it('zet elke tekst even vaak op elke plek', () => {
   const first = Array.from({ length: 3000 }, () => shuffle(['a', 'b', 'c'])[0]);
   for (const x of ['a', 'b', 'c']) expect(first.filter(f => f === x).length / 3000).toBeCloseTo(1 / 3, 1);
+});
+
+it('heeft een eigen tab voor de les, met je opdracht en weer terug, en oude adressen blijven werken', async () => {
+  await db.assignments.add({ id: 2, title: 'Nieuwere opdracht', genre: 'Betoog', createdAt: new Date(2025, 0, 2), updatedAt: date });
+  await db.assignments.add({ id: 3, title: 'Nog niets vergeleken', genre: 'Betoog', createdAt: new Date(2025, 0, 3), updatedAt: date });
+  await db.judgements.bulkAdd([1, 2].map(assignmentId => ({ assignmentId, textAId: 1, textBId: 2, winner: 'A' as const, raterId: 'sam', createdAt: date })));
+  open('/');
+  await click('link', 'In de les');
+  await screen.findByRole('heading', { level: 1, name: 'In de les' });
+  expect(screen.getByRole('link', { name: 'In de les' }).getAttribute('aria-current')).toBe('page');
+  expect(screen.getByRole('link', { name: /^Klasbeeld/ }).getAttribute('href')).toBe('/klasbeeld/2'); // de nieuwste met keuzes
+  cleanup();
+  open('/in-de-les?opdracht=1');
+  await click('link', /^Laat zien in de klas/);
+  await click('button', 'Toon op het bord');
+  await click('button', 'Sluit bord');
+  await click('button', 'Terug naar je voorbereiding');
+  await click('button', 'Terug naar In de les');
+  await waitFor(() => expect(window.location.search).toBe('?opdracht=1'));
+  await click('link', /^Voorbeeldmap/); // de keuze blijft, ook zonder ?opdracht in het adres
+  await click('button', 'Terug naar In de les');
+  expect((await screen.findByRole('link', { name: /^Klasbeeld/ })).getAttribute('href')).toBe('/klasbeeld/1');
+  cleanup();
+  open('/les/1?menu'); // ververst
+  await screen.findByRole('button', { name: 'Terug naar In de les' });
+  cleanup();
+  open('/klasbeeld/1');
+  await click('button', 'Terug naar In de les');
+  await click('link', /^De klas als jury/);
+  await click('button', 'Terug naar In de les');
+  await click('link', 'Beoordelen');
+  await screen.findByRole('heading', { name: 'Je opdrachten' });
+});
+
+it('biedt zonder opdracht de jury en de voorbeeldmap aan', async () => {
+  await db.assignments.clear();
+  open('/in-de-les');
+  await screen.findByText(/^Vergelijk eerst een paar teksten/);
+  expect(screen.getAllByRole('link').map(l => l.getAttribute('href'))).toEqual(['/', '/in-de-les', '/readme', '/jury', '/voorbeelden']);
 });

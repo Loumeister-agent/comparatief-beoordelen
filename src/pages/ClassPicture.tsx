@@ -49,7 +49,7 @@ const ClassPicture = () => {
     <div className="min-h-screen">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <Button variant="ghost" size="icon" onClick={() => navigate(`/results/${assignment?.id}`)} className="no-print" aria-label="Terug naar resultaten" title="Terug naar resultaten">
+          <Button variant="ghost" size="icon" onClick={() => navigate(`/in-de-les?opdracht=${assignment?.id}`)} className="no-print" aria-label="Terug naar In de les" title="Terug naar In de les">
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="min-w-0">
