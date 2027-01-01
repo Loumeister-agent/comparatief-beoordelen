@@ -164,7 +164,7 @@ const Results = () => {
           </div>
         )}
 
-        <AnchorInfoCard anchors={anchors} results={results} onClearAll={clearAllAnchors} />
+        <AnchorInfoCard anchors={anchors} results={results} band={gradingConfig.band} onClearAll={clearAllAnchors} />
 
         <ResultsTable
           results={results}

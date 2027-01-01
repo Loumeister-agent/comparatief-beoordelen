@@ -3,8 +3,8 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatGrade, parseDecimal } from "@/lib/utils";
-import { previewAnchor } from "@/lib/anchor-grading";
+import { formatGrade, parseDecimal, roundTo } from "@/lib/utils";
+import { previewAnchor, sameGradeNote } from "@/lib/anchor-grading";
 import { hasResult, type ExportData } from "@/lib/export";
 import { useToast } from "@/hooks/use-toast";
 import type { Anchor } from "@/lib/db";
@@ -33,11 +33,15 @@ export function AnchorDialog({ open, onOpenChange, target, results, anchors, gra
     }
   }, [target, anchors]);
 
+  // Een vast cijfer mag buiten het gekozen laagste en hoogste cijfer liggen
+  const { band, rounding } = gradingConfig;
+  const [min, max] = band ? [1, 10] : [gradingConfig.min, gradingConfig.max];
+
   const handleSave = async () => {
     if (!target) return;
     const grade = parseDecimal(gradeInput);
-    if (isNaN(grade) || grade < gradingConfig.min || grade > gradingConfig.max) {
-      toast({ title: "Ongeldig cijfer", description: `Voer een cijfer in van ${formatGrade(gradingConfig.min)} tot en met ${formatGrade(gradingConfig.max)}`, variant: "destructive" });
+    if (isNaN(grade) || grade < min || grade > max) {
+      toast({ title: "Ongeldig cijfer", description: `Voer een cijfer in van ${formatGrade(min)} tot en met ${formatGrade(max)}`, variant: "destructive" });
       return;
     }
     await onSave(target.textId, grade);
@@ -46,8 +50,10 @@ export function AnchorDialog({ open, onOpenChange, target, results, anchors, gra
 
   const typed = parseDecimal(gradeInput);
   const placed = results.filter(hasResult);
-  const preview = target && typed >= gradingConfig.min && typed <= gradingConfig.max && placed.some(r => r.textId === target.textId)
+  const preview = target && typed >= min && typed <= max && placed.some(r => r.textId === target.textId)
     ? previewAnchor(placed, anchors, { textId: target.textId, grade: typed }, gradingConfig) : null;
+  const same = preview ? sameGradeNote(placed, [...anchors.filter(a => a.textId !== target!.textId), { textId: target!.textId, grade: typed }], gradingConfig, " bij de resultaten") : "";
+  const outside = band && (roundTo(typed, rounding) < band.low || roundTo(typed, rounding) > band.high);
 
   const isExistingAnchor = target ? anchors.some(a => a.textId === target.textId) : false;
 
@@ -78,7 +84,9 @@ export function AnchorDialog({ open, onOpenChange, target, results, anchors, gra
             </div>
             {preview && (
               <p className="text-sm" aria-live="polite">
-                De cijfers lopen dan van {formatGrade(preview.low)} tot {formatGrade(preview.high)}.
+                De cijfers lopen dan van {formatGrade(roundTo(preview.low, rounding))} tot {formatGrade(roundTo(preview.high, rounding))}.
+                {outside && ` Je koos zelf ${formatGrade(band.low)} tot ${formatGrade(band.high)}, maar een vast cijfer gaat voor.`}
+                {same && <strong className="block">{same.trim()}</strong>}
                 {preview.stretched && <strong className="block">Let op: de verschillen tussen alle teksten veranderen hierdoor sterk.</strong>}
               </p>
             )}

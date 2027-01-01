@@ -38,7 +38,8 @@ export interface GradingConfig {
   min: number;
   max: number;
   rounding: 0.1 | 0.5 | 1;
-  band?: GradeBand;
+  band?: GradeBand; // zoals hij telt: afgerond
+  chosenBand?: GradeBand; // zoals gekozen, zodat anders afronden hem niet verandert
 }
 
 /** id: een losse opmerking, zie Text.remarks */
@@ -187,9 +188,10 @@ export function useResultsData() {
         min: meta?.gradeMin ?? 1,
         max: meta?.gradeMax ?? 10,
       };
-      const band = meta?.gradeBand;
       const rounding = meta?.gradeRounding ?? 0.1;
       const roundGrade = (g: number) => roundTo(g, rounding);
+      const chosenBand = meta?.gradeBand;
+      const band = chosenBand && { low: roundGrade(chosenBand.low), high: roundGrade(chosenBand.high) };
       const loadedAnchors = (meta?.anchors ?? []).filter(a => texts.some(t => t.id === a.textId)); // niet van een verwijderde leerling
       setAnchors(loadedAnchors);
       setLessonPoint(meta?.lessonPoint ? { text: meta.lessonPoint, edited: meta.lessonPointEdited } : undefined);
@@ -243,7 +245,7 @@ export function useResultsData() {
       const meanTheta = thetas.reduce((a, b) => a + b, 0) / thetas.length;
       const variance = thetas.reduce((s, t) => s + (t - meanTheta) ** 2, 0) / Math.max(thetas.length, 1);
       const sigma = Math.sqrt(Math.max(variance, 1e-12));
-      const anchorGradingCfg: GradingConfig = { ...grading, ...(band && bandGrading(thetas, sigma, band)), sigma, rounding, band };
+      const anchorGradingCfg: GradingConfig = { ...grading, ...(band && bandGrading(thetas, sigma, band)), sigma, rounding, band, chosenBand };
       if (band) {
         const { base, scale, min, max } = anchorGradingCfg;
         bt = bt.map(r => ({ ...r, grade: Math.max(min, Math.min(max, roundTo(base + (scale / sigma) * r.theta, 0.1))) }));
@@ -330,13 +332,13 @@ export function useResultsData() {
     await saveAssignmentMeta(assignment.id, { anchors: newAnchors });
     setAnchors(newAnchors);
     // De uitleg staat boven de tabel, bij een lange lijst dus buiten beeld
-    if (findAnchorConflict(results.filter(hasResult), newAnchors)) {
+    if (findAnchorConflict(results.filter(hasResult), newAnchors, gradingConfig.band)) {
       toast({ title: "Vaste cijfers gaan tegen de rangorde in", description: "Bij de resultaten lees je om welke teksten het gaat.", variant: "destructive" });
-    } else if (findFlatAnchors(results.filter(hasResult), newAnchors)) {
+    } else if (findFlatAnchors(results.filter(hasResult), newAnchors, gradingConfig.band)) {
       toast({ title: "Iedereen krijgt hetzelfde geijkte cijfer", description: "Bij de resultaten lees je hoe dat komt.", variant: "destructive" });
     }
     loadResults();
-  }, [assignment, anchors, results, toast, loadResults]);
+  }, [assignment, anchors, results, gradingConfig, toast, loadResults]);
 
   const removeAnchor = useCallback(async (textId: number) => {
     if (!assignment?.id) return;

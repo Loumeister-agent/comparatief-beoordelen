@@ -5,8 +5,13 @@
 // Met ijkpunten: grade = a + b * theta, gefit door de anchors
 //   1 anchor: verschuif het centrum, houd dezelfde spreiding
 //   2+ anchors: kleinste-kwadraten fit
+// Koos de docent ook een laagste en hoogste cijfer, dan loopt de lijn met een knik door die twee en elk vast cijfer
 
-import type { Anchor } from "@/lib/db";
+import type { Anchor, GradeBand } from "@/lib/db";
+import { TIE_TOLERANCE } from "@/lib/bradley-terry";
+import { formatGrade, roundTo } from "@/lib/utils";
+
+type Placed = { textId?: number; theta: number }[];
 
 export interface AnchoredGradeResult {
   textId: number;
@@ -24,17 +29,74 @@ export interface AnchoredGradeResult {
 export function calculateAnchoredGrades(
   results: { textId: number; theta: number }[],
   anchors: Anchor[],
-  grading: { scale: number; sigma: number; min: number; max: number },
+  grading: { scale: number; sigma: number; min: number; max: number; band?: GradeBand },
 ): AnchoredGradeResult[] | null {
-  const fit = fitAnchors(results, anchors, grading);
-  if (!fit) return null;
+  if (!anchors?.some((a) => results.some((r) => r.textId === a.textId))) return null;
+  const curve = gradeCurve(results, anchors, grading);
+  // Met een bandbreedte blijft alles vanzelf binnen de grenzen, of binnen het vaste cijfer dat erbuiten ligt
+  const [min, max] = grading.band ? [1, 10] : [grading.min, grading.max];
 
   // Bereken geijkt cijfer voor elke tekst
   return results.map((r) => {
-    const raw = fit.a + fit.b * r.theta;
-    const clamped = Math.max(grading.min, Math.min(grading.max, Math.round(raw * 10) / 10));
+    const clamped = Math.max(min, Math.min(max, Math.round(curve(r.theta) * 10) / 10));
     return { textId: r.textId, anchoredGrade: clamped };
   });
+}
+
+/** Het cijfer (niet afgerond of afgekapt) bij elke plek op de schaal, ook tussen en net buiten de teksten */
+export function gradeCurve(results: Placed, anchors: Anchor[], grading: { base?: number; scale: number; sigma: number; band?: GradeBand }): (theta: number) => number {
+  const fixed = anchors.flatMap((a) => results.filter((r) => r.textId === a.textId).map((r) => ({ theta: r.theta, grade: a.grade })));
+  if (grading.band && fixed.length > 0) return bandCurve(results.map((r) => r.theta), fixed, grading.band);
+  const fit = fitAnchors(results.map((r) => ({ textId: r.textId!, theta: r.theta })), anchors, grading);
+  if (fit) return (theta) => fit.a + fit.b * theta;
+  const mean = results.reduce((sum, r) => sum + r.theta, 0) / results.length;
+  return (theta) => (grading.base ?? 7) + (grading.scale / grading.sigma) * (theta - mean);
+}
+
+/**
+ * Van de zwakste tekst (laagste cijfer) via elk vast cijfer naar de sterkste (hoogste cijfer). Eén rechte lijn zou
+ * buiten de grenzen schieten; afkappen gaf dan soms de halve klas hetzelfde cijfer.
+ */
+function bandCurve(thetas: number[], fixed: { theta: number; grade: number }[], band: GradeBand): (theta: number) => number {
+  // Gaan vaste cijfers tegen de rangorde in, dan het midden ertussen: een betere tekst krijgt nooit een lager cijfer
+  const knots = fixed.map(({ theta }) => ({
+    theta,
+    grade: (Math.max(...fixed.filter((f) => f.theta <= theta + TIE_TOLERANCE).map((f) => f.grade))
+      + Math.min(...fixed.filter((f) => f.theta >= theta - TIE_TOLERANCE).map((f) => f.grade))) / 2,
+  })).sort((a, b) => a.theta - b.theta).filter((k, i, all) => i === 0 || k.theta - all[i - 1].theta > TIE_TOLERANCE);
+  const [weakest, strongest] = [Math.min(...thetas), Math.max(...thetas)];
+  const [first, last] = [knots[0], knots[knots.length - 1]];
+  // Ligt een vast cijfer buiten de bandbreedte, dan schuift dat uiteinde mee
+  if (first.theta - weakest > TIE_TOLERANCE) knots.unshift({ theta: weakest, grade: Math.min(band.low, first.grade) });
+  if (strongest - last.theta > TIE_TOLERANCE) knots.push({ theta: strongest, grade: Math.max(band.high, last.grade) });
+  if (knots.length === 1) return () => first.grade;
+  return (theta) => {
+    const next = knots.findIndex((k) => k.theta >= theta);
+    const i = next === -1 ? knots.length - 1 : Math.max(1, next);
+    const [from, to] = [knots[i - 1], knots[i]];
+    return from.grade + ((to.grade - from.grade) * (theta - from.theta)) / (to.theta - from.theta);
+  };
+}
+
+/** Eén standaardfout, omgerekend naar cijfers op die plek van de lijn */
+export const gradeError = (curve: (theta: number) => number, r: { theta: number; standardError: number }) =>
+  Math.abs(curve(r.theta + r.standardError) - curve(r.theta - r.standardError)) / 2;
+
+/**
+ * Zin voor als vaste cijfers teksten die verschillen toch hetzelfde laagste of hoogste cijfer geven; anders leeg.
+ * where: waar de docent het laagste en hoogste cijfer aanpast, als dat niet op dit scherm is
+ */
+export function sameGradeNote(results: Placed, anchors: Anchor[], grading: { scale: number; sigma: number; min: number; max: number; band?: GradeBand; rounding?: number }, where = ""): string {
+  const all = results.map((r) => ({ textId: r.textId!, theta: r.theta }));
+  const grades = calculateAnchoredGrades(all, anchors, grading)?.map((r) => r.anchoredGrade);
+  if (!grades) return "";
+  const high = Math.max(...grades);
+  return [...new Set([Math.min(...grades), high])].map((end) => {
+    const same = all.filter((_, i) => grades[i] === end).map((r) => r.theta);
+    if (Math.max(...same) - Math.min(...same) <= TIE_TOLERANCE) return "";
+    const wider = !grading.band || end === (end === high ? 10 : 1) ? "" : ` Kies${where} een ${end === high ? "hoger hoogste" : "lager laagste"} cijfer, dan blijft er verschil.`;
+    return ` ${same.length} teksten krijgen een ${formatGrade(roundTo(end, grading.rounding ?? 0.1))}.${wider}`;
+  }).join("");
 }
 
 /**
@@ -44,6 +106,7 @@ export function calculateAnchoredGrades(
 export function findAnchorConflict<T extends { textId?: number; rank: number; theta: number }>(
   results: T[],
   anchors: Anchor[],
+  band?: GradeBand,
 ): { better: T; worse: T; reversed: boolean } | null {
   const fixed = anchors
     .flatMap((a) => results.filter((r) => r.textId === a.textId).map((r) => ({ r, grade: a.grade })))
@@ -52,7 +115,7 @@ export function findAnchorConflict<T extends { textId?: number; rank: number; th
     const y = fixed.slice(i + 1).find((o) => o.r.rank > x.r.rank && o.grade > x.grade);
     if (!y) continue;
     const fit = fitAnchors(results.map((r) => ({ textId: r.textId!, theta: r.theta })), anchors, { scale: 1, sigma: 1 });
-    return { better: x.r, worse: y.r, reversed: fit!.b < 0 };
+    return { better: x.r, worse: y.r, reversed: !band && fit!.b < 0 };
   }
   return null;
 }
@@ -64,7 +127,9 @@ export function findAnchorConflict<T extends { textId?: number; rank: number; th
 export function findFlatAnchors(
   results: { textId?: number; rank: number; theta: number }[],
   anchors: Anchor[],
+  band?: GradeBand,
 ): { sameRank: boolean } | null {
+  if (band) return null; // de uiteinden houden dan verschil
   const fixed = results.filter((r) => anchors.some((a) => a.textId === r.textId));
   if (fixed.length < 2) return null;
   const fit = fitAnchors(results.map((r) => ({ textId: r.textId!, theta: r.theta })), anchors, { scale: 1, sigma: 1 });
@@ -123,16 +188,16 @@ export function fitAnchors(
 }
 
 /** Laagste en hoogste cijfer na het vastzetten. stretched: de volgorde draait om, of de onderlinge verschillen worden veel groter of kleiner, zoals bij twee vaste cijfers vlak bij elkaar */
-export function previewAnchor(results: { textId?: number; theta: number }[], anchors: Anchor[], next: Anchor, grading: { scale: number; sigma: number; min: number; max: number }) {
+export function previewAnchor(results: { textId?: number; theta: number }[], anchors: Anchor[], next: Anchor, grading: { scale: number; sigma: number; min: number; max: number; band?: GradeBand }) {
   const all = results.map((r) => ({ textId: r.textId!, theta: r.theta }));
   const after = [...anchors.filter((a) => a.textId !== next.textId), next];
   const grades = calculateAnchoredGrades(all, after, grading)?.map((r) => r.anchoredGrade);
   if (!grades?.length) return null;
   const change = gradeSlope(results, after, grading) / gradeSlope(results, anchors, grading);
   const reversed = fitAnchors(all, after, grading)!.b < 0;
-  return { low: Math.min(...grades), high: Math.max(...grades), stretched: reversed || change > 1.5 || change < 1 / 1.5 };
+  return { low: Math.min(...grades), high: Math.max(...grades), stretched: !grading.band && (reversed || change > 1.5 || change < 1 / 1.5) };
 }
 
 /** Hoeveel cijfer één punt op de schaal is; daarmee wordt een standaardfout een afstand in cijfers */
-export const gradeSlope = (results: { textId?: number; theta: number }[], anchors: Anchor[], grading: { scale: number; sigma: number }) =>
+const gradeSlope = (results: { textId?: number; theta: number }[], anchors: Anchor[], grading: { scale: number; sigma: number }) =>
   Math.abs(fitAnchors(results.map((r) => ({ textId: r.textId!, theta: r.theta })), anchors, grading)?.b ?? grading.scale / grading.sigma);

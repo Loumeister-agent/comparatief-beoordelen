@@ -10,7 +10,7 @@ import { TextPair } from "@/components/compare/TextPair";
 import { AnchorDialog } from "@/components/results/AnchorDialog";
 import { GradeSmear } from "@/components/results/GradeSmear";
 import { useResultsData } from "@/hooks/use-results-data";
-import { fitAnchors, gradeSlope } from "@/lib/anchor-grading";
+import { gradeCurve, gradeError } from "@/lib/anchor-grading";
 import { hasResult } from "@/lib/export";
 import { canSetLimit, DEFAULT_LIMIT, nextAtLimit } from "@/lib/grade-limit";
 import { gradeRange } from "@/lib/grade-line";
@@ -29,15 +29,13 @@ const GradeLimit = () => {
 
   const graded = useMemo(() => {
     const placed = results.filter(hasResult);
-    const slope = gradeSlope(placed, anchors, gradingConfig);
-    const fit = fitAnchors(placed.map((r) => ({ textId: r.textId!, theta: r.theta })), anchors, gradingConfig);
-    const mean = placed.reduce((sum, r) => sum + r.theta, 0) / placed.length;
+    const curve = gradeCurve(placed, anchors, gradingConfig);
     return placed.map((r) => ({
       textId: r.textId!,
       calculated: r.grade,
       grade: r.anchoredGrade ?? r.grade,
-      exact: fit ? fit.a + fit.b * r.theta : gradingConfig.base + slope * (r.theta - mean),
-      error: slope * r.standardError,
+      exact: curve(r.theta),
+      error: gradeError(curve, r),
     }));
   }, [results, anchors, gradingConfig]);
   useEffect(() => {
@@ -65,7 +63,8 @@ const GradeLimit = () => {
   const sheets = shown?.map((id) => ({ text: texts.find((t) => t.id === id)!, ...graded.find((g) => g.textId === id)! }));
   const next = shown && nextAtLimit(graded, limit, pairs.flatMap((p) => p ?? []));
   const range = gradeRange([limit, ...(sheets ?? []).flatMap((s) => [s.grade, s.exact - s.error, s.exact + s.error])]);
-  const within = (grade: number) => formatGrade(Math.min(gradingConfig.max, Math.max(gradingConfig.min, grade)));
+  const all = graded.map((g) => g.grade); // een vast cijfer kan buiten de bandbreedte liggen
+  const within = (grade: number) => formatGrade(Math.min(Math.max(gradingConfig.max, ...all), Math.max(Math.min(gradingConfig.min, ...all), grade)));
   const oneSide = graded.every((g) => g.grade >= limit) ? "Alle teksten staan op of boven" : graded.every((g) => g.grade < limit) ? "Alle teksten staan onder" : "";
 
   const changeLimit = (value: string) => {

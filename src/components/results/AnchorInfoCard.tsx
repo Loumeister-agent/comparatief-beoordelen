@@ -2,23 +2,24 @@
 import { AlertTriangle, Anchor, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import type { Anchor as AnchorType } from "@/lib/db";
+import type { Anchor as AnchorType, GradeBand } from "@/lib/db";
 import { hasResult, type ExportData } from "@/lib/export";
 import { findAnchorConflict, findFlatAnchors } from "@/lib/anchor-grading";
 
 interface AnchorInfoCardProps {
   anchors: AnchorType[];
   results: ExportData[];
+  band?: GradeBand;
   onClearAll: () => void;
 }
 
-export function AnchorInfoCard({ anchors, results: all, onClearAll }: AnchorInfoCardProps) {
+export function AnchorInfoCard({ anchors, results: all, band, onClearAll }: AnchorInfoCardProps) {
   if (anchors.length === 0) return null;
   const results = all.filter(hasResult);
   const waiting = all.filter(r => !hasResult(r) && anchors.some(a => a.textId === r.textId));
   const active = anchors.length - waiting.length;
-  const conflict = findAnchorConflict(results, anchors);
-  const flat = findFlatAnchors(results, anchors);
+  const conflict = findAnchorConflict(results, anchors, band);
+  const flat = findFlatAnchors(results, anchors, band);
 
   return (
     <Card className="bg-card">
@@ -31,6 +32,7 @@ export function AnchorInfoCard({ anchors, results: all, onClearAll }: AnchorInfo
               <p className="text-sm text-muted-foreground">
                 {active === 0 ? "" : active === 1
                   ? "Eén tekst heeft een vast cijfer (ijkpunt). De app past de andere cijfers daarop aan."
+                  : band ? `${active} teksten hebben een vast cijfer (ijkpunt). De app past de andere cijfers daarop aan.`
                   : `${active} teksten hebben een vast cijfer (ijkpunt). De app zoekt cijfers die daar samen zo goed mogelijk bij passen. Ook een vastgezet cijfer kan daardoor iets anders uitvallen.`}{" "}
                 {active > 0 && <>Gebruik de kolom <strong>Geijkt cijfer</strong>.</>}
                 {waiting.length > 0 && ` Het vaste cijfer van ${waiting.map(r => r.anonymizedName).join(", ")} telt pas mee als die tekst vaker is vergeleken.`}
@@ -41,7 +43,8 @@ export function AnchorInfoCard({ anchors, results: all, onClearAll }: AnchorInfo
                   {conflict ? <span>
                     <strong>{conflict.reversed ? "De geijkte cijfers staan omgekeerd." : "Vaste cijfers gaan tegen de rangorde in."}</strong>{" "}
                     {conflict.worse.anonymizedName} staat lager in de rangorde dan {conflict.better.anonymizedName}, maar kreeg een hoger vast cijfer.
-                    {conflict.reversed && " Daardoor krijgen de zwakste teksten nu de hoogste cijfers."}{" "}
+                    {conflict.reversed && " Daardoor krijgen de zwakste teksten nu de hoogste cijfers."}
+                    {band && " De app houdt nu het midden van die cijfers aan."}{" "}
                     Pas een van de vaste cijfers aan of vergelijk deze teksten nog eens.
                   </span> : flat && <span>
                     <strong>Iedereen krijgt hetzelfde geijkte cijfer.</strong>{" "}

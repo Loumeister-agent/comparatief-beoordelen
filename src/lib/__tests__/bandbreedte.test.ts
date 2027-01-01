@@ -8,6 +8,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import GradeLimit from '@/pages/GradeLimit';
 import Results from '@/pages/Results';
 import { type AssignmentMeta, db } from '../db';
+import { calculateAnchoredGrades, sameGradeNote } from '../anchor-grading';
 import { bandGrading } from '../grade-band';
 
 beforeAll(() => {
@@ -64,7 +65,7 @@ it('toont de bandbreedte van nu, past hem meteen aan en zet hem precies terug', 
 
 it('weigert grenzen die niet kunnen en bewaart dan niets', async () => {
   await setup({ gradeBand: { low: 4, high: 9 }, anchors: [{ textId: 6, grade: 6 }] });
-  for (const [value, message] of [['9,5', /lager zijn dan/], ['0', /van 1 tot en met 10/], ['', /van 1 tot en met 10/], ['4,55', /rondt af op 0,1/], ['6,5', /vastgezet op 6,0/]] as const) {
+  for (const [value, message] of [['9,5', /lager zijn dan/], ['0', /van 1 tot en met 10/], ['', /van 1 tot en met 10/], ['4,55', /rondt af op 0,1/]] as const) {
     fill('Laagste', value);
     await screen.findByText(message);
   }
@@ -75,7 +76,7 @@ it('rondt de grenzen mee af, zodat geen cijfer erbuiten komt', async () => {
   await setup({ gradeBand: { low: 4.4, high: 8.6 } });
   fireEvent.click(screen.getByRole('button', { name: '1' }));
   await waitFor(() => expect(ends()).toEqual([4, 9]));
-  expect(await db.assignmentMeta.get(1)).toMatchObject({ gradeBand: { low: 4, high: 9 }, gradeRounding: 1 });
+  expect(await db.assignmentMeta.get(1)).toMatchObject({ gradeBand: { low: 4.4, high: 8.6 }, gradeRounding: 1 });
 });
 
 it('bewaart alleen de afronding als de docent geen grenzen koos', async () => {
@@ -85,14 +86,60 @@ it('bewaart alleen de afronding als de docent geen grenzen koos', async () => {
   expect(await band()).toBeUndefined();
 });
 
-it('laat een vast cijfer voorgaan, houdt alles binnen de grenzen en zegt van waar tot waar', async () => {
-  await setup({ gradeBand: { low: 4, high: 9 }, anchors: [{ textId: 1, grade: 7 }] });
+it('onthoudt de gekozen grens als je anders afrondt en weer terug', async () => {
+  await setup({ gradeBand: { low: 5.5, high: 9 } });
+  fireEvent.click(screen.getByRole('button', { name: '1' }));
+  await waitFor(() => expect([field('Laagste').value, ...ends()]).toEqual(['6,0', 6, 9]));
+  fill('Hoogste', '10'); // de andere grens aanpassen laat de 5,5 staan
+  await waitFor(() => expect(ends()).toEqual([6, 10]));
+  fireEvent.click(screen.getByRole('button', { name: '0,1' }));
+  await waitFor(() => expect([field('Laagste').value, ...ends()]).toEqual(['5,5', 5.5, 10]));
+});
+
+it('bewaart de cijfers die er al stonden als de docent ze zelf intypt', async () => {
+  await setup();
   const [low, high] = ends();
-  expect(low).toBe(4);
-  expect(high).toBeLessThan(9);
-  const lowest = grades().filter(g => g === 4).length;
-  expect(lowest).toBeGreaterThan(1);
-  screen.getByText(`Je vaste cijfers gaan voor: de cijfers lopen nu van 4,0 tot ${high.toFixed(1).replace('.', ',')}. ${lowest} teksten krijgen een 4,0.`);
+  fill('Laagste', `${low}`); // een punt in plaats van een komma: hetzelfde cijfer, wel getypt
+  await waitFor(async () => expect(await band()).toEqual({ low, high }));
+});
+
+const band59 = { scale: 1, sigma: 1, min: 5, max: 9, band: { low: 5, high: 9 } };
+const class12 = Array.from({ length: 12 }, (_, i) => ({ textId: i + 1, theta: (5.5 - i) / 2 })); // tekst 1 is de sterkste
+const graded = (...anchors: [number, number][]) => calculateAnchoredGrades(class12, anchors.map(([textId, grade]) => ({ textId, grade })), band59)!.map(r => r.anchoredGrade);
+
+it('verdeelt de cijfers tussen de grenzen en de vaste cijfers, zonder de halve klas gelijk te zetten', () => {
+  const grades = graded([1, 8], [6, 6]);
+  expect([grades[0], grades[5], grades[11]]).toEqual([8, 6, 5]);
+  expect(new Set(grades).size).toBe(12);
+  expect(grades).toEqual([...grades].sort((a, b) => b - a));
+});
+
+it('geeft een betere tekst nooit een lager cijfer, ook als vaste cijfers tegen de rangorde in gaan', () => {
+  const grades = graded([3, 6], [9, 8], [6, 7]);
+  expect([grades[2], grades[5], grades[8]]).toEqual([7, 7, 7]);
+  expect(grades).toEqual([...grades].sort((a, b) => b - a));
+  expect([grades[0], grades[11]]).toEqual([9, 5]);
+});
+
+it('laat een vast cijfer buiten de grenzen toe en telt wie daardoor gelijk uitkomt', () => {
+  const grades = graded([10, 4.5]);
+  expect(grades.slice(9)).toEqual([4.5, 4.5, 4.5]);
+  expect(grades[0]).toBe(9);
+  const note = (textId: number, grade: number) => sameGradeNote(class12, [{ textId, grade }], band59);
+  expect(note(10, 4.5)).toBe(' 3 teksten krijgen een 4,5. Kies een lager laagste cijfer, dan blijft er verschil.');
+  expect(note(12, 9)).toBe(' 12 teksten krijgen een 9,0. Kies een hoger hoogste cijfer, dan blijft er verschil.');
+  expect(note(6, 6)).toBe('');
+});
+
+it('zet een onvoldoende vast onder het gekozen laagste cijfer en zegt vooraf wat er gebeurt', async () => {
+  await setup({ gradeBand: { low: 6, high: 9 } });
+  fireEvent.click(screen.getByRole('button', { name: 'Cijfer vastzetten voor Tekst 9' }));
+  fireEvent.change(await screen.findByLabelText('Cijfer voor Tekst 9'), { target: { value: '5,2' } });
+  screen.getByText(/lopen dan van 5,2 tot 9,0\. Je koos zelf 6,0 tot 9,0, maar een vast cijfer gaat voor\./);
+  screen.getByText(/^\d teksten krijgen een 5,2\. Kies bij de resultaten een lager laagste cijfer/);
+  fireEvent.click(screen.getByText('Opslaan'));
+  await waitFor(() => expect(ends()).toEqual([5.2, 9]));
+  screen.getByText(/^Je vaste cijfers gaan voor: de cijfers lopen nu van 5,2 tot 9,0\. \d teksten krijgen een 5,2/);
 });
 
 it('geeft gelijke teksten het midden', async () => {
@@ -129,8 +176,6 @@ it('bewaart bij snel achter elkaar aanpassen de laatste keuze', async () => {
   fill('Hoogste', '9');
   fireEvent.click(screen.getByRole('button', { name: '0,5' }));
   fireEvent.click(screen.getByRole('button', { name: '0,1' }));
-  await waitFor(() => expect(ends()).toEqual([4, 9]));
-  await new Promise(ok => setTimeout(ok, 300)); // ook na alle herladingen
-  expect(await db.assignmentMeta.get(1)).toMatchObject({ gradeBand: { low: 4, high: 9 }, gradeRounding: 0.1 });
-  expect([field('Hoogste').value, ...ends()]).toEqual(['9,0', 4, 9]);
+  await waitFor(async () => expect(await db.assignmentMeta.get(1)).toMatchObject({ gradeBand: { low: 4, high: 9 }, gradeRounding: 0.1 }));
+  await waitFor(() => expect([screen.getByRole('button', { name: '0,1' }).ariaPressed, field('Hoogste').value, ...ends()]).toEqual(['true', '9,0', 4, 9]));
 });
