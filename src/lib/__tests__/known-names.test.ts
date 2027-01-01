@@ -53,6 +53,10 @@ it('vindt namen die aan elkaar staan en in een accountnaam, maar geen gewone woo
   expect([...names].filter(n => mentions('Groeten, Noorvink', n, names))).toEqual(['noor', 'vink']);
 });
 
+it('slaat in een beschadigde namenlijst over wat geen naam is', () => {
+  expect(coverNames('Verzonnen Noor', knownNames([], [null, 3, '', 'noor'] as string[]))).toBe('Verzonnen [naam]');
+});
+
 it('laat op het blad de namen terugzien zonder de tekst te wijzigen', () => {
   const text = { id: 1, assignmentId: 1, ...file('Sam.docx', 'Tekst 1', 'Ik ben Sam.'), createdAt: new Date(2025, 0, 1) };
   render(createElement(TextCard, { text, names: knownNames([text]) }));

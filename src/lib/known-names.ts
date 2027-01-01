@@ -38,7 +38,7 @@ export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'a
   }
   // Een woord in de meeste bestandsnamen is de titel van de opdracht, geen naam
   const own = [...count].filter(([w, n]) => (n === 1 || (n < texts.length && n <= Math.max(2, texts.length / 2))) && (ordinary.get(w) ?? 0) < 2).map(([w]) => w);
-  return new Set([...own, ...(Array.isArray(shared) ? shared : [])]);
+  return new Set([...own, ...(Array.isArray(shared) ? shared : []).filter((n) => n && typeof n === 'string')]);
 }
 
 /** Een stuk tekst dat weg moet, en wat ervoor in de plaats komt */

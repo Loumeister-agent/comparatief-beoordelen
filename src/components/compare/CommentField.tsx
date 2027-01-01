@@ -20,7 +20,7 @@ interface CommentFieldProps {
  * blijft staan: verdwijnt de knop, dan landt je tweede klik ernaast en typ je daarna in de sneltoetsen.
  */
 export function CommentField({ text, value, onChange, readOnly, leerdoel, remarks }: CommentFieldProps) {
-  const typed = new Set(value.split("\n").map(remarkKey));
+  const typed = new Set(value.split("\n").map(remarkKey).filter(Boolean));
   const scrollTimer = useRef<number>();
   const [opened, setOpened] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
