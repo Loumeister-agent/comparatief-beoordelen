@@ -46,6 +46,7 @@ export async function openDataset(file: File, into?: number) {
   if (perTextOf(assignment, texts) !== perTextOf(await db.assignments.get(result.assignmentId), texts)) {
     await db.assignments.update(result.assignmentId, { comparisonsPerText: perTextOf(assignment, texts) });
   }
+  if (assignment?.linkKey) await db.assignments.update(result.assignmentId, { linkKey: assignment.linkKey });
   if (assignment?.together) await db.assignments.update(result.assignmentId, { together: true });
   // Alleen zolang je nog niets koos: daarna zou een andere naam je eigen oordelen dubbel laten tellen
   if (sharedBy && await db.judgements.where("assignmentId").equals(result.assignmentId).count() === 0) {

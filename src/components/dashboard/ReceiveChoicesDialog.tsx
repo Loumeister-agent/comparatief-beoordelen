@@ -43,6 +43,7 @@ export function ReceiveChoicesDialog({ code, onClose, onAdd }: ReceiveChoicesDia
     : found === "version" ? ["Laad de pagina opnieuw", "Deze link komt uit een nieuwere versie van de app. Werkt hij na het laden nog niet, vraag je collega dan om het bestand."]
     : found === "error" ? ["De link kon niet worden gelezen", "Er is niets veranderd. Laad de pagina opnieuw of vraag je collega om het bestand."]
     : targets.length === 0 ? ["Deze opdracht staat hier niet", `De oordelen van ${found.from} horen bij teksten die niet in deze browser staan.`]
+    : !first && targets[0].missing > 0 ? ["Hier valt niets toe te voegen", `Wat bij "${targets[0].assignment.title}" past, staat er al. ${count(targets[0].missing)} van ${found.from} ${targets[0].missing === 1 ? "hoort" : "horen"} bij een tekst die hier niet meer staat.`]
     : !first ? ["Deze oordelen staan er al", `De oordelen van ${found.from} zijn al toegevoegd aan "${targets[0].assignment.title}". Er verandert niets.`]
     : [`Oordelen van ${found.from}`, fresh.length === 1
         ? `${count(first.fresh.length)} toevoegen aan "${first.assignment.title}"?`
@@ -72,7 +73,7 @@ export function ReceiveChoicesDialog({ code, onClose, onAdd }: ReceiveChoicesDia
           <div className="space-y-2">
             {already && <p>Ze staan al in "{already.assignment.title}".</p>}
             {fresh.length === 1 && known > 0 && <p>Nog {count(known)} uit deze link {known === 1 ? "staat" : "staan"} er al.</p>}
-            {fresh.length === 1 && first.missing > 0 && <p>{count(first.missing)} {first.missing === 1 ? "hoort" : "horen"} bij een tekst die hier niet meer staat of is veranderd. {first.missing === 1 ? "Dat blijft" : "Die blijven"} weg.</p>}
+            {fresh.length === 1 && first.missing > 0 && <p>{count(first.missing)} {first.missing === 1 ? "hoort" : "horen"} bij een tekst die hier niet meer staat. {first.missing === 1 ? "Dat blijft" : "Die blijven"} weg.</p>}
             {underOwnName
               ? <p className="font-medium">Let op: deze oordelen staan onder jouw naam. Van twee oordelen over hetzelfde paar telt dan alleen het nieuwste. Dat klopt alleen als je ze zelf gaf, bijvoorbeeld op een ander apparaat.</p>
               : <p className="text-muted-foreground">Je eigen oordelen blijven staan.</p>}

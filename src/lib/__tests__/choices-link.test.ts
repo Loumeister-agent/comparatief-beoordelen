@@ -3,7 +3,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { choicesFile, codeFrom, findTargets, makeChoicesLink, readChoices } from '../choices-link';
 import { db, type Judgement } from '../db';
-import { importDataset } from '../exportImport';
+import { exportTextsOnly, importDataset } from '../exportImport';
 import { openDataset } from '../shared-file';
 
 class NodeFileReader {
@@ -23,7 +23,7 @@ type Vote = [a: number, b: number, winner: Judgement['winner'], extra?: Partial<
 
 /** Zet een opdracht neer; offset geeft andere ids, zoals in de browser van een collega */
 async function setup(offset: number, votes: Vote[], rater = 'Robin', { n = 4, title = 'Betoog 4V', from = 0, ...extra } = {} as { n?: number; title?: string; from?: number; paper?: boolean }) {
-  const id = await db.assignments.add({ id: offset, title, genre: 'Betoog', createdAt: day(0), updatedAt: day(0) });
+  const id = await db.assignments.add({ id: offset, title, genre: 'Betoog', createdAt: day(0), updatedAt: day(0), linkKey: 'verzonnen sleutel' });
   await db.texts.bulkAdd(Array.from({ length: n }, (_, i) => ({
     id: offset + i + 1, assignmentId: id, content: extra.paper ? '' : content(i), originalFilename: offset === 100 ? `fenna${i}.docx` : '', anonymizedName: `Fenna ${i}`, createdAt: day(i),
   })));
@@ -144,21 +144,47 @@ describe('oordelen als link', () => {
     expect(await open(code)).toMatchObject({ newJudgements: 3 });
   });
 
-  it('koppelt papier met hetzelfde uploadmoment nooit aan een ander, ook na verwijderen en terugzetten', async () => {
+  it('koppelt papier met hetzelfde uploadmoment nooit aan een ander, ook als ieder een andere leerling verwijderde', async () => {
     const sameMoment = () => db.texts.toCollection().modify(t => { t.createdAt = day(0); });
-    const id = await setup(500, VOTES, 'Robin', { paper: true });
+    const id = await setup(500, [[1, 2, 'A'], [2, 4, 'A']], 'Robin', { paper: true });
     await sameMoment();
+    await db.texts.delete(503);
     const made = (await makeChoicesLink(id))!;
     expect(made.names).toEqual(['Robin']);
     await wipe();
     await setup(100, [], 'Sam', { paper: true });
     await sameMoment();
-    const second = (await db.texts.get(102))!;
-    await db.texts.delete(102);
-    expect(await targetsOf(codeOf(made.link))).toEqual([]); // opschuiven zou Fenna 2 de oordelen van Fenna 1 geven
-    await db.texts.add({ ...second, id: 110 }); // teruggezet uit een back-up, nu achteraan
-    await open(codeOf(made.link));
-    expect((await db.judgements.toArray()).map(j => [j.textAId, j.textBId])).toEqual([[101, 110], [103, 110], [104, 101]]);
+    await db.texts.delete(101);
+    const [target] = await targetsOf(codeOf(made.link));
+    expect([target.fresh.map(j => [j.textAId, j.textBId]), target.missing]).toEqual([[[102, 104]], 1]);
+  });
+
+  it('geeft bij papier zonder gedeelde sleutel geen link, en past niet bij een andere sleutel', async () => {
+    const id = await setup(500, VOTES, 'Robin', { paper: true });
+    const code = codeOf((await makeChoicesLink(id))!.link);
+    await db.assignments.update(id, { linkKey: 'andere sleutel' });
+    expect(await targetsOf(code)).toEqual([]);
+    await db.assignments.update(id, { linkKey: undefined });
+    expect(await makeChoicesLink(id)).toBeNull();
+  });
+
+  it('krijgt de sleutel via Deel met collega, ook bij opnieuw delen', async () => {
+    let blob!: Blob;
+    vi.stubGlobal('document', { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } });
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { blob = b as Blob; return 'blob:x'; });
+    const id = await setup(100, [], 'Sam', { paper: true });
+    await db.assignments.update(id, { linkKey: undefined });
+    await exportTextsOnly(id);
+    const { linkKey } = (await db.assignments.get(id))!;
+    expect(linkKey).toBeTruthy();
+    await exportTextsOnly(id);
+    expect((await db.assignments.get(id))!.linkKey).toBe(linkKey);
+    await wipe();
+    const { compareId } = await openDataset(new File([blob], 'x.json'));
+    expect((await db.assignments.get(compareId!))!.linkKey).toBe(linkKey);
+    await db.assignments.update(compareId!, { linkKey: undefined }); // eerder ontvangen, van vóór de sleutel
+    await openDataset(new File([blob], 'x.json'));
+    expect((await db.assignments.get(compareId!))!.linkKey).toBe(linkKey);
   });
 
   it('noemt ook een opdracht waaruit een tekst weg is, naast een volledige kopie', async () => {

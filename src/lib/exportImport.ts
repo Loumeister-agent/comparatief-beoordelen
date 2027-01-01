@@ -72,6 +72,10 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
     throw new Error('Opdracht niet gevonden');
   }
 
+  // Blijft gelijk bij opnieuw delen, zodat links van eerdere collega's blijven werken
+  const linkKey = assignment.linkKey ?? crypto.randomUUID();
+  if (!assignment.linkKey) await db.assignments.update(assignmentId, { linkKey });
+
   const texts = await textsForFile(assignmentId);
 
   // De bestandsnaam zegt vaak wie de tekst schreef. De collega krijgt alleen de namen die toch al in de teksten staan,
@@ -80,7 +84,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
     .filter(n => texts.some(t => coverNames(t.content, new Set([n])) !== t.content)).sort();
 
   const data: DatasetExport = {
-    assignment: { ...assignment, names, practice: undefined, gradesShown: undefined, together: true }, // de voorbeeldkeuzes van de oefening gaan niet mee
+    assignment: { ...assignment, names, practice: undefined, gradesShown: undefined, together: true, linkKey }, // de voorbeeldkeuzes van de oefening gaan niet mee
     // Op papier is de bestandsnaam gelijk aan de naam op het scherm; die blijft nodig om te koppelen
     texts: texts.map(t => t.originalFilename === t.anonymizedName || t.originalFilename === ADDED_BY_HAND ? t : { ...t, originalFilename: '' }),
     judgements: [], // geen oordelen — collega start blanco

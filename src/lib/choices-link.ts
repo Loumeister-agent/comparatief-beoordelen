@@ -15,17 +15,11 @@ async function digest(value: string) {
 }
 
 /**
- * Gelijk bij afzender en ontvanger: het uploadmoment met de getypte tekst. Papier en foto's hebben geen tekst; daar telt de
- * plek op naam binnen hetzelfde uploadmoment. De naam zelf doet niet mee, want die is met een klassenlijst te raden.
- * De grootte van de groep wel: is er een weg, dan schuift niets stil op, maar past het kenmerk niet meer.
+ * Gelijk bij afzender en ontvanger: het uploadmoment met de getypte tekst. Papier en foto's hebben geen tekst. Daar telt de
+ * naam, samen met de sleutel uit het deelbestand: zonder die sleutel was de naam met een klassenlijst te raden.
  */
-const marksOf = (texts: Text[]) => {
-  const time = (t: Text) => new Date(t.createdAt).getTime();
-  return Promise.all(texts.map((t) => {
-    const group = t.content ? [] : texts.filter((x) => !x.content && time(x) === time(t)).map((x) => x.anonymizedName).sort();
-    return digest(JSON.stringify([time(t), t.content || [group.indexOf(t.anonymizedName), group.length]]));
-  }));
-};
+const marksOf = (texts: Text[], key?: string) => Promise.all(texts.map((t) =>
+  digest(JSON.stringify([new Date(t.createdAt).getTime(), t.content || [key, t.anonymizedName]]))));
 
 const toBase64 = (value: string) =>
   btoa(String.fromCharCode(...new TextEncoder().encode(value))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -43,12 +37,16 @@ export async function makeChoicesLink(assignmentId: number): Promise<{ link: str
   // Een eindoordeel vervangt keuzes van anderen; dat gaat niet via een link
   if (judgements.length === 0 || judgements.some((j) => j.isFinal)) return null;
 
-  const marks = await marksOf(texts);
+  // Gedeeld met een oudere versie van de app: geen sleutel
+  const key = (await db.assignments.get(assignmentId))?.linkKey;
+  if (!key && texts.some((t) => !t.content)) return null;
+  const own = await marksOf(texts, key);
+  const marks = [...own].sort(); // de volgorde van uploaden zou met een klassenlijst verraden wie wie is
   if (new Set(marks).size < marks.length) return null; // twee teksten niet uit elkaar te houden
 
   const raterOf = (j: Judgement) => JSON.stringify([j.raterId ?? "", j.raterName ?? ""]);
   const raters = [...new Set(judgements.map(raterOf))];
-  const index = new Map(texts.map((t, i) => [t.id!, i]));
+  const index = new Map(texts.map((t, i) => [t.id!, marks.indexOf(own[i])]));
   const width = widthFor(texts.length, raters.length);
   let time = judgements[0].createdAt.getTime();
   const start = time.toString(36);
@@ -118,7 +116,7 @@ export async function findTargets(choices: Choice[]): Promise<ChoicesTarget[]> {
   const targets: ChoicesTarget[] = [];
   for (const assignment of await db.assignments.toArray()) {
     const texts = await db.texts.where("assignmentId").equals(assignment.id!).toArray();
-    const marks = await marksOf(texts);
+    const marks = await marksOf(texts, assignment.linkKey);
     const idOf = (mark: string) => marks.indexOf(mark) === marks.lastIndexOf(mark) ? texts[marks.indexOf(mark)]?.id : undefined;
     const judgements = choices.flatMap(({ a, b, ...choice }): Judgement[] => {
       const [textAId, textBId] = [idOf(a), idOf(b)];
