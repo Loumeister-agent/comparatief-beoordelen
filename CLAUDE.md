@@ -12,7 +12,7 @@ All data is stored **locally in the browser** (IndexedDB via Dexie). There is no
 
 - **React 18** + **TypeScript** + **Vite 7** (SWC compiler)
 - **Tailwind CSS 3** + **shadcn-ui** (Radix primitives)
-- **Dexie 4** (IndexedDB wrapper, schema version 9)
+- **Dexie 4** (IndexedDB wrapper, schema version 10)
 - **ExcelJS**, **jsPDF**, **Mammoth**, **pdf.js** (export/import/doc parsing)
 - Deployed to **GitHub Pages** (base path `/comparatief-beoordelen/`)
 
@@ -36,13 +36,14 @@ npm run preview      # preview production build
 | Route | Page | Purpose |
 |-------|------|---------|
 | `/` | Dashboard | List assignments, quick actions |
-| `/upload` | Upload | Create assignment, add texts |
+| `/upload` | Upload | Create assignment, add texts; offers the latest `afspraak` as learning goal (never over a typed one) |
 | `/upload/:assignmentId` | Upload | Add files to an existing assignment, numbered after the last text (from "Leerlingbeheer") |
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
-| `/les/:assignmentId` | Lesson | The teacher prepares the board: lesson point, question, up to three texts |
-| `/bord`, `/bord/leeg` | Board | What the class sees; the empty board sits between it and every page with names |
+| `/les/:assignmentId`, `/les` | Lesson | The teacher prepares the board: lesson point, question, up to three texts from the assignment and the example folder |
+| `/voorbeelden` | Examples | Example folder: texts kept for later lessons |
+| `/bord` | Board | What the class sees |
 | `/readme` | ReadMe | In-app documentation |
 
 ### Core Library (src/lib/)
@@ -63,8 +64,9 @@ npm run preview      # preview production build
 | `groups.ts` | First round: three or five groups with doubtful texts instead of grades; each place carries its group names |
 | `class-picture.ts` | Comments per group for the class picture: always three groups, known names covered, same comment counted once per text |
 | `board.ts` | What may go on the board (`BoardChoice`, refs only, in sessionStorage so a refresh keeps it) and the texts without names; always open it with `openBoard` |
+| `examples.ts` | Example folder: save a copy without names, and its own file to keep or share (strict reading, `importDataset` is not involved) |
 | `effective-judgements.ts` | Filters raw judgements: moderation overrides, per-rater dedup |
-| `db.ts` | Dexie schema v9 (6 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta) |
+| `db.ts` | Dexie schema v10 (7 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta, examples) |
 | `graph.ts` | DFS connectivity check |
 | `export.ts` | CSV, Excel, PDF export + per-student feedback PDF |
 | `pdf-doc.ts` | Empty PDF with a font that knows ş and ł; a line with an emoji or another script is drawn by the browser |
@@ -97,6 +99,7 @@ npm run preview      # preview production build
 - `BackupNote.tsx` — suggests a back-up on the dashboard card and the end card
 - `SendBackDialog.tsx` — "Stuur terug": copy a link, or make the file
 - `dashboard/ReceiveChoicesDialog.tsx` — opened by a link from a colleague; adds nothing until the teacher confirms
+- `ExampleDialog.tsx` — save a text in the example folder, with extra names to cover and the consent box
 - `PerTextChoice.tsx` / `PerTextDialog.tsx` — choose how often each text is compared, with work and expectation up front (Upload, dashboard, results)
 - `GradingSettingsDialog.tsx` — configure base grade, scale, min/max, rounding
 - `ManageStudentsDialog.tsx` — edit student list for an assignment
@@ -123,7 +126,7 @@ npm run preview      # preview production build
 - `dashboard/AssignmentCard.tsx` — per-assignment card with stats and action buttons
 - `ui/` — shadcn-ui component library (do not edit directly)
 
-### Database Schema (Dexie v9)
+### Database Schema (Dexie v10)
 
 ```
 assignments:   ++id, title, createdAt
@@ -138,9 +141,11 @@ previousFits:  ++id, assignmentId, calculatedAt
 assignmentMeta: assignmentId
                  fields: judgementMode?, seRepeatThreshold?, gradeBase?, gradeScale?,
                          gradeMin?, gradeMax?, gradeRounding?, anchors?, lessonPoint?, lessonPointEdited?
+examples:      key (uuid, also in the file)
+                 fields: content, contentHtml?, pages?, why, consent?, createdAt
 ```
 
-**Schema history**: v4 (pairKey backfill) → v5 (grading defaults) → v6 (commentA/B) → v7 (raterName for team mode) → v8 (contentHtml for Word formatting) → v9 (anchors for anchor-based grading)
+**Schema history**: v4 (pairKey backfill) → v5 (grading defaults) → v6 (commentA/B) → v7 (raterName for team mode) → v8 (contentHtml for Word formatting) → v9 (anchors for anchor-based grading) → v10 (table `examples`)
 
 When changing the schema, increment the version number in `db.ts` and add an `.upgrade()` handler for backward compatibility.
 
@@ -187,7 +192,10 @@ The link holds raters (id and name), times and choices, plus a 32-bit hash per t
 Everything meant for a student shows at most the grade and the comments: no label, rank, percentage or group, also not in other words. The owner decided this on 1 January 2027; only the owner can change it. The teacher keeps label and rank in the results and exports. Research behind it: `docs/onderzoek/rang-in-leerlingfeedback.md`.
 
 ### The board never shows who or how good
-`Board.tsx` gets a lesson point, a question and texts as A, B and C in random order: no name, title, grade, rank, label or group, also not in words like "goed" and "zwak", in the address or in a toast. `openBoard` puts `/bord/leeg` in the history before `/bord`, so closing and the browser's back button both land on an empty screen first. New things for the class go through this screen.
+`Board.tsx` gets a lesson point, a question and texts as A, B and C in random order: no name, title, grade, rank, label or group, also not in words like "goed" and "zwak", in the address or in a toast. Closing it and the browser's back button both lead to `Lesson`, which starts with an empty screen as long as `BoardChoice.open` is set; do not rely on an extra history entry, browsers may skip it. Names are covered more strictly than while comparing (`forBoard`: any case, no links). New things for the class go through this screen.
+
+### Examples are copies
+An example has no link to the assignment or student: names are covered before saving, and no file name, grade, rank or group goes along. Student work needs the consent box. An assignment back-up does not contain examples; the folder has its own file (`format: "voorbeeldmap"`, raise `version` when it changes), recognised by "Bestand openen". Examples never count in a ranking.
 
 ## Coding Guidelines
 

@@ -8,14 +8,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { TextBody } from "@/components/compare/TextCard";
 import { useToast } from "@/hooks/use-toast";
-import { forBoard, type BoardText } from "@/lib/board";
+import { coverOnBoard, forBoard, type BoardNames, type BoardText } from "@/lib/board";
 import { addExample, WHY_MAX } from "@/lib/examples";
-import { coverStudents, knownNames } from "@/lib/known-names";
+import { knownNames } from "@/lib/known-names";
 import { isStorageFull, STORAGE_FULL_TOAST } from "@/lib/photos";
 
 interface ExampleDialogProps {
   text?: BoardText;
-  names?: Set<string>; // af te dekken
+  names?: BoardNames; // af te dekken
   invented?: boolean; // geen leerlingwerk, dus geen toestemming nodig
   onClose: () => void;
   onSaved: () => void;
@@ -30,14 +30,17 @@ export function ExampleDialog({ text, names, invented, onClose, onSaved }: Examp
   const [consent, setConsent] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const allNames = useMemo(() => new Set([...names ?? [], ...knownNames([{ content: "", originalFilename: "", anonymizedName: more }])]), [names, more]);
+  const allNames = useMemo<BoardNames>(() => {
+    const typed = knownNames([{ content: "", originalFilename: "", anonymizedName: more }]);
+    return { all: new Set([...names?.all ?? [], ...typed]), words: new Set([...names?.words ?? []].filter((w) => !typed.has(w))) };
+  }, [names, more]);
   const covered = useMemo(() => forBoard(text ?? { content: own.trim() }, allNames), [text, own, allNames]);
   const ready = !!why.trim() && (!!text || !!own.trim()) && (!student || consent);
 
   const save = async () => {
     setSaving(true);
     try {
-      await addExample({ ...covered, why: coverStudents(why, allNames), ...(student && { consent: true }) });
+      await addExample({ ...covered, why: coverOnBoard(why, allNames), ...(student && { consent: true }) });
       toast({ title: "Bewaard in je voorbeeldmap" });
       onSaved();
     } catch (error) {

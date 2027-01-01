@@ -65,6 +65,7 @@ Maps features from professional CJ platforms to identify what we have, what we l
 - Practice assignment with invented texts, and a try-out on the empty start screen
 - Back-up reminder for judgements that are in no file yet
 - Board for the class: lesson point, question and up to three texts as A, B and C, without names or results
+- Example folder: texts kept for later lessons, with its own file
 
 ---
 
@@ -156,6 +157,8 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 ---
 
 ### PLAN-27: Reusable Local Benchmark / Exemplar Sets
+
+**Status**: eerste stap gebouwd: de voorbeeldmap (`src/lib/examples.ts`), met een eigen bestand. Niet: voorbeelden met een cijfer, meetellen in een ranglijst.
 
 **Priority**: High — strongest differentiation candidate
 

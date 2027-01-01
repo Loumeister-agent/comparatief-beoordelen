@@ -149,7 +149,7 @@ const ReadMe = () => {
               <h4 className="font-semibold mb-2">Instellingen</h4>
               <ul className="list-disc list-inside space-y-1 text-muted-foreground">
                 <li><strong>Titel</strong> — geef de opdracht een herkenbare naam (bijv. "Betoog 3V").</li>
-                <li><strong>Leerdoel</strong> (optioneel, uitklapbaar) — staat tijdens het vergelijken boven de teksten.</li>
+                <li><strong>Leerdoel</strong> (optioneel, uitklapbaar) — staat tijdens het vergelijken boven de teksten. Sprak je bij een eerdere opdracht iets af voor de volgende keer, dan zie je dat hier terug met de knop <strong>"Neem over als leerdoel"</strong>.</li>
                 <li><strong>Genre</strong> (optioneel, uitklapbaar) — bijv. "Betoog", "Verhaal", "Verslag". Puur voor je eigen overzicht.</li>
               </ul>
             </div>
@@ -294,6 +294,13 @@ const ReadMe = () => {
               <h4 className="font-semibold mb-2">Laat zien in de klas</h4>
               <p className="text-muted-foreground">
                 In het klasbeeld klik je op <strong>Laat zien in de klas</strong>. Je zet dan je lespunt, een vraag en twee of drie teksten op het bord, of alleen het lespunt. De teksten heten A, B en C, in willekeurige volgorde. Namen, cijfers, groepen en plaatsen komen er niet op. Lees de teksten eerst na: namen die de app niet kent en namen op een foto zijn niet afgedekt, en klasgenoten kunnen werk herkennen. <strong>Sluit bord</strong> brengt je eerst naar een leeg scherm, zodat je de beamer kunt uitzetten.
+              </p>
+            </div>
+
+            <div>
+              <h4 className="font-semibold mb-2">Voorbeeldmap</h4>
+              <p className="text-muted-foreground">
+                Wil je een tekst vaker gebruiken? Kies bij <strong>Laat zien in de klas</strong> voor <strong>Bewaar als voorbeeld</strong> en schrijf op waarom hij leerzaam is. De app bewaart een kopie met afgedekte namen, die blijft staan als je de opdracht verwijdert. Voor werk van een leerling vink je aan dat die het goed vindt. In je <Link to="/voorbeelden" className="underline">voorbeeldmap</Link> voeg je ook eigen teksten toe. De map zit niet in de back-up van een opdracht: maak er met <strong>Bewaar als bestand</strong> een eigen bestand van.
               </p>
             </div>
           </CardContent>

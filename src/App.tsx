@@ -32,7 +32,6 @@ const App = () => (
         <Route path="/les" element={<Lesson />} />
         <Route path="/les/:assignmentId" element={<Lesson />} />
         <Route path="/bord" element={<Board />} />
-        <Route path="/bord/leeg" element={<Board key="leeg" blank />} />
         <Route path="/readme" element={<ReadMe />} />
         <Route path="*" element={<NotFound />} />
       </Routes>

@@ -1,6 +1,6 @@
 // Voorbereiding van het bord: de docent kiest een lespunt, een vraag en twee of drie teksten. Alles mag leeg blijven.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import { ArrowLeft, BookmarkPlus, Presentation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,11 +11,13 @@ import { HeaderNav } from "@/components/HeaderNav";
 import { hasBody, TextBody } from "@/components/compare/TextCard";
 import { useAssignmentData, type AssignmentData } from "@/hooks/use-assignment-data";
 import { useToast } from "@/hooks/use-toast";
-import { forBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, refTo, shuffle, type BoardText } from "@/lib/board";
+import { EmptyBoard } from "@/pages/Board";
+import { boardNames, coverOnBoard, forBoard, leaveBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, refTo, shuffle, type BoardText } from "@/lib/board";
 import type { Example } from "@/lib/db";
 import { getExamples } from "@/lib/examples";
-import { coverStudents, knownNames } from "@/lib/known-names";
 import { byName } from "@/lib/utils";
+
+const defaultQuestion = (texts: number) => texts ? "Wat werkt hier, en waarom?" : "Waar zie je dit in je eigen tekst?";
 
 const Loading = () => (
   <div className="min-h-screen flex items-center justify-center">
@@ -26,6 +28,15 @@ const Loading = () => (
 /** /les/:assignmentId vanuit het klasbeeld, /les vanuit de voorbeeldmap */
 const Lesson = () => {
   const { assignmentId } = useParams();
+  const { pathname } = useLocation();
+  const [fromBoard, setFromBoard] = useState(() => { const b = readBoard(); return !!b?.open && b.from === pathname; });
+  if (fromBoard) return (
+    <EmptyBoard
+      text="Zet eerst de beamer uit of op pauze: op de volgende pagina kunnen namen staan."
+      action="Terug naar je voorbereiding"
+      onLeave={() => { leaveBoard(); setFromBoard(false); }}
+    />
+  );
   return assignmentId ? <FromAssignment key={assignmentId} id={assignmentId} /> : <Prepare />;
 };
 
@@ -52,25 +63,26 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
   const { assignment, meta } = data ?? {};
   const navigate = useNavigate();
   const from = useLocation().pathname;
-  const [earlier] = useState(() => { const b = readBoard(); return b?.from === from ? b : null; }); // terug van het bord
-  const names = useMemo(() => knownNames(data?.texts ?? [], data?.assignment.names), [data]);
+  const returning = useNavigationType() === "POP"; // van het bord of na verversen; wie uit het klasbeeld komt, begint opnieuw
+  const [earlier] = useState(() => { const b = readBoard(); return returning && b?.from === from ? b : null; });
+  const names = useMemo(() => boardNames(data?.texts ?? [], data?.assignment.names), [data]);
   const own = useMemo<Item[]>(() => byName((data?.texts ?? []).filter(hasBody))
     .map((t) => ({ ref: refTo.text(t.id!), name: t.anonymizedName, text: forBoard(t, names), student: t })), [data, names]);
-  const saved = useMemo<Item[]>(() => examples.map((e) => ({ ref: refTo.example(e.key), name: e.why || "Zonder uitleg", text: e })), [examples]);
+  const saved = useMemo<Item[]>(() => examples.map((e) => ({ ref: refTo.example(e.key), name: e.why || "Zonder uitleg", text: forBoard(e) })), [examples]);
   const items = [...own, ...saved];
   const [saving, setSaving] = useState<BoardText>();
 
-  const chosenRemark = coverStudents(meta?.lessonPoint ?? "", names);
+  const chosenRemark = coverOnBoard(meta?.lessonPoint ?? "", names);
   const [point, setPoint] = useState(earlier?.point ?? (meta?.lessonPointEdited ? meta.lessonPoint! : chosenRemark));
   const [chosen, setChosen] = useState<string[]>(() => earlier?.texts.filter((ref) => items.some((t) => t.ref === ref)) ?? []);
-  const [ownQuestion, setQuestion] = useState(earlier?.question);
-  const question = ownQuestion ?? (chosen.length ? "Wat werkt hier, en waarom?" : "Waar zie je dit in je eigen tekst?");
+  const [ownQuestion, setQuestion] = useState(earlier?.question === defaultQuestion(earlier?.texts.length ?? 0) ? undefined : earlier?.question);
+  const question = ownQuestion ?? defaultQuestion(chosen.length);
 
   // Niet de volgorde van aanklikken: wie eerst de sterkste kiest, zou die anders als A op het bord zetten
   const toggle = (ref: string) => setChosen(chosen.includes(ref) ? chosen.filter((c) => c !== ref) : shuffle([...chosen, ref]));
   const back = assignment ? "Terug naar klasbeeld" : "Terug naar je voorbeeldmap";
   const nothing = !point.trim() && chosen.length === 0;
-  const named = coverStudents(point, names) !== point || coverStudents(question, names) !== question;
+  const named = coverOnBoard(point, names) !== point || coverOnBoard(question, names) !== question;
 
   return (
     <div className="min-h-screen">
@@ -97,7 +109,7 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
             size="lg"
             className="max-sm:w-full"
             disabled={nothing}
-            onClick={() => openBoard({ from, point: point.trim(), question: question.trim(), assignmentId: assignment?.id, texts: chosen }, navigate)}
+            onClick={() => openBoard({ from, point: coverOnBoard(point.trim(), names), question: coverOnBoard(question.trim(), names), assignmentId: assignment?.id, texts: chosen }, navigate)}
           >
             <Presentation className="w-5 h-5" />
             Toon op het bord
@@ -117,7 +129,7 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
               <Label htmlFor="bord-vraag">Vraag aan de klas</Label>
               <Input id="bord-vraag" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={200} />
             </div>
-            {named && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een leerling te staan. Pas dat aan voordat je het laat zien.</p>}
+            {named && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een leerling te staan. Op het bord komt daar [naam] of [tekst]. Pas de zin liever aan.</p>}
 
             {data && own.length === 0 && (
               <p className="text-muted-foreground">De teksten van deze opdracht staan op papier, dus die kun je hier niet kiezen.</p>
