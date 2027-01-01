@@ -31,8 +31,14 @@ export interface AssignmentStats {
 }
 
 function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; isConnected: boolean }) {
-  const comments = result.newComments ? ` Bij ${result.newComments} ${result.newComments === 1 ? 'oordeel' : 'oordelen'} staat nu ook de opmerking.` : '';
-  const summary = `${result.assignmentTitle}: ${result.newTexts} ${result.newTexts === 1 ? 'tekst' : 'teksten'} en ${result.newJudgements} ${result.newJudgements === 1 ? 'oordeel' : 'oordelen'} toegevoegd.${comments}`;
+  const { newTexts, newJudgements, newComments } = result;
+  const texts = `${newTexts} ${newTexts === 1 ? 'tekst' : 'teksten'}`;
+  const judgements = `${newJudgements} ${newJudgements === 1 ? 'oordeel' : 'oordelen'}`;
+  const parts = [
+    newTexts ? `${texts} en ${judgements} toegevoegd.` : newJudgements ? `${judgements} toegevoegd.` : '',
+    newComments ? `Opmerkingen toegevoegd bij ${newComments} ${newComments === 1 ? 'oordeel' : 'oordelen'}.` : '',
+  ].filter(Boolean);
+  const summary = `${result.assignmentTitle}: ${parts.join(' ') || 'alles stond er al.'}`;
   return result.isConnected ? summary : `${summary} Vergelijk nog een paar teksten voor een volledige rangorde.`;
 }
 

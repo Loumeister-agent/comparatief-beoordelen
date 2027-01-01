@@ -62,7 +62,7 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
           <DialogTitle>Stuur je oordelen terug</DialogTitle>
           <DialogDescription>
             {ready?.link
-              ? "Stuur je collega een link. Die opent de link en voegt je oordelen toe."
+              ? "Plak de link in een bericht. Je collega klikt erop en voegt je oordelen toe."
               : "Deze oordelen passen niet in een link. Stuur je collega het bestand."}
           </DialogDescription>
         </DialogHeader>
@@ -73,10 +73,6 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
                 Je schreef bij {ready.comments} {ready.comments === 1 ? "oordeel" : "oordelen"} een opmerking. Opmerkingen gaan alleen mee met het bestand.
               </p>
             )}
-            <div className="space-y-2">
-              <Input ref={input} readOnly value={ready.link} aria-label="Link met je oordelen" onFocus={(e) => e.target.select()} className="text-sm" />
-              <p className="text-sm text-muted-foreground">In de link staan je keuzes en de naam die je hier invulde. Geen leerlingteksten en geen namen van leerlingen.</p>
-            </div>
             <div className="flex flex-wrap gap-2">
               {withComments && fileButton}
               <Button variant={withComments ? "outline" : "default"} onClick={copy}>
@@ -85,7 +81,11 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
               </Button>
               {!withComments && fileButton}
             </div>
-            <p className="text-sm text-muted-foreground">Werkt de link niet? Stuur dan het bestand. Daar staan ook de teksten in.</p>
+            <div className="space-y-2">
+              <Input ref={input} readOnly value={ready.link} aria-label="Link met je oordelen" onFocus={(e) => e.target.select()} className="text-sm" />
+              <p className="text-sm text-muted-foreground">In de link staan je keuzes en de naam die je hier invulde. Geen leerlingteksten en geen namen van leerlingen.</p>
+            </div>
+            {!withComments && <p className="text-sm text-muted-foreground">Werkt de link niet? Stuur dan het bestand. Daar staan ook de teksten in.</p>}
           </>
         ) : <div>{fileButton}</div>}
       </DialogContent>
