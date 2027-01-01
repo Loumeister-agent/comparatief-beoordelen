@@ -19,7 +19,7 @@ export function ChoiceButtons({ left, right, onChoose, disabled, selected }: Cho
     const handleKeyPress = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const target = e.target as HTMLElement;
-      if (target?.closest?.("input, textarea, select, [role=dialog], [role=combobox], [role=listbox]")) return;
+      if (target?.closest?.("input, textarea, select, [role=dialog], [role=combobox], [role=listbox], [data-no-shortcuts]")) return;
 
       const key = e.key.toLowerCase();
       if (key === "a") onChoose("left");
