@@ -78,17 +78,14 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
   const nothing = !point.trim() && chosen.length === 0;
   const named = coverOnBoard(point, names) !== point || coverOnBoard(question, names) !== question;
 
-  const show = async () => {
+  const show = () => {
     let saved = meta?.lessonPoint;
     const own = point.trim();
     // Ook woorden die je hier typt, komen bij de volgende opdracht terug
     if (assignment && own && own !== chosenRemark && own !== saved) {
-      try {
-        await saveAssignmentMeta(assignment.id!, { lessonPoint: own, lessonPointEdited: true });
-        saved = own;
-      } catch (error) {
-        console.error("Save lesson point error:", error); // het bord gaat door
-      }
+      saved = own;
+      // Niet op wachten: een dubbelklik zou het bord dan twee keer openen
+      saveAssignmentMeta(assignment.id!, { lessonPoint: own, lessonPointEdited: true }).catch((error) => console.error("Save lesson point error:", error));
     }
     openBoard({ from, saved, point: coverOnBoard(own, names), question: coverOnBoard(question.trim(), names), assignmentId: assignment?.id, texts: chosen }, navigate);
   };
@@ -118,7 +115,7 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
             size="lg"
             className="max-sm:w-full"
             disabled={nothing}
-            onClick={() => void show()}
+            onClick={show}
           >
             <Presentation className="w-5 h-5" />
             Toon op het bord

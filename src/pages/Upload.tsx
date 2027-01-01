@@ -441,11 +441,11 @@ const Upload = () => {
             {!addingTo && last && <div className="rounded-lg border p-3 text-sm space-y-2">
               {last.points.map(({ kind, text }) => (
                 <div key={kind} className="space-y-2">
-                  <p className="[overflow-wrap:anywhere]">
+                  <p id={`vorige-${kind}`} className="[overflow-wrap:anywhere]">
                     <span className="font-medium">{kind} bij {last.title}:</span> {text}
                   </p>
                   {/* Een leerdoel dat je zelf typte, blijft staan */}
-                  {!leerdoel.trim() && <Button type="button" variant="outline" size="sm" onClick={() => { setLeerdoel(text); setDetailsOpen(true); }}>Neem over als leerdoel</Button>}
+                  {!leerdoel.trim() && <Button type="button" variant="outline" size="sm" aria-describedby={`vorige-${kind}`} onClick={() => { setLeerdoel(text); setDetailsOpen(true); }}>Neem over als leerdoel</Button>}
                 </div>
               ))}
               {leerdoel.trim() && <p className="text-muted-foreground" role="status">{last.points.some(p => leerdoel.includes(p.text)) ? 'Overgenomen als leerdoel. Je kunt het nog aanpassen.' : 'Je hebt al een leerdoel. Dat blijft staan.'}</p>}

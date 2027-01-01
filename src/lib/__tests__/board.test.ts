@@ -87,7 +87,7 @@ it('houdt je eigen vraag en bewaart een lespunt in eigen woorden bij de opdracht
   fireEvent.change(screen.getByLabelText('Vraag aan de klas'), { target: { value: 'Welk slot blijft hangen?' } });
   await click('button', 'Toon op het bord');
   await screen.findByText('Welk slot blijft hangen?');
-  expect(await db.assignmentMeta.get(1)).toMatchObject({ lessonPoint: 'Sluit sterk af', lessonPointEdited: true });
+  await waitFor(async () => expect(await db.assignmentMeta.get(1)).toMatchObject({ lessonPoint: 'Sluit sterk af', lessonPointEdited: true }));
   await click('button', 'Sluit bord');
   await click('button', 'Terug naar je voorbereiding');
   expect((await screen.findByLabelText<HTMLInputElement>('Vraag aan de klas')).value).toBe('Welk slot blijft hangen?');
