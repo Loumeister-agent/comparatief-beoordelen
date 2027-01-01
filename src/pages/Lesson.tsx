@@ -12,12 +12,15 @@ import { hasBody, TextBody } from "@/components/compare/TextCard";
 import { useAssignmentData, type AssignmentData } from "@/hooks/use-assignment-data";
 import { useToast } from "@/hooks/use-toast";
 import { boardNames, coverOnBoard, forBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, refTo, shuffle, type BoardText } from "@/lib/board";
+import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import type { Example } from "@/lib/db";
 import { getExamples } from "@/lib/examples";
 import { PRACTICE_TEXTS } from "@/lib/practice";
 import { byName } from "@/lib/utils";
 
-const defaultQuestion = (texts: number) => texts ? "Wat werkt hier, en waarom?" : "Waar zie je dit in je eigen tekst?";
+// Vraagt bij meer teksten naar de overeenkomst: wie die zelf zoekt en daarna pas het principe hoort, leert meer (Alfieri e.a. 2013)
+const defaultQuestion = (texts: number) => ["Waar zie je dit in je eigen tekst?", "Wat werkt hier, en waarom?",
+  "Wat hebben A en B gemeen? Let op hoe ze zijn geschreven.", "Wat hebben A, B en C gemeen? Let op hoe ze zijn geschreven."][texts];
 
 const Loading = () => (
   <div className="min-h-screen flex items-center justify-center">
@@ -75,6 +78,21 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
   const nothing = !point.trim() && chosen.length === 0;
   const named = coverOnBoard(point, names) !== point || coverOnBoard(question, names) !== question;
 
+  const show = async () => {
+    let saved = meta?.lessonPoint;
+    const own = point.trim();
+    // Ook woorden die je hier typt, komen bij de volgende opdracht terug
+    if (assignment && own && own !== chosenRemark && own !== saved) {
+      try {
+        await saveAssignmentMeta(assignment.id!, { lessonPoint: own, lessonPointEdited: true });
+        saved = own;
+      } catch (error) {
+        console.error("Save lesson point error:", error); // het bord gaat door
+      }
+    }
+    openBoard({ from, saved, point: coverOnBoard(own, names), question: coverOnBoard(question.trim(), names), assignmentId: assignment?.id, texts: chosen }, navigate);
+  };
+
   return (
     <div className="min-h-screen">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-3">
@@ -100,7 +118,7 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
             size="lg"
             className="max-sm:w-full"
             disabled={nothing}
-            onClick={() => openBoard({ from, saved: meta?.lessonPoint, point: coverOnBoard(point.trim(), names), question: coverOnBoard(question.trim(), names), assignmentId: assignment?.id, texts: chosen }, navigate)}
+            onClick={() => void show()}
           >
             <Presentation className="w-5 h-5" />
             Toon op het bord
@@ -115,6 +133,7 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
               {point && !meta?.lessonPointEdited && point === chosenRemark && (
                 <p className="text-sm text-muted-foreground">Dit is letterlijk een opmerking bij een tekst. Zeg het liever in je eigen woorden.</p>
               )}
+              {point.trim() && chosen.length > 0 && <p className="text-sm text-muted-foreground">Eerst kijkt de klas. Het lespunt verschijnt als je op het bord op <strong>Toon lespunt</strong> klikt.</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="bord-vraag">Vraag aan de klas</Label>
