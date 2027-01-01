@@ -32,7 +32,7 @@ export interface AssignmentStats {
   notBackedUp: number; // keuzes die nog in geen bestand staan
 }
 
-function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; isNew?: boolean; comparisons?: number; agreement?: 'added' | 'skipped'; isConnected: boolean }) {
+function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; newRemarks?: number; isNew?: boolean; comparisons?: number; agreement?: 'added' | 'skipped'; isConnected: boolean }) {
   const { newTexts, newJudgements, newComments, comparisons } = result;
   const texts = `${newTexts} ${newTexts === 1 ? 'tekst' : 'teksten'}`;
   // Een teruggezette opdracht: hetzelfde getal als op de kaart, zonder de keuzes die later zijn herzien
@@ -40,6 +40,7 @@ function importSummary(result: { assignmentTitle: string; newTexts: number; newJ
   const parts = [
     newTexts ? `${texts} en ${judgements} toegevoegd.` : newJudgements ? `${judgements} toegevoegd.` : '',
     newComments ? `Opmerkingen toegevoegd bij ${newComments} ${newComments === 1 ? 'oordeel' : 'oordelen'}.` : '',
+    result.newRemarks ? `Bij ${result.newRemarks} ${result.newRemarks === 1 ? 'tekst' : 'teksten'} een losse opmerking toegevoegd.` : '',
     result.agreement === 'added' ? 'De afspraak uit het bestand is overgenomen.' : '',
   ].filter(Boolean);
   const summary = `${result.assignmentTitle}: ${parts.join(' ') || 'alles stond er al.'}`;
@@ -144,7 +145,8 @@ export function useDashboardData() {
       await exportTextsOnly(assignmentId);
       // In de oefening is er geen deel: de voorbeeldkeuzes gaan niet mee
       if (!(await db.assignments.get(assignmentId))?.practice) await db.assignments.update(assignmentId, { together: true });
-      toast(SHARE_TOAST);
+      const remarks = await db.texts.where('assignmentId').equals(assignmentId).filter(t => !!t.remarks?.some(r => r.text.trim())).count();
+      toast(remarks ? { ...SHARE_TOAST, description: `${SHARE_TOAST.description} Je opmerkingen uit Leerlingfeedback staan er wel in.` } : SHARE_TOAST);
       await loadAssignments();
     } catch (error) {
       console.error('Share error:', error);

@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { makeChoicesLink } from "@/lib/choices-link";
+import { currentName, raterIdFor } from "@/lib/rater-id";
 import { toSendBack } from "@/lib/received";
 
 interface SendBackDialogProps {
@@ -25,11 +26,13 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
     setReady(null);
     let current = true;
     void (async () => {
-      const { judgements, left, name } = await toSendBack(assignmentId);
+      const { texts, judgements, left, name } = await toSendBack(assignmentId);
       const others = left.length
         ? `${left.map((t) => t.anonymizedName).join(", ")} ${left.length === 1 ? "gaat" : "gaan"} niet mee, en de oordelen erover ook niet. De app stuurt alleen teksten terug die zeker van ${name ?? "je collega"} kwamen.`
         : undefined;
-      const comments = judgements.filter((j) => j.comment || j.commentA || j.commentB).length;
+      const own = raterIdFor(currentName(assignmentId));
+      const comments = judgements.filter((j) => j.comment || j.commentA || j.commentB).length
+        + texts.filter((t) => t.remarks?.some((r) => r.raterId === own && r.text.trim())).length;
       const none = judgements.length === 0;
       const made = await makeChoicesLink(assignmentId);
       if (!current) return;
@@ -82,7 +85,7 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
           <>
             {withComments && (
               <p className="font-medium" role="status">
-                Je schreef bij {ready.comments} {ready.comments === 1 ? "oordeel" : "oordelen"} een opmerking. Opmerkingen gaan alleen mee met het bestand.
+                Je schreef ook opmerkingen. Die gaan alleen mee met het bestand.
               </p>
             )}
             <div className="flex flex-wrap gap-2">

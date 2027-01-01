@@ -336,14 +336,14 @@ it('toont bij terugkomst hoeveel keuzes en tijd er nog zijn, en stelt een back-u
   const open = () => render(at('/', '/', createElement(Dashboard)));
   open();
   await screen.findByText('Nog ca. 30 keuzes, naar schatting 1 tot 2 uur');
-  screen.getByText('Nog niet alle keuzes staan in een back-up.');
+  screen.getByText('Nog niet alles staat in een back-up.');
   fireEvent.click(screen.getByRole('button', { name: 'Maak back-up' }));
-  await waitFor(() => expect(screen.queryByText(/Nog niet alle keuzes/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/Nog niet alles/)).toBeNull());
   cleanup();
   // Volgende sessie: alleen de nieuwe keuze telt
   await db.judgements.add(vote('rater-sam', 5, 6, 'A', 30));
   open();
-  await screen.findByText('Nog niet alle keuzes staan in een back-up.');
+  await screen.findByText('Nog niet alles staat in een back-up.');
   vi.restoreAllMocks();
 });
 
@@ -356,7 +356,7 @@ it('toont vooraf wie nog geen opmerking heeft en zet het cijfer standaard uit, z
   };
   const dialog = await open();
   expect(dialog.textContent).toContain('Nog geen opmerking bij 2 leerlingen.');
-  expect(screen.getByRole('list', { name: 'Leerlingen zonder opmerking' }).textContent).toMatch(/^Tekst 10.*Tekst 11/);
+  expect(screen.getAllByLabelText(/^Opmerking bij/).map(f => f.id)).toEqual(['feedback-10', 'feedback-11']);
   expect(screen.getAllByRole('checkbox')).toEqual([screen.getByRole('checkbox', { name: 'Zet cijfer erbij' })]);
   expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('false');
   cleanup();
