@@ -17,12 +17,10 @@ Wat de app al kan, staat in [`README.md`](README.md) (voor docenten) en [`CLAUDE
 
 ## Nu in aanbouw: de eerste vijf
 
-De eigenaar gaf hiervoor akkoord. Is een onderdeel live, haal het dan hier weg en beschrijf het in `CLAUDE.md`. Nummer 1 (de afspraak komt terug) en 2 (kijkvraag en eigen opmerkingen hergebruiken) zijn al live.
+De eigenaar gaf hiervoor akkoord. Is een onderdeel live, haal het dan hier weg en beschrijf het in `CLAUDE.md`. Nummer 1 (de afspraak komt terug), 2 (kijkvraag en eigen opmerkingen hergebruiken), 3 (voorbeelden voor in de les) en 4 (voorbeeldmap) zijn al live.
 
 | # | Onderdeel | Wat de docent merkt | Grens |
 |---|---|---|---|
-| 3 | **Voorbeelden voor in de les** | Een rustig bordscherm met je lespunt, of met twee of drie teksten als A, B en C | Willekeurige volgorde, namen afgedekt, geen cijfer, rang of groep; waarschuwing dat klasgenoten werk kunnen herkennen |
-| 4 | **Voorbeeldmap** | Je bewaart een leerzame tekst met een zin waarom, en haalt hem later terug | Een kopie met afgedekte namen, alleen met toestemming; eigen bestand voor back-up en delen |
 | 5 | **De klas als jury** | Op hetzelfde bordscherm twee verzonnen teksten; de klas stemt met handopsteken en legt een verschil uit | Geen codes, telefoons of telling |
 
 ## Later
@@ -34,10 +32,10 @@ Elk onderdeel heeft één plan met wat de docent merkt, waarom, waar het in de c
 | [Nu herschrijven](docs/plannen/nu-herschrijven.md) (PLAN-32) | Een concrete herschrijfopdracht op het leerlingblad | – |
 | [Onzekerheid in downloads](docs/plannen/onzekerheid-in-downloads.md) (PLAN-28) | De waarschuwing ook in CSV, en cijfers die te dicht bij elkaar liggen | – |
 | [Cesuurhulp](docs/plannen/cesuurhulp.md) (PLAN-30) | Teksten rond een cijfergrens naast elkaar | – |
-| [IJkteksten die meetellen](docs/plannen/ijkteksten.md) (PLAN-27) | Dezelfde afspraak voor elke klas | Voorbeeldmap |
+| [IJkteksten die meetellen](docs/plannen/ijkteksten.md) (PLAN-27) | Dezelfde afspraak voor elke klas | – |
 | [Methoderapport](docs/plannen/methoderapport.md) (PLAN-29) | Eén bladzijde over hoe de uitslag tot stand kwam | – |
 | [Oud en nieuw](docs/plannen/oud-en-nieuw.md) (PLAN-31) | Is de herschreven versie beter? | Liefst eerst Nu herschrijven |
-| [Vooraf afstemmen](docs/plannen/beoordelaars-afstemmen.md) (PLAN-21) | De sectie vergelijkt eerst samen voorbeelden | Voorbeeldmap |
+| [Vooraf afstemmen](docs/plannen/beoordelaars-afstemmen.md) (PLAN-21) | De sectie vergelijkt eerst samen voorbeelden | – |
 | [Jury met telling](docs/plannen/jury-met-codes.md) (PLAN-33) | Leerlingen kiezen op hun eigen apparaat | De klas als jury |
 | [Passage aanwijzen](docs/plannen/passage-aanwijzen.md) (PLAN-34) | Een opmerking bij een zin uit de tekst | – |
 | [Opmerkingen inspreken](docs/plannen/opmerkingen-inspreken.md) (PLAN-35) | Praten in plaats van typen | Nederlandse spraakherkenning op het apparaat |

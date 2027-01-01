@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Pencil, Printer } from "lucide-react";
+import { ArrowLeft, Pencil, Presentation, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { HeaderNav } from "@/components/HeaderNav";
@@ -37,6 +37,12 @@ const ClassPicture = () => {
     : !lessonPoint.edited && !groups.flat().some((r) => isChosen(r.text)) ? "Deze opmerking staat niet meer in de lijst. Kies een andere, pas het lespunt aan of wis het."
     : "Bewaard bij deze opdracht. Klik op een andere opmerking om te wisselen.";
   const choose = (next?: { text: string; edited?: boolean }) => { setDraft(undefined); void saveLessonPoint(next); };
+  const toLesson = (
+    <Button variant="outline" onClick={() => navigate(`/les/${assignment?.id}`)}>
+      <Presentation className="w-4 h-4" />
+      Laat zien in de klas
+    </Button>
+  );
   const empty = without === results.length;
 
   return (
@@ -59,7 +65,10 @@ const ClassPicture = () => {
           <div className="max-w-prose space-y-4">
             <h2 className="text-3xl font-extrabold">Nog geen opmerkingen</h2>
             <p>Typ tijdens het vergelijken een korte opmerking onder een tekst. Hier zie je ze dan per groep bij elkaar.</p>
-            <Button onClick={() => navigate(`/results/${assignment?.id}`)}>Terug naar resultaten</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => navigate(`/results/${assignment?.id}`)}>Terug naar resultaten</Button>
+              {toLesson}
+            </div>
           </div>
         ) : (
           <>
@@ -98,6 +107,7 @@ const ClassPicture = () => {
                   <Printer className="w-4 h-4" />
                   Afdrukken
                 </Button>
+                {draft === undefined && toLesson}
               </div>
             </div>
 
@@ -140,7 +150,7 @@ const ClassPicture = () => {
               Een tekst dicht bij een grens kan ook in de groep ernaast horen.
             </p>
             <p className="text-sm text-muted-foreground max-w-prose">
-              Namen die de app kent, zijn vervangen door [naam]; initialen en andere namen blijven staan. Een leerling kan een opmerking toch herkennen. Laat de klas daarom het lespunt zien, niet deze pagina.
+              Namen die de app kent, zijn vervangen door [naam]; initialen en andere namen blijven staan. Een leerling kan een opmerking toch herkennen. Gebruik daarom <strong>Laat zien in de klas</strong>, en niet deze pagina.
             </p>
           </>
         )}

@@ -15,6 +15,7 @@ import { countUniqueRaters } from "@/lib/rater-analysis";
 import { clashKey, isReceived, openDataset, SEND_BACK_TOAST, SHARE_TOAST, beforeImport } from "@/lib/shared-file";
 import { isStorageFull, STORAGE_FULL_TOAST } from "@/lib/photos";
 import { forgetReceived } from '@/lib/received';
+import { examplesOpenedToast, openExamplesFile } from "@/lib/examples";
 import { useToast } from "@/hooks/use-toast";
 
 export interface AssignmentStats {
@@ -51,11 +52,13 @@ export function useDashboardData() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [assignments, setAssignments] = useState<Assignment[] | null>(null); // null: nog niet gelezen
   const [stats, setStats] = useState<Map<number, AssignmentStats>>(new Map());
+  const [exampleCount, setExampleCount] = useState(0);
   const [importing, setImporting] = useState(false);
 
   const loadAssignments = useCallback(async () => {
     const allAssignments = await db.assignments.orderBy('createdAt').reverse().toArray();
     setAssignments(allAssignments);
+    setExampleCount(await db.examples.count());
 
     const statsMap = new Map<number, AssignmentStats>();
     for (const assign of allAssignments) {
@@ -219,6 +222,12 @@ export function useDashboardData() {
         const result = await beforeImport(() => importCSV(file));
         toast({ title: 'Bestand geopend', description: importSummary(result) });
       } else if (fileName.endsWith('.json')) {
+        const examples = into ? null : await openExamplesFile(await file.text());
+        if (examples) {
+          toast(examplesOpenedToast(examples));
+          navigate('/voorbeelden');
+          return;
+        }
         const { result, compareId } = await openDataset(file, into);
         const separate = result.sameTitle ? ' Er stond al een opdracht met deze titel, maar met andere teksten. Dit is een aparte opdracht geworden.' : '';
         const photos = result.photosMissing ? ` Let op: bij ${result.photosMissing} ${result.photosMissing === 1 ? 'tekst' : 'teksten'} ontbreken foto's, want die waren in dit bestand niet te lezen. Vraag om een nieuw bestand.` : '';
@@ -271,6 +280,7 @@ export function useDashboardData() {
   return {
     assignments,
     stats,
+    exampleCount,
     importing,
     fileInputRef,
     loadAssignments,

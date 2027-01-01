@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
@@ -287,6 +287,20 @@ const ReadMe = () => {
               <h4 className="font-semibold mb-2">Klasbeeld</h4>
               <p className="text-muted-foreground">
                 Klik op <strong>Klasbeeld</strong> om alle opmerkingen per groep bij elkaar te zien. Dat zijn altijd drie groepen. Namen die de app kent, staan er als [naam]; initialen en andere namen blijven staan. Klik op de opmerking die een les waard is: dat is je lespunt. Je kunt de woorden nog aanpassen. De app bewaart het bij de opdracht. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
+              </p>
+            </div>
+
+            <div>
+              <h4 className="font-semibold mb-2">Laat zien in de klas</h4>
+              <p className="text-muted-foreground">
+                In het klasbeeld klik je op <strong>Laat zien in de klas</strong>. Je zet dan je lespunt, een vraag en twee of drie teksten op het bord, of alleen het lespunt. De teksten heten A, B en C, in willekeurige volgorde. Namen, cijfers, groepen en plaatsen komen er niet op. Lees de teksten eerst na: namen die de app niet kent en namen op een foto zijn niet afgedekt, en klasgenoten kunnen werk herkennen. <strong>Sluit bord</strong> brengt je eerst naar een leeg scherm, zodat je de beamer kunt uitzetten.
+              </p>
+            </div>
+
+            <div>
+              <h4 className="font-semibold mb-2">Voorbeeldmap</h4>
+              <p className="text-muted-foreground">
+                Wil je een tekst vaker gebruiken? Kies bij <strong>Laat zien in de klas</strong> voor <strong>Bewaar als voorbeeld</strong> en schrijf op waarom hij leerzaam is. De app bewaart een kopie met afgedekte namen, die blijft staan als je de opdracht verwijdert. Voor werk van een leerling vink je aan dat die het goed vindt. In je <Link to="/voorbeelden" className="underline">voorbeeldmap</Link> voeg je ook eigen teksten toe. De map zit niet in de back-up van een opdracht: maak er met <strong>Bewaar als bestand</strong> een eigen bestand van.
               </p>
             </div>
           </CardContent>

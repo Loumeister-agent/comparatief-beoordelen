@@ -1,0 +1,123 @@
+// Het bord voor de klas: wat de docent in Lesson.tsx klaarzette. Sluiten of teruggaan leidt daar eerst naar een leeg scherm.
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { AArrowDown, AArrowUp, Maximize, Printer, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { TextBody } from "@/components/compare/TextCard";
+import { useToast } from "@/hooks/use-toast";
+import { LETTERS, loadBoardTexts, readBoard, setBoardOpen, type BoardText } from "@/lib/board";
+import { cn } from "@/lib/utils";
+
+const SIZES = [0.8, 1, 1.25, 1.55, 1.9, 2.4];
+const COLUMNS = ["", "", "md:grid-cols-2", "lg:grid-cols-3"];
+
+/** Leeg scherm voordat er weer iets van de docent in beeld komt */
+export function EmptyBoard({ text, action, onLeave }: { text: string; action: string; onLeave: () => void }) {
+  const leave = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    onLeave();
+  };
+  return (
+    <main className="min-h-svh flex flex-col items-center justify-end gap-3 p-8 text-center">
+      <h1 className="sr-only">Leeg bord</h1>
+      <p className="max-w-prose text-muted-foreground">{text}</p>
+      <Button variant="outline" onClick={leave}>{action}</Button>
+    </main>
+  );
+}
+
+const Board = () => {
+  const navigate = useNavigate();
+  const { dismiss } = useToast();
+  const [choice] = useState(readBoard);
+  const [texts, setTexts] = useState<BoardText[]>();
+  const [start] = useState(() => window.innerWidth < 640 ? 1 : 2);
+  const [size, setSize] = useState(start);
+  const [alone, setAlone] = useState<number>(); // één tekst groot
+
+  // Eén keer, want dismiss is bij elke render nieuw. In een melding kan een naam of een titel staan.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { dismiss(); setBoardOpen(true); }, []);
+  useEffect(() => {
+    if (!choice) return;
+    loadBoardTexts(choice).then(setTexts, (error) => {
+      console.error("Board error:", error);
+      setTexts([]);
+    });
+  }, [choice]);
+
+  if (!choice) return <EmptyBoard text="Er staat niets op het bord." action="Terug naar het startscherm" onLeave={() => navigate("/", { replace: true })} />;
+  if (!texts) return null;
+
+  const { point, question } = choice;
+  const shown = texts.map((text, i) => ({ text, letter: LETTERS[i], i })).filter(({ i }) => alone === undefined || alone === i);
+
+  return (
+    <main className="min-h-svh flex flex-col gap-4 p-4 sm:p-6 lg:gap-6 lg:px-10 lg:h-svh print:h-auto print:block">
+      <div className={cn("mx-auto max-w-[60rem] text-center text-balance", texts.length === 0 && "my-auto space-y-4")}>
+        {!point && <h1 className="sr-only">Het bord</h1>}
+        {point && (
+          <h1 className={cn("font-extrabold leading-tight [overflow-wrap:anywhere]", texts.length ? "text-3xl lg:text-4xl" : "text-4xl sm:text-6xl")}>{point}</h1>
+        )}
+        {question && <p className={cn("mt-1 leading-snug [overflow-wrap:anywhere]", texts.length ? "text-xl lg:text-2xl" : "text-2xl sm:text-3xl")}>{question}</p>}
+      </div>
+
+      {texts.length > 0 && (
+        <div className={cn("grid flex-1 min-h-0 gap-4 lg:gap-6 print:block", COLUMNS[shown.length])}>
+          {shown.map(({ text, letter, i }) => (
+            <section
+              key={letter}
+              aria-label={`Tekst ${letter}`}
+              tabIndex={0}
+              className={cn(
+                "sheet more-below min-w-0 rounded-lg bg-card px-5 pb-6 shadow-[var(--shadow-paper)] sm:px-8 lg:overflow-auto",
+                text.pages?.length && "overflow-auto", // ingezoomd; anders scrolt op een klein scherm de pagina en blijft de letter staan
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:mb-6 print:overflow-visible print:bg-none",
+              )}
+            >
+              <h2 className="sticky left-0 top-0 z-[1] -mx-2 bg-card py-3 print:static">
+                {texts.length === 1 ? <span className="px-2 text-3xl font-extrabold leading-none">{letter}</span> : (
+                  <button
+                    type="button"
+                    aria-pressed={alone === i}
+                    aria-label={alone === i ? "Toon alle teksten" : `Toon alleen tekst ${letter}`}
+                    title={alone === i ? "Toon alle teksten" : `Toon alleen tekst ${letter}`}
+                    onClick={() => setAlone(alone === i ? undefined : i)}
+                    className="min-h-11 min-w-11 rounded-md px-2 text-left text-3xl font-extrabold leading-none hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {letter}
+                  </button>
+                )}
+              </h2>
+              <div className="[&>div]:mx-auto">
+                <TextBody text={{ ...text, anonymizedName: `Tekst ${letter}` }} scale={text.pages?.length ? SIZES[size] / SIZES[start] : SIZES[size]} />
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+
+      <div className="no-print flex justify-end gap-1 text-muted-foreground max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:bg-desk max-lg:px-4 max-lg:py-1">
+        {texts.length > 0 && <>
+          <Button variant="ghost" size="icon" onClick={() => setSize(size - 1)} disabled={size === 0} aria-label="Tekst kleiner" title="Tekst kleiner"><AArrowDown /></Button>
+          <Button variant="ghost" size="icon" onClick={() => setSize(size + 1)} disabled={size === SIZES.length - 1} aria-label="Tekst groter" title="Tekst groter"><AArrowUp /></Button>
+          <Button variant="ghost" size="icon" onClick={() => window.print()} aria-label="Afdrukken" title="Afdrukken"><Printer /></Button>
+        </>}
+        {document.fullscreenEnabled && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
+            aria-label="Volledig scherm aan of uit"
+            title="Volledig scherm aan of uit"
+          >
+            <Maximize />
+          </Button>
+        )}
+        <Button variant="ghost" onClick={() => navigate(-1)}><X />Sluit bord</Button>
+      </div>
+    </main>
+  );
+};
+
+export default Board;
