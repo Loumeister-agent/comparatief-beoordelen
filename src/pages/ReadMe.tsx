@@ -193,7 +193,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Opmerkingen</h4>
               <p className="text-muted-foreground">
-                Onder elke tekst kun je een korte opmerking typen, bijvoorbeeld de eerste verbetering. Dit is optioneel en telt niet mee voor de uitslag. Sta je in het veld, dan zie je het leerdoel en je eigen eerdere opmerkingen uit deze opdracht; klik erop om er een over te nemen. Opmerkingen over de twee teksten in beeld en opmerkingen met een naam die de app kent, staan er niet bij. Je ziet de opmerkingen terug bij de resultaten per leerling en in de leerlingfeedback.
+                Onder elke tekst kun je een korte opmerking typen, bijvoorbeeld de eerste verbetering. Dit is optioneel en telt niet mee voor de uitslag. Klik je in het veld, dan verschijnen het leerdoel en je eigen eerdere opmerkingen uit deze opdracht, tot het volgende paar; klik op een opmerking om haar over te nemen. Opmerkingen over de twee teksten in beeld en opmerkingen met een naam die de app kent, staan er niet bij. Je ziet de opmerkingen terug bij de resultaten per leerling en in de leerlingfeedback.
               </p>
             </div>
 
