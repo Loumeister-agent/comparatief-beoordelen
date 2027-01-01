@@ -369,7 +369,7 @@ it('houdt leerdoel, uitleg en menu op een telefoon achter één knop, met naam e
   await setup(4, [vote('rater-sam', 1, 2, 'A', 1)]);
   await db.assignments.update(1, { leerdoel: 'Een standpunt onderbouwen' });
   openCompare();
-  const goal = await screen.findByRole('button', { name: 'Leerdoel: Een standpunt onderbouwen' });
+  const goal = await screen.findByRole('button', { name: /^Leerdoel:\s*Een standpunt onderbouwen$/ });
   expect(goal.getAttribute('aria-expanded')).toBe('false');
   fireEvent.click(goal);
   expect(goal.getAttribute('aria-expanded')).toBe('true');
