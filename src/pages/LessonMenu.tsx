@@ -41,10 +41,10 @@ const LessonMenu = () => {
   }, [toast]);
 
   // Ook via de tab, de jury of de voorbeeldmap terug bij dezelfde klas, niet ongemerkt bij de nieuwste
-  const wanted = params.get("opdracht") ?? sessionStorage.getItem(KEY);
+  const picked = params.get("opdracht");
+  const wanted = picked ?? sessionStorage.getItem(KEY);
   const chosen = data?.assignments.find((a) => String(a.id) === wanted) ?? data?.assignments[0];
-  const chosenId = chosen?.id;
-  useEffect(() => { if (chosenId) sessionStorage.setItem(KEY, String(chosenId)); }, [chosenId]);
+  useEffect(() => { if (picked) sessionStorage.setItem(KEY, picked); }, [picked]);
 
   return (
     <div className="min-h-screen">
