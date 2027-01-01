@@ -55,6 +55,10 @@ export function fileNameOf(text: { originalFilename?: string; anonymizedName: st
   return name === text.anonymizedName ? '' : name;
 }
 
+/** Op naam, met Tekst 2 voor Tekst 10 */
+export const byName = <T extends { anonymizedName: string }>(rows: T[]): T[] =>
+  [...rows].sort((a, b) => a.anonymizedName.localeCompare(b.anonymizedName, "nl", { numeric: true }));
+
 /** Teller op het start- en vergelijkscherm, bijvoorbeeld "8 van ca. 15 vergelijkingen" */
 export const comparisonCount = (done: number, expected: number) =>
   `${done < expected ? `${done} van ca. ${expected}` : done} ${Math.max(done, expected) === 1 ? "vergelijking" : "vergelijkingen"}`;
