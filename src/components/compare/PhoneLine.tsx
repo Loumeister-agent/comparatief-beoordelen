@@ -14,7 +14,7 @@ export function PhoneLine({ children }: { children: ReactNode }) {
       onClick={() => setOpen(!open)}
       className="sm:hidden mb-1 flex min-h-8 w-full items-center gap-2 rounded-md text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className={cn("min-w-0 flex-1", open ? "max-h-[40svh] overflow-y-auto [overflow-wrap:anywhere]" : "truncate")}>{children}</span>
+      <span className={cn("min-w-0 flex-1", open ? "[overflow-wrap:anywhere]" : "truncate")}>{children}</span>
       <Icon className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
     </button>
   );

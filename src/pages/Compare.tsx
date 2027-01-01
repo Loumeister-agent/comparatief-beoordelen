@@ -48,6 +48,7 @@ const Compare = () => {
   const [helpOpen, setHelpOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLButtonElement>(null);
+  const manualRef = useRef<HTMLButtonElement>(null);
 
   // Rater identification
   const { raterName, raterId, isAnonymous, raterNameInput, setRaterNameInput, showRaterPrompt: promptOpen, handleRaterNameSubmit, resetRaterPrompt, senderName, takenBySender } = useRaterIdentification(Number(useParams().assignmentId) || undefined);
@@ -303,6 +304,8 @@ const Compare = () => {
     <Card>
       <CardContent className="p-4">
         <button
+          ref={manualRef}
+          aria-expanded={manualOpen}
           onClick={() => setManualOpen(!manualOpen)}
           className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground w-full"
         >
@@ -319,7 +322,7 @@ const Compare = () => {
               <div className="flex-1 w-full">
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">Tekst A</label>
                 <Select value={manualTextAId} onValueChange={setManualTextAId}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Tekst A">
                     <SelectValue placeholder="Kies een tekst..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -334,7 +337,7 @@ const Compare = () => {
               <div className="flex-1 w-full">
                 <label className="text-xs font-medium text-muted-foreground mb-1 block">Tekst B</label>
                 <Select value={manualTextBId} onValueChange={setManualTextBId}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Tekst B">
                     <SelectValue placeholder="Kies een tekst..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -473,6 +476,7 @@ const Compare = () => {
             {totalJudgements > 0 && moreItem(BarChart3, "Resultaten", () => navigate(`/results/${assignment?.id}`))}
             {myJudgements.length > 0 && moreItem(ClipboardList, `Mijn oordelen (${myJudgements.length})`, () => setMyJudgementsOpen(true))}
             {received && myJudgements.length > 0 && moreItem(Send, "Stuur terug", () => setSendBackOpen(true))}
+            {order && !showManual && moreItem(Shuffle, "Kies zelf een paar", () => { setManualOpen(true); requestAnimationFrame(() => manualRef.current?.focus()); })}
             {moreItem(CircleHelp, "Uitleg", () => setHelpOpen(true))}
             {moreItem(Pencil, raterName ? `Naam wijzigen (${raterName})` : "Naam wijzigen", resetRaterPrompt)}
             {moreItem(isDark ? Sun : Moon, isDark ? "Lichte weergave" : "Donkere weergave", toggleDark)}

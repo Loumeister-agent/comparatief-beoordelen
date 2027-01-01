@@ -14,7 +14,8 @@ export function useDarkMode() {
   }, []);
 
   const toggleDark = () => {
-    const newValue = !isDark;
+    // Van de pagina zelf: er kunnen twee knoppen zijn
+    const newValue = !document.documentElement.classList.contains("dark");
     setIsDark(newValue);
     localStorage.setItem("darkMode", String(newValue));
     document.documentElement.classList.toggle("dark", newValue);
