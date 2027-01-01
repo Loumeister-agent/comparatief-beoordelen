@@ -8,7 +8,7 @@ const NO_NAME = new Set(`tekst text leerling betoog essay opdracht verslag verha
   van de der den het een ten ter te el al la le du von da di dos bin ibn en of in op over voor met aan bij uit mijn`.split(/\s+/));
 
 // Achternamen die ook gewone woorden zijn in een opmerking. Met een kleine letter of vooraan de zin is het het woord.
-const ORDINARY = new Set(`baan beeld berg best boer bol bos brand breed bron bruin deel dekker dik dun echt eind fijn goed groen groot half hand
+export const ORDINARY = new Set(`baan beeld berg best boer bol bos brand breed bron bruin deel dekker dik dun echt eind fijn goed groen groot half hand
   held hoek hoofd hoog jong kant kern klein kop kort kroon lang licht man meer mens mooi nieuw oud post punt recht rood rust
   scherp schoon slot snel stam stark steen sterk stil stof vlot vol vrij waard wit zin zwaar zwak zwart`.split(/\s+/));
 

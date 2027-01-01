@@ -1,6 +1,6 @@
 // Het bord: wat de klas te zien krijgt. Alleen een lespunt, een vraag en teksten als A, B en C; nooit een naam, cijfer, rang of groep.
 import { db, type Text } from "./db";
-import { coverNames, coverStudents, knownNames } from "./known-names";
+import { coverNames, coverStudents, knownNames, ORDINARY } from "./known-names";
 
 export type BoardText = Pick<Text, "content" | "contentHtml" | "pages">;
 
@@ -47,9 +47,11 @@ export interface BoardNames { all: Set<string>; words: Set<string> }
 export function boardNames(texts: Text[], shared?: string[]): BoardNames {
   const sure = knownNames(texts, shared);
   const all = [...knownNames(texts.map((t) => ({ ...t, content: "" })), shared)];
-  // Een woord dat in de halve klas zonder hoofdletter staat, zoals "ik" uit een titel, is zeker geen naam
-  const lower = texts.map((t) => new Set(t.content.match(/(?<![\p{L}\p{M}])\p{Ll}[\p{L}\p{M}]*/gu)));
-  const common = (word: string) => lower.filter((found) => found.has(word)).length >= Math.max(3, texts.length / 2);
+  // Een woord dat in een titel en in de halve klas zonder hoofdletter staat, zoals "ik", is geen naam. "de groot" kan dat wel zijn.
+  const lowercase = (text: string) => new Set((text.match(/[\p{L}\p{M}]+/gu) ?? []).filter((w) => /^\p{Ll}/u.test(w)));
+  const used = texts.map((t) => lowercase(t.content));
+  const titles = lowercase(texts.map((t) => `${t.originalFilename ?? ""} ${t.anonymizedName}`).join(" "));
+  const common = (word: string) => !ORDINARY.has(word) && titles.has(word) && used.filter((found) => found.has(word)).length >= Math.max(3, texts.length / 2);
   const words = all.filter((name) => !sure.has(name));
   const noName = new Set(words.filter(common));
   return { all: new Set(all.filter((name) => !noName.has(name))), words: new Set(words) };
