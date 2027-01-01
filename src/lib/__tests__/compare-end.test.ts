@@ -356,7 +356,7 @@ it('toont vooraf wie nog geen opmerking heeft en zet het cijfer standaard uit, z
   };
   const dialog = await open();
   expect(dialog.textContent).toContain('Nog geen opmerking bij 2 leerlingen.');
-  expect(screen.getByRole('list', { name: 'Leerlingen zonder opmerking' }).textContent).toMatch(/^Tekst 10.*Tekst 11/);
+  expect(screen.getAllByLabelText(/^Opmerking bij/).map(f => f.id)).toEqual(['feedback-10', 'feedback-11']);
   expect(screen.getAllByRole('checkbox')).toEqual([screen.getByRole('checkbox', { name: 'Zet cijfer erbij' })]);
   expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('false');
   cleanup();

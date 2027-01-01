@@ -57,7 +57,7 @@ npm run preview      # preview production build
 | `reliability.ts` | Stop advice on the compare screen (rule from `reliability-status.ts`), plus diagnostics: core SE, ladder evidence, convergence |
 | `constants.ts` | Thresholds for pair choice and labels |
 | `per-text.ts` | The teacher's choice per assignment (`comparisonsPerText`): default, workload, time and what to expect, and from which average grades are shown (`GRADES_FROM`) |
-| `backup.ts` | Which judgements are in no file yet (last judgement id per assignment in localStorage); every back-up and "Stuur terug" goes through `saveToFile` |
+| `backup.ts` | Which judgements and separate comments are in no file yet (last judgement id and comment versions per assignment in localStorage); every back-up and "Stuur terug" goes through `saveToFile` |
 | `choices-link.ts` | "Stuur terug" as a link: choices only, behind `#keuzes=`; strict reading of untrusted links, and finding the assignment they belong to |
 | `received.ts` | Which assignments and texts came from a colleague (localStorage); "Stuur terug" sends only those texts, so it never lapses and never leaks another teacher's students |
 | `practice.ts` | Practice assignment (`Assignment.practice`): twelve invented texts and 36 example judgements by "Voorbeeld"; `PracticeNote.tsx` explains the normal screens |
@@ -77,6 +77,7 @@ npm run preview      # preview production build
 | `photos.ts` | Page images: downscale to JPEG, rotate, cover boxes, data URLs for JSON, full-storage message |
 | `pdf.ts` | PDF pages to images with the bundled pdf.js (`pdfjs-dist`), loaded only when a pdf is chosen |
 | `known-names.ts` | Shows known names in typed text as [naam] while comparing; stored text never changes. `findNames` finds them, `cutText` and `cutHtml` cut them out; in Word text always per line (`cutHtml`), because a name can be half bold |
+| `text-remarks.ts` | Comments on a text apart from a judgement (`Text.remarks`): read strictly from files, merge by id (newest version wins), save |
 | `remarks.ts` | Comments per text, and which own comments are offered again: never one about a text on screen or with a known name |
 | `rater-analysis.ts` | Per-rater agreement stats, disagreement detection, tie rate, judge infit |
 | `split-half.ts` | Monte Carlo split-half reliability coefficient with Spearman-Brown correction |
@@ -116,7 +117,7 @@ npm run preview      # preview production build
   - `ResultsTable.tsx` — sortable results table with search, fixed grades ("Cijfer vastzetten"), "Toon achtergrondscores" (theta, SE, infit, split-half)
   - `GradeLine.tsx` — every text as a sheet at its grade, shows gaps and clusters (`lib/grade-line.ts`)
   - `AnchorDialog.tsx` — set/edit/remove anchor grade for a text
-  - `FeedbackDialog.tsx` — per-student feedback PDF: who has no comment yet, grade off by default, never a label, rank or group; sheets in name order
+  - `FeedbackDialog.tsx` — per-student feedback PDF: who has no comment yet with a field to type it, grade off by default, never a label, rank or group; sheets in name order
 - `upload/CoverCheck.tsx` — check all photographed sheets and cover names before comparing starts
 - `Krul.tsx` — the red approval mark ("krul"): logo, choice made, result reliable
 - `compare/TextPair.tsx` — the two sheets side by side, on a phone as swipeable sheets; shared by Compare and Discuss
@@ -136,7 +137,7 @@ npm run preview      # preview production build
 assignments:   ++id, title, createdAt
                  fields: title, genre, createdAt, updatedAt, comparisonsPerText?, gradesShown?, together?, afspraak?, numComparisons? (old, not used), names? (from a shared file, or of a removed student still mentioned)
 texts:         ++id, assignmentId, anonymizedName
-                 fields: content, contentHtml?, pages? (JPEG blobs), originalFilename, anonymizedName, createdAt
+                 fields: content, contentHtml?, pages? (JPEG blobs), remarks?, originalFilename, anonymizedName, createdAt
 judgements:    ++id, assignmentId, pairKey, textAId, textBId, raterId, supersedesJudgementId, createdAt
                  fields: winner, comment?, commentA?, commentB?, raterId?, raterName?,
                          sessionId?, source?, supersedesJudgementId?, isFinal?, pairKey?
@@ -180,6 +181,9 @@ Below an average of `GRADES_FROM` (10) an assignment with a choice that never sh
 
 ### Photos live on the text row
 `Text.pages` holds JPEG blobs (max 2000 px); no table or index changed, so the schema stays v9 and deleting a text deletes its photos. In JSON files each page is a `data:image/jpeg` URL. Covers are painted into the image before it is stored, so a covered name is in no back-up or shared file. "Deel met collega" leaves out `originalFilename` and sends `assignment.names` (only words already in the texts, to cover on screen); merging treats a missing file name as a match. The UI never promises anonymity.
+
+### A comment without a judgement lives on the text row
+`Text.remarks` holds what teachers type in "Leerlingfeedback": id, rater, words and time. No table or index changed, so the schema stays v10. It is never a judgement: nothing that counts or ranks reads it, and the compare screen never shows it, so it cannot steer a choice. Results, class picture, student sheets and exports add it to the comments (`feedbackData`). Every file takes it along, also "Deel met collega", where known names in it are covered because "Goed gedaan, Noor" would tell whose text it is. Merging goes by id, so two teachers with the same name never overwrite each other; a cleared comment stays as an empty row so that an old back-up does not bring it back. A link holds no comments.
 
 ### Sending choices back as a link
 The link holds raters (id and name), times and choices, plus a 32-bit hash per text (upload time and typed text; for paper and photos the name on screen with `Assignment.linkKey`, a secret made by "Deel met collega" that is in the shared file and back-ups but never in the link, so a class list does not reveal who is who; hashes are sorted for the same reason). No texts, titles, student names, comments or final judgements. Texts are matched by hash, so texts added or removed later do no harm. The receiver turns the link into the same data as a returned file and merges it with `importDataset(file, into)`: one merge path, and times are exact to the millisecond, so link and file never count twice. A file opened after the link still adds the comments. If a link cannot hold it (too long, final judgements, identical texts, photos or paper shared before `linkKey` existed), only the file is offered. When the format changes, raise the leading version number.

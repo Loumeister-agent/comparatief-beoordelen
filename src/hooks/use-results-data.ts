@@ -81,7 +81,7 @@ export function useResultsData() {
     }
     return all;
   }, [judgedFeedback, remarks, ownRater]);
-  const results = useMemo(() => outcome.map(r => ({ ...r, comments: feedbackData.get(r.textId!)?.map(c => c.text).join(' | ') })), [outcome, feedbackData]);
+  const results = useMemo<ExportData[]>(() => outcome.map(r => ({ ...r, comments: feedbackData.get(r.textId!)?.map(c => c.text).join(' | ') })), [outcome, feedbackData]);
 
   // Het scherm volgt elke aanslag, de opslag een halve tel later: bij foto's is dat telkens de hele rij
   const unsaved = useRef(new Map<number, TextRemark>());

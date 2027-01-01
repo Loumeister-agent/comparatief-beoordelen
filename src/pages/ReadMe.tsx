@@ -279,7 +279,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Downloaden</h4>
               <p className="text-muted-foreground">
-                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of via "Meer" als <strong>CSV</strong> (voor eigen verwerking). <strong>Leerlingfeedback</strong> geeft een PDF met per leerling een blad: de opmerkingen en schrijflijnen voor "Mijn volgende stap". Je ziet vooraf bij wie nog een opmerking ontbreekt. Het cijfer staat er alleen op als je dat aanvinkt. Label, groep en plaats in de rangorde staan er nooit op: die zie alleen jij. In elk bestand staat bij "Tekst 1" ook de bestandsnaam, zodat je weet van wie de tekst is.
+                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of via "Meer" als <strong>CSV</strong> (voor eigen verwerking). <strong>Leerlingfeedback</strong> geeft een PDF met per leerling een blad: de opmerkingen en schrijflijnen voor "Mijn volgende stap". Je ziet bij wie nog een opmerking ontbreekt en typt die daar meteen; met <strong>Lees tekst</strong> haal je de tekst erbij. Zo'n opmerking telt niet als keuze en gaat mee in back-ups en in bestanden voor een collega. Het cijfer staat er alleen op als je dat aanvinkt. Label, groep en plaats in de rangorde staan er nooit op: die zie alleen jij. In elk bestand staat bij "Tekst 1" ook de bestandsnaam, zodat je weet van wie de tekst is.
               </p>
             </div>
 

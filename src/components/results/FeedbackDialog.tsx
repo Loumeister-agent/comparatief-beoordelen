@@ -30,7 +30,7 @@ export function FeedbackDialog({ open, onOpenChange, ...rest }: FeedbackDialogPr
   const [showGrades, setShowGrades] = useState(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto pb-0" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto pb-0 focus:outline-none" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }}>
         <Content {...rest} onOpenChange={onOpenChange} showGrades={showGrades} setShowGrades={setShowGrades} />
       </DialogContent>
     </Dialog>

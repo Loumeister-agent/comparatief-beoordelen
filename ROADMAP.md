@@ -17,7 +17,7 @@ Wat de app al kan, staat in [`README.md`](README.md) (voor docenten) en [`CLAUDE
 
 ## Nu in aanbouw
 
-Niets. Live zijn: de afspraak en het lespunt komen terug, eerst kijken en dan pas het lespunt, kijkvraag en eigen opmerkingen hergebruiken, voorbeelden voor in de les, voorbeeldmap en de klas als jury. Ze staan beschreven in `CLAUDE.md`.
+Niets. Live zijn: de afspraak en het lespunt komen terug, eerst kijken en dan pas het lespunt, een opmerking toevoegen zonder opnieuw te oordelen, kijkvraag en eigen opmerkingen hergebruiken, voorbeelden voor in de les, voorbeeldmap en de klas als jury. Ze staan beschreven in `CLAUDE.md`.
 
 ## Later
 
@@ -56,6 +56,8 @@ Een nieuw idee krijgt een eigen bestand in `docs/plannen/` met dezelfde koppen e
 | **AI die beoordeelt, samenvat of feedback schrijft via een dienst** (PLAN-20) | Leerlingteksten verlaten dan de browser. Onafhankelijk onderzoek bij Nederlandse leerlingteksten is niet gevonden | Eigen opmerkingen hergebruiken |
 | **Leerlingen echt klassenwerk laten beoordelen** (PLAN-15) | Werk verspreidt zich over telefoons en klasgenoten herkennen elkaar | De klas als jury, met verzonnen teksten |
 | **Accounts, koppeling met de leeromgeving, herinneringen, landelijke normen** | Vragen een server | Delen per bestand of link |
+
+**Voorgesteld en niet gekozen door de eigenaar** (1 januari 2027): een korte ronde zonder uitslag, en een automatische back-up naar een eigen map.
 
 **Uitgesteld, zonder besluit van de eigenaar.** Geen plan, omdat er geen vraag naar bleek:
 

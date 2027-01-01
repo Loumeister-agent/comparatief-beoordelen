@@ -99,18 +99,19 @@ export function ManageStudentsDialog({
     setLoading(true);
     try {
       await keepGrades(student.assignmentId);
-      await db.transaction('rw', db.assignments, db.texts, db.judgements, async () => {
+      await db.transaction('rw', db.assignments, db.texts, db.judgements, db.assignmentMeta, async () => {
         const texts = await db.texts.where('assignmentId').equals(student.assignmentId).toArray();
         // Verwijder de tekst en alle oordelen erover
         await db.judgements.where('textAId').equals(student.id!).delete();
         await db.judgements.where('textBId').equals(student.id!).delete();
         await db.texts.delete(student.id!);
 
-        // Een naam die nog in een opmerking of tekst staat, blijft afgedekt
-        const { names, lastNumber = 0 } = (await db.assignments.get(student.assignmentId)) ?? {};
+        // Een naam die nog in een opmerking, tekst, afspraak of lespunt staat, blijft afgedekt
+        const { names, afspraak, lastNumber = 0 } = (await db.assignments.get(student.assignmentId)) ?? {};
         const judgements = await db.judgements.where('assignmentId').equals(student.assignmentId).toArray();
+        const lessonPoint = (await db.assignmentMeta.get(student.assignmentId))?.lessonPoint;
         const rest = texts.filter(t => t.id !== student.id);
-        const left = namesLeftBehind(texts, rest, names, [...rest.flatMap(t => [t.content, ...(t.remarks ?? []).map(r => r.text)]), ...judgements.flatMap(j => [j.comment, j.commentA, j.commentB])]);
+        const left = namesLeftBehind(texts, rest, names, [...rest.flatMap(t => [t.content, ...(t.remarks ?? []).map(r => r.text)]), ...judgements.flatMap(j => [j.comment, j.commentA, j.commentB]), afspraak, lessonPoint]);
         // Dit nummer komt niet terug
         await db.assignments.update(student.assignmentId, { lastNumber: Math.max(lastNumber, textNumber(student.anonymizedName)) });
         if (left.length > 0) await db.assignments.update(student.assignmentId, { names: [...names ?? [], ...left] });

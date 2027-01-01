@@ -158,3 +158,12 @@ it('dekt een later bekende naam ook in het lespunt af, en laat de docent het les
   edit('Schrijf zoals Hanna');
   await screen.findByText(/hierin lijkt een leerling te staan/);
 });
+
+it('onthoudt ook de naam van een verwijderde leerling die alleen nog in het lespunt staat', async () => {
+  window.confirm = () => true;
+  await named('goed');
+  await db.assignmentMeta.put({ assignmentId: 1, lessonPoint: 'begin zoals Hanna', lessonPointEdited: true });
+  render(createElement(ManageStudentsDialog, { assignmentId: 1, assignmentTitle: 'x', open: true, onOpenChange() {}, onUpdate() {}, onAddFiles() {} }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Tekst 3 verwijderen' }));
+  await waitFor(async () => expect((await db.assignments.get(1))!.names).toEqual(['hanna']));
+});
