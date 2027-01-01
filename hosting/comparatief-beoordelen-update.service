@@ -1,0 +1,11 @@
+[Unit]
+Description=Vergelijkend beoordelen: bijwerken naar origin/main
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/comparatief-beoordelen/checkout/hosting/update
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=2G
+NoNewPrivileges=yes
+TimeoutStartSec=15min

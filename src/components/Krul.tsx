@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** De goedkeuringskrul van de nakijkende docent: logo, keuze gemaakt, uitslag klaar. */
+/** De goedkeuringskrul van de nakijkende docent: keuze gemaakt, uitslag klaar. */
 export function Krul({ className, draw }: { className?: string; draw?: boolean }) {
   return (
     <svg viewBox="4 4 68 107" aria-hidden="true" className={cn("pen flex-shrink-0", draw && "pen-draw", className)}>
