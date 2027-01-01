@@ -124,7 +124,7 @@ npm run preview      # preview production build
   - `GradeSmear.tsx` — dot at the grade with a smear of one standard error, shared by the table and the pass mark screen
   - `GradeLine.tsx` — every text as a sheet at its grade, shows gaps and clusters (`lib/grade-line.ts`)
   - `AnchorDialog.tsx` — set/edit/remove anchor grade for a text
-  - `FeedbackDialog.tsx` — per-student feedback PDF: who has no comment yet with a field to type it, grade off by default, never a label, rank or group; sheets in name order
+  - `FeedbackDialog.tsx` — per-student feedback PDF: who has no comment yet with a field to type it, a comment naming a classmate stays off the sheet unless ticked, grade off by default, never a label, rank or group; sheets in name order
 - `upload/CoverCheck.tsx` — check all photographed sheets and cover names before comparing starts
 - `Krul.tsx` — the red approval mark ("krul"): logo, choice made, result reliable
 - `compare/TextPair.tsx` — the two sheets side by side, on a phone as swipeable sheets; shared by Compare and Discuss

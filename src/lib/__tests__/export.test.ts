@@ -171,12 +171,12 @@ it('zet uit een back-up hoogstens het cijfer op het blad, ook als daarin het lab
   });
   await waitFor(() => expect(result.current.loading).toBe(false));
   expect(result.current.results[0]).toMatchObject({ rank: 1, label: 'Topgroep' }); // de docent houdt ze
-  await result.current.handleExportFeedback(true);
+  await result.current.handleExportFeedback(true, new Set());
   const lines = (await pdfLines()).map(l => l.text);
   expect(lines.filter(t => /^Cijfer: \d+(,\d)?$/.test(t))).toHaveLength(6);
   expect(lines.join('\n')).not.toMatch(/Topgroep|gemiddeld|label|rang |groep|%/i);
 
-  await result.current.handleExportFeedback(false);
+  await result.current.handleExportFeedback(false, new Set());
   expect(await pdfText()).not.toContain('Cijfer');
 });
 
