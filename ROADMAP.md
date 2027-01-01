@@ -64,6 +64,7 @@ Maps features from professional CJ platforms to identify what we have, what we l
 - First round: three or five groups and doubtful texts instead of grades
 - Practice assignment with invented texts, and a try-out on the empty start screen
 - Back-up reminder for judgements that are in no file yet
+- Board for the class: lesson point, question and up to three texts as A, B and C, without names or results
 
 ---
 

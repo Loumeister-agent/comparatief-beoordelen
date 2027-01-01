@@ -41,6 +41,8 @@ npm run preview      # preview production build
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
+| `/les/:assignmentId` | Lesson | The teacher prepares the board: lesson point, question, up to three texts |
+| `/bord`, `/bord/leeg` | Board | What the class sees; the empty board sits between it and every page with names |
 | `/readme` | ReadMe | In-app documentation |
 
 ### Core Library (src/lib/)
@@ -60,6 +62,7 @@ npm run preview      # preview production build
 | `enough-for-grade.ts` | Which texts have enough comparisons for a grade or group, and how many the others still need |
 | `groups.ts` | First round: three or five groups with doubtful texts instead of grades; each place carries its group names |
 | `class-picture.ts` | Comments per group for the class picture: always three groups, known names covered, same comment counted once per text |
+| `board.ts` | What may go on the board (`BoardChoice`, refs only, in sessionStorage so a refresh keeps it) and the texts without names; always open it with `openBoard` |
 | `effective-judgements.ts` | Filters raw judgements: moderation overrides, per-rater dedup |
 | `db.ts` | Dexie schema v9 (6 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta) |
 | `graph.ts` | DFS connectivity check |
@@ -182,6 +185,9 @@ The link holds raters (id and name), times and choices, plus a 32-bit hash per t
 `gradeLabels()` in `grade-label.ts` compares the shown grade (calibrated if there are fixed grades, after rounding) with the shown average: above is Bovengemiddeld, at or below is Gemiddeld, and 1.28 standard deviations away (the outer 10% of a normal distribution; the deviation counts as at least 0.5) is Topgroep or Ondergemiddeld. So one grade never gets two labels, and nothing below the average is called Bovengemiddeld. Texts with an equal outcome share one rank (1, 2, 2, 4).
 
 Everything meant for a student shows at most the grade and the comments: no label, rank, percentage or group, also not in other words. The owner decided this on 1 January 2027; only the owner can change it. The teacher keeps label and rank in the results and exports. Research behind it: `docs/onderzoek/rang-in-leerlingfeedback.md`.
+
+### The board never shows who or how good
+`Board.tsx` gets a lesson point, a question and texts as A, B and C in random order: no name, title, grade, rank, label or group, also not in words like "goed" and "zwak", in the address or in a toast. `openBoard` puts `/bord/leeg` in the history before `/bord`, so closing and the browser's back button both land on an empty screen first. New things for the class go through this screen.
 
 ## Coding Guidelines
 
