@@ -113,7 +113,7 @@ npm run preview      # preview production build
 - `upload/CoverCheck.tsx` — check all photographed sheets and cover names before comparing starts
 - `Krul.tsx` — the red approval mark ("krul"): logo, choice made, result reliable
 - `compare/TextPair.tsx` — the two sheets side by side, on a phone as swipeable sheets; shared by Compare and Discuss
-- `compare/CommentField.tsx` — comment under a sheet; learning goal and earlier comments show only while the field has focus (no room taken from the text)
+- `compare/CommentField.tsx` — comment under a sheet; learning goal and earlier comments appear on focus and stay until the next pair (collapsing on blur moves the page under the click)
 - `compare/PhotoPages.tsx` — the pages of a handwritten text, with rotate per page
 - `compare/PhoneLine.tsx` — on a phone one line (learning goal, tip, practice note) that opens on tap. On a phone the first screen of Compare is exactly one viewport high and the sheets take what is left: keep new notices in a `PhoneLine`, secondary actions under "Meer"
 - `compare/TextCard.tsx` — one sheet (plain text, HTML, paper-only; fullscreen dialog)

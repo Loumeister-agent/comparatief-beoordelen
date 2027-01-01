@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Textarea } from "@/components/ui/textarea";
 import { remarkKey } from "@/lib/class-picture";
 import type { Text } from "@/lib/db";
@@ -12,14 +12,18 @@ interface CommentFieldProps {
   remarks: string[]; // eigen eerdere opmerkingen
 }
 
-/** Opmerking onder een tekst. Leerdoel en eerdere opmerkingen staan er alleen terwijl je in het veld bent. */
+/**
+ * Opmerking onder een tekst. Leerdoel en eerdere opmerkingen verschijnen zodra je in het veld staat en blijven tot het
+ * volgende paar: inklappen bij het verlaten verschuift de pagina tijdens je klik, en dan mist die.
+ */
 export function CommentField({ text, value, onChange, readOnly, leerdoel, remarks }: CommentFieldProps) {
   const typed = new Set(value.split("\n").map(remarkKey));
+  const [opened, setOpened] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const offered = remarks.filter((r) => !typed.has(remarkKey(r)));
 
   return (
-    <div className="group mt-6 scroll-mb-6 border-t pt-4">
+    <div className="mt-6 scroll-mb-6 border-t pt-4">
       <label htmlFor={`comment-${text.id}`} className="text-sm font-medium">
         Opmerking bij {text.anonymizedName} <span className="font-normal text-muted-foreground">(optioneel)</span>
       </label>
@@ -29,14 +33,15 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
         value={value}
         onChange={(e) => onChange(e.target.value)}
         readOnly={readOnly}
-        // Op een telefoon vallen de keuzes anders onder de rand van het blad
-        onFocus={(e) => e.currentTarget.parentElement!.scrollIntoView?.({ block: "nearest" })}
+        onFocus={() => setOpened(true)}
+        // Op een telefoon vallen de keuzes anders onder de rand van het blad. Pas na de klik, anders schuift het veld onder je muis weg
+        onClick={(e) => e.currentTarget.parentElement!.scrollIntoView?.({ block: "nearest" })}
         placeholder="Wat is de eerste verbetering?"
         rows={2}
         className="mt-2 min-h-0"
       />
-      {!readOnly && (leerdoel || offered.length > 0) && (
-        <div className="hidden group-focus-within:block mt-2 space-y-2 text-sm">
+      {opened && !readOnly && (leerdoel || offered.length > 0) && (
+        <div className="mt-2 space-y-2 text-sm">
           {leerdoel && <p className="text-muted-foreground [overflow-wrap:anywhere]">Leerdoel: {leerdoel}</p>}
           {offered.length > 0 && (
             <div role="group" data-no-shortcuts aria-label={`Eerdere opmerking invoegen bij ${text.anonymizedName}`} className="flex flex-wrap gap-2">
@@ -44,7 +49,7 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
                 <button
                   key={remark}
                   type="button"
-                  // Het veld houdt de aandacht, anders verdwijnt de keuze voor je klik aankomt
+                  // Het veld houdt de aandacht, ook het toetsenbord van een telefoon blijft zo open
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     onChange(value.trim() ? `${value.trimEnd()}\n${remark}` : remark);

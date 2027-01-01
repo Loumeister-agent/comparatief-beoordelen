@@ -36,6 +36,7 @@ it('neemt een opmerking over zonder te wissen wat er staat', () => {
     return createElement(CommentField, { text: { id: 1, anonymizedName: 'Tekst 1' } as Text, value, onChange: setValue, readOnly: false, remarks: ['Geef een voorbeeld'] });
   };
   render(createElement(Field));
+  fireEvent.focus(screen.getByRole('textbox'));
   const chip = screen.getByRole('button', { name: 'Geef een voorbeeld' });
   expect(chip.closest('[data-no-shortcuts]')).not.toBeNull();
   chip.focus();
@@ -43,4 +44,13 @@ it('neemt een opmerking over zonder te wissen wat er staat', () => {
   expect(document.activeElement).toBe(screen.getByRole('textbox'));
   expect(screen.getByRole('textbox')).toHaveProperty('value', 'Al getypt\nGeef een voorbeeld');
   expect(screen.queryByRole('button')).toBeNull();
+});
+
+it('klapt niet in als je het veld verlaat, anders verschuift de pagina onder je klik', () => {
+  render(createElement(CommentField, { text: { id: 1, anonymizedName: 'Tekst 1' } as Text, value: '', onChange: () => {}, readOnly: false, remarks: ['Geef een voorbeeld'] }));
+  expect(screen.queryByRole('button')).toBeNull();
+  const field = screen.getByRole('textbox');
+  fireEvent.focus(field);
+  fireEvent.blur(field);
+  expect(screen.getByRole('button', { name: 'Geef een voorbeeld' }).closest('.hidden')).toBeNull();
 });
