@@ -82,7 +82,7 @@ export function FeedbackDialog({ open, onOpenChange, onExport, withGrades, resul
               onCheckedChange={(checked) => setShowGrades(checked === true)}
             />
             <Label htmlFor="feedback-grades" className="text-sm cursor-pointer">
-              Zet cijfer en label erbij
+              Zet cijfer erbij
             </Label>
           </div>}
           <div className="flex justify-end gap-2">
