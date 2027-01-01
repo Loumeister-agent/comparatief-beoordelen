@@ -102,6 +102,7 @@ it('laat gewone woorden staan en dekt namen in andere vormen af', () => {
   expect(cover('zoals Annemarie, Roosje, noortje, Kimmie en Sams zus')).toBe('zoals [naam], [naam], [naam], [naam] en [naam] zus');
   for (const text of ['Noem in je tekst drie argumenten', 'in de tekst twee keer', '- Goed gedaan', '"Goed" is te vaag']) expect(cover(text)).toBe(text);
   expect(cover('sterker dan tekst drie. Mooi')).toBe('sterker dan [tekst]. Mooi');
+  expect(cover('Tekst drie had meer dan tekst vijf qua opbouw')).toBe('[tekst] had meer dan [tekst] qua opbouw');
   expect(cover('net als tekst drie en Tekst 12')).toBe('net als [tekst] en [tekst]');
 });
 

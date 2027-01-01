@@ -56,8 +56,11 @@ export function coverNames(text: string, names: Set<string>, anyCase = false): s
 
 /** Voor opmerkingen: dekt ook "tekst 4" af, want zo noemt de app een leerling. own is de naam van de tekst waar de opmerking bij hoort. */
 export const coverStudents = (text: string, names: Set<string>, own = '') =>
-  // Voluit alleen als er geen zelfstandig naamwoord op volgt: "noem in je tekst drie argumenten" blijft staan
-  coverNames(text, names, true).replace(/\btekst (\d+\b|(?:twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf)\b(?! (?!(?:is|en|of|was|heeft)\b)\p{L}))/giu, (found) => found.toLowerCase() === own.toLowerCase() ? found : '[tekst]');
+  coverNames(text, names, true).replace(
+    /(\b(?:de|deze|die|een|elke|per|je|jouw|zijn|haar|hun|mijn) )?\b(tekst (?:\d+|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf))\b/gi,
+    // "noem in je tekst drie argumenten" gaat over het aantal, "beter dan tekst drie" over een leerling
+    (found, before = '', ref: string) => ref.toLowerCase() === own.toLowerCase() || (before && !/\d/.test(ref)) ? found : `${before}[tekst]`,
+  );
 
 /** Namen die na het verwijderen van een leerling niet meer bekend zijn, maar nog wel in een opmerking of tekst staan */
 export function namesLeftBehind(before: Text[], after: Text[], shared: string[] | undefined, remaining: (string | undefined)[]): string[] {
