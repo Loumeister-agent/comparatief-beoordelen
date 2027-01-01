@@ -6,6 +6,7 @@ export interface Assignment {
   title: string;
   genre: string;
   leerdoel?: string; // Optioneel leidraad voor beoordelaars
+  afspraak?: string; // wat docenten na het bespreken voor een volgende keer afspraken
   names?: string[]; // uit een deelbestand zonder bestandsnamen: woorden om in getypte tekst af te dekken
   comparisonsPerText?: number; // keuze van de docent; ontbreekt bij oudere opdrachten, lees via perTextOf (per-text.ts)
   gradesShown?: boolean; // heeft cijfers laten zien; die verdwijnen daarna niet meer (keep-grades.ts)

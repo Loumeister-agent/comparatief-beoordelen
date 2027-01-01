@@ -351,7 +351,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Meningsverschillen</h4>
               <p className="text-muted-foreground">
-                Als collega's het bij bepaalde paren oneens zijn, verschijnt het overzicht <strong>"Meningsverschillen"</strong>. Klik op <strong>"Bespreek meningsverschillen"</strong> om ze één voor één langs te lopen. Je kiest eerst zelf; daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie eindoordeel. Voor de rangorde telt dat in plaats van de eerdere keuzes. Die blijven wel bewaard, en je kunt het eindoordeel later wijzigen.
+                Als collega's het bij bepaalde paren oneens zijn, verschijnt het overzicht <strong>"Meningsverschillen"</strong>. Klik op <strong>"Bespreek meningsverschillen"</strong> om ze één voor één langs te lopen. Je kiest eerst zelf; daarna zie je wat iedereen koos en welke opmerkingen daarbij zijn geschreven. Spreek samen in één zin af waar je de volgende keer op let, als je wilt; die zin staat bij de resultaten. Bespreek het verschil en bewaar jullie eindoordeel. Voor de rangorde telt dat in plaats van de eerdere keuzes. Die blijven wel bewaard, en je kunt het eindoordeel later wijzigen.
               </p>
             </div>
           </CardContent>

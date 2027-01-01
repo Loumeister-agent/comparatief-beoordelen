@@ -185,6 +185,7 @@ const Results = () => {
         {raterAnalysis && (
           <DisagreementsCard
             disagreements={raterAnalysis.disagreements}
+            agreement={assignment?.afspraak}
             onDiscuss={(pair) => navigate(`/discuss/${assignment?.id}${pair ? `?pair=${pair}` : ""}`)}
           />
         )}
