@@ -92,6 +92,8 @@ const Upload = () => {
     return open.find(t => t.id === id);
   };
   const links = revising ? items.map((_, i) => linkOf(i)) : [];
+  // De voorgestelde leerling heeft al een nieuwe versie en is dus niet te kiezen
+  const doneFor = (index: number) => linkOf(index) ? undefined : stored.find(t => t.revision && t.id === suggested.get(items[index][0]));
   const linkedTwice = links.find((t, i) => t && links.indexOf(t) < i);
 
   const files = items.flat();
@@ -101,7 +103,7 @@ const Upload = () => {
     page, first: n === 0, name: `${numberOf(i)}${all.length > 1 ? `, blad ${n + 1} van ${all.length}` : ''}`,
   })));
   // Alleen opnieuw als de bestanden veranderen, niet bij elke toetsaanslag in de titel
-  const issues = useMemo(
+  const fileIssues = useMemo(
     () => items.flat().every(f => parsed.has(f)) ? checkTexts([
       // Wat er al staat telt mee, zodat je een bestand niet twee keer toevoegt
       ...existing.map(t => ({ name: t.originalFilename, parsed: { text: t.content, pages: t.pages } })),
@@ -114,6 +116,13 @@ const Upload = () => {
     ]).filter(issue => issue.index >= existing.length).map(issue => ({ ...issue, index: issue.index - existing.length })) : [],
     [items, parsed, existing]
   );
+  // Per ongeluk het oude bestand gekozen. Hoofdletters en leestekens tellen mee, want ook die kan een leerling verbeteren.
+  const plain = (content = '', html = '') => (content.trim() || html).replace(/\s+/g, ' ');
+  const issues = [...fileIssues, ...links.flatMap((first, index): PreflightIssue[] => {
+    const body = parsed.get(items[index][0]);
+    const text = plain(body?.text, body?.html);
+    return first && text && text === plain(first.content, first.contentHtml) ? [{ index, kind: 'unchanged' }] : [];
+  })];
   const sameNames = [...new Set(names.filter((n, i) => names.findIndex(o => o.toLowerCase() === n.toLowerCase()) < i))];
   const count = (kind: PreflightIssue['kind']) => issues.filter(i => i.kind === kind).length;
   const summary = [
@@ -123,6 +132,7 @@ const Upload = () => {
     count('garbled') && `${count('garbled')} met vreemde tekens`,
     count('short') && `${count('short')} opvallend kort`,
     count('duplicate') && `${count('duplicate')} mogelijk dubbel`,
+    count('unchanged') && `${count('unchanged')} gelijk aan de eerste versie`,
     count('name') && `${count('name')} met dezelfde bestandsnaam`,
   ].filter(Boolean).join(' · ');
 
@@ -138,6 +148,7 @@ const Upload = () => {
       case 'garbled': return 'Vreemde tekens (�) in plaats van bijvoorbeeld é. Sla het op als .docx, of als .txt met codering UTF-8, en kies het opnieuw.';
       case 'short': return `Opvallend kort: ${issue.words} woorden, de meeste teksten hebben er ongeveer ${issue.typicalWords}.`;
       case 'duplicate': return `Mogelijk dubbel: (bijna) dezelfde tekst als ${other}.`;
+      case 'unchanged': return 'De tekst is gelijk aan de eerste versie. Kies het herschreven bestand.';
       case 'name': return `Dezelfde bestandsnaam als ${other}.`;
     }
   };
@@ -424,10 +435,11 @@ const Upload = () => {
                                   <SelectTrigger aria-label={`Leerling bij ${nameOf(item)}`} className={linkOf(index) ? '' : 'border-destructive'}>
                                     <SelectValue placeholder="Kies de leerling" />
                                   </SelectTrigger>
-                                  <SelectContent>
-                                    {open.map(t => <SelectItem key={t.id} value={String(t.id)}>{[t.anonymizedName, fileNameOf(t)].filter(Boolean).join(' · ')}</SelectItem>)}
+                                  <SelectContent className="max-w-[calc(100vw-1rem)]">
+                                    {byName(stored.filter(hasBody)).map(t => <SelectItem key={t.id} value={String(t.id)} disabled={!!t.revision}>{[t.anonymizedName, fileNameOf(t), t.revision && 'al een nieuwe versie'].filter(Boolean).join(' · ')}</SelectItem>)}
                                   </SelectContent>
                                 </Select>
+                                {doneFor(index) && <span className="mt-1 block">{doneFor(index)!.anonymizedName} heeft al een nieuwe versie. Haal die eerst weg bij Oud en nieuw.</span>}
                                 {/* Dat verraadt de nieuwe versie; de docent mag toch door */}
                                 {linkOf(index) && !!linkOf(index)!.pages !== pages.length > 0 && parsed.get(item[0]) && (
                                   <span className="mt-1 block">De ene versie is getypt en de andere een foto of pdf. Je ziet dan zelf welke nieuw is.</span>

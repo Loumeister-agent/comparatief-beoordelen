@@ -129,7 +129,8 @@ export function TextCard({ text, chosen, names, className, children }: TextCardP
           </div>
         )}
       </div>
-      {hasNames && (
+      {/* Zonder id is het een blad bij oud en nieuw: een regel bij maar één versie zou verraden welke de nieuwe is */}
+      {hasNames && text.id && (
         <p className="mb-3 text-sm text-muted-foreground">
           {showNames ? "Je ziet de tekst zoals hij is ingeleverd." : "Woorden uit de bestandsnamen of de namenlijst staan er als [naam]."}{" "}
           <button
