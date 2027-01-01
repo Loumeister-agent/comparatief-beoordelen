@@ -65,3 +65,19 @@ it('vervangt bij opnieuw terugsturen een aangepaste opmerking, los of bij een ke
   const kim = getOwnJudgements(await db.judgements.toArray()).filter(j => j.raterId === 'rater-kim');
   expect(kim.map(j => j.commentA)).toEqual(['Goede opbouw']);
 });
+
+it('geeft een net getypte opmerking meteen een vinkje bij het veld en noemt wie geen blad krijgt', async () => {
+  render(createElement(MemoryRouter, { initialEntries: ['/results/1'] }, createElement(Routes, null, createElement(Route, { path: '/results/:assignmentId', element: createElement(Results) }))));
+  fireEvent.click(await screen.findByRole('button', { name: 'Leerlingfeedback' }));
+  await screen.findByRole('dialog');
+  const dialog = () => screen.getByRole('dialog').textContent;
+  expect(dialog()).toContain('Door het weglaten geen blad voor: Tekst 2 Sem');
+  fireEvent.change(screen.getByLabelText(/^Opmerking bij Tekst 1/), { target: { value: 'beter dan Bilal' } });
+  expect(dialog()).toContain('Door het weglaten geen blad voor: Tekst 1 Lotte, Tekst 2 Sem');
+  expect(dialog()).toContain('dus dit gaat niet op het blad');
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Toch op het blad: opmerking bij Tekst 1' }));
+  expect(dialog()).toContain('Het komt toch op het blad.');
+  expect(dialog()).not.toContain('dus dit gaat niet op het blad');
+  expect(dialog()).toContain('geen blad voor: Tekst 2 Sem');
+  expect(dialog()).not.toContain('Tekst 1 Lotte, Tekst 2');
+});

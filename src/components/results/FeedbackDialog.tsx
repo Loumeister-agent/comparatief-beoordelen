@@ -85,6 +85,8 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRat
   const missing = results.filter((r) => !r.comments).length;
   const none = missing === results.length;
   const others = students.filter((r) => !without.has(r.textId));
+  // Wel een opmerking, maar geen blad omdat alles is weggelaten
+  const leftOut = students.filter((r) => feedback.get(r.textId!)?.every((c) => omit.has(sheetKey(r.textId!, c.text))));
   const hint = onOwnJudgements && (
     <p className="text-sm">
       Een opmerking van tijdens het vergelijken aanpassen? Open <button type="button" className="underline underline-offset-2 font-medium" onClick={onOwnJudgements}>Mijn oordelen</button>, klik bij het paar op "Herzie" en maak dezelfde keuze met de nieuwe opmerking erbij.
@@ -94,7 +96,8 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRat
     <ul className="divide-y">
       {list.map((r) => (
         <Row key={r.textId} student={r} text={texts.get(r.textId!)} feedback={feedback.get(r.textId!) ?? []}
-          own={ownRemarks(r.textId!)} onChange={(id, value) => onRemark(r.textId!, id, value)} names={names} />
+          own={ownRemarks(r.textId!)} onChange={(id, value) => onRemark(r.textId!, id, value)} names={names}
+          isIncluded={(text) => included.has(sheetKey(r.textId!, text))} onInclude={(text, on) => include(sheetKey(r.textId!, text), on)} />
       ))}
     </ul>
   );
@@ -142,7 +145,7 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRat
         {without.size > 0 && (
           <section aria-label="Leerlingen zonder opmerking">
             <p role="status">
-              <strong>{none ? "Er zijn nog geen opmerkingen." : missing === 0 ? "Elke leerling heeft een opmerking." : `Nog geen opmerking bij ${missing} ${missing === 1 ? "leerling" : "leerlingen"}.`}</strong>
+              <strong>{none ? "Er zijn nog geen opmerkingen." : missing === 0 ? (leftOut.length === 0 && "Elke leerling heeft een opmerking.") : `Nog geen opmerking bij ${missing} ${missing === 1 ? "leerling" : "leerlingen"}.`}</strong>
               {!none && missing > 0 && (missing === 1 ? " Die krijgt geen blad." : " Die krijgen geen blad.")}
             </p>
             {rows(students.filter((r) => without.has(r.textId)))}
@@ -159,6 +162,11 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRat
         )}
         {/* Bij een hele klas is de lijst lang: de download blijft in beeld */}
         <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center justify-end gap-x-4 gap-y-3 border-t bg-background px-6 py-4">
+          {leftOut.length > 0 && (
+            <p role="status" className="w-full max-h-20 overflow-y-auto text-sm [overflow-wrap:anywhere]">
+              <strong>Door het weglaten geen blad voor:</strong> {leftOut.map((r) => `${r.anonymizedName} ${fileNameOf(r)}`.trim()).join(", ")}
+            </p>
+          )}
           {withGrades && <div className="mr-auto flex items-center gap-2">
             <Checkbox
               id="feedback-grades"
@@ -194,9 +202,16 @@ interface RowProps {
   own: TextRemark[]; // losse opmerkingen die je hier mag aanpassen
   onChange: (id: string, value: string) => void;
   names: Set<string>;
+  isIncluded: (text: string) => boolean;
+  onInclude: (text: string, on: boolean) => void;
 }
 
-function Row({ student, text, feedback, own, onChange, names }: RowProps) {
+// Verschijnt het vinkje terwijl je typt, dan mag het niet achter de onderbalk blijven
+const reveal = (el: HTMLElement | null) => {
+  if (el?.parentElement?.contains(document.activeElement)) el.scrollIntoView({ block: "nearest" });
+};
+
+function Row({ student, text, feedback, own, onChange, names, isIncluded, onInclude }: RowProps) {
   // Vast zolang je typt, want een leeggemaakt veld mag niet verdwijnen. Meestal één veld; meer als je op twee plekken typte
   const [fields] = useState(() => {
     const filled = own.filter((r) => r.text.trim());
@@ -234,7 +249,14 @@ function Row({ student, text, feedback, own, onChange, names }: RowProps) {
           <div key={key} className="space-y-2">
             <Textarea data-remark={key} id={i === 0 ? id : undefined} aria-label={i === 0 ? undefined : `Opmerking ${i + 1} bij ${student.anonymizedName}`} value={value} onChange={(e) => onChange(key, e.target.value)}
               placeholder="Wat is de eerste verbetering?" rows={2} className="min-h-0 scroll-mb-32" />
-            {classmate && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een klasgenoot te staan, dus dit gaat niet op het blad.</p>}
+            {classmate && <>
+              <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een klasgenoot te staan{isIncluded(value.trim()) ? ". Het komt toch op het blad." : ", dus dit gaat niet op het blad."}</p>
+              <label ref={reveal} className="flex min-h-11 w-fit items-center gap-2 text-sm cursor-pointer scroll-mb-56 sm:min-h-8 sm:scroll-mb-40">
+                <Checkbox checked={isIncluded(value.trim())} onCheckedChange={(on) => onInclude(value.trim(), on === true)}
+                  aria-label={`Toch op het blad: opmerking bij ${student.anonymizedName}`} />
+                Toch op het blad
+              </label>
+            </>}
           </div>
         );
       })}
