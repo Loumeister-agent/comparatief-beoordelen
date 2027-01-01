@@ -9,12 +9,14 @@ interface PerTextChoiceProps {
   graded?: boolean;
   /** Zo vaak is elke tekst gemiddeld al vergeleken: een lager aantal kiezen neemt niets terug */
   reached?: number;
+  /** Deze opdracht toont nu groepen */
+  grouped?: boolean;
 }
 
 /** Kies hoe vaak elke tekst aan de beurt komt en zie vooraf wat dat kost en oplevert */
-export function PerTextChoice({ texts, value, onChange, graded, reached = 0 }: PerTextChoiceProps) {
+export function PerTextChoice({ texts, value, onChange, graded, reached = 0, grouped }: PerTextChoiceProps) {
   const { total, raters, each } = workload(texts, value);
-  const real = graded ? value : Math.max(value, Math.floor(reached));
+  const real = Math.max(value, Math.floor(reached));
   const expected = outlook(real, graded ? 0 : texts); // met cijfers komen er geen vijf groepen
   const alone = raters === 1;
 
@@ -65,7 +67,7 @@ export function PerTextChoice({ texts, value, onChange, graded, reached = 0 }: P
       </dl>
 
       <div className="space-y-2" aria-live="polite">
-        <p><strong>Dit krijg je:</strong> {graded && value < GRADES_FROM ? "Deze opdracht heeft al cijfers. Die blijven staan, maar geven alleen een richting." : value < FIVE_FROM && real < GRADES_FROM && fiveGroups(real, texts) ? "Je hebt al genoeg vergeleken voor vijf groepen. Die blijven, ook met een lager aantal." : expected.result}{!graded && real < FIVE_FROM && fiveGroups(FIVE_FROM, texts) && ` Vanaf gemiddeld ${FIVE_FROM} keer worden het vijf groepen.`}{!graded && real < GRADES_FROM && (canReachGrades(texts, 1)
+        <p><strong>Dit krijg je:</strong> {graded && real < GRADES_FROM ? "Deze opdracht heeft al cijfers. Die blijven staan, maar geven alleen een richting." : grouped && value < FIVE_FROM && real < GRADES_FROM && fiveGroups(real, texts) ? "Je hebt al genoeg vergeleken voor vijf groepen. Die blijven, ook met een lager aantal." : expected.result}{!graded && real < FIVE_FROM && fiveGroups(FIVE_FROM, texts) && ` Vanaf gemiddeld ${FIVE_FROM} keer worden het vijf groepen.`}{!graded && real < GRADES_FROM && (canReachGrades(texts, 1)
           ? ` Cijfers krijg je vanaf gemiddeld ${GRADES_FROM} keer; je kunt later altijd doorgaan.`
           : ` Cijfers krijg je vanaf gemiddeld ${GRADES_FROM} keer. Met ${texts} teksten lukt dat alleen samen met een collega.`)}</p>
         {!alone && (

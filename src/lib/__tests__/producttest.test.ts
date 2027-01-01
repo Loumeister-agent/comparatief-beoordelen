@@ -125,13 +125,26 @@ it('belooft geen drie groepen als een lager aantal de vijf groepen laat staan', 
   expect(screen.getByRole('dialog').textContent).not.toMatch(/[Dd]rie groepen|worden het vijf/);
   expect(await choose('9')).toContain('Vijf groepen en een lijst');
   cleanup();
-  // Van voor de keuze en al boven de 10: ook na een lager aantal blijven er cijfers
+  // Van voor de keuze: die toont nu cijfers, dus vijf groepen zijn er nog niet
   await db.assignments.update(1, { comparisonsPerText: undefined });
+  show('/', '/', Dashboard);
+  fireEvent.click(await screen.findByRole('button', { name: 'Meer' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Aantal vergelijkingen' }));
+  expect(await choose('7')).toMatch(/^Dit krijg je: Vijf groepen en een lijst/);
+  cleanup();
+  // Al boven de 10: ook na een lager aantal blijven er cijfers, met of zonder eerdere keuze
   await db.judgements.bulkAdd(votes(12).slice(54));
   show('/', '/', Dashboard);
   fireEvent.click(await screen.findByRole('button', { name: 'Meer' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Aantal vergelijkingen' }));
-  expect(await choose('7')).toBe('Dit krijg je: Een volgorde met cijfers. De cijfers geven alleen een richting.');
+  const grades = 'Dit krijg je: Een volgorde met cijfers. De cijfers geven alleen een richting.';
+  expect(await choose('7')).toBe(grades);
+  cleanup();
+  await db.assignments.update(1, { comparisonsPerText: 11, gradesShown: true });
+  show('/', '/', Dashboard);
+  fireEvent.click(await screen.findByRole('button', { name: 'Meer' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Aantal vergelijkingen' }));
+  expect(await choose('7')).toBe(grades);
 });
 
 it('houdt drie groepen zolang er met een wachtende tekst maar negen meedoen', async () => {

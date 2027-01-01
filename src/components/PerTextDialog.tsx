@@ -63,7 +63,7 @@ export function PerTextDialog({ assignmentId, open, onOpenChange, onSaved, forGr
           <DialogDescription>De keuzes die al gemaakt zijn, blijven meetellen. Het aantal hieronder is het totaal voor de hele opdracht.</DialogDescription>
         </DialogHeader>
         {texts >= 2
-          ? <PerTextChoice texts={texts} value={perText} onChange={setPerText} graded={graded} reached={average(counts)} />
+          ? <PerTextChoice texts={texts} value={perText} onChange={setPerText} graded={graded} reached={average(counts)} grouped={!graded && older === null} />
           : <p>Voeg eerst minstens twee teksten toe.</p>}
         {done > 0 && (
           <p role="status">
