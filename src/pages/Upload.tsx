@@ -36,6 +36,7 @@ const Upload = () => {
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState('');
   const [leerdoel, setLeerdoel] = useState('');
+  const [last, setLast] = useState<{ title: string; afspraak: string }>(); // de laatste afspraak uit een eerdere opdracht
   const [items, setItems] = useState<File[][]>([]); // per leerling een of meer bestanden
   const [namesText, setNamesText] = useState('');
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -63,6 +64,13 @@ const Upload = () => {
       setTitle(assignment.title);
     })();
   }, [addingTo, navigate]);
+
+  useEffect(() => {
+    if (addingTo) return;
+    // shortcut: "laatste" is de nieuwste opdracht met een afspraak; een tijdstip op de afspraak zelf pas als dat misgaat
+    void db.assignments.orderBy('createdAt').reverse().filter(a => !!a.afspraak && !a.practice).first()
+      .then(a => setLast(a && { title: a.title, afspraak: a.afspraak! }));
+  }, [addingTo]);
 
   const files = items.flat();
   const reading = files.some(f => !parsed.has(f));
@@ -422,6 +430,16 @@ const Upload = () => {
 
             {!addingTo && textCount >= 2 && <PerTextChoice texts={textCount} value={perText} onChange={setChosenPerText} />}
 
+            {!addingTo && last && <div className="rounded-lg border p-3 text-sm space-y-2">
+              <p className="[overflow-wrap:anywhere]">
+                <span className="font-medium">Afspraak bij {last.title}:</span> {last.afspraak}
+              </p>
+              {/* Een leerdoel dat je zelf typte, blijft staan */}
+              {!leerdoel.trim()
+                ? <Button type="button" variant="outline" size="sm" onClick={() => { setLeerdoel(last.afspraak); setDetailsOpen(true); }}>Neem over als leerdoel</Button>
+                : <p className="text-muted-foreground" role="status">{leerdoel.includes(last.afspraak) ? 'Overgenomen als leerdoel. Je kunt het nog aanpassen.' : 'Je hebt al een leerdoel. Dat blijft staan.'}</p>}
+            </div>}
+
             {!addingTo && <div>
               <button
                 type="button"
@@ -443,7 +461,7 @@ const Upload = () => {
                       placeholder="Bijv. let op de opbouw en samenhang van de argumenten"
                       rows={2}
                     />
-                    <p className="text-sm text-muted-foreground">Je ziet het leerdoel boven de teksten tijdens het vergelijken.</p>
+                    <p className="text-sm text-muted-foreground">Je ziet het leerdoel boven de teksten tijdens het vergelijken. Deel je de opdracht, dan ziet je collega het ook.</p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="genre">Genre</Label>
