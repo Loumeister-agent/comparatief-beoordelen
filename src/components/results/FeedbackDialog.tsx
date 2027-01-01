@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { hasBody, TextBody } from "@/components/compare/TextCard";
 import { AlertTriangle, ChevronDown, ChevronRight, Download } from "lucide-react";
 import type { Feedback } from "@/hooks/use-results-data";
-import { classmateRemarks } from "@/lib/class-picture";
+import { classmateRemarks, sheetKey } from "@/lib/class-picture";
 import { db, type Text, type TextRemark } from "@/lib/db";
 import type { ExportData } from "@/lib/export";
 import { OTHERS_HIDDEN } from "@/lib/remarks";
@@ -18,7 +18,7 @@ import { byName, fileNameOf } from "@/lib/utils";
 interface FeedbackDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onExport: (showGrades: boolean) => void;
+  onExport: (showGrades: boolean, omit: Set<string>) => void;
   withGrades: boolean; // na een eerste ronde zijn er nog geen cijfers
   results: ExportData[];
   feedback: Feedback;
@@ -48,8 +48,17 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRat
   // Vast zolang het venster open is: een rij waarin je typt, mag niet verspringen
   const [without] = useState(() => new Set(students.filter((r) => !r.comments).map((r) => r.textId)));
   const allMentions = () => classmateRemarks(students, feedback, names);
-  const [atOpen] = useState(() => new Set(allMentions().map((m) => `${m.student.textId} ${m.text}`)));
-  const mentions = allMentions().filter((m) => atOpen.has(`${m.student.textId} ${m.text}`));
+  const [atOpen] = useState(() => new Set(allMentions().map((m) => sheetKey(m.student.textId!, m.text))));
+  const mentions = allMentions().filter((m) => atOpen.has(sheetKey(m.student.textId!, m.text)));
+  // Een opmerking met een klasgenoot gaat alleen op het blad als de docent haar aanvinkt; sluiten zet dat terug
+  const [included, setIncluded] = useState<Set<string>>(new Set());
+  const omit = new Set(allMentions().map((m) => sheetKey(m.student.textId!, m.text)).filter((key) => !included.has(key)));
+  const noSheets = !results.some((r) => feedback.get(r.textId!)?.some((c) => !omit.has(sheetKey(r.textId!, c.text))));
+  const include = (key: string, on: boolean) => {
+    const next = new Set(included);
+    if (on) next.add(key); else next.delete(key);
+    setIncluded(next);
+  };
   // Een losse opmerking pas je in de lijst zelf aan, een van tijdens het vergelijken bij Mijn oordelen
   type Comment = { raterId?: string; id?: string };
   const isMentioned = (test: (c: Comment) => boolean) => mentions.some((m) => feedback.get(m.student.textId!)?.some((c) => c.text === m.text && test(c)));
@@ -105,16 +114,24 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRat
             <p className="flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
               <span>
-                <strong>{mentions.length === 1 ? "In één opmerking lijkt" : `In ${mentions.length} opmerkingen lijkt`} een klasgenoot te staan.</strong> Zo komt het op het blad:
+                <strong>{mentions.length === 1 ? "In één opmerking lijkt" : `In ${mentions.length} opmerkingen lijkt`} een klasgenoot te staan.</strong>
+                {mentions.length === 1 ? " Die gaat" : " Die gaan"} niet op het blad, tenzij je dat aanvinkt. Bewaard blijft alles.
               </span>
             </p>
-            <ul className="max-h-36 overflow-y-auto space-y-1" tabIndex={0} aria-label="Opmerkingen met een klasgenoot">
+            <ul className="max-h-48 overflow-y-auto space-y-2" tabIndex={0} aria-label="Opmerkingen met een klasgenoot">
               {mentions.map(({ student, text }) => {
                 const field = fieldOf(student.textId!, text);
                 return (
                   <li key={`${student.textId} ${text}`} className="[overflow-wrap:anywhere]">
                     <span className="text-muted-foreground">{student.anonymizedName} {fileNameOf(student)}:</span> {text}
-                    {field && <button type="button" className="ml-2 inline-flex min-h-11 items-center underline underline-offset-2 font-medium sm:min-h-0" aria-label={`Pas de opmerking bij ${student.anonymizedName} aan`} onClick={() => goTo(field)}>Pas aan</button>}
+                    <div className="flex flex-wrap items-center gap-x-4">
+                      <label className="flex min-h-11 items-center gap-2 cursor-pointer sm:min-h-8">
+                        <Checkbox checked={included.has(sheetKey(student.textId!, text))} onCheckedChange={(on) => include(sheetKey(student.textId!, text), on === true)}
+                          aria-label={`Toch op het blad van ${student.anonymizedName}: ${text}`} />
+                        Toch op het blad
+                      </label>
+                      {field && <button type="button" className="min-h-11 underline underline-offset-2 font-medium sm:min-h-8" aria-label={`Pas de opmerking bij ${student.anonymizedName} aan`} onClick={() => goTo(field)}>Pas aan</button>}
+                    </div>
                   </li>
                 );
               })}
@@ -156,8 +173,8 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRat
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Sluiten
             </Button>
-            <Button disabled={none} onClick={() => {
-              onExport(showGrades);
+            <Button disabled={noSheets} onClick={() => {
+              onExport(showGrades, omit);
               onOpenChange(false);
             }}>
               <Download className="w-4 h-4 mr-2" />
@@ -217,7 +234,7 @@ function Row({ student, text, feedback, own, onChange, names }: RowProps) {
           <div key={key} className="space-y-2">
             <Textarea data-remark={key} id={i === 0 ? id : undefined} aria-label={i === 0 ? undefined : `Opmerking ${i + 1} bij ${student.anonymizedName}`} value={value} onChange={(e) => onChange(key, e.target.value)}
               placeholder="Wat is de eerste verbetering?" rows={2} className="min-h-0 scroll-mb-32" />
-            {classmate && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een klasgenoot te staan.</p>}
+            {classmate && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een klasgenoot te staan, dus dit gaat niet op het blad.</p>}
           </div>
         );
       })}

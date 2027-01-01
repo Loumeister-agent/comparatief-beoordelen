@@ -54,7 +54,7 @@ it('bewaart een opmerking zonder oordeel, met dezelfde uitslag, en laat de rij s
   screen.getByText('Nog geen opmerking bij 2 leerlingen.');
   fireEvent.change(screen.getByLabelText(/^Opmerking bij Tekst 2/), { target: { value: 'beter dan Noor' } });
   screen.getByText('Nog geen opmerking bij 1 leerling.');
-  screen.getByText('Let op: hierin lijkt een klasgenoot te staan.');
+  screen.getByText('Let op: hierin lijkt een klasgenoot te staan, dus dit gaat niet op het blad.');
   fireEvent.change(screen.getByLabelText(/^Opmerking bij Tekst 2/), { target: { value: 'sterk slot' } });
   cleanup(); // meteen weg: wat je typte, blijft
   await waitFor(async () => expect((await db.texts.get(2))!.remarks).toMatchObject([{ text: 'sterk slot', raterId: 'rater-sam' }]));

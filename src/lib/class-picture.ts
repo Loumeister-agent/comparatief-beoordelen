@@ -12,6 +12,9 @@ export interface ClassRemark {
 export const remarkKey = (text: string) => text.toLowerCase().replace(/[\s.!]+$/, "");
 
 /** Opmerkingen waarin een andere leerling lijkt te staan: die komen zo op het blad van de leerling */
+/** Een opmerking bij een tekst, om haar van het leerlingblad te houden */
+export const sheetKey = (textId: number, text: string) => `${textId} ${text}`;
+
 export const classmateRemarks = (results: ExportData[], feedback: Map<number, { text: string }[]>, names: Set<string>) =>
   results.flatMap((r) => {
     const own = knownNames([{ content: "", originalFilename: r.originalFilename ?? "", anonymizedName: r.anonymizedName }]);

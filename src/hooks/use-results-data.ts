@@ -2,6 +2,7 @@
 // Encapsulates all data loading, BT calculation, rater analysis,
 // anchor grading, and feedback aggregation for the Results page.
 
+import { sheetKey } from '@/lib/class-picture';
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { db, Assignment, type Text, TextRemark } from "@/lib/db";
@@ -386,7 +387,7 @@ export function useResultsData() {
     }
   }, [assignment, toast, flushRemarks]);
 
-  const handleExportFeedback = useCallback(async (showGrades: boolean) => {
+  const handleExportFeedback = useCallback(async (showGrades: boolean, omit: Set<string>) => {
     if (!assignment) return;
     // Op naam: ook de volgorde van de bladen mag de rangorde niet verraden
     const students: StudentFeedback[] = byName(results).map(r => ({
@@ -394,7 +395,7 @@ export function useResultsData() {
       originalFilename: r.originalFilename,
       grade: r.grade,
       anchoredGrade: r.anchoredGrade,
-      comments: r.textId != null ? (feedbackData.get(r.textId) ?? []) : [],
+      comments: r.textId != null ? (feedbackData.get(r.textId) ?? []).filter(c => !omit.has(sheetKey(r.textId!, c.text))) : [],
     }));
     const hasMultipleRaters = (raterAnalysis?.uniqueRaterCount ?? 0) > 1;
     try {
