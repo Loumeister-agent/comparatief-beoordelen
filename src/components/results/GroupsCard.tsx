@@ -32,8 +32,8 @@ export function GroupsCard({ results, onSelectStudent }: GroupsCardProps) {
                       className="w-full rounded-md py-2 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="flex items-center gap-2 font-medium">
-                        {r.anonymizedName}
-                        {r.comments && <MessageSquare className="w-4 h-4 text-muted-foreground" aria-label="Met opmerkingen" />}
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{r.anonymizedName}</span>
+                        {r.comments && <MessageSquare className="w-4 h-4 shrink-0 text-muted-foreground" aria-label="Met opmerkingen" />}
                       </span>
                       {fileNameOf(r) && <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</span>}
                       {r.place!.doubt.length > 0 && <span className="block text-sm">Twijfel: {doubtText(r.place!).toLowerCase()}</span>}

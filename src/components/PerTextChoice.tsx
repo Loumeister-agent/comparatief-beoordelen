@@ -7,12 +7,17 @@ interface PerTextChoiceProps {
   onChange: (perText: number) => void;
   /** Deze opdracht heeft al cijfers en houdt die */
   graded?: boolean;
+  /** Zo vaak is elke tekst gemiddeld al vergeleken: een lager aantal kiezen neemt niets terug */
+  reached?: number;
+  /** Deze opdracht toont nu groepen */
+  grouped?: boolean;
 }
 
 /** Kies hoe vaak elke tekst aan de beurt komt en zie vooraf wat dat kost en oplevert */
-export function PerTextChoice({ texts, value, onChange, graded }: PerTextChoiceProps) {
+export function PerTextChoice({ texts, value, onChange, graded, reached = 0, grouped }: PerTextChoiceProps) {
   const { total, raters, each } = workload(texts, value);
-  const expected = outlook(value, graded ? 0 : texts); // met cijfers komen er geen vijf groepen
+  const real = Math.max(value, Math.floor(reached));
+  const expected = outlook(real, graded ? 0 : texts); // met cijfers komen er geen vijf groepen
   const alone = raters === 1;
 
   return (
@@ -62,7 +67,7 @@ export function PerTextChoice({ texts, value, onChange, graded }: PerTextChoiceP
       </dl>
 
       <div className="space-y-2" aria-live="polite">
-        <p><strong>Dit krijg je:</strong> {graded && value < GRADES_FROM ? "Deze opdracht heeft al cijfers. Die blijven staan, maar geven alleen een richting." : expected.result}{!graded && value < FIVE_FROM && fiveGroups(FIVE_FROM, texts) && ` Vanaf gemiddeld ${FIVE_FROM} keer worden het vijf groepen.`}{!graded && value < GRADES_FROM && (canReachGrades(texts, 1)
+        <p><strong>Dit krijg je:</strong> {graded && real < GRADES_FROM ? "Deze opdracht heeft al cijfers. Die blijven staan, maar geven alleen een richting." : grouped && value < FIVE_FROM && real < GRADES_FROM && fiveGroups(real, texts) ? "Je hebt al genoeg vergeleken voor vijf groepen. Die blijven, ook met een lager aantal." : expected.result}{!graded && real < FIVE_FROM && fiveGroups(FIVE_FROM, texts) && ` Vanaf gemiddeld ${FIVE_FROM} keer worden het vijf groepen.`}{!graded && real < GRADES_FROM && (canReachGrades(texts, 1)
           ? ` Cijfers krijg je vanaf gemiddeld ${GRADES_FROM} keer; je kunt later altijd doorgaan.`
           : ` Cijfers krijg je vanaf gemiddeld ${GRADES_FROM} keer. Met ${texts} teksten lukt dat alleen samen met een collega.`)}</p>
         {!alone && (
@@ -76,10 +81,10 @@ export function PerTextChoice({ texts, value, onChange, graded }: PerTextChoiceP
       <div className="rounded-lg bg-muted/50 p-4 text-sm space-y-2">
         <p>
           <strong>In gewone woorden:</strong> stel dat je een klas op lengte wilt zetten, maar je mag steeds maar twee kinderen naast elkaar zien.
-          Doe je dat bij elk kind {value} keer? {expected.child}
+          Doe je dat bij elk kind {real} keer? {expected.child}
         </p>
         <p className="text-muted-foreground">
-          Dit is een schatting uit onderzoek en een simulatie, geen belofte. {/* Nagespeeld vanaf 10 teksten */ value >= 5 && texts >= 10 && `In nagespeelde klassen stonden bij dit aantal ${expected.right}. `}
+          Dit is een schatting uit onderzoek en een simulatie, geen belofte. {/* Nagespeeld vanaf 10 teksten */ value >= 5 && texts >= 10 && `In nagespeelde klassen stonden bij ${real} keer ${expected.right}. `}
           Lijken je teksten sterk op elkaar of zijn docenten het vaak oneens, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
         </p>
       </div>
