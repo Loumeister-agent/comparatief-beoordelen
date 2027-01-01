@@ -30,7 +30,7 @@ export function FeedbackDialog({ open, onOpenChange, onExport, withGrades, resul
         </DialogHeader>
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            Download één PDF met per leerling een blad. Daarop staan de opmerkingen die tijdens het vergelijken zijn getypt, en schrijfregels voor "Mijn volgende stap".
+            Download één PDF met per leerling een blad. Daarop staan de opmerkingen die tijdens het vergelijken zijn getypt, en schrijflijnen voor "Mijn volgende stap".
           </p>
           {missing.length > 0 && (
             <div className="rounded-lg border p-3 text-sm space-y-2">
@@ -49,7 +49,7 @@ export function FeedbackDialog({ open, onOpenChange, onExport, withGrades, resul
               )}
               {onOwnJudgements && (
                 <p>
-                  Alsnog een opmerking typen? Open <button type="button" className="underline underline-offset-2 font-medium" onClick={onOwnJudgements}>Mijn oordelen</button> en klik bij een paar op "Herzie".
+                  Alsnog een opmerking typen? Open <button type="button" className="underline underline-offset-2 font-medium" onClick={onOwnJudgements}>Mijn oordelen</button>, klik bij een paar op "Herzie" en maak dezelfde keuze met je opmerking erbij.
                 </p>
               )}
             </div>

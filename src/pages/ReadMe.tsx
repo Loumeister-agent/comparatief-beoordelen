@@ -278,7 +278,14 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Downloaden</h4>
               <p className="text-muted-foreground">
-                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of via "Meer" als <strong>CSV</strong> (voor eigen verwerking). <strong>Leerlingfeedback</strong> geeft een PDF met per leerling een blad: de opmerkingen en schrijfregels voor "Mijn volgende stap". Je ziet vooraf bij wie nog een opmerking ontbreekt. Cijfer en label staan er alleen op als je dat aanvinkt, de plaats in de rangorde nooit. In elk bestand staat bij "Tekst 1" ook de bestandsnaam, zodat je weet van wie de tekst is.
+                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of via "Meer" als <strong>CSV</strong> (voor eigen verwerking). <strong>Leerlingfeedback</strong> geeft een PDF met per leerling een blad: de opmerkingen en schrijflijnen voor "Mijn volgende stap". Je ziet vooraf bij wie nog een opmerking ontbreekt. Cijfer en label staan er alleen op als je dat aanvinkt, de plaats in de rangorde nooit. In elk bestand staat bij "Tekst 1" ook de bestandsnaam, zodat je weet van wie de tekst is.
+              </p>
+            </div>
+
+            <div>
+              <h4 className="font-semibold mb-2">Klasbeeld</h4>
+              <p className="text-muted-foreground">
+                Klik op <strong>Klasbeeld</strong> om alle opmerkingen per groep bij elkaar te zien, zonder namen. Klik op de opmerking die een les waard is: dat is je lespunt. De app bewaart het bij de opdracht. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
               </p>
             </div>
           </CardContent>

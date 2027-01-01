@@ -39,6 +39,7 @@ npm run preview      # preview production build
 | `/upload` | Upload | Create assignment, add texts |
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
+| `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
 | `/readme` | ReadMe | In-app documentation |
 
 ### Core Library (src/lib/)
@@ -54,6 +55,7 @@ npm run preview      # preview production build
 | `practice.ts` | Practice assignment (`Assignment.practice`): twelve invented texts and 36 example judgements by "Voorbeeld"; `PracticeNote.tsx` explains the normal screens |
 | `keep-grades.ts` | Marks an assignment once it shows grades (`Assignment.gradesShown`), so they never disappear when the average drops |
 | `groups.ts` | First round: three groups with doubtful texts instead of grades |
+| `class-picture.ts` | Comments per group for the class picture: always three groups, known names covered, same comment counted once per text |
 | `effective-judgements.ts` | Filters raw judgements: moderation overrides, per-rater dedup |
 | `db.ts` | Dexie schema v9 (6 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta) |
 | `graph.ts` | DFS connectivity check |
@@ -124,7 +126,7 @@ scores:        ++id, assignmentId, textId, rank
 previousFits:  ++id, assignmentId, calculatedAt
 assignmentMeta: assignmentId
                  fields: judgementMode?, seRepeatThreshold?, gradeBase?, gradeScale?,
-                         gradeMin?, gradeMax?, gradeRounding?, anchors?
+                         gradeMin?, gradeMax?, gradeRounding?, anchors?, lessonPoint?
 ```
 
 **Schema history**: v4 (pairKey backfill) → v5 (grading defaults) → v6 (commentA/B) → v7 (raterName for team mode) → v8 (contentHtml for Word formatting) → v9 (anchors for anchor-based grading)

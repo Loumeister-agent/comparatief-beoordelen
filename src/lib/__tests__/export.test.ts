@@ -109,7 +109,7 @@ it('geeft een tekst zonder vergelijkingen in geen enkel bestand een cijfer, rang
   expect(table.mock.calls[0][1].body[1]).toEqual(['Tekst 9', '–', '–', '–', 'Nog niet vergeleken', '']);
 });
 
-it('geeft leerlingen opmerkingen en schrijfregels, en nooit een rang', () => {
+it('geeft leerlingen opmerkingen en schrijflijnen, en nooit een rang', () => {
   const student = (n: number, comments: string[]) => ({ anonymizedName: `Tekst ${n}`, grade: 7.5, label: 'Gemiddeld', comments: comments.map(text => ({ text })) });
   const students = [student(1, ['goede opbouw']), student(2, []), student(3, ['veel spelfouten'])];
   exportFeedbackPDF(students, 'Verzonnen', false, false);
