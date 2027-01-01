@@ -239,7 +239,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                       <div className="text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</div>
                     )}
                     {!allSame && <div className="sm:hidden text-xs font-normal text-muted-foreground">Genoeg vergeleken: {reliable.toLowerCase()}</div>}
-                    <div className="sm:hidden mt-1">{place(r)}</div>
+                    <div className={hasResult(r) || !showDetails ? "sm:hidden mt-1" : "mt-1"}>{place(r)}</div>
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
                     {r.label ?? '–'}

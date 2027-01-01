@@ -87,14 +87,14 @@ it('zet na een eerste ronde groepen en geen cijfer, rang of score in CSV en Exce
   await expect(importResultsFromXLSX(new File([buffer], 'x.xlsx'))).rejects.toThrow('eerste ronde');
 });
 
-const waiting: ExportData = { textId: 9, anonymizedName: 'Tekst 9', reliability: 'Nog 3 vergelijkingen nodig', judgementCount: 0 };
+const waiting: ExportData = { textId: 9, anonymizedName: 'Tekst 9', reliability: 'Nog 3 vergelijkingen nodig voor een cijfer', judgementCount: 0 };
 
 it('geeft een tekst met te weinig vergelijkingen in geen enkel bestand een cijfer, rang, label of groep', async () => {
   await db.scores.clear();
   const csv = async (data: ExportData[]) => { exportToCSV(data, 'Verzonnen'); return new TextDecoder().decode(await read(blob)).split('\n').at(-1); };
-  expect(await csv([row(1, '', 7.5), waiting])).toBe('Tekst 9,,,,,,Nog 3 vergelijkingen nodig,0,');
-  expect(await csv([{ ...row(1, '', 7.5), anchoredGrade: 8 }, waiting])).toBe('Tekst 9,,,,,,,Nog 3 vergelijkingen nodig,0,');
-  expect(await csv([{ ...row(1, '', 7.5), place: { group: 0, doubt: [] } }, waiting])).toBe('Tekst 9,Nog 3 vergelijkingen nodig,,0,');
+  expect(await csv([row(1, '', 7.5), waiting])).toBe('Tekst 9,,,,,,Nog 3 vergelijkingen nodig voor een cijfer,0,');
+  expect(await csv([{ ...row(1, '', 7.5), anchoredGrade: 8 }, waiting])).toBe('Tekst 9,,,,,,,Nog 3 vergelijkingen nodig voor een cijfer,0,');
+  expect(await csv([{ ...row(1, '', 7.5), place: { group: 0, doubt: [] } }, waiting])).toBe('Tekst 9,Nog 3 vergelijkingen nodig voor een cijfer,,0,');
 
   await exportToXLSX([waiting, row(1, '', 7.5)], 'Zonder vergelijking', 10);
   const buffer = await read(blob);
@@ -105,5 +105,5 @@ it('geeft een tekst met te weinig vergelijkingen in geen enkel bestand een cijfe
   expect(await db.scores.count()).toBe(1); // en na openen geen 7 uit het niets
 
   exportToPDF([row(1, '', 7.5), waiting], 'Verzonnen');
-  expect(table.mock.calls[0][1].body[1]).toEqual(['Tekst 9', '–', '–', '–', 'Nog 3 vergelijkingen nodig', '']);
+  expect(table.mock.calls[0][1].body[1]).toEqual(['Tekst 9', '–', '–', '–', 'Nog 3 vergelijkingen nodig voor een cijfer', '']);
 });

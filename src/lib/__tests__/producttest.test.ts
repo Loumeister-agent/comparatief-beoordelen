@@ -166,7 +166,7 @@ it('laat een leerling zonder vergelijkingen buiten de uitslag en de cijfers van 
   const strip = (s: string) => s.replace(/Genoeg vergeleken: (ja|bijna|nog niet)|(Ja|Bijna|Nog niet)$/g, '');
   expect(after.rows.slice(0, 12).map(strip)).toEqual(before.rows.map(strip));
   expect(after.rows[12]).toMatch(/^–Nieuw/);
-  expect(after.rows[12]).toContain('Nog 3 vergelijkingen nodig');
+  expect(after.rows[12]).toContain('Nog 3 vergelijkingen nodig voor een cijfer');
   expect(after.rows[12]).not.toMatch(/\d,\d|[Gg]emiddeld|groep/);
   expect(after.line).toBe(12);
   expect(await db.scores.count()).toBe(12);
@@ -177,7 +177,7 @@ it('zet een tekst zonder vergelijkingen in geen groep', async () => {
   results();
   await screen.findByText('Onderste groep');
   screen.getByText('Nog geen groep');
-  expect(screen.getByRole('button', { name: /Tekst 13/ }).textContent).toBe('Tekst 13: nog 3 vergelijkingen nodig');
+  expect(screen.getByRole('button', { name: /Tekst 13/ }).textContent).toBe('Tekst 13: nog 3 vergelijkingen nodig voor een groep');
 });
 
 it('laat een vast cijfer op een tekst zonder vergelijkingen niet meetellen, maar wel weghalen', async () => {
@@ -203,7 +203,7 @@ it('geeft een nieuwe leerling pas bij de derde vergelijking een cijfer, en schui
   await setup(12, { comparisonsPerText: 10 }, votes(12, 60));
   const before = await cells();
   await db.texts.add({ id: 13, assignmentId: 1, content: '', originalFilename: '', anonymizedName: 'Nieuw', createdAt: date(1) });
-  for (const [opponent, left] of [[6, 'Nog 2 vergelijkingen nodig'], [3, 'Nog 1 vergelijking nodig']] as const) {
+  for (const [opponent, left] of [[6, 'Nog 2 vergelijkingen nodig voor een cijfer'], [3, 'Nog 1 vergelijking nodig voor een cijfer']] as const) {
     await db.judgements.add({ assignmentId: 1, textAId: 13, textBId: opponent, winner: 'A', raterId: 'rater-sam', commentA: 'Goed slot', createdAt: date(90) });
     expect((await cells()).slice(0, 12)).toEqual(before);
     results();

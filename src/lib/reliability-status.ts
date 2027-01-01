@@ -122,26 +122,6 @@ export function comparisonLabel(count: number, groupDone: boolean, perText: numb
   return "Onvoldoende gegevens";
 }
 
-const ENOUGH_FOR_GRADE = 3;
-/**
- * Zoveel vergelijkingen heeft een tekst nodig voor een cijfer of groep: half zo veel als een gewone tekst in deze
- * opdracht, en nooit meer dan 3. Zo valt een later toegevoegde leerling eerst buiten de uitslag, maar verliest een
- * tussenstand of kleine groep, waarin iedereen nog weinig is vergeleken, geen cijfers. Nooit meer dan leastPerText, want
- * daarna biedt de app geen paren meer aan, en niet meer dan één beoordelaar kan halen.
- * shortcut: meer nieuwe dan oude teksten tellen zelf als gewoon, en krijgen dus eerder een cijfer
- */
-export function neededForGrade(counts: number[], perText: number): number {
-  const judged = counts.filter((c) => c > 0).sort((a, b) => a - b);
-  const usual = judged[Math.floor((judged.length - 1) / 2)] ?? 0;
-  return Math.max(1, Math.min(ENOUGH_FOR_GRADE, leastPerText(perText), counts.length - 1, Math.floor(usual / 2)));
-}
-
-/** Staat in plaats van een cijfer of groep, ook in de downloads */
-export const neededLabel = (count: number, needed: number) => {
-  const left = Math.max(1, needed - count);
-  return `Nog ${left} ${left === 1 ? "vergelijking" : "vergelijkingen"} nodig`;
-};
-
 /** Wie al iets koos; nog niemand telt als één */
 export const countRaters = (counted: Judgement[]) => Math.max(1, countUniqueRaters(counted.filter((j) => !j.isFinal)));
 

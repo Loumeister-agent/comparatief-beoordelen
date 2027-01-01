@@ -50,7 +50,7 @@ export function GroupsCard({ results, onSelectStudent }: GroupsCardProps) {
             {waiting.map((r) => (
               <li key={r.textId}>
                 <button type="button" onClick={() => onSelectStudent(r)} className="rounded-md py-1 text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <span className="font-medium">{r.anonymizedName}</span>: {r.reliability.toLowerCase()}
+                  <span className="font-medium">{r.anonymizedName}</span>: {r.reliability.charAt(0).toLowerCase() + r.reliability.slice(1)}
                 </button>
               </li>
             ))}

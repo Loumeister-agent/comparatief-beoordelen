@@ -15,9 +15,10 @@ import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
 import { isConnected } from "@/lib/graph";
 import { byGroup, placeInGroups } from "@/lib/groups";
+import { enoughForGrade, neededLabel } from "@/lib/enough-for-grade";
 import { keepGrades } from "@/lib/keep-grades";
 import { groupsOnly, perTextOf, ratersPlanned } from "@/lib/per-text";
-import { comparisonLabel, countRaters, getProgress, getReliabilityStatus, neededForGrade, neededLabel, whatHelps } from "@/lib/reliability-status";
+import { comparisonLabel, countRaters, getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF, hasResult } from "@/lib/export";
 import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
 import { currentName, raterIdFor } from "@/lib/rater-id";
@@ -115,10 +116,9 @@ export function useResultsData() {
       const perText = perTextOf(assign, texts.length);
       const { counted, counts, open, expected, shareDone } = getProgress(texts, allJudgements, raterId, perText, ratersPlanned(assign, texts.length));
       // Een tekst die nog te weinig is vergeleken telt niet mee: die zou een cijfer uit het niets krijgen en dat van anderen verschuiven
-      const needed = neededForGrade(counts, perText);
-      const enough = new Set(texts.filter((_, i) => counts[i] >= needed).map(t => t.id!));
-      const between = judgements.filter(j => enough.has(j.textAId) && enough.has(j.textBId));
-      const placed = texts.filter(t => between.some(j => j.textAId === t.id || j.textBId === t.id));
+      const { placed, left: leftForGrade } = enoughForGrade(texts, counted, perText);
+      const placedIds = new Set(placed.map(t => t.id!));
+      const between = judgements.filter(j => placedIds.has(j.textAId) && placedIds.has(j.textBId));
       const bt = calculateBradleyTerry(placed, between, 0.1, grading);
 
       // Rater analysis
@@ -219,9 +219,9 @@ export function useResultsData() {
         };
       });
 
-      const waiting: ExportData[] = texts.flatMap((t, i) => placed.includes(t) ? [] : [{
+      const waiting: ExportData[] = texts.flatMap((t, i) => placedIds.has(t.id!) ? [] : [{
         textId: t.id!, originalFilename: t.originalFilename, anonymizedName: t.anonymizedName,
-        reliability: neededLabel(counts[i], needed), judgementCount: counts[i], comments: commentsMap.get(t.id!)?.join(' | '),
+        reliability: neededLabel(leftForGrade.get(t.id!)!, places ? 'groep' : 'cijfer'), judgementCount: counts[i], comments: commentsMap.get(t.id!)?.join(' | '),
       }]);
       setResults([...(places ? byGroup(exportData) : exportData), ...waiting]);
 
