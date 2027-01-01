@@ -105,7 +105,7 @@ export function TextCard({ text, chosen, names, className, children }: TextCardP
           <Krul draw className="absolute right-10 sm:right-14 top-0.5 h-12" />
         </div>
       )}
-      <div className="flex items-center justify-between gap-2 min-h-14 lg:pt-4 max-sm:sticky max-sm:top-0 max-sm:bg-card">
+      <div className="flex items-center justify-between gap-2 min-h-14 lg:pt-4 max-sm:min-h-11 max-sm:sticky max-sm:top-0 max-sm:bg-card">
         <h3 className="font-semibold text-muted-foreground [overflow-wrap:anywhere]">{text.anonymizedName}</h3>
         {hasBody(text) && (
           <div className="flex flex-shrink-0">

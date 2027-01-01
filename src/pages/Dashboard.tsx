@@ -81,7 +81,7 @@ const Dashboard = () => {
         variant="outline"
         onClick={() => fileInputRef.current?.click()}
         disabled={importing}
-        aria-describedby="open-help"
+        title="Van een collega, of je back-up"
         className="max-sm:w-full"
       >
         <FolderOpen className="w-5 h-5" />
@@ -89,19 +89,10 @@ const Dashboard = () => {
       </Button>
     </div>
   );
-  const openHelp = (
-    <p id="open-help" className="mt-3 text-sm text-muted-foreground max-w-prose">
-      Kreeg je een bestand van een collega of heb je een back-up? Kies <strong>Bestand openen</strong>.
-      {assignments && !assignments.some(a => a.practice) && (
-        <span className="block mt-1">
-          Eerst oefenen?{' '}
-          <button type="button" onClick={handlePractice} className="rounded-md font-semibold text-foreground underline underline-offset-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Probeer het met 12 verzonnen teksten
-          </button>
-          . Na zes keuzes zie je een uitslag.
-        </span>
-      )}
-    </p>
+  const practice = assignments && !assignments.some(a => a.practice) && (
+    <button type="button" onClick={handlePractice} className="mt-3 min-h-8 rounded-md text-left text-sm font-semibold underline underline-offset-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      Probeer het met 12 verzonnen teksten
+    </button>
   );
 
   return (
@@ -129,16 +120,22 @@ const Dashboard = () => {
               <h1 className="text-4xl sm:text-5xl font-extrabold leading-none sm:leading-none tracking-tight text-balance">
                 Leg twee teksten naast elkaar en kies de betere
               </h1>
-              <p className="text-lg leading-snug text-muted-foreground mt-4 mb-4 max-w-prose">
-                Dat doe je een aantal keer. De app maakt van je keuzes eerst drie groepen. Vergelijk je langer door, dan worden het er vijf en daarna krijg je een rangorde met cijfers. Het werkt met Word-bestanden, foto's, pdf's en teksten op papier.
+              <p className="text-lg leading-snug mt-4 mb-6 max-w-prose">
+                Gratis en zonder account. De teksten blijven in je browser tot je ze zelf deelt.
               </p>
-              <ul className="mb-6 max-w-prose list-disc space-y-1 pl-5">
-                <li>Gratis en zonder account.</li>
-                <li>De teksten blijven in je browser tot je ze zelf deelt.</li>
-                <li>Het is wel werk: een eerste ronde met 28 teksten is {EXAMPLE} keuzes, naar schatting {timeFor(EXAMPLE)}. Je kunt tussendoor stoppen.</li>
-              </ul>
               {actions}
-              {openHelp}
+              {practice}
+              <details className="mt-1 max-w-prose text-sm">
+                <summary className="min-h-8 w-fit cursor-pointer rounded-md py-1 font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  Hoe werkt het en hoeveel tijd kost het?
+                </summary>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  <li>Je vergelijkt een aantal keer twee teksten. De app maakt van je keuzes eerst drie groepen. Vergelijk je langer door, dan worden het er vijf (vanaf 10 teksten) en daarna krijg je een rangorde met cijfers.</li>
+                  <li>Het is wel werk: een eerste ronde met 28 teksten is {EXAMPLE} keuzes, naar schatting {timeFor(EXAMPLE)}. Je kunt tussendoor stoppen.</li>
+                  <li>Het werkt met Word-bestanden, foto's, pdf's en teksten op papier.</li>
+                  <li>Kreeg je een bestand van een collega of heb je een back-up? Kies <strong>Bestand openen</strong>.</li>
+                </ul>
+              </details>
             </div>
             <TryOut />
           </div>
@@ -151,7 +148,7 @@ const Dashboard = () => {
               {actions}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              {openHelp}
+              {practice || <span />}
               {assignments.length >= 4 && (
                 <div className="relative max-sm:w-full">
                   <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />

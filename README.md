@@ -8,7 +8,7 @@ Een **gratis** app om leerlingteksten te beoordelen door ze twee aan twee te ver
 
 ## Wat doet deze app?
 
-In plaats van direct een cijfer te geven, vergelijk je steeds twee teksten en kies je welke beter is. Na een eerste ronde krijg je drie groepen met twijfelgevallen. Vergelijk je langer door, dan worden het er vijf en daarna krijg je een rangorde met cijfers.
+In plaats van direct een cijfer te geven, vergelijk je steeds twee teksten en kies je welke beter is. Na een eerste ronde krijg je drie groepen met twijfelgevallen. Vergelijk je langer door, dan worden het er vijf (vanaf 10 teksten) en daarna krijg je een rangorde met cijfers.
 
 **In drie stappen:**
 
@@ -78,7 +78,7 @@ Klik op het startscherm bij de opdracht op **"Deel met collega"**. Je downloadt 
 Je collega opent de app, klikt op **"Bestand openen"** en kiest het ontvangen bestand. Bij het starten van de vergelijking vraagt de app om een naam — dit is belangrijk zodat later zichtbaar is wie wat beoordeeld heeft. Je collega beoordeelt de teksten op eigen apparaat.
 
 **Stap 3 — Collega stuurt terug**
-Als je collega klaar is, klikt die bovenaan het vergelijkscherm op **"Stuur terug"** en dan op **"Kopieer link"**. Je collega plakt de link in een bericht aan jou. In de link staan alleen de keuzes en de naam van je collega, geen leerlingteksten en geen namen van leerlingen. Opmerkingen en eindoordelen passen niet in de link, en bij veel vergelijkingen wordt hij te lang. Dan is er **"Maak bestand"**.
+Als je collega klaar is, klikt die in het vergelijkscherm op **"Stuur terug"** (op een telefoon onder "Meer") en dan op **"Kopieer link"**. Je collega plakt de link in een bericht aan jou. In de link staan alleen de keuzes en de naam van je collega, geen leerlingteksten en geen namen van leerlingen. Opmerkingen en eindoordelen passen niet in de link, en bij veel vergelijkingen wordt hij te lang. Dan is er **"Maak bestand"**.
 
 **Stap 4 — Samenvoegen**
 Jij klikt op de link en dan op **"Voeg toe"**, in de browser waarin je de opdracht maakte. Kreeg je een bestand, kies dan **"Bestand openen"**. Je eigen oordelen blijven staan, en wat je twee keer opent, telt één keer. Op de resultatenpagina zie je:

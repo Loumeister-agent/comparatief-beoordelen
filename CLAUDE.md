@@ -112,6 +112,7 @@ npm run preview      # preview production build
 - `Krul.tsx` — the red approval mark ("krul"): logo, choice made, result reliable
 - `compare/TextPair.tsx` — the two sheets side by side, on a phone as swipeable sheets; shared by Compare and Discuss
 - `compare/PhotoPages.tsx` — the pages of a handwritten text, with rotate per page
+- `compare/PhoneLine.tsx` — on a phone one line (learning goal, tip, practice note) that opens on tap. On a phone the first screen of Compare is exactly one viewport high and the sheets take what is left: keep new notices in a `PhoneLine`, secondary actions under "Meer"
 - `compare/TextCard.tsx` — one sheet (plain text, HTML, paper-only; fullscreen dialog)
 - `compare/TextProgressCard.tsx` — per-text SE/comparison progress overview
 - `compare/MyJudgementsDialog.tsx` — review/revise past judgements dialog
@@ -195,6 +196,7 @@ What a student should see (grade, label, rank or a percentile band) was research
 - Technical details (theta, SE, Hessian) stay behind opt-in toggles.
 - New features should not clutter the main workflow (Upload -> Compare -> Results).
 - When in doubt, hide advanced options in a settings dialog or collapsible section.
+- The start screen shows only what is needed to begin plus the promise (free, no account, texts stay in the browser); other explanation goes in "Hoe werkt het en hoeveel tijd kost het?" or the manual.
 
 ### Visual style ("De krul")
 White sheets on a desk, marked with a red pen. Tokens live in `src/index.css`.
