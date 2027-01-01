@@ -223,7 +223,7 @@ White sheets on a desk, marked with a red pen. Tokens live in `src/index.css`.
 
 ## Implemented Features
 
-All of the following are live in the current codebase. See `ROADMAP.md` for pending plans and competitive analysis.
+All of the following are live in the current codebase. `ROADMAP.md` is the index of what is not: read it before you build, propose or reject a feature. It links one plan per feature in `docs/plannen/` (code locations, pitfalls, done-when) and lists what is deliberately not built. Evidence behind it: `docs/onderzoek/`.
 
 | Plan | Feature | Key files |
 |------|---------|-----------|
