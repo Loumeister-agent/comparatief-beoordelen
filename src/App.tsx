@@ -1,3 +1,4 @@
+import { useDarkMode } from "@/hooks/use-dark-mode";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useLayoutEffect } from "react";
@@ -20,6 +21,7 @@ const basename = import.meta.env.PROD ? "/comparatief-beoordelen" : "";
 
 /** Een nieuwe pagina begint bovenaan; bij teruggaan zet de browser je waar je was */
 const ScrollToTop = () => {
+  useDarkMode(); // hier, want het bord heeft geen kop en ververst anders in het licht
   const { pathname } = useLocation();
   const back = useNavigationType() === "POP";
   // Alleen bij een ander adres: het sluiten van een link met keuzes laat de pagina staan
