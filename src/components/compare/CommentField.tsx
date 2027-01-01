@@ -3,7 +3,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { remarkKey } from "@/lib/class-picture";
 import type { Text } from "@/lib/db";
 
-const DOUBLE_CLICK_MS = 400;
+const DOUBLE_CLICK_MS = 500;
 
 interface CommentFieldProps {
   text: Text;
@@ -22,7 +22,7 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
   const typed = new Set(value.split("\n").map(remarkKey));
   const [opened, setOpened] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
-  const clickedAt = useRef(-Infinity); // laatste klik of tik op het veld of een keuze
+  const clickedAt = useRef(-Infinity); // laatste klik of tik op een keuze
   const offered = remarks.filter((r) => !typed.has(remarkKey(r)));
 
   return (
@@ -37,10 +37,13 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
         onChange={(e) => onChange(e.target.value)}
         readOnly={readOnly}
         onFocus={() => setOpened(true)}
-        // Op een telefoon vallen de keuzes anders onder de rand van het blad. Pas na de klik, anders schuift het veld onder je muis weg
+        // Op een telefoon vallen de keuzes anders onder de rand van het blad. Pas na een dubbelklik: schuift het blad
+        // eerder, dan landt de tweede klik ergens anders en typ je in de sneltoetsen
         onClick={(e) => {
-          clickedAt.current = e.timeStamp;
-          e.currentTarget.parentElement!.scrollIntoView?.({ block: "nearest" });
+          const area = e.currentTarget;
+          setTimeout(() => {
+            if (document.activeElement === area) area.parentElement!.scrollIntoView?.({ block: "nearest" });
+          }, DOUBLE_CLICK_MS);
         }}
         placeholder="Wat is de eerste verbetering?"
         rows={2}
@@ -58,8 +61,7 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
                   // Het veld houdt de aandacht, ook het toetsenbord van een telefoon blijft zo open
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={(e) => {
-                    // De tweede klik van een dubbelklik of dubbele tik kan hier landen, nadat het blad is opgeschoven.
-                    // detail is 0 bij het toetsenbord
+                    // Een dubbelklik of dubbele tik voegt er een in: de volgende keuze schuift onder je muis. detail is 0 bij het toetsenbord
                     if (e.detail) {
                       const double = e.timeStamp - clickedAt.current < DOUBLE_CLICK_MS;
                       clickedAt.current = e.timeStamp;

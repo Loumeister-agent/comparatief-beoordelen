@@ -55,13 +55,22 @@ it('klapt niet in als je het veld verlaat, anders verschuift de pagina onder je 
   expect(screen.getByRole('button', { name: 'Geef een voorbeeld' }).closest('.hidden')).toBeNull();
 });
 
-it('voegt niets in met de tweede klik van een dubbelklik op het veld', () => {
+it('voegt met een dubbelklik op een keuze er een in, en schuift pas daarna naar het veld', () => {
+  vi.useFakeTimers();
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
   const onChange = vi.fn();
   render(createElement(CommentField, { text: { id: 1, anonymizedName: 'Tekst 1' } as Text, value: '', onChange, readOnly: false, remarks: ['Geef een voorbeeld'] }));
-  fireEvent.focus(screen.getByRole('textbox'));
-  fireEvent.click(screen.getByRole('textbox'), { detail: 1 });
+  const field = screen.getByRole('textbox');
+  fireEvent.focus(field);
+  field.focus();
+  fireEvent.click(field, { detail: 1 });
+  vi.advanceTimersByTime(400);
+  expect(scroll).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(100);
+  expect(scroll).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole('button'), { detail: 1 });
-  expect(onChange).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button')); // toetsenbord
-  expect(onChange).toHaveBeenCalledWith('Geef een voorbeeld');
+  fireEvent.click(screen.getByRole('button'), { detail: 2 });
+  expect(onChange).toHaveBeenCalledOnce();
+  vi.useRealTimers();
 });
