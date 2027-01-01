@@ -89,6 +89,39 @@ it('onthoudt dat er cijfers waren, maar maakt van een eerste ronde geen cijfers'
   expect((await db.assignments.get(1))!.gradesShown).toBeUndefined();
 });
 
+it('gaat van drie naar vijf groepen en dan naar cijfers', async () => {
+  // In een kring: bij afstand 1, 2, 3 en 6 komt elke tekst precies 7 keer aan de beurt
+  const around = (...steps: number[]) => votes(12).filter(j => steps.includes(Math.min(j.textBId - j.textAId, 12 - j.textBId + j.textAId)));
+  await setup(12, { comparisonsPerText: 7 }, around(1, 2, 3, 6));
+  results();
+  await screen.findByText(/Je hebt drie groepen.*Vanaf gemiddeld 8 keer per tekst worden het vijf groepen/);
+  cleanup();
+  await db.judgements.bulkAdd(around(4));
+  await db.assignments.update(1, { comparisonsPerText: 9 });
+  compare();
+  await screen.findByText(/Je krijgt: vijf groepen/);
+  cleanup();
+  results();
+  await screen.findByText(/Je hebt vijf groepen/);
+  const headings = ['Bovenste groep', 'Tweede groep', 'Middelste groep', 'Vierde groep', 'Onderste groep'];
+  expect(screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(headings);
+  expect((await db.assignments.get(1))!.gradesShown).toBeUndefined();
+  cleanup();
+  await db.judgements.bulkAdd(around(5));
+  results();
+  await screen.findByRole('table');
+});
+
+it('houdt drie groepen zolang er met een wachtende tekst maar negen meedoen', async () => {
+  await setup(10, { comparisonsPerText: 9 }, [...votes(9), ...votes(9, 7, 'rater-robin')]); // gemiddeld 8,6
+  await db.texts.update(10, { createdAt: date(60) });
+  results();
+  await screen.findByText('Nog geen groep');
+  screen.getByText('Middelste groep');
+  expect(screen.queryByText('Tweede groep')).toBeNull();
+  expect(document.body.textContent).not.toContain('Vijf groepen zie je');
+});
+
 it('zegt bij een kleine groep dat cijfers een collega vragen', async () => {
   await setup(8, { comparisonsPerText: 7 }, votes(8));
   results();

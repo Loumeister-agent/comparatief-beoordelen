@@ -18,6 +18,7 @@ import { readFile } from 'node:fs/promises';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { db } from '../db';
 import { exportFeedbackPDF, exportToCSV, exportToPDF, exportToXLSX, type ExportData } from '../export';
+import { FIVE_GROUPS, GROUPS } from '../groups';
 import { importDataset, importResultsFromXLSX } from '../exportImport';
 import { useResultsData } from '@/hooks/use-results-data';
 
@@ -83,7 +84,7 @@ it('zet in Excel getallen, bestandsnamen en uitleg, en blijft te importeren', as
 });
 
 it('zet na een eerste ronde groepen en geen cijfer, rang of score in CSV en Excel', async () => {
-  const groups = rows.map((r, i) => ({ ...r, place: { group: i, doubt: i ? [0] : [] } }));
+  const groups = rows.map((r, i) => ({ ...r, place: { names: GROUPS, group: i, doubt: i ? [0] : [] } }));
   exportToCSV(groups, 'Verzonnen');
   const csv = new TextDecoder().decode(await read(blob));
   expect(csv.split('\n')).toEqual([
@@ -101,6 +102,17 @@ it('zet na een eerste ronde groepen en geen cijfer, rang of score in CSV en Exce
   expect(cells).toEqual(expect.arrayContaining(['Groep', 'Bovenste groep', 'Bovenste of middelste groep']));
   expect(cells.filter(c => /^(Cijfer|Rang|Label|Theta|SE|7\.5|6|1\.235|0\.7)$/.test(c))).toEqual([]);
   await expect(importResultsFromXLSX(new File([buffer], 'x.xlsx'))).rejects.toThrow('eerste ronde');
+
+  const five = rows.map((r, i) => ({ ...r, place: { names: FIVE_GROUPS, group: 3 + i, doubt: i ? [3] : [2, 4] } }));
+  exportToCSV(five, 'Verzonnen');
+  expect(new TextDecoder().decode(await read(blob)).split('\n').slice(1)).toEqual([
+    'Tekst 1,"verzonnen, a",Vierde groep,"Middelste, vierde of onderste groep",5,',
+    'Tekst 2,verzonnen-b,Onderste groep,Vierde of onderste groep,5,',
+  ]);
+  await exportToXLSX(five, 'Verzonnen', 8);
+  const fiveBook = new ExcelJS.Workbook();
+  await fiveBook.xlsx.load(await read(blob));
+  expect(fiveBook.getWorksheet('Uitleg')!.getCell('B1').value).toContain('vijf groepen');
 });
 
 const waiting: ExportData = { textId: 9, anonymizedName: 'Tekst 9', reliability: 'Nog 3 vergelijkingen nodig voor een cijfer', judgementCount: 0 };
@@ -110,7 +122,7 @@ it('geeft een tekst met te weinig vergelijkingen in geen enkel bestand een cijfe
   const csv = async (data: ExportData[]) => { exportToCSV(data, 'Verzonnen'); return new TextDecoder().decode(await read(blob)).split('\n').at(-1); };
   expect(await csv([row(1, '', 7.5), waiting])).toBe('Tekst 9,,,,,,Nog 3 vergelijkingen nodig voor een cijfer,0,');
   expect(await csv([{ ...row(1, '', 7.5), anchoredGrade: 8 }, waiting])).toBe('Tekst 9,,,,,,,Nog 3 vergelijkingen nodig voor een cijfer,0,');
-  expect(await csv([{ ...row(1, '', 7.5), place: { group: 0, doubt: [] } }, waiting])).toBe('Tekst 9,Nog 3 vergelijkingen nodig voor een cijfer,,0,');
+  expect(await csv([{ ...row(1, '', 7.5), place: { names: GROUPS, group: 0, doubt: [] } }, waiting])).toBe('Tekst 9,Nog 3 vergelijkingen nodig voor een cijfer,,0,');
 
   await exportToXLSX([waiting, row(1, '', 7.5)], 'Zonder vergelijking', 10);
   const buffer = await read(blob);

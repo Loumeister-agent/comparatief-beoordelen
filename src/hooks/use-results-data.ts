@@ -14,10 +14,10 @@ import { getEffectiveJudgements, getOwnJudgements } from "@/lib/effective-judgem
 import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
 import { isConnected } from "@/lib/graph";
-import { byGroup, placeInGroups } from "@/lib/groups";
+import { byGroup, FIVE_GROUPS, GROUPS, placeInGroups } from "@/lib/groups";
 import { enoughForGrade, neededLabel } from "@/lib/enough-for-grade";
 import { keepGrades } from "@/lib/keep-grades";
-import { groupsOnly, perTextOf, ratersPlanned } from "@/lib/per-text";
+import { average, fiveGroups, groupsOnly, perTextOf, ratersPlanned } from "@/lib/per-text";
 import { comparisonLabel, countRaters, getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF, hasResult } from "@/lib/export";
 import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
@@ -200,7 +200,7 @@ export function useResultsData() {
       const labels = gradeLabels(shown);
 
       // Eerste ronde: groepen in plaats van cijfers, op het scherm en in elke download
-      const places = groupsOnly(assign, counts) ? placeInGroups(bt) : null;
+      const places = groupsOnly(assign, counts) ? placeInGroups(bt, fiveGroups(average(counts), bt.length) ? FIVE_GROUPS : GROUPS) : null;
 
       // Map to export format
       const exportData: ExportData[] = bt.map((r, i) => {

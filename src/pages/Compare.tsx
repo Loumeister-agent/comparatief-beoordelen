@@ -30,7 +30,7 @@ import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { knownNames } from "@/lib/known-names";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { comparisonCount, pairKey } from "@/lib/utils";
-import { canReachGrades, GRADES_FROM, groupsOnly, outlook, perTextOf } from "@/lib/per-text";
+import { average, canReachGrades, GRADES_FROM, groupsOnly, outlook, perTextOf } from "@/lib/per-text";
 import { MARK_MS } from "@/lib/constants";
 import type { Judgement } from "@/lib/db";
 
@@ -503,7 +503,7 @@ const Compare = () => {
   // Net als het resultatenscherm op het echte gemiddelde: met een collega erbij kan dat hoger zijn dan het gekozen aantal
   const counts = textProgress.map(t => t.comparisons);
   const firstRound = groupsOnly(assignment ?? undefined, counts);
-  const expected = outlook(firstRound ? perText : Math.max(GRADES_FROM, counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length)));
+  const expected = outlook(firstRound ? average(counts) : Math.max(GRADES_FROM, average(counts)), counts.length);
 
   // ─── Klaar: geen paren meer voor deze beoordelaar ───
   if (!order) {

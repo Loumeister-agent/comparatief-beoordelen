@@ -8,13 +8,13 @@ Een **gratis** app om leerlingteksten te beoordelen door ze twee aan twee te ver
 
 ## Wat doet deze app?
 
-In plaats van direct een cijfer te geven, vergelijk je steeds twee teksten en kies je welke beter is. Na een eerste ronde krijg je drie groepen met twijfelgevallen. Vergelijk je langer door, dan krijg je een rangorde met cijfers.
+In plaats van direct een cijfer te geven, vergelijk je steeds twee teksten en kies je welke beter is. Na een eerste ronde krijg je drie groepen met twijfelgevallen. Vergelijk je langer door, dan worden het er vijf (vanaf 10 teksten) en daarna krijg je een rangorde met cijfers.
 
 **In drie stappen:**
 
 1. **Upload** — maak een opdracht aan met de teksten van je leerlingen (foto, pdf, Word, TXT, of gewoon namen) en kies hoe vaak je elke tekst wilt vergelijken
 2. **Vergelijk** — je krijgt steeds twee teksten naast elkaar; klik op de betere
-3. **Bekijk resultaten** — drie groepen, of bij meer vergelijkingen een rangorde met cijfers en labels
+3. **Bekijk resultaten** — drie of vijf groepen, of bij meer vergelijkingen een rangorde met cijfers en labels
 
 ---
 
@@ -50,11 +50,14 @@ Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 ke
 | Gemiddeld per tekst | Keuzes | Geschatte tijd | Wat je krijgt | Teksten in het goede derde deel* |
 |---|---|---|---|---|
 | 7 (voorstel) | 98 | 3,5 tot 6,5 uur | Eerste indruk: drie groepen en twijfelgevallen, geen cijfers | ongeveer 6 van de 10 |
+| 8 | 112 | 3,5 tot 7,5 uur | Eerste indruk: vijf groepen en twijfelgevallen, geen cijfers | ongeveer 6 van de 10 |
 | 10 | 140 | 4,5 tot 9,5 uur | Redelijk beeld: cijfers geven alleen een richting | 6 of 7 van de 10 |
 | 14 | 196 | 6,5 tot 13 uur | Vrij stevig beeld: een klein verschil in cijfer zegt weinig | ongeveer 7 van de 10 |
 | 20 | 280 | 9,5 tot 18,5 uur | Vrij stevig beeld | ongeveer 7 van de 10 |
 
 \* Uit een simulatie met de rekenkern van deze app; met gokken zijn het er 3 van de 10. Lijken de teksten sterk op elkaar of zijn docenten het vaak oneens, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
+
+Vijf groepen krijg je vanaf gemiddeld 8 keer en met minstens 10 teksten. In de simulatie staan dan 4 of 5 van de 10 teksten in de goede groep (gokken: 2) en 8 of 9 van de 10 in de goede groep of die ernaast (gokken: 5). Meer dan de helft van de teksten is een twijfelgeval.
 
 Onder gemiddeld 10 keer toont de app geen cijfers, ook niet in Excel, CSV en PDF. Opdrachten van voor deze keuze houden 20 keer en hun cijfers, zolang je het aantal niet wijzigt. Had een opdracht al cijfers, dan blijven die staan, ook als je een leerling toevoegt of verwijdert. Je past het aantal aan via "Meer" en dan "Aantal vergelijkingen"; je keuzes blijven meetellen.
 
@@ -146,7 +149,7 @@ npx vitest run       # tests in src/lib/__tests__/
 - **Newton-Raphson optimalisatie** voor θ-schatting, met een rem op te grote stappen
 - **Standard Error** via inverse van de volledige Hessian (Cholesky-decompositie)
 - **Stopadvies**: het gekozen gemiddelde per tekst (5 tot 20), geen tekst onder ongeveer 70% daarvan, en een verbonden vergelijkingsnetwerk
-- **Eerste ronde**: onder gemiddeld 10 drie even grote groepen; twijfel als de score binnen een halve standaardfout van een groepsgrens ligt
+- **Eerste ronde**: onder gemiddeld 8 drie even grote groepen, bij 8 tot 10 vijf (vanaf 10 teksten); twijfel als de score binnen een halve standaardfout van een groepsgrens ligt
 
 ### Database schema (Dexie v9)
 

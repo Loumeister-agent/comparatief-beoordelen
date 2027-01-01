@@ -25,7 +25,7 @@ Maps features from professional CJ platforms to identify what we have, what we l
 | Anchor/benchmark grading | yes | yes | yes | -- | **yes** | -- |
 | Per-student feedback PDF | yes | -- | -- | -- | **yes** | -- |
 | Choose comparisons per text, with expected work up front | ? | ? | ? | ? | **yes** | -- |
-| First round: three groups instead of grades | ? | ? | ? | ? | **yes** | -- |
+| First round: three or five groups instead of grades | ? | ? | ? | ? | **yes** | -- |
 | Guided discussion of disagreements | ? | ? | ? | ? | **yes** | -- |
 | Check of texts before upload | ? | ? | ? | ? | **yes** | -- |
 | Practice assignment with invented texts | ? | ? | ? | ? | **yes** | -- |
@@ -61,7 +61,7 @@ Maps features from professional CJ platforms to identify what we have, what we l
 ## Also built (not planned above)
 
 - Teacher chooses the number of comparisons per text (5 to 20), with workload, time and what to expect up front
-- First round: three groups and doubtful texts instead of grades
+- First round: three or five groups and doubtful texts instead of grades
 - Practice assignment with invented texts, and a try-out on the empty start screen
 - Back-up reminder for judgements that are in no file yet
 
@@ -180,7 +180,7 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 
 ### PLAN-28: Uncertainty-Aware Grades and Result Status
 
-**Status**: grotendeels gebouwd. Wel: bij opdrachten met een gekozen aantal geen cijfers onder gemiddeld 10 vergelijkingen per tekst, tenzij ze al cijfers toonden (drie groepen met twijfelgevallen), "Voorlopige uitslag", de veeg om de stip die toont hoeveel een cijfer nog kan schuiven, en onder gemiddeld 14 een waarschuwing in Excel en de uitslag-pdf. Niet: die waarschuwing in CSV en leerlingfeedback, een waarschuwing bij twee cijfers die te dicht bij elkaar liggen, en een onzekerheid in cijferpunten in de downloads.
+**Status**: grotendeels gebouwd. Wel: bij opdrachten met een gekozen aantal geen cijfers onder gemiddeld 10 vergelijkingen per tekst, tenzij ze al cijfers toonden (drie groepen, vanaf gemiddeld 8 vijf, met twijfelgevallen), "Voorlopige uitslag", de veeg om de stip die toont hoeveel een cijfer nog kan schuiven, en onder gemiddeld 14 een waarschuwing in Excel en de uitslag-pdf. Niet: die waarschuwing in CSV en leerlingfeedback, een waarschuwing bij twee cijfers die te dicht bij elkaar liggen, en een onzekerheid in cijferpunten in de downloads.
 
 **Priority**: High — scientific credibility
 

@@ -114,7 +114,7 @@ const Results = () => {
             <ol className="list-decimal pl-5 space-y-1">
               {groups ? (
                 <>
-                  <li>De app verdeelt de teksten over drie groepen. Kijk eerst of je het daar ongeveer mee eens bent.</li>
+                  <li>De app verdeelt de teksten over {results.find(r => r.place)!.place!.names.length === 5 ? "vijf" : "drie"} groepen. Kijk eerst of je het daar ongeveer mee eens bent.</li>
                   <li>Bij "Twijfel" ligt een tekst dicht bij een grens. Klik erop en lees die nog eens.</li>
                   <li>Download de uitslag onderaan. Er staan geen cijfers in, want daarvoor is nog te weinig vergeleken. Cijfers zie je pas na ongeveer {comparisonsLeft(results.map(r => r.judgementCount), GRADES_FROM)} extra keuzes.</li>
                 </>

@@ -130,7 +130,7 @@ const Dashboard = () => {
                   Hoe werkt het en hoeveel tijd kost het?
                 </summary>
                 <ul className="mt-2 list-disc space-y-1 pl-5">
-                  <li>Je vergelijkt een aantal keer twee teksten. De app maakt van je keuzes eerst drie groepen. Vergelijk je langer door, dan krijg je een rangorde met cijfers.</li>
+                  <li>Je vergelijkt een aantal keer twee teksten. De app maakt van je keuzes eerst drie groepen. Vergelijk je langer door, dan worden het er vijf (vanaf 10 teksten) en daarna krijg je een rangorde met cijfers.</li>
                   <li>Het is wel werk: een eerste ronde met 28 teksten is {EXAMPLE} keuzes, naar schatting {timeFor(EXAMPLE)}. Je kunt tussendoor stoppen.</li>
                   <li>Het werkt met Word-bestanden, foto's, pdf's en teksten op papier.</li>
                   <li>Kreeg je een bestand van een collega of heb je een back-up? Kies <strong>Bestand openen</strong>.</li>

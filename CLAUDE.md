@@ -58,7 +58,7 @@ npm run preview      # preview production build
 | `practice.ts` | Practice assignment (`Assignment.practice`): twelve invented texts and 36 example judgements by "Voorbeeld"; `PracticeNote.tsx` explains the normal screens |
 | `keep-grades.ts` | Marks an assignment once it shows grades (`Assignment.gradesShown`), so they never disappear when the average drops |
 | `enough-for-grade.ts` | Which texts have enough comparisons for a grade or group, and how many the others still need |
-| `groups.ts` | First round: three groups with doubtful texts instead of grades |
+| `groups.ts` | First round: three or five groups with doubtful texts instead of grades; each place carries its group names |
 | `class-picture.ts` | Comments per group for the class picture: always three groups, known names covered, same comment counted once per text |
 | `effective-judgements.ts` | Filters raw judgements: moderation overrides, per-rater dedup |
 | `db.ts` | Dexie schema v9 (6 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta) |
@@ -99,7 +99,7 @@ npm run preview      # preview production build
 - `ManageStudentsDialog.tsx` — edit student list for an assignment
 - `StudentDetailsDialog.tsx` — detailed per-student scores modal
 - `results/` — Results page subcomponents:
-  - `GroupsCard.tsx` — result of a first round: three groups, no order, no grades
+  - `GroupsCard.tsx` — result of a first round: three or five groups, no order, no grades
   - `ReliabilityCard.tsx` — one status message + "Verder vergelijken" button, or "Mijn oordelen" when this rater has no useful pairs left
   - `RaterOverviewCard.tsx` — collapsible per-rater stats table with judge infit
   - `DisagreementsCard.tsx` — collapsible list of contested pairs
@@ -164,7 +164,7 @@ Two phases: (1) **bridging** to connect disconnected graph components, (2) **int
 
 A text that lags (added later) goes first: once the comparisons it needs use up all that is left, `helpfulPairs` offers only pairs with lagging or unconnected texts, so the number shown up front is the number it takes.
 
-Below an average of `GRADES_FROM` (10) an assignment with a choice that never showed grades (`gradesShown`) shows three groups and doubtful texts: no grades, rank, order or scores on screen or in any export (`ExportData.place` switches all of them). The expectation shown up front is an estimate from research (Kinnear, Jones & Davies 2025; Verhavert et al. 2019) and simulation. Keep it coarse and never promise a reliability.
+Below an average of `GRADES_FROM` (10) an assignment with a choice that never showed grades (`gradesShown`) shows groups with doubtful texts (three, or five from an average of `FIVE_FROM` (8) with at least 10 texts): no grades, rank, order or scores on screen or in any export (`ExportData.place` switches all of them). The expectation shown up front is an estimate from research (Kinnear, Jones & Davies 2025; Verhavert et al. 2019) and simulation. Keep it coarse and never promise a reliability. Five groups put just under half of the texts in the right group (41 to 54%, guessing 20%) and 80 to 92% in the right or next one; that hardly improves at 10, so 8 is a judgement, not a jump in the numbers. The class picture always uses three groups.
 
 ### Photos live on the text row
 `Text.pages` holds JPEG blobs (max 2000 px); no table or index changed, so the schema stays v9 and deleting a text deletes its photos. In JSON files each page is a `data:image/jpeg` URL. Covers are painted into the image before it is stored, so a covered name is in no back-up or shared file. "Deel met collega" leaves out `originalFilename` and sends `assignment.names` (only words already in the texts, to cover on screen); merging treats a missing file name as a match. The UI never promises anonymity.
