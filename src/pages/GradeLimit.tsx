@@ -35,7 +35,7 @@ const GradeLimit = () => {
       calculated: r.grade,
       grade: r.anchoredGrade ?? r.grade,
       exact: curve(r.theta),
-      error: gradeError(curve, r),
+      error: gradeError(curve, r, placed),
     }));
   }, [results, anchors, gradingConfig]);
   useEffect(() => {

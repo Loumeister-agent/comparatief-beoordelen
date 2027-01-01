@@ -78,9 +78,17 @@ function bandCurve(thetas: number[], fixed: { theta: number; grade: number }[], 
   };
 }
 
-/** Eén standaardfout, omgerekend naar cijfers op die plek van de lijn */
-export const gradeError = (curve: (theta: number) => number, r: { theta: number; standardError: number }) =>
-  Math.abs(curve(r.theta + r.standardError) - curve(r.theta - r.standardError)) / 2;
+/**
+ * Eén standaardfout, omgerekend naar cijfers op die plek van de lijn. Op een vlak stuk telt de helling van de hele lijn:
+ * dat vaste cijfers daar geen verschil overlaten, maakt de tekst niet zekerder.
+ */
+export function gradeError(curve: (theta: number) => number, r: { theta: number; standardError: number }, results: Placed): number {
+  const thetas = results.map((x) => x.theta);
+  const [weakest, strongest] = [Math.min(...thetas), Math.max(...thetas)];
+  const here = Math.abs(curve(r.theta + r.standardError) - curve(r.theta - r.standardError)) / 2;
+  if (strongest - weakest <= TIE_TOLERANCE) return here;
+  return Math.max(here, (Math.abs(curve(strongest) - curve(weakest)) / (strongest - weakest)) * r.standardError);
+}
 
 /**
  * Zin voor als vaste cijfers teksten die verschillen toch hetzelfde laagste of hoogste cijfer geven; anders leeg.

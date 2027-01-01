@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import GradeLimit from '@/pages/GradeLimit';
 import Results from '@/pages/Results';
 import { type AssignmentMeta, db } from '../db';
-import { calculateAnchoredGrades, sameGradeNote } from '../anchor-grading';
+import { calculateAnchoredGrades, gradeCurve, gradeError, sameGradeNote } from '../anchor-grading';
 import { bandGrading } from '../grade-band';
 
 beforeAll(() => {
@@ -129,6 +129,14 @@ it('laat een vast cijfer buiten de grenzen toe en telt wie daardoor gelijk uitko
   expect(note(10, 4.5)).toBe(' 3 teksten krijgen een 4,5. Kies een lager laagste cijfer, dan blijft er verschil.');
   expect(note(12, 9)).toBe(' 12 teksten krijgen een 9,0. Kies een hoger hoogste cijfer, dan blijft er verschil.');
   expect(note(6, 6)).toBe('');
+});
+
+it('maakt een tekst op een vlak stuk niet zekerder, en laat de veeg op een rechte lijn zoals hij was', () => {
+  const one = { theta: -2.75, standardError: 0.5 };
+  const flat = gradeCurve(class12, [{ textId: 10, grade: 4.5 }], band59);
+  expect(gradeError(flat, one, class12)).toBeCloseTo((4.5 / 5.5) * 0.5);
+  const straight = gradeCurve(class12, [{ textId: 1, grade: 8 }], { scale: 1.2, sigma: 1.5 });
+  expect(gradeError(straight, one, class12)).toBeCloseTo((1.2 / 1.5) * 0.5);
 });
 
 it('zet een onvoldoende vast onder het gekozen laagste cijfer en zegt vooraf wat er gebeurt', async () => {

@@ -89,7 +89,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
   const range = gradeRange(compared.map(r => r.anchoredGrade ?? r.grade));
   const curve = gradeCurve(compared, anchors, gradingConfig);
   const place = (r: ExportData) => hasResult(r)
-    ? <GradeSmear grade={r.anchoredGrade ?? r.grade} error={gradeError(curve, r)} range={range} />
+    ? <GradeSmear grade={r.anchoredGrade ?? r.grade} error={gradeError(curve, r, compared)} range={range} />
     : <span className="text-sm text-muted-foreground">{r.reliability}</span>;
 
   return (
