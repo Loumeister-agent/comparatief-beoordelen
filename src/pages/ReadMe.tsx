@@ -429,7 +429,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Kan ik later nog leerlingen toevoegen?</p>
-              <p className="text-sm text-muted-foreground">Ja, via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De nieuwe leerling moet dan wel voldoende keer vergeleken worden. Een cijfer of groep komt pas als de leerling half zo vaak is vergeleken als een gewone tekst in de klas, met 3 keer als hoogste eis. Voeg je er meer tegelijk toe, dan tellen vergelijkingen tussen nieuwe leerlingen pas later mee. Tot dan staat er hoeveel vergelijkingen hoogstens nog nodig zijn en telt de leerling niet mee voor de cijfers van de anderen.</p>
+              <p className="text-sm text-muted-foreground">Ja, via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De nieuwe leerling moet dan wel voldoende keer vergeleken worden. Een cijfer of groep komt pas na 3 vergelijkingen met leerlingen die al een cijfer of groep hebben, of na 2 als je gemiddeld 5 keer per tekst koos. Voeg je er meer tegelijk toe, dan is 4 keer ook genoeg als daar één zo'n vergelijking bij is. Tot dan staat er hoeveel vergelijkingen hoogstens nog nodig zijn en telt de leerling niet mee voor de cijfers van de anderen.</p>
             </div>
             <div>
               <p className="font-semibold">Waarom is een tekst nog niet genoeg vergeleken?</p>

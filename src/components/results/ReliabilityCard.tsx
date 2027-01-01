@@ -51,7 +51,7 @@ export function ReliabilityCard({ results, perText, graphConnected, allPairsJudg
   const forAll = raterCount > 1 || (own.left > 0 && own.left < left) || needsMoreRaters(results.length, raterCount, perText)
     ? ` voor alle beoordelaars samen${own.left > 0 && own.left < left ? `, waarvan ca. ${own.left} voor jou` : ""}`
     : "";
-  const guideline = comparisonAdvice(results.length, raterCount, perText);
+  const guideline = comparisonAdvice(counts, raterCount, perText);
 
   return (
     <section className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">

@@ -201,7 +201,7 @@ export function useCompareData(raterId: string, raterName: string) {
     setTotalJudgements(counted.length);
     setExpectedTotal(expected);
     setRaterCount(countRaters(counted));
-    setGuideline(comparisonAdvice(texts.length, countRaters(counted), perText));
+    setGuideline(comparisonAdvice(exposures, countRaters(counted), perText));
     setNotBackedUp(await countNotBackedUp(id));
     setHelp(whatHelps(texts, all, raterId, isReceived(id), perText, assign?.together));
 

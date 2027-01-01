@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { PerTextChoice } from "@/components/PerTextChoice";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/db";
-import { GRADES_FROM, groupsOnly, hasNoChoice, perTextOf } from "@/lib/per-text";
+import { GRADES_FROM, groupsOnly, hasNoChoice, perTextOf, workload } from "@/lib/per-text";
 import { comparisonsLeft, countPerText, getCountedJudgements } from "@/lib/reliability-status";
 
 interface PerTextDialogProps {
@@ -68,6 +68,7 @@ export function PerTextDialog({ assignmentId, open, onOpenChange, onSaved, forGr
         {done > 0 && (
           <p role="status">
             <strong>{left > 0 ? `Nog ca. ${left} te gaan.` : "Hiervoor is al genoeg vergeleken."}</strong> Er {done === 1 ? "is al 1 keuze" : `zijn al ${done} keuzes`} gemaakt.
+            {left > 0 && done + left > workload(texts, perText).total && " Dat is samen iets meer dan hierboven staat, omdat sommige teksten nog achterlopen."}
           </p>
         )}
         {older !== null && perText !== older && (

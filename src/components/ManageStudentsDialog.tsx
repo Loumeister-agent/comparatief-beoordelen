@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,12 +30,20 @@ export function ManageStudentsDialog({
   const [students, setStudents] = useState<Text[]>([]);
   const [newStudentName, setNewStudentName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(''); // in het venster: een losse melding ligt over de knop Sluiten
+  const lastRow = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setDone('');
     if (open && assignmentId) {
       loadStudents();
     }
   }, [open, assignmentId]);
+
+  // De nieuwe leerling komt onderaan de lijst: breng die in beeld
+  useEffect(() => {
+    if (done.endsWith('toegevoegd.')) lastRow.current?.scrollIntoView({ block: 'nearest' });
+  }, [done, students]);
 
   const loadStudents = async () => {
     if (!assignmentId) return;
@@ -62,13 +70,9 @@ export function ManageStudentsDialog({
         createdAt: new Date()
       });
 
-      toast({
-        title: 'Leerling toegevoegd',
-        description: `${newStudentName.trim()} is toegevoegd`
-      });
-
       setNewStudentName('');
       await loadStudents();
+      setDone(`${newStudentName.trim()} is toegevoegd.`);
       onUpdate();
     } catch (error) {
       console.error('Add student error:', error);
@@ -103,12 +107,8 @@ export function ManageStudentsDialog({
       // Verwijder de tekst zelf
       await db.texts.delete(student.id!);
 
-      toast({
-        title: 'Leerling verwijderd',
-        description: `${student.anonymizedName} is verwijderd`
-      });
-
       await loadStudents();
+      setDone(`${student.anonymizedName} is verwijderd.`);
       onUpdate();
     } catch (error) {
       console.error('Delete student error:', error);
@@ -154,6 +154,7 @@ export function ManageStudentsDialog({
                 Toevoegen
               </Button>
             </div>
+            <p role="status" className="min-h-5 text-sm [overflow-wrap:anywhere]">{done}</p>
           </div>
 
           {/* Lijst van leerlingen */}
@@ -166,9 +167,10 @@ export function ManageStudentsDialog({
                 </p>
               ) : (
                 <div className="space-y-2">
-                  {students.map((student) => (
+                  {students.map((student, i) => (
                     <div
                       key={student.id}
+                      ref={i === students.length - 1 ? lastRow : undefined}
                       className="flex items-center justify-between p-2 hover:bg-muted rounded-lg"
                     >
                       <div className="flex-1">

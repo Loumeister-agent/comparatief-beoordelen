@@ -435,6 +435,11 @@ describe('eindoordeel van een collega en de telling na samenvoegen', () => {
   const file = (list: object[]) =>
     new File([JSON.stringify({ assignment: { ...assignment, title: 'Eindoordeel' }, texts, judgements: list })], 'x.json');
 
+  it('telt een teruggezette opdracht zoals de kaart op het startscherm, zonder herziene keuzes', async () => {
+    const backup = [vote('een', 1, 2, 'A', 1), vote('een', 1, 2, 'B', 2), vote('een', 2, 3, 'A', 3), vote('een', 2, 3, 'B', 4, true)];
+    expect(await importDataset(file(backup))).toMatchObject({ isNew: true, newJudgements: 4, comparisons: 2 });
+  });
+
   it('meldt een vervangen eindoordeel en wat niet meetelt', async () => {
     await importDataset(file([vote('een', 1, 2, 'A', 1), vote('een', 1, 2, 'A', 2, true)]));
     // Zelfde keuze, andersom opgeslagen: niets vervangen

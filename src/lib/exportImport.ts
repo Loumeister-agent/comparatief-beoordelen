@@ -4,6 +4,7 @@ import { pairKey } from './utils';
 import { saveAssignmentMeta } from './assignment-meta';
 import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
+import { getCountedJudgements } from './reliability-status';
 import { ADDED_BY_HAND } from './constants';
 import { coverNames, knownNames } from './known-names';
 import { fromDataUrl, toDataUrl } from './photos';
@@ -148,6 +149,8 @@ const CHANGED_MEANWHILE = 'De opdracht is intussen gewijzigd of verwijderd. Open
 export async function importDataset(file: File, into?: number): Promise<{
   newTexts: number;
   newJudgements: number;
+  /** Alle vergelijkingen die de opdracht nu heeft, geteld zoals op het startscherm. */
+  comparisons: number;
   /** Oordelen die er al stonden zonder opmerking (uit een link) en die nu hun opmerking krijgen. */
   newComments: number;
   assignmentTitle: string;
@@ -371,6 +374,7 @@ export async function importDataset(file: File, into?: number): Promise<{
             sameName: { pairs: clashes.length, names: [...new Set(clashes.map(([, name]) => name))] },
             newTexts: newTextsCount,
             newJudgements: newJudgementsCount,
+            comparisons: getCountedJudgements(allJudgements).length,
             newComments,
             assignmentTitle: assignment.title,
             assignmentId,

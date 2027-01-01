@@ -144,9 +144,14 @@ export function whatHelps(texts: Text[], all: Judgement[], raterId: string, rece
   return { text: `Laat ${others.length > 0 ? "nog" : "ook"} een collega meebeoordelen.`, button: "Deel met collega" };
 }
 
-/** Het doel in gewone taal: totaal, aantal per persoon en of er collega's bij moeten */
-export function comparisonAdvice(texts: number, raters: number, perText: number): string {
-  const { total, raters: needed, each } = workload(texts, perText);
+/**
+ * Het doel in gewone taal: totaal, aantal per persoon en of er collega's bij moeten. Het totaal is wat er al is plus wat er
+ * nog bij moet, net als op de tellers: met later toegevoegde teksten is dat meer dan het gemiddelde vraagt.
+ */
+export function comparisonAdvice(counts: number[], raters: number, perText: number): string {
+  const texts = counts.length;
+  const { raters: needed, each } = workload(texts, perText);
+  const total = Math.ceil(sum(counts) / 2) + comparisonsLeft(counts, perText);
   const goal = `Doel: elke tekst gemiddeld ${perText} keer vergelijken.`;
   if (needsMoreRaters(texts, raters, perText)) {
     return `${goal} Met ${texts} teksten zijn daar minstens ${needed} beoordelaars voor nodig, ieder ca. ${each} ${each === 1 ? "vergelijking" : "vergelijkingen"}.`;
