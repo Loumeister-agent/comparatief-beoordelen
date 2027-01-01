@@ -36,7 +36,7 @@ npm run preview      # preview production build
 | Route | Page | Purpose |
 |-------|------|---------|
 | `/` | Dashboard | List assignments, quick actions |
-| `/upload` | Upload | Create assignment, add texts |
+| `/upload` | Upload | Create assignment, add texts; offers the latest `afspraak` as learning goal (never over a typed one) |
 | `/upload/:assignmentId` | Upload | Add files to an existing assignment, numbered after the last text (from "Leerlingbeheer") |
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
