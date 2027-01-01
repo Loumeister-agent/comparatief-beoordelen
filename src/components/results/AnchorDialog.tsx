@@ -65,7 +65,7 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
                 autoFocus
               />
               <span className="text-sm text-muted-foreground">
-                {target.currentGrade == null ? "(nog niet vergeleken)" : `(berekend: ${formatGrade(target.currentGrade)})`}
+                {target.currentGrade == null ? "(nog geen cijfer berekend)" : `(berekend: ${formatGrade(target.currentGrade)})`}
               </span>
             </div>
             <div className="flex justify-between">

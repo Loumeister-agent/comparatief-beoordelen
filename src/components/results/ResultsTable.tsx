@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Eye, EyeOff, ArrowUpDown, ArrowUp, ArrowDown, Lock, MessageSquare, HelpCircle, Pencil, Search } from "lucide-react";
-import { type ExportData, isCompared } from "@/lib/export";
+import { type ExportData, hasResult } from "@/lib/export";
 import type { Anchor as AnchorType } from "@/lib/db";
 import type { SplitHalfResult } from "@/lib/split-half";
 import { fitAnchors } from "@/lib/anchor-grading";
@@ -70,12 +70,12 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
       const comparison = a.anonymizedName.localeCompare(b.anonymizedName, 'nl');
       return sortDirection === 'asc' ? comparison : -comparison;
     }
-    if (!isCompared(a) || !isCompared(b)) return Number(isCompared(b)) - Number(isCompared(a)); // altijd onderaan
+    if (!hasResult(a) || !hasResult(b)) return Number(hasResult(b)) - Number(hasResult(a)); // altijd onderaan
     const comparison = a.rank - b.rank;
     return sortDirection === 'asc' ? comparison : -comparison;
   });
 
-  const hasAnchors = results.some(r => isCompared(r) && anchors.some(a => a.textId === r.textId));
+  const hasAnchors = results.some(r => hasResult(r) && anchors.some(a => a.textId === r.textId));
 
   // Geldt voor alle teksten hetzelfde, dan één melding in plaats van een kolom vol herhaling
   const reliableOf = (r: ExportData) => RELIABLE_SHORT[r.reliability] ?? 'Nog niet';
@@ -83,14 +83,14 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
   const groupDone = results.every(r => r.reliability === "Vaak genoeg vergeleken");
 
   // Dezelfde lijn als boven de tabel; de veeg is één standaardfout naar elke kant, omgerekend naar cijfers
-  const compared = results.filter(isCompared);
+  const compared = results.filter(hasResult);
   const range = gradeRange(compared.map(r => r.anchoredGrade ?? r.grade));
   const slope = Math.abs(
     fitAnchors(compared.map(r => ({ textId: r.textId!, theta: r.theta })), anchors, gradingConfig)?.b
       ?? gradingConfig.scale / gradingConfig.sigma,
   );
   const place = (r: ExportData) => {
-    if (!isCompared(r)) return <span className="text-sm text-muted-foreground">Nog niet vergeleken</span>;
+    if (!hasResult(r)) return <span className="text-sm text-muted-foreground">{r.reliability}</span>;
     const grade = r.anchoredGrade ?? r.grade;
     const from = gradePosition(grade - slope * r.standardError, range);
     const to = gradePosition(grade + slope * r.standardError, range);
@@ -248,9 +248,9 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
                       <span className={`font-extrabold text-xl lining-nums tabular-nums ${hasAnchors ? 'text-muted-foreground' : ''}`}>
-                        {isCompared(r) ? formatGrade(r.grade) : '–'}
+                        {hasResult(r) ? formatGrade(r.grade) : '–'}
                       </span>
-                      {(isCompared(r) || isAnchor) && <button
+                      {(hasResult(r) || isAnchor) && <button
                         type="button"
                         className={`p-2 rounded hover:bg-muted transition-colors no-print ${isAnchor ? 'text-primary' : 'text-muted-foreground'}`}
                         title={isAnchor ? 'Vast cijfer aanpassen' : 'Cijfer vastzetten'}

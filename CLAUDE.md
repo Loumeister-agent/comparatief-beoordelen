@@ -162,8 +162,8 @@ Below an average of `GRADES_FROM` (10) an assignment with a choice that never sh
 ### Grading is norm-referenced
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.
 
-### A text without comparisons has no result
-`use-results-data.ts` fits only the texts that were compared. The others would sit at the average, get the base grade and shift everyone else's grade. They stay in `results` with `judgementCount: 0` and no rank, label, grade or score; check `isCompared()` (`export.ts`) before using those fields. Screen and exports say "Nog niet vergeleken".
+### A text with too few comparisons has no result
+`neededForGrade()` (`reliability-status.ts`): half as many comparisons as the median text in the assignment, at most 3. It is relative on purpose: a fixed 3 would take grades away from interim results and small groups where everyone has few. In simulated ordinary runs it holds back a text in 0 to 0.5% of the interim states and never at the end. Texts below it are left out of the fit in `use-results-data.ts`, together with their judgements, so they do not shift anyone else's grade. They stay in `results` without rank, label, grade or score; check `hasResult()` (`export.ts`) before using those fields. Screen and exports say how many comparisons are still needed.
 
 ### Labels follow the shown grade
 `gradeLabels()` in `grade-label.ts` compares the shown grade (calibrated if there are fixed grades, after rounding) with the shown average: above is Bovengemiddeld, at or below is Gemiddeld, and 1.28 standard deviations away (the outer 10% of a normal distribution; the deviation counts as at least 0.5) is Topgroep or Ondergemiddeld. So one grade never gets two labels, and nothing below the average is called Bovengemiddeld. Texts with an equal outcome share one rank (1, 2, 2, 4).

@@ -7,7 +7,7 @@ import { calculateBradleyTerry } from '../bradley-terry';
 import type { Judgement, Text } from '../db';
 import { isConnected } from '../graph';
 import {
-  comparisonAdvice, comparisonLabel, comparisonsLeft, countPerText, countRaters, getCountedJudgements, getProgress, getReliabilityStatus, needsMoreRaters, whatHelps,
+  comparisonAdvice, comparisonLabel, comparisonsLeft, countPerText, countRaters, getCountedJudgements, getProgress, getReliabilityStatus, neededForGrade, neededLabel, needsMoreRaters, whatHelps,
 } from '../reliability-status';
 import { suggestedPerText } from '../per-text';
 import { pairKey } from '../utils';
@@ -217,6 +217,17 @@ describe('paarkeuze', () => {
       expect(isConnected(texts, all)).toBe(true);
       expect(comparisonsLeft(counts, perText)).toBeLessThanOrEqual(n === 6 ? 1 : 0);
       expect(counts.reduce((x, y) => x + y, 0) / n).toBeLessThan(perText + 1);
+    }
+  });
+
+  it('houdt alleen een tekst achter die veel minder is vergeleken dan de rest', () => {
+    const late = (n: number, count: number, p: number) => neededForGrade([...times(n, count), 0], p);
+    expect([late(12, 10, 10), late(12, 7, 7), late(6, 5, 5), late(3, 2, 2), late(2, 9, 20)]).toEqual([3, 3, 2, 1, 2]);
+    expect([neededLabel(0, 3), neededLabel(2, 3)]).toEqual(['Nog 3 vergelijkingen nodig', 'Nog 1 vergelijking nodig']);
+    // Wie klaar is houdt iedereen, ook een kleine groep, een solodocent en een ronde van 20
+    for (const [n, perText] of [[2, 1], [3, 2], [4, 3], [6, 5], [12, 7], [12, 10], [20, 10], [25, 20]]) {
+      const { counts } = judge(n, ['sam'], [], Infinity, perText);
+      expect(Math.min(...counts)).toBeGreaterThanOrEqual(neededForGrade(counts, perText));
     }
   });
 });

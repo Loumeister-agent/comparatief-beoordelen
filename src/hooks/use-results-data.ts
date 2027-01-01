@@ -17,8 +17,8 @@ import { isConnected } from "@/lib/graph";
 import { byGroup, placeInGroups } from "@/lib/groups";
 import { keepGrades } from "@/lib/keep-grades";
 import { groupsOnly, perTextOf, ratersPlanned } from "@/lib/per-text";
-import { comparisonLabel, countRaters, getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
-import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF, isCompared } from "@/lib/export";
+import { comparisonLabel, countRaters, getProgress, getReliabilityStatus, neededForGrade, neededLabel, whatHelps } from "@/lib/reliability-status";
+import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF, hasResult } from "@/lib/export";
 import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
 import { currentName, raterIdFor } from "@/lib/rater-id";
 import { isReceived } from "@/lib/shared-file";
@@ -111,23 +111,26 @@ export function useResultsData() {
       setAnchors(loadedAnchors);
 
       // BT fit
-      // Een tekst zonder vergelijkingen telt niet mee: die zou een 7 krijgen en de cijfers van de anderen verschuiven
-      const compared = texts.filter(t => judgements.some(j => j.textAId === t.id || j.textBId === t.id));
-      const bt = calculateBradleyTerry(compared, judgements, 0.1, grading);
+      const raterId = raterIdFor(currentName(id));
+      const perText = perTextOf(assign, texts.length);
+      const { counted, counts, open, expected, shareDone } = getProgress(texts, allJudgements, raterId, perText, ratersPlanned(assign, texts.length));
+      // Een tekst die nog te weinig is vergeleken telt niet mee: die zou een cijfer uit het niets krijgen en dat van anderen verschuiven
+      const needed = neededForGrade(counts, perText);
+      const enough = new Set(texts.filter((_, i) => counts[i] >= needed).map(t => t.id!));
+      const between = judgements.filter(j => enough.has(j.textAId) && enough.has(j.textBId));
+      const placed = texts.filter(t => between.some(j => j.textAId === t.id || j.textBId === t.id));
+      const bt = calculateBradleyTerry(placed, between, 0.1, grading);
 
       // Rater analysis
       const ownAndFinal = [...getOwnJudgements(allJudgements), ...judgements.filter(j => j.isFinal)];
-      const analysis = analyzeRaters(ownAndFinal, texts, new Map(bt.map(r => [r.textId, r.theta])));
+      const analysis = analyzeRaters(ownAndFinal, texts, new Map(calculateBradleyTerry(texts, judgements, 0.1).map(r => [r.textId, r.theta])));
       // In de oefening is "Voorbeeld" geen collega om je keuzes mee te vergelijken
       setRaterAnalysis(analysis.uniqueRaterCount > 1 && !assign.practice ? analysis : null);
 
       // PLAN-13: Split-half reliability
-      setSplitHalf(calculateSplitHalfReliability(compared, judgements, 20, 0.1));
+      setSplitHalf(calculateSplitHalfReliability(placed, between, 20, 0.1));
 
       // Count judgements + aggregate comments/feedback per text
-      const raterId = raterIdFor(currentName(id));
-      const perText = perTextOf(assign, texts.length);
-      const { counted, counts, open, expected, shareDone } = getProgress(texts, allJudgements, raterId, perText, ratersPlanned(assign, texts.length));
       setRaterCount(countRaters(counted));
       setOwn({
         canContinue: open.length > 0,
@@ -216,10 +219,10 @@ export function useResultsData() {
         };
       });
 
-      const waiting: ExportData[] = texts.filter(t => !compared.includes(t)).map(t => ({
+      const waiting: ExportData[] = texts.flatMap((t, i) => placed.includes(t) ? [] : [{
         textId: t.id!, originalFilename: t.originalFilename, anonymizedName: t.anonymizedName,
-        reliability: comparisonLabel(0, false, perText), judgementCount: 0,
-      }));
+        reliability: neededLabel(counts[i], needed), judgementCount: counts[i], comments: commentsMap.get(t.id!)?.join(' | '),
+      }]);
       setResults([...(places ? byGroup(exportData) : exportData), ...waiting]);
 
       // Persist scores
@@ -258,9 +261,9 @@ export function useResultsData() {
     await saveAssignmentMeta(assignment.id, { anchors: newAnchors });
     setAnchors(newAnchors);
     // De uitleg staat boven de tabel, bij een lange lijst dus buiten beeld
-    if (findAnchorConflict(results.filter(isCompared), newAnchors)) {
+    if (findAnchorConflict(results.filter(hasResult), newAnchors)) {
       toast({ title: "Vaste cijfers gaan tegen de rangorde in", description: "Boven de tabel lees je om welke teksten het gaat.", variant: "destructive" });
-    } else if (findFlatAnchors(results.filter(isCompared), newAnchors)) {
+    } else if (findFlatAnchors(results.filter(hasResult), newAnchors)) {
       toast({ title: "Iedereen krijgt hetzelfde geijkte cijfer", description: "Boven de tabel lees je hoe dat komt.", variant: "destructive" });
     }
     loadResults();
@@ -313,7 +316,7 @@ export function useResultsData() {
 
   const handleExportFeedback = useCallback((showGrades: boolean) => {
     if (!assignment) return;
-    const students: StudentFeedback[] = results.filter(isCompared).map(r => ({
+    const students: StudentFeedback[] = results.map(r => ({
       anonymizedName: r.anonymizedName,
       originalFilename: r.originalFilename,
       grade: r.grade,

@@ -1,6 +1,6 @@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { isCompared, type ExportData } from "@/lib/export";
+import { hasResult, type ExportData } from "@/lib/export";
 import { gradePosition, gradeRange, shortName, stackLevels } from "@/lib/grade-line";
 import { formatGrade } from "@/lib/utils";
 
@@ -14,7 +14,7 @@ const MAX_HEIGHT = 340; // px; daarboven schuiven de bladen als een stapel over 
 /** Elke tekst als blad op zijn plek tussen de cijfers, zodat je gaten en groepjes ziet. */
 export function GradeLine({ results: all, onSelectStudent }: GradeLineProps) {
   const isMobile = useIsMobile();
-  const results = all.filter(isCompared);
+  const results = all.filter(hasResult);
   if (results.length < 3) return null;
 
   const gradeOf = (r: ExportData) => r.anchoredGrade ?? r.grade;
