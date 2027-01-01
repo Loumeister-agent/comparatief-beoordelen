@@ -11,8 +11,7 @@ import { HeaderNav } from "@/components/HeaderNav";
 import { hasBody, TextBody } from "@/components/compare/TextCard";
 import { useAssignmentData, type AssignmentData } from "@/hooks/use-assignment-data";
 import { useToast } from "@/hooks/use-toast";
-import { EmptyBoard } from "@/pages/Board";
-import { boardNames, coverOnBoard, forBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, refTo, setBoardOpen, shuffle, type BoardText } from "@/lib/board";
+import { boardNames, coverOnBoard, forBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, refTo, shuffle, type BoardText } from "@/lib/board";
 import type { Example } from "@/lib/db";
 import { getExamples } from "@/lib/examples";
 import { PRACTICE_TEXTS } from "@/lib/practice";
@@ -29,17 +28,6 @@ const Loading = () => (
 /** /les/:assignmentId vanuit het klasbeeld, /les vanuit de voorbeeldmap */
 const Lesson = () => {
   const { assignmentId } = useParams();
-  const { pathname } = useLocation();
-  const back = useNavigationType() === "POP";
-  // Ook wie na de klas als jury terugbladert, heeft de beamer misschien nog aan
-  const [fromBoard, setFromBoard] = useState(() => { const b = readBoard(); return !!b?.open && (b.from === pathname || (back && b.from === "/jury")); });
-  if (fromBoard) return (
-    <EmptyBoard
-      text="Zet eerst de beamer uit of op pauze: op de volgende pagina kunnen namen staan."
-      action="Terug naar je voorbereiding"
-      onLeave={() => { setBoardOpen(false); setFromBoard(false); }}
-    />
-  );
   return assignmentId ? <FromAssignment key={assignmentId} id={assignmentId} /> : <Prepare />;
 };
 

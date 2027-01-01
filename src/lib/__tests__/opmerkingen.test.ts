@@ -9,6 +9,9 @@ import { GradingSettingsDialog } from '@/components/GradingSettingsDialog';
 import Compare from '@/pages/Compare';
 import { db, type Judgement } from '../db';
 
+// Niet echt op het krulletje wachten: op een volle server liep de eerste test daardoor tegen de tijdslimiet
+vi.mock('@/lib/constants', async (original) => ({ ...await original<typeof import('../constants')>(), MARK_MS: 0 }));
+
 const date = new Date(2025, 0, 1);
 const setup = async (count: number, judgements: Partial<Judgement>[] = []) => {
   await db.assignments.add({ id: 1, title: 'Verzonnen opdracht', genre: 'Betoog', createdAt: date, updatedAt: date });
@@ -20,7 +23,9 @@ const setup = async (count: number, judgements: Partial<Judgement>[] = []) => {
     createElement(Routes, null, createElement(Route, { path: '/compare/:assignmentId', element: createElement(Compare) }))));
   await ready();
 };
-const ready = () => waitFor(() => expect(screen.getAllByRole('button', { name: /is beter/ })[0]).toHaveProperty('disabled', false));
+// Op tekst zoeken: op rol rekent jsdom bij elke poging de stijl van de hele pagina door
+const ready = () => waitFor(() => expect(screen.getAllByText(/^Tekst \d is beter$/)[0].closest('button')).toHaveProperty('disabled', false));
+const undoButton = () => screen.queryByText('Ongedaan maken')?.closest('button');
 const fields = () => screen.getAllByLabelText(/^Opmerking bij/) as HTMLTextAreaElement[];
 const names = () => fields().map(f => f.id);
 const type = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
@@ -30,9 +35,9 @@ const choose = async (key = 'a') => {
   await waitFor(async () => expect(await db.judgements.count()).toBe(before + 1));
 };
 const undo = async () => {
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Ongedaan maken' })).toHaveProperty('disabled', false));
-  fireEvent.click(screen.getByRole('button', { name: 'Ongedaan maken' }));
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Ongedaan maken' })).toBeNull());
+  await waitFor(() => expect(undoButton()).toHaveProperty('disabled', false));
+  fireEvent.click(undoButton()!);
+  await waitFor(() => expect(undoButton()).toBeUndefined());
   await ready();
 };
 const revise = async () => {
