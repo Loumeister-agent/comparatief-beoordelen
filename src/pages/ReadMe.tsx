@@ -303,6 +303,13 @@ const ReadMe = () => {
                 Wil je een tekst vaker gebruiken? Kies bij <strong>Laat zien in de klas</strong> voor <strong>Bewaar als voorbeeld</strong> en schrijf op waarom hij leerzaam is. De app bewaart een kopie met afgedekte namen, die blijft staan als je de opdracht verwijdert. Voor werk van een leerling vink je aan dat die het goed vindt. In je <Link to="/voorbeelden" className="underline">voorbeeldmap</Link> voeg je ook eigen teksten toe. De map zit niet in de back-up van een opdracht: maak er met <strong>Bewaar als bestand</strong> een eigen bestand van.
               </p>
             </div>
+
+            <div>
+              <h4 className="font-semibold mb-2">De klas als jury</h4>
+              <p className="text-muted-foreground">
+                Met <Link to="/jury" className="underline">De klas als jury</Link> zet je twee verzonnen teksten op het bord. De klas stemt met handopsteken, legt een verschil uit en maakt één zin sterker. Je hebt er geen opdracht voor nodig en de app bewaart er niets van. Een goed antwoord is er niet: het gaat om de uitleg.
+              </p>
+            </div>
           </CardContent>
         </Card>
 

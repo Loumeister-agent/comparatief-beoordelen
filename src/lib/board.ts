@@ -1,6 +1,7 @@
 // Het bord: wat de klas te zien krijgt. Alleen een lespunt, een vraag en teksten als A, B en C; nooit een naam, cijfer, rang of groep.
 import { db, type Text } from "./db";
 import { coverNames, coverStudents, knownNames, ORDINARY } from "./known-names";
+import { PRACTICE_TEXTS } from "./practice";
 
 export type BoardText = Pick<Text, "content" | "contentHtml" | "pages">;
 
@@ -9,8 +10,9 @@ export interface BoardChoice {
   from: string; // de pagina waar de docent het bord klaarzette
   point?: string;
   question?: string;
+  more?: string[]; // vragen die daarna komen
   assignmentId?: number;
-  texts: string[]; // in de volgorde op het bord: refTo.text of refTo.example
+  texts: string[]; // in de volgorde op het bord, zie refTo
   saved?: string; // het lespunt bij de opdracht op dat moment; is dat intussen anders, dan geldt het nieuwe
   open?: boolean; // het bord stond net aan: de voorbereiding begint dan met een leeg scherm
 }
@@ -18,7 +20,7 @@ export interface BoardChoice {
 export const MAX_ON_BOARD = 3;
 export const LETTERS = ["A", "B", "C"];
 
-export const refTo = { text: (id: number) => `tekst:${id}`, example: (key: string) => `voorbeeld:${key}` };
+export const refTo = { text: (id: number) => `tekst:${id}`, example: (key: string) => `voorbeeld:${key}`, invented: (index: number) => `verzonnen:${index}` };
 
 const KEY = "bord";
 
@@ -47,9 +49,6 @@ export function readBoard(): BoardChoice | null {
 /** all: woorden uit de bestandsnamen en de namenlijst; words: welke daarvan in de teksten ook een gewoon woord zijn */
 export interface BoardNames { all: Set<string>; words: Set<string> }
 
-/** Een voorbeeld is bij het bewaren al afgedekt */
-const NO_NAMES: BoardNames = { all: new Set(), words: new Set() };
-
 export function boardNames(texts: Text[], shared?: string[]): BoardNames {
   const sure = knownNames(texts, shared);
   const all = [...knownNames(texts.map((t) => ({ ...t, content: "" })), shared)];
@@ -70,7 +69,7 @@ export const coverOnBoard = (text: string, { all, words }: BoardNames) => coverS
  * Alleen de inhoud, strenger afgedekt dan bij het vergelijken: ook "groetjes noor", want de klas kijkt mee.
  * Zonder links en omschrijvingen: daar kan een mailadres in staan, en een klik zou het bord verlaten.
  */
-export function forBoard({ content, contentHtml, pages }: BoardText, { all, words }: BoardNames = NO_NAMES): BoardText {
+export function forBoard({ content, contentHtml, pages }: BoardText, { all, words }: BoardNames): BoardText {
   const cover = (text: string) => coverNames(text.replace(/\S+@\S+\.\p{L}+/gu, "[mailadres]"), all, true, words);
   if (!contentHtml) return { content: cover(content), pages };
   const { body } = new DOMParser().parseFromString(contentHtml, "text/html");
@@ -91,7 +90,9 @@ export async function loadBoardTexts({ assignmentId, texts: refs }: BoardChoice)
   const texts = assignmentId ? await db.texts.where("assignmentId").equals(assignmentId).toArray() : [];
   const names = boardNames(texts, assignmentId ? (await db.assignments.get(assignmentId))?.names : undefined);
   const found = await Promise.all(refs.map(async (ref) =>
-    texts.find((t) => refTo.text(t.id!) === ref) ?? (ref.startsWith(refTo.example("")) ? db.examples.get(ref.slice(refTo.example("").length)) : undefined)));
+    texts.find((t) => refTo.text(t.id!) === ref) ?? (ref.startsWith(refTo.example("")) ? db.examples.get(ref.slice(refTo.example("").length)) : undefined)
+    // Uit de app zelf en niet uit een oefenopdracht: die kan een docent hebben aangepast
+    ?? PRACTICE_TEXTS.find((_, i) => refTo.invented(i) === ref)));
   return found.flatMap((text) => text ? forBoard(text, names) : []);
 }
 

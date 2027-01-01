@@ -1,6 +1,8 @@
+import { useDarkMode } from "@/hooks/use-dark-mode";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useLayoutEffect } from "react";
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 import Upload from "./pages/Upload";
 import Compare from "./pages/Compare";
@@ -9,6 +11,7 @@ import Discuss from "./pages/Discuss";
 import ClassPicture from "./pages/ClassPicture";
 import Lesson from "./pages/Lesson";
 import Examples from "./pages/Examples";
+import Jury from "./pages/Jury";
 import Board from "./pages/Board";
 import ReadMe from "./pages/ReadMe";
 import NotFound from "./pages/NotFound";
@@ -16,10 +19,22 @@ import NotFound from "./pages/NotFound";
 // GitHub Pages serves from /comparatief-beoordelen/; dev server uses root
 const basename = import.meta.env.PROD ? "/comparatief-beoordelen" : "";
 
+/** Een nieuwe pagina begint bovenaan; bij teruggaan zet de browser je waar je was */
+const ScrollToTop = () => {
+  useDarkMode(); // hier, want het bord heeft geen kop en ververst anders in het licht
+  const { pathname } = useLocation();
+  const back = useNavigationType() === "POP";
+  // Alleen bij een ander adres: het sluiten van een link met keuzes laat de pagina staan
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (!back) window.scrollTo(0, 0); }, [pathname]);
+  return null;
+};
+
 const App = () => (
   <TooltipProvider>
     <Toaster />
     <BrowserRouter basename={basename}>
+      <ScrollToTop />
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/upload" element={<Upload />} />
@@ -31,6 +46,7 @@ const App = () => (
         <Route path="/voorbeelden" element={<Examples />} />
         <Route path="/les" element={<Lesson />} />
         <Route path="/les/:assignmentId" element={<Lesson />} />
+        <Route path="/jury" element={<Jury />} />
         <Route path="/bord" element={<Board />} />
         <Route path="/readme" element={<ReadMe />} />
         <Route path="*" element={<NotFound />} />

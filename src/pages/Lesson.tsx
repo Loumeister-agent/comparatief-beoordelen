@@ -1,6 +1,6 @@
 // Voorbereiding van het bord: de docent kiest een lespunt, een vraag en twee of drie teksten. Alles mag leeg blijven.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import { ArrowLeft, BookmarkPlus, Presentation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -30,7 +30,9 @@ const Loading = () => (
 const Lesson = () => {
   const { assignmentId } = useParams();
   const { pathname } = useLocation();
-  const [fromBoard, setFromBoard] = useState(() => { const b = readBoard(); return !!b?.open && b.from === pathname; });
+  const back = useNavigationType() === "POP";
+  // Ook wie na de klas als jury terugbladert, heeft de beamer misschien nog aan
+  const [fromBoard, setFromBoard] = useState(() => { const b = readBoard(); return !!b?.open && (b.from === pathname || (back && b.from === "/jury")); });
   if (fromBoard) return (
     <EmptyBoard
       text="Zet eerst de beamer uit of op pauze: op de volgende pagina kunnen namen staan."
@@ -163,6 +165,9 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
                 </div>
               </fieldset>
             )}
+            <p className="text-sm">
+              Liever geen werk van leerlingen? Zet twee verzonnen teksten op het bord met <Link to="/jury" className="font-semibold underline underline-offset-4">De klas als jury</Link>.
+            </p>
           </div>
 
           {chosen.length > 0 && (
