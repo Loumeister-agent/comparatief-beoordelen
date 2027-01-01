@@ -163,6 +163,17 @@ it('zet voor de jury twee verzonnen teksten op het bord, met drie vragen na elka
   expect(await db.judgements.count()).toBe(0);
 });
 
+it('toont ook een leeg scherm als de docent na de jury terugbladert', async () => {
+  const router = open('/les/1');
+  await click('link', 'De klas als jury');
+  await click('button', 'Toon op het bord');
+  await click('button', 'Sluit bord');
+  await screen.findByText(/Een goed antwoord is er niet/);
+  await act(() => router.navigate(-1));
+  await screen.findByText(/Zet eerst de beamer uit/);
+  expect(document.body.textContent).not.toMatch(NAMES);
+});
+
 it('zet elke tekst even vaak op elke plek', () => {
   const first = Array.from({ length: 3000 }, () => shuffle(['a', 'b', 'c'])[0]);
   for (const x of ['a', 'b', 'c']) expect(first.filter(f => f === x).length / 3000).toBeCloseTo(1 / 3, 1);

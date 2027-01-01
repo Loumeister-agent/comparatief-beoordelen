@@ -32,7 +32,7 @@ Elk onderdeel heeft één plan met wat de docent merkt, waarom, waar het in de c
 | [Methoderapport](docs/plannen/methoderapport.md) (PLAN-29) | Eén bladzijde over hoe de uitslag tot stand kwam | – |
 | [Oud en nieuw](docs/plannen/oud-en-nieuw.md) (PLAN-31) | Is de herschreven versie beter? | Liefst eerst Nu herschrijven |
 | [Vooraf afstemmen](docs/plannen/beoordelaars-afstemmen.md) (PLAN-21) | De sectie vergelijkt eerst samen voorbeelden | – |
-| [Jury met telling](docs/plannen/jury-met-codes.md) (PLAN-33) | Leerlingen kiezen op hun eigen apparaat | – |
+| [Jury met telling](docs/plannen/jury-met-codes.md) (PLAN-33) | Leerlingen kiezen op hun eigen apparaat | De klas als jury eerst in een klas geprobeerd |
 | [Passage aanwijzen](docs/plannen/passage-aanwijzen.md) (PLAN-34) | Een opmerking bij een zin uit de tekst | – |
 | [Opmerkingen inspreken](docs/plannen/opmerkingen-inspreken.md) (PLAN-35) | Praten in plaats van typen | Nederlandse spraakherkenning op het apparaat |
 

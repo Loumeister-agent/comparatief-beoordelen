@@ -30,7 +30,9 @@ const Loading = () => (
 const Lesson = () => {
   const { assignmentId } = useParams();
   const { pathname } = useLocation();
-  const [fromBoard, setFromBoard] = useState(() => { const b = readBoard(); return !!b?.open && b.from === pathname; });
+  const back = useNavigationType() === "POP";
+  // Ook wie na de klas als jury terugbladert, heeft de beamer misschien nog aan
+  const [fromBoard, setFromBoard] = useState(() => { const b = readBoard(); return !!b?.open && (b.from === pathname || (back && b.from === "/jury")); });
   if (fromBoard) return (
     <EmptyBoard
       text="Zet eerst de beamer uit of op pauze: op de volgende pagina kunnen namen staan."

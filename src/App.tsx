@@ -22,7 +22,9 @@ const basename = import.meta.env.PROD ? "/comparatief-beoordelen" : "";
 const ScrollToTop = () => {
   const { pathname } = useLocation();
   const back = useNavigationType() === "POP";
-  useLayoutEffect(() => { if (!back) window.scrollTo(0, 0); }, [pathname, back]);
+  // Alleen bij een ander adres: het sluiten van een link met keuzes laat de pagina staan
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (!back) window.scrollTo(0, 0); }, [pathname]);
   return null;
 };
 

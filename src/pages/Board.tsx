@@ -1,4 +1,4 @@
-// Het bord voor de klas: wat de docent in Lesson.tsx klaarzette. Sluiten of teruggaan leidt daar eerst naar een leeg scherm.
+// Het bord voor de klas: wat de docent in Lesson.tsx of Jury.tsx klaarzette. In Lesson staan namen: wie daar terugkomt, ziet eerst een leeg scherm.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AArrowDown, AArrowUp, ArrowLeft, ArrowRight, Maximize, Printer, X } from "lucide-react";
@@ -101,7 +101,7 @@ const Board = () => {
         </div>
       )}
 
-      <div className="no-print flex justify-end gap-1 text-muted-foreground max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:bg-desk max-lg:px-4 max-lg:py-1">
+      <div className="no-print flex flex-wrap justify-end gap-1 text-muted-foreground max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:bg-desk max-lg:px-4 max-lg:py-1">
         {questions.length > 1 && (
           <div className="mr-auto flex gap-1">
             <Button variant="outline" size="icon" onClick={() => go(step - 1)} disabled={step === 0} aria-label="Vorige vraag" title="Vorige vraag" className="text-foreground"><ArrowLeft /></Button>
