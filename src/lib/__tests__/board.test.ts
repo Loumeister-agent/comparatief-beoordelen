@@ -99,6 +99,11 @@ it('laat een woord staan dat de halve klas gebruikt, maar geen naam vooraan een 
   expect(forBoard(rows[0], boardNames(rows)).content).toBe('Ik vind ik het bos mooi. noor ook.\n[naam]');
 });
 
+it('dekt een achternaam af die ook een gewoon woord is', () => {
+  const rows = ['tim de groot.docx', 'Noor.docx', 'Sem.docx', 'Ali.docx'].map((originalFilename, i) => ({ id: i, assignmentId: 1, content: i ? 'een groot huis' : 'Groetjes, Tim de Groot', originalFilename, anonymizedName: `Tekst ${i}`, createdAt: date }));
+  expect(forBoard(rows[0], boardNames(rows)).content).toBe('Groetjes, [naam] de [naam]');
+});
+
 it('begint ook na de knop Volgende van de browser weer met een leeg scherm', async () => {
   const router = open('/les/1');
   await click('button', 'Toon op het bord');

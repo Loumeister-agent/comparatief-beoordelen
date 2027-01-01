@@ -17,11 +17,10 @@ Wat de app al kan, staat in [`README.md`](README.md) (voor docenten) en [`CLAUDE
 
 ## Nu in aanbouw: de eerste vijf
 
-De eigenaar gaf hiervoor akkoord. Is een onderdeel live, haal het dan hier weg en beschrijf het in `CLAUDE.md`. Al live: 1 (de afspraak komt terug), 3 (voorbeelden voor in de les) en 4 (voorbeeldmap).
+De eigenaar gaf hiervoor akkoord. Is een onderdeel live, haal het dan hier weg en beschrijf het in `CLAUDE.md`. Nummer 1 (de afspraak komt terug), 2 (kijkvraag en eigen opmerkingen hergebruiken), 3 (voorbeelden voor in de les) en 4 (voorbeeldmap) zijn al live.
 
 | # | Onderdeel | Wat de docent merkt | Grens |
 |---|---|---|---|
-| 2 | **Kijkvraag en eigen opmerkingen hergebruiken** | Bij het typen zie je een vraag die helpt, en je eigen eerdere opmerkingen | Niet over de teksten in beeld en niet met een bekende naam; op een telefoon kost het de leerlingtekst geen ruimte |
 | 5 | **De klas als jury** | Op hetzelfde bordscherm twee verzonnen teksten; de klas stemt met handopsteken en legt een verschil uit | Geen codes, telefoons of telling |
 
 ## Later
