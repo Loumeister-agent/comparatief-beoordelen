@@ -72,6 +72,7 @@ export function ExampleDialog({ text, names, invented, onClose, onSaved }: Examp
             <div className="space-y-1.5">
               <Label htmlFor="eigen-tekst">Tekst</Label>
               <Textarea id="eigen-tekst" rows={8} value={own} onChange={(e) => setOwn(e.target.value)} className="font-read text-base" />
+              {covered.content !== own.trim() && <p className="text-sm font-semibold" role="status">Er lijkt een leerling in te staan. In het voorbeeld komt daar [naam] of [mailadres].</p>}
               <Label className="flex min-h-11 items-center gap-3 font-normal">
                 <Checkbox checked={student} onCheckedChange={(on) => setStudent(on === true)} />
                 Een leerling schreef deze tekst
@@ -80,13 +81,13 @@ export function ExampleDialog({ text, names, invented, onClose, onSaved }: Examp
           )}
           {student && (
             <>
-              {text?.pages?.length ? (
-                <p className="text-sm">Staat er nog een naam op een foto? Die kun je hier niet afdekken. Bewaar de tekst dan niet.</p>
-              ) : (
+              {(!!text?.pages?.length || /<img/i.test(text?.contentHtml ?? "")) && (
+                <p className="text-sm">Staat er nog een naam op een foto of plaatje? Die kun je hier niet afdekken. Bewaar de tekst dan niet.</p>
+              )}
+              {!text?.pages?.length && (
                 <div className="space-y-1.5">
                   <Label htmlFor="meer-namen">Staat er nog een naam in? Typ hem hier, dan dekt de app hem af</Label>
                   <Input id="meer-namen" value={more} onChange={(e) => setMore(e.target.value)} placeholder="Mag leeg blijven" autoComplete="off" />
-                  {!text && covered.content !== own.trim() && <p className="text-sm text-muted-foreground" role="status">In het voorbeeld staat op die plek [naam].</p>}
                 </div>
               )}
               <Label className="flex min-h-11 items-start gap-3 font-normal leading-snug">

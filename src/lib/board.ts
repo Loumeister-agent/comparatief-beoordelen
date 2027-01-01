@@ -80,15 +80,19 @@ export function forBoard({ content, contentHtml, pages }: BoardText, { all, word
   return { content: cover(content), contentHtml: body.innerHTML, pages };
 }
 
+/** De namen uit alle opdrachten samen, voor een tekst die nergens bij hoort. Per opdracht bepaald, want wat een gewoon woord is, verschilt per klas. */
+export async function namesInApp(): Promise<BoardNames> {
+  const perClass = await Promise.all((await db.assignments.toArray()).map(async (a) =>
+    boardNames(await db.texts.where("assignmentId").equals(a.id!).toArray(), a.names)));
+  return { all: new Set(perClass.flatMap((n) => [...n.all])), words: new Set(perClass.flatMap((n) => [...n.words])) };
+}
+
 export async function loadBoardTexts({ assignmentId, texts: refs }: BoardChoice): Promise<BoardText[]> {
-  const found = new Map<string, BoardText>();
-  if (assignmentId) {
-    const texts = await db.texts.where("assignmentId").equals(assignmentId).toArray();
-    const names = boardNames(texts, (await db.assignments.get(assignmentId))?.names);
-    for (const t of texts) if (refs.includes(refTo.text(t.id!))) found.set(refTo.text(t.id!), forBoard(t, names));
-  }
-  for (const e of await db.examples.toArray()) found.set(refTo.example(e.key), forBoard(e));
-  return refs.flatMap((ref) => found.get(ref) ?? []);
+  const texts = assignmentId ? await db.texts.where("assignmentId").equals(assignmentId).toArray() : [];
+  const names = boardNames(texts, assignmentId ? (await db.assignments.get(assignmentId))?.names : undefined);
+  const found = await Promise.all(refs.map(async (ref) =>
+    texts.find((t) => refTo.text(t.id!) === ref) ?? (ref.startsWith(refTo.example("")) ? db.examples.get(ref.slice(refTo.example("").length)) : undefined)));
+  return found.flatMap((text) => text ? forBoard(text, names) : []);
 }
 
 /** Willekeurig, zodat de volgorde niets over de uitslag zegt */
