@@ -3,13 +3,14 @@
 import 'fake-indexeddb/auto';
 import { createElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { SendBackDialog } from '@/components/SendBackDialog';
 import Results from '@/pages/Results';
 import { countNotBackedUp, saveToFile } from '../backup';
-import { db, type Judgement, type TextRemark } from '../db';
+import { db, type Assignment, type Judgement, type TextRemark } from '../db';
 import { exportDataset, exportTextsOnly, importDataset } from '../exportImport';
+import { ownRoundDone } from '../remarks';
 import { mergeRemarks, readRemarks, saveRemark } from '../text-remarks';
 
 const date = new Date(2025, 0, 1);
@@ -139,6 +140,68 @@ it('laat in een opdracht van een collega diens opmerking staan, ook zonder naam'
   fireEvent.click(screen.getByRole('button', { name: '2 leerlingen hebben al een opmerking' }));
   expect(screen.getByText('van de afzender').tagName).toBe('LI');
   expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Tekst 2/).value).toBe('');
+});
+
+it('toont opmerkingen van een ander pas als de eigen ronde klaar is', async () => {
+  await db.assignments.update(1, { comparisonsPerText: 2, together: true });
+  await db.judgements.clear();
+  await saveRemark(2, remark('a', 'van Robin', 1, 'rater-robin'));
+  await saveRemark(1, remark('b', 'van mezelf'));
+  localStorage.setItem('terugsturen-1', 'ja');
+  const judge = (textAId: number, textBId: number, raterId = 'rater-sam') =>
+    db.judgements.add({ assignmentId: 1, textAId, textBId, winner: 'A', raterId, raterName: raterId, createdAt: date, commentA: raterId === 'rater-sam' ? undefined : 'keuze van Robin' } as Judgement);
+  await judge(1, 2); // de eigen helft is twee keuzes
+
+  await openDialog();
+  within(screen.getByRole('dialog')).getByText('Opmerkingen van een collega zie je zodra jouw ronde klaar is.');
+  fireEvent.click(screen.getByRole('button', { name: '1 leerling heeft al een opmerking' }));
+  expect(document.body.textContent).not.toMatch(/van Robin/);
+  expect(screen.getAllByLabelText('Met opmerkingen', { selector: 'svg' })).toHaveLength(1);
+  cleanup();
+
+  await judge(1, 3);
+  await openDialog();
+  fireEvent.click(screen.getByRole('button', { name: '2 leerlingen hebben al een opmerking' }));
+  screen.getByText('van Robin');
+  expect(screen.queryByText(/zodra jouw ronde klaar is/)).toBeNull();
+});
+
+it('kent een eigen ronde, ook voor wie de opdracht deelde', async () => {
+  const texts = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, assignmentId: 1, content: '', originalFilename: '', anonymizedName: `${i}`, createdAt: date }));
+  const pairs = texts.flatMap((a, i) => texts.slice(i + 1).map(b => [a.id, b.id]));
+  const by = (raterId: string, n: number) => pairs.slice(0, n).map(([textAId, textBId]) => ({ assignmentId: 1, textAId, textBId, winner: 'A', raterId, createdAt: date }) as Judgement);
+  const a = { id: 1, title: 'x', genre: 'x', createdAt: date, updatedAt: date, comparisonsPerText: 7, together: true }; // 28 samen, 14 elk
+  const done = (own: number, other: number, received = false, assignment: Assignment = a, me = 'rater-sam') => ownRoundDone(assignment, texts, [...by('rater-sam', own), ...by('rater-robin', other)], me, received);
+  expect(done(5, 3)).toBe(false);
+  expect(done(14, 3)).toBe(true); // de collega deed minder dan de helft
+  expect(done(0, 10)).toBe(false); // nog niet begonnen
+  expect(done(0, 28)).toBe(true); // anderen deden alles al
+  expect(done(5, 3, false, a, 'rater-anon')).toBe(true); // back-up teruggezet in een andere browser
+  expect(done(0, 0, true)).toBe(false);
+  expect(done(13, 0, true)).toBe(false);
+  expect(done(14, 0, true)).toBe(true);
+  expect(done(5, 3, false, { ...a, comparisonsPerText: undefined })).toBe(true); // van vóór de keuze
+  expect(done(5, 0, true, { ...a, comparisonsPerText: undefined })).toBe(false); // maar niet bij de ontvanger
+  expect(done(5, 3, false, { ...a, together: undefined })).toBe(true); // nooit gedeeld: de ander is dan jouw vorige naam
+});
+
+it('verwijst alleen bij een opmerking van tijdens het vergelijken naar Mijn oordelen, en opent anders de lijst', async () => {
+  await saveRemark(2, remark('a', 'beter dan Noor'));
+  await openDialog();
+  screen.getByText(/^In één opmerking lijkt/);
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Tekst 2/).value).toBe('beter dan Noor'); // de lijst staat al open
+  const warning = () => screen.getByLabelText('Opmerkingen met een klasgenoot').parentElement!;
+  expect(within(warning()).queryByRole('button', { name: 'Mijn oordelen' })).toBeNull();
+  cleanup();
+  await db.judgements.toCollection().modify({ commentA: undefined });
+  await openDialog();
+  expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Mijn oordelen' })).toBeNull(); // niets van tijdens het vergelijken
+  cleanup();
+  await db.texts.update(2, { remarks: [] });
+  await db.judgements.toCollection().modify(j => { if (j.textAId === 1) j.commentA = 'beter dan Sem'; });
+  await openDialog();
+  within(warning()).getByRole('button', { name: 'Mijn oordelen' });
+  screen.getByRole('button', { name: '1 leerling heeft al een opmerking', expanded: false });
 });
 
 it('typt verder op wat een ander tabblad intussen bewaarde', async () => {

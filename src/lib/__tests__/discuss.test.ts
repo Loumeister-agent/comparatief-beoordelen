@@ -109,7 +109,7 @@ it('houdt opmerkingen en laat zien welke keuzes een eindoordeel vervangt', async
   open('/results/1');
   await screen.findByText('Beoordelaars (2)');
   cleanup();
-  render(createElement(StudentDetailsDialog, { textId: 1, studentName: 'Tekst 1', assignmentId: 1, open: true, onOpenChange() {} }));
+  render(createElement(StudentDetailsDialog, { mayRead: () => true, textId: 1, studentName: 'Tekst 1', assignmentId: 1, open: true, onOpenChange() {} }));
   await screen.findByText('Vergelijkingen (4)'); // de keuzes van beide docenten blijven vergelijkingen
   expect(screen.getByText('Sterke opbouw')).toBeTruthy();
   expect(screen.getAllByText(/Voor de rangorde telt het eindoordeel/)).toHaveLength(2);
@@ -157,4 +157,14 @@ it('bewaart de afspraak, toont die bij de resultaten en neemt die mee uit een ba
   await db.assignments.update(1, { afspraak: undefined });
   await importDataset(new File([JSON.stringify(backup)], 'x.json'));
   expect((await db.assignments.get(1))!.afspraak).toBe('Eerst de onderbouwing');
+});
+
+it('verbergt ook hier de opmerkingen van een ander tot de eigen ronde klaar is', async () => {
+  await db.assignments.update(1, { comparisonsPerText: 20, together: true });
+  localStorage.setItem('raterName', 'Cato');
+  localStorage.setItem('terugsturen-1', 'ja');
+  open('/discuss/1');
+  await click(/^Tekst 1 is beter/);
+  await screen.findByText('Opmerkingen van een collega zie je zodra jouw ronde klaar is.');
+  expect(document.body.textContent).not.toMatch(/Sterke opbouw/);
 });

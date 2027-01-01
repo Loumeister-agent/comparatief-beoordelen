@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Pencil, Presentation, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,11 +10,12 @@ import { classPicture, remarkKey } from "@/lib/class-picture";
 import { hasResult } from "@/lib/export";
 import { GROUPS } from "@/lib/groups";
 import { coverStudents } from "@/lib/known-names";
+import { OTHERS_HIDDEN } from "@/lib/remarks";
 import { cn } from "@/lib/utils";
 
 const ClassPicture = () => {
   const navigate = useNavigate();
-  const { assignment, results, loading, feedbackData, names, lessonPoint, saveLessonPoint } = useResultsData();
+  const { assignment, results, loading, feedbackData, othersHidden, names, lessonPoint, saveLessonPoint } = useResultsData();
   const groups = useMemo(() => classPicture(results, feedbackData, names), [results, feedbackData, names]);
   const [draft, setDraft] = useState<string>(); // gevuld zolang de docent het lespunt aanpast
   const wasEditing = useRef(false); // na het aanpassen gaat de focus terug naar de knop
@@ -57,7 +58,10 @@ const ClassPicture = () => {
             <p className="text-sm text-muted-foreground">Klasbeeld</p>
           </div>
         </div>
-        <HeaderNav className="no-print" />
+        <div className="flex shrink-0 items-center no-print">
+          {!empty && <Button asChild variant="link" className="px-2 text-foreground underline"><Link to={`/results/${assignment?.id}`}>Resultaten</Link></Button>}
+          <HeaderNav />
+        </div>
       </div>
 
       <main className="max-w-6xl mx-auto px-4 sm:px-8 pt-3 pb-12 space-y-6">
@@ -65,6 +69,7 @@ const ClassPicture = () => {
           <div className="max-w-prose space-y-4">
             <h2 className="text-3xl font-extrabold">Nog geen opmerkingen</h2>
             <p>Typ een korte opmerking onder een tekst tijdens het vergelijken, of bij Leerlingfeedback. Hier zie je ze dan per groep bij elkaar.</p>
+            {othersHidden && <p>{OTHERS_HIDDEN}</p>}
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => navigate(`/results/${assignment?.id}`)}>Terug naar resultaten</Button>
               {toLesson}
@@ -143,6 +148,7 @@ const ClassPicture = () => {
             </div>
 
             <p className="text-sm text-muted-foreground max-w-prose">
+              {othersHidden && `${OTHERS_HIDDEN} `}
               {without > 0 && `Bij ${without} van de ${results.length} teksten staat geen opmerking. `}
               {waiting > 0 && `Opmerkingen bij ${waiting} ${waiting === 1 ? "tekst" : "teksten"} ontbreken hier, want daarvoor is nog te weinig vergeleken. `}
               Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.

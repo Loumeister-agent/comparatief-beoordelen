@@ -23,7 +23,7 @@ import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, ex
 import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
 import { currentName, raterIdFor } from "@/lib/rater-id";
 import { knownNames } from "@/lib/known-names";
-import { commentsOf } from "@/lib/remarks";
+import { commentsOf, mayReadOf, ownRoundDone } from "@/lib/remarks";
 import { isReceived } from "@/lib/shared-file";
 import { mergeRemarks, saveRemark } from "@/lib/text-remarks";
 import { byName } from "@/lib/utils";
@@ -38,7 +38,7 @@ export interface GradingConfig {
 }
 
 /** id: een losse opmerking, zie Text.remarks */
-export type Feedback = Map<number, { text: string; raterName?: string; id?: string }[]>;
+export type Feedback = Map<number, { text: string; raterName?: string; raterId?: string; id?: string }[]>;
 
 export interface ResultsDataState {
   assignment: Assignment | null;
@@ -74,14 +74,20 @@ export function useResultsData() {
   const [judgedFeedback, setJudgedFeedback] = useState<Feedback>(new Map()); // getypt tijdens het vergelijken
   const [remarks, setRemarks] = useState<Map<number, TextRemark[]>>(new Map()); // en los daarvan
   const ownRater = raterIdFor(currentName(Number(assignmentId)));
-  const feedbackData = useMemo<Feedback>(() => {
-    const all: Feedback = new Map(judgedFeedback);
-    for (const [id, list] of remarks) {
-      const typed = list.filter(r => r.text.trim()).map(r => ({ text: r.text.trim(), raterName: r.raterName, id: r.id }));
-      if (typed.length > 0) all.set(id, [...all.get(id) ?? [], ...typed]);
+  const [roundDone, setRoundDone] = useState(false);
+  const mayRead = useMemo(() => mayReadOf(roundDone, ownRater, isReceived(Number(assignmentId))), [roundDone, ownRater, assignmentId]);
+  const { feedbackData, othersHidden } = useMemo(() => {
+    const feedbackData: Feedback = new Map();
+    let othersHidden = false;
+    for (const id of new Set([...judgedFeedback.keys(), ...remarks.keys()])) {
+      const typed = (remarks.get(id) ?? []).filter(r => r.text.trim()).map(r => ({ text: r.text.trim(), raterName: r.raterName, raterId: r.raterId, id: r.id }));
+      const all = [...judgedFeedback.get(id) ?? [], ...typed];
+      const shown = all.filter(c => mayRead(c.raterId));
+      if (shown.length < all.length) othersHidden = true;
+      if (shown.length > 0) feedbackData.set(id, shown);
     }
-    return all;
-  }, [judgedFeedback, remarks]);
+    return { feedbackData, othersHidden };
+  }, [judgedFeedback, remarks, mayRead]);
   const results = useMemo<ExportData[]>(() => outcome.map(r => ({ ...r, comments: feedbackData.get(r.textId!)?.map(c => c.text).join(' | ') })), [outcome, feedbackData]);
 
   // Meteen opslaan, want een pagina die sluit maakt wachtend werk niet af. Steeds één schrijfactie tegelijk: bij foto's is dat de hele rij.
@@ -219,10 +225,11 @@ export function useResultsData() {
       // Opmerkingen blijven staan, ook als een eindoordeel de keuze zelf vervangt
       for (const j of ownAndFinal) {
         for (const [textId, comment] of commentsOf(j)) {
-          if (comment.trim()) feedbackMap.set(textId, [...feedbackMap.get(textId) ?? [], { text: comment.trim(), raterName: j.raterName || undefined }]);
+          if (comment.trim()) feedbackMap.set(textId, [...feedbackMap.get(textId) ?? [], { text: comment.trim(), raterName: j.raterName || undefined, raterId: j.raterId }]);
         }
       }
 
+      setRoundDone(ownRoundDone(assign, texts, allJudgements, raterId, isReceived(id)));
       setJudgedFeedback(feedbackMap);
       setRemarks(new Map(texts.map(t => [t.id!, t.remarks ?? []])));
 
@@ -418,6 +425,9 @@ export function useResultsData() {
     btResults,
     gradingConfig,
     feedbackData,
+    mayRead,
+    ownRater,
+    othersHidden,
     ownRemarks,
     typeRemark,
     names,
