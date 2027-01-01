@@ -225,6 +225,10 @@ describe('paarkeuze', () => {
   const steps = (texts: Text[], all: Judgement[], from: number, perText: number) =>
     Array.from({ length: all.length - from + 1 }, (_, i) => enoughForGrade(texts, all.slice(0, from + i), perText));
 
+  /** Eerst n teksten met deze keuzes, daarna komt de rest erbij; wat judge daarna toevoegt is van nu */
+  const before = (judgements: Judgement[]) => judgements.map(j => ({ ...j, createdAt: new Date(1000) }));
+  const addedLater = (n: number, added: number) => mkTexts(n + added).map(t => ({ ...t, createdAt: new Date(t.id! > n ? 2000 : 0) }));
+
   it('houdt in een gewone ronde aan het eind niemand achter, en onderweg bijna nooit', () => {
     let held = 0, states = 0;
     for (const [n, perText] of [[2, 1], [3, 2], [4, 3], [6, 5], [12, 7], [12, 10], [25, 20]]) {
@@ -242,8 +246,8 @@ describe('paarkeuze', () => {
 
   it('laat nieuwe teksten elkaar niet de uitslag in trekken', () => {
     for (const [n, perText, added] of [[12, 10, 1], [12, 10, 3], [12, 10, 5], [12, 7, 2], [25, 7, 4], [6, 5, 14]]) {
-      const start = judge(n, ['sam'], [], Infinity, perText).judgements;
-      const texts = mkTexts(n + added).map(t => ({ ...t, createdAt: new Date(t.id! > n ? 2e12 : 0) }));
+      const start = before(judge(n, ['sam'], [], Infinity, perText).judgements);
+      const texts = addedLater(n, added);
       const needed = Math.min(3, Math.floor(perText / 2));
       const { judgements } = judge(n + added, ['sam'], start, Infinity, perText);
       const all = steps(texts, judgements, start.length, perText);
@@ -268,21 +272,25 @@ describe('paarkeuze', () => {
 
   it('houdt een uitslag als de opdracht met een paar teksten begon en de rest later kwam', () => {
     for (const [n, done, added, perText] of [[2, 1, 3, 7], [2, 1, 22, 10], [3, 3, 4, 7], [3, 2, 22, 10], [3, 3, 9, 20], [5, 4, 12, 7], [12, 1, 13, 10]]) {
-      const start = judge(n, ['sam'], [], done, perText).judgements;
+      const start = before(judge(n, ['sam'], [], done, perText).judgements);
       const { judgements } = judge(n + added, ['sam'], start, Infinity, perText);
-      const texts = mkTexts(n + added).map(t => ({ ...t, createdAt: new Date(t.id! > n ? 2e12 : 0) }));
+      const texts = addedLater(n, added);
       const all = steps(texts, judgements, start.length, perText);
-      for (const { placed } of all) expect(placed.length, `${n} + ${added}`).toBeGreaterThan(1);
+      // Onderweg heeft bijna iedereen die al aan de beurt was een plek, net als in een gewone ronde
+      for (const [i, { placed }] of all.entries()) {
+        const compared = countPerText(texts, judgements.slice(0, start.length + i)).filter(c => c > 0).length;
+        expect(placed.length, `${n} + ${added} na ${i}`).toBeGreaterThanOrEqual(compared * 0.75);
+      }
       expect(all.at(-1)!.placed, `${n} + ${added}`).toHaveLength(n + added);
     }
   });
 
   it('neemt een nieuwe leerling het cijfer niet weer af als je het aantal ophoogt of er nog een bij komt', () => {
     for (let run = 0; run < 5; run++) {
-      const first = judge(12, ['sam'], [], Infinity, 7).judgements;
+      const first = before(judge(12, ['sam'], [], Infinity, 7).judgements);
       const late = judge(16, ['sam'], first, Infinity, 7).judgements;
       const more = judge(17, ['sam'], late, Infinity, 10).judgements;
-      const texts = mkTexts(17).map(t => ({ ...t, createdAt: new Date(t.id! > 12 ? 2e12 : 0) }));
+      const texts = addedLater(12, 5);
       for (const { placed } of steps(texts, more, late.length, 10)) expect(placed.filter(t => t.id! <= 16)).toHaveLength(16);
     }
   });
@@ -290,8 +298,8 @@ describe('paarkeuze', () => {
   it('meldt een ronde pas klaar als iedereen een plek heeft', () => {
     for (const [n, perText, added] of [[12, 6, 3], [20, 6, 3], [12, 5, 3], [12, 7, 3], [25, 10, 10], [5, 4, 2], [6, 5, 14]]) {
       for (let run = 0; run < 3; run++) {
-        const start = judge(n, ['sam'], [], Infinity, perText).judgements;
-        const texts = mkTexts(n + added).map(t => ({ ...t, createdAt: new Date(t.id! > n ? 2e12 : 0) }));
+        const start = before(judge(n, ['sam'], [], Infinity, perText).judgements);
+        const texts = addedLater(n, added);
         const { judgements, status } = judge(n + added, ['sam'], start, Infinity, perText);
         expect(status).toBe('reliable');
         expect(enoughForGrade(texts, judgements, perText).left.size, `${n} + ${added} bij ${perText}`).toBe(0);
@@ -301,8 +309,8 @@ describe('paarkeuze', () => {
 
   it('heeft na "nog N" vergelijkingen ook echt een plek, en N stijgt nooit', () => {
     for (const [n, perText, done] of [[11, 6, 30], [13, 7, 35], [12, 7, 33], [12, 7, 42], [12, 10, 60]]) {
-      const start = judge(n, ['sam'], [], done, perText).judgements;
-      const texts = mkTexts(n + 1).map(t => ({ ...t, createdAt: new Date(t.id! > n ? 2e12 : 0) }));
+      const start = before(judge(n, ['sam'], [], done, perText).judgements);
+      const texts = addedLater(n, 1);
       const lefts = Array.from({ length: 4 }, (_, k) =>
         enoughForGrade(texts, [...start, ...Array.from({ length: k }, (_, i) => vote('sam', i + 1, n + 1))], perText).left.get(n + 1));
       expect(lefts, `${n} teksten, ${done} keuzes`).toEqual([3, 2, 1, undefined]);

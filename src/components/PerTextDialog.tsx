@@ -68,7 +68,7 @@ export function PerTextDialog({ assignmentId, open, onOpenChange, onSaved, forGr
         {done > 0 && (
           <p role="status">
             <strong>{left > 0 ? `Nog ca. ${left} te gaan.` : "Hiervoor is al genoeg vergeleken."}</strong> Er {done === 1 ? "is al 1 keuze" : `zijn al ${done} keuzes`} gemaakt.
-            {left > 0 && done + left > workload(texts, perText).total && " Dat is samen iets meer dan hierboven staat, omdat sommige teksten nog achterlopen."}
+            {left > 0 && done + left > workload(texts, perText).total && " Samen is dat meer dan hierboven staat, want dat aantal geldt als je nu zou beginnen."}
           </p>
         )}
         {older !== null && perText !== older && (
