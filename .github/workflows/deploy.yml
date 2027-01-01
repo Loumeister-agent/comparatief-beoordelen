@@ -32,6 +32,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Types
+        run: npx tsc --noEmit -p tsconfig.app.json
+
       - name: Test
         run: npx vitest run
 
