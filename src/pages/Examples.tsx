@@ -84,7 +84,7 @@ const Examples = () => {
     <div className="min-h-screen">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/")} aria-label="Terug naar het startscherm" title="Terug naar het startscherm">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/in-de-les")} aria-label="Terug naar In de les" title="Terug naar In de les">
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <p className="text-lg font-extrabold leading-tight">Voorbeeldmap</p>
@@ -104,7 +104,7 @@ const Examples = () => {
         {examples?.length === 0 && (
           <div className="max-w-prose space-y-4">
             <h1 className="text-3xl font-extrabold leading-tight">Nog geen voorbeelden</h1>
-            <p>Hier bewaar je teksten die je vaker in de klas wilt laten zien. Plak een eigen tekst, of kies bij een opdracht <strong>Klasbeeld</strong>, <strong>Laat zien in de klas</strong> en dan <strong>Bewaar als voorbeeld</strong>.</p>
+            <p>Hier bewaar je teksten die je vaker in de klas wilt laten zien. Plak een eigen tekst, of kies <strong>Laat zien in de klas</strong> en dan <strong>Bewaar als voorbeeld</strong>.</p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => void add()}><Plus />Eigen tekst toevoegen</Button>
               {openButton}

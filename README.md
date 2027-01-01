@@ -49,13 +49,15 @@ Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 ke
 
 **Oud en nieuw** laat zien of een herschreven tekst beter is. Je kiest de nieuwe versies en kijkt na of ze bij de goede leerling staan. Daarna lees je per leerling twee versies naast elkaar, zonder te weten welke de nieuwe is. Pas na de laatste keuze zie je dat. Het is één keuze per leerling en een voorkeur, geen bewijs van vooruitgang. Er komt geen cijfer bij en de uitslag van de opdracht verandert niet. Lengte of onderwerp kan verraden welke versie nieuw is. De nieuwe versies en keuzes gaan mee in een back-up; een collega krijgt de versies zonder jouw keuzes.
 
+De tab **In de les** staat los van **Beoordelen** en bevat het klasbeeld, het bord, de klas als jury en de voorbeeldmap.
+
 **Klasbeeld** zet alle opmerkingen per groep op één pagina, zonder namen die de app kent. Je kiest er een lespunt uit. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
 
-**Laat zien in de klas** (in het klasbeeld) zet je lespunt, een vraag en twee of drie teksten op een rustig bordscherm, of alleen het lespunt. De teksten heten A, B en C, in willekeurige volgorde, zonder naam, cijfer, groep of plaats. Lees ze eerst na: namen die de app niet kent en namen op een foto zijn niet afgedekt, en klasgenoten kunnen werk herkennen. Zet de beamer pas aan als het bord in beeld is: in de voorbereiding staan namen.
+**Laat zien in de klas** zet je lespunt, een vraag en twee of drie teksten op een rustig bordscherm, of alleen het lespunt. De teksten heten A, B en C, in willekeurige volgorde, zonder naam, cijfer, groep of plaats. Lees ze eerst na: namen die de app niet kent en namen op een foto zijn niet afgedekt, en klasgenoten kunnen werk herkennen. Zet de beamer pas aan als het bord in beeld is: in de voorbereiding staan namen.
 
 **Voorbeeldmap** bewaart teksten die je vaker in de klas wilt gebruiken, met een zin waarom ze leerzaam zijn. Het is een kopie met afgedekte namen, los van de opdracht. Voor werk van een leerling vink je aan dat die het goed vindt. De map staat alleen in je browser en zit niet in de back-up van een opdracht: met **Bewaar als bestand** maak je er een eigen bestand van, ook om te delen.
 
-**De klas als jury** zet twee verzonnen teksten op het bord. De klas stemt met handopsteken, legt een verschil uit en maakt één zin sterker. Je vindt het bij **Laat zien in de klas** en in de handleiding; een opdracht is niet nodig.
+**De klas als jury** zet twee verzonnen teksten op het bord. De klas stemt met handopsteken, legt een verschil uit en maakt één zin sterker. Een opdracht is niet nodig.
 
 **Hoeveel vergelijkingen?** Dat kies je per opdracht, en je ziet vooraf het aantal keuzes, de geschatte tijd en wat je ervan mag verwachten. Elke vergelijking telt voor twee teksten. Voor 28 teksten:
 

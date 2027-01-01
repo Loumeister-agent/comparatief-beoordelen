@@ -12,6 +12,7 @@ import Discuss from "./pages/Discuss";
 import GradeLimit from "./pages/GradeLimit";
 import ClassPicture from "./pages/ClassPicture";
 import Lesson from "./pages/Lesson";
+import LessonMenu from "./pages/LessonMenu";
 import Examples from "./pages/Examples";
 import Jury from "./pages/Jury";
 import Board, { AfterBoard } from "./pages/Board";
@@ -47,6 +48,7 @@ const App = () => (
           <Route path="/discuss/:assignmentId" element={<Discuss />} />
           <Route path="/grens/:assignmentId" element={<GradeLimit />} />
           <Route path="/oud-nieuw/:assignmentId" element={<Revisions />} />
+          <Route path="/in-de-les" element={<LessonMenu />} />
           <Route path="/klasbeeld/:assignmentId" element={<ClassPicture />} />
           <Route path="/voorbeelden" element={<Examples />} />
           <Route path="/les" element={<Lesson />} />

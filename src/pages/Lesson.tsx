@@ -25,7 +25,7 @@ const Loading = () => (
   </div>
 );
 
-/** /les/:assignmentId vanuit het klasbeeld, /les vanuit de voorbeeldmap */
+/** /les/:assignmentId vanuit het klasbeeld (met ?menu vanuit In de les), /les vanuit de voorbeeldmap */
 const Lesson = () => {
   const { assignmentId } = useParams();
   return assignmentId ? <FromAssignment key={assignmentId} id={assignmentId} /> : <Prepare />;
@@ -53,8 +53,9 @@ interface Item { ref: string; name: string; text: BoardText; student?: BoardText
 function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Example[]; onSaved: () => void }) {
   const { assignment, meta } = data ?? {};
   const navigate = useNavigate();
-  const from = useLocation().pathname;
-  const returning = useNavigationType() === "POP"; // van het bord of na verversen; wie uit het klasbeeld komt, begint opnieuw
+  const { pathname: from, search } = useLocation();
+  const fromMenu = !!assignment && new URLSearchParams(search).has("menu"); // anders uit het klasbeeld; in het adres, want verversen wist de state
+  const returning = useNavigationType() === "POP"; // van het bord of na verversen; wie uit het klasbeeld of menu komt, begint opnieuw
   const [earlier] = useState(() => { const b = readBoard(); return returning && b?.from === from ? b : null; });
   const names = useMemo(() => boardNames(data?.texts ?? [], data?.assignment.names), [data]);
   const own = useMemo<Item[]>(() => byName((data?.texts ?? []).filter(hasBody))
@@ -71,7 +72,7 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
 
   // Niet de volgorde van aanklikken: wie eerst de sterkste kiest, zou die anders als A op het bord zetten
   const toggle = (ref: string) => setChosen(chosen.includes(ref) ? chosen.filter((c) => c !== ref) : shuffle([...chosen, ref]));
-  const back = assignment ? "Terug naar klasbeeld" : "Terug naar je voorbeeldmap";
+  const back = fromMenu ? "Terug naar In de les" : assignment ? "Terug naar klasbeeld" : "Terug naar je voorbeeldmap";
   const nothing = !point.trim() && chosen.length === 0;
   const named = coverOnBoard(point, names) !== point || coverOnBoard(question, names) !== question;
 
@@ -79,7 +80,7 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
     <div className="min-h-screen">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <Button variant="ghost" size="icon" onClick={() => navigate(assignment ? `/klasbeeld/${assignment.id}` : "/voorbeelden")} aria-label={back} title={back}>
+          <Button variant="ghost" size="icon" onClick={() => navigate(fromMenu ? `/in-de-les?opdracht=${assignment.id}` : assignment ? `/klasbeeld/${assignment.id}` : "/voorbeelden")} aria-label={back} title={back}>
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="min-w-0">
