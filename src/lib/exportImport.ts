@@ -84,7 +84,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
     .filter(n => texts.some(t => coverNames(t.content, new Set([n])) !== t.content)).sort();
 
   const data: DatasetExport = {
-    assignment: { ...assignment, names, practice: undefined, gradesShown: undefined, together: true, linkKey }, // de voorbeeldkeuzes van de oefening gaan niet mee
+    assignment: { ...assignment, names, afspraak: undefined, practice: undefined, gradesShown: undefined, together: true, linkKey }, // de voorbeeldkeuzes van de oefening gaan niet mee
     // Op papier is de bestandsnaam gelijk aan de naam op het scherm; die blijft nodig om te koppelen
     texts: texts.map(t => t.originalFilename === t.anonymizedName || t.originalFilename === ADDED_BY_HAND ? t : { ...t, originalFilename: '' }),
     judgements: [], // geen oordelen — collega start blanco
@@ -208,6 +208,8 @@ export async function importDataset(file: File, into?: number): Promise<{
             assignmentId = existing.id!;
             // Teruggezet uit een back-up van vóór het delen: met de sleutel passen links van collega's weer
             if (!existing.linkKey && assignment.linkKey) await db.assignments.update(assignmentId, { linkKey: assignment.linkKey });
+            // Een eigen afspraak gaat voor; ontbreekt die, dan komt die uit het bestand
+            if (!existing.afspraak && assignment.afspraak) await db.assignments.update(assignmentId, { afspraak: assignment.afspraak });
           } else {
             // Maak nieuwe opdracht aan (zonder id, laat Dexie auto-increment)
             const { id, ...assignmentData } = assignment;
