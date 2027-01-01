@@ -30,8 +30,9 @@ export interface AssignmentStats {
   notBackedUp: number; // keuzes die nog in geen bestand staan
 }
 
-function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; isConnected: boolean }) {
-  const summary = `${result.assignmentTitle}: ${result.newTexts} ${result.newTexts === 1 ? 'tekst' : 'teksten'} en ${result.newJudgements} ${result.newJudgements === 1 ? 'oordeel' : 'oordelen'} toegevoegd.`;
+function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; isConnected: boolean }) {
+  const comments = result.newComments ? ` Bij ${result.newComments} ${result.newComments === 1 ? 'oordeel' : 'oordelen'} staat nu ook de opmerking.` : '';
+  const summary = `${result.assignmentTitle}: ${result.newTexts} ${result.newTexts === 1 ? 'tekst' : 'teksten'} en ${result.newJudgements} ${result.newJudgements === 1 ? 'oordeel' : 'oordelen'} toegevoegd.${comments}`;
   return result.isConnected ? summary : `${summary} Vergelijk nog een paar teksten voor een volledige rangorde.`;
 }
 
@@ -192,10 +193,8 @@ export function useDashboardData() {
 
   // ─── Import ───
 
-  const handleImport = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  /** into: oordelen uit een link, voor een opdracht die hier al staat */
+  const openFile = useCallback(async (file: File, into?: number) => {
     setImporting(true);
     try {
       const fileName = file.name.toLowerCase();
@@ -207,7 +206,7 @@ export function useDashboardData() {
         const result = await withReceivedCheck(() => importCSV(file));
         toast({ title: 'Bestand geopend', description: importSummary(result) });
       } else if (fileName.endsWith('.json')) {
-        const { result, compareId } = await openDataset(file);
+        const { result, compareId } = await openDataset(file, into);
         const separate = result.sameTitle ? ' Er stond al een opdracht met deze titel, maar met andere teksten. Dit is een aparte opdracht geworden.' : '';
         const photos = result.photosMissing ? ` Let op: bij ${result.photosMissing} ${result.photosMissing === 1 ? 'tekst' : 'teksten'} ontbreken foto's, want die waren in dit bestand niet te lezen. Vraag om een nieuw bestand.` : '';
         if (compareId) {
@@ -233,7 +232,7 @@ export function useDashboardData() {
             duration: Infinity,
           });
         } else {
-          toast({ title: 'Bestand geopend', description: importSummary(result) + photos + merged + separate + kept, duration: replacedFinals || photos ? Infinity : merged || separate || kept ? 15000 : undefined });
+          toast({ title: into ? 'Oordelen toegevoegd' : 'Bestand geopend', description: importSummary(result) + photos + merged + separate + kept, duration: replacedFinals || photos ? Infinity : merged || separate || kept ? 15000 : undefined });
         }
       } else {
         throw new Error('Ongeldig bestandsformaat. Gebruik .xlsx, .csv of .json');
@@ -242,12 +241,17 @@ export function useDashboardData() {
       await loadAssignments();
     } catch (error) {
       console.error('Import error:', error);
-      toast(isStorageFull(error) ? STORAGE_FULL_TOAST : { title: 'Bestand openen mislukt', description: file.size === 0 || error instanceof SyntaxError ? 'Dit bestand is leeg of beschadigd. Vraag om een nieuw bestand of kies een ander.' : error instanceof Error ? error.message : 'Ongeldig bestandsformaat', variant: 'destructive' });
+      toast(isStorageFull(error) ? STORAGE_FULL_TOAST : { title: into ? 'Toevoegen mislukt' : 'Bestand openen mislukt', description: file.size === 0 || error instanceof SyntaxError ? 'Dit bestand is leeg of beschadigd. Vraag om een nieuw bestand of kies een ander.' : error instanceof Error ? error.message : 'Ongeldig bestandsformaat', variant: 'destructive' });
     } finally {
       setImporting(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   }, [toast, loadAssignments, navigate]);
+
+  const handleImport = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await openFile(file);
+  }, [openFile]);
 
   return {
     assignments,
@@ -263,5 +267,6 @@ export function useDashboardData() {
     handleDelete,
     handleDuplicate,
     handleImport,
+    openFile,
   };
 }

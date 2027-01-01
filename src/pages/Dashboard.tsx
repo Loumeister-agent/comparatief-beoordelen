@@ -1,6 +1,6 @@
 // src/pages/Dashboard.tsx
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Plus, FolderOpen, Search, X } from 'lucide-react';
 import { Assignment } from '@/lib/db';
@@ -10,6 +10,9 @@ import { Label } from '@/components/ui/label';
 import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
 import { GradingSettingsDialog } from '@/components/GradingSettingsDialog';
 import { PerTextDialog } from '@/components/PerTextDialog';
+import { SendBackDialog } from '@/components/SendBackDialog';
+import { ReceiveChoicesDialog } from '@/components/dashboard/ReceiveChoicesDialog';
+import { choicesFile, codeFrom } from '@/lib/choices-link';
 import { timeFor, workload } from '@/lib/per-text';
 import { HeaderNav } from '@/components/HeaderNav';
 import { AssignmentCard } from '@/components/dashboard/AssignmentCard';
@@ -37,6 +40,7 @@ const Dashboard = () => {
     handleDelete,
     handleDuplicate,
     handleImport,
+    openFile,
   } = useDashboardData();
 
   // Assignment filter state
@@ -51,6 +55,8 @@ const Dashboard = () => {
   const [managingGrading, setManagingGrading] = useState<{ id: number; title: string } | null>(null);
 
   const [perTextFor, setPerTextFor] = useState<number | null>(null);
+  const [sendingBack, setSendingBack] = useState<number | null>(null);
+  const receivedCode = codeFrom(useLocation().hash); // geopend met een link van een collega
 
   const handleEditClick = (assignment: Assignment) => {
     setEditingAssignment(assignment);
@@ -181,7 +187,7 @@ const Dashboard = () => {
               onDuplicate={handleDuplicate}
               onExport={handleExport}
               onShare={handleShare}
-              onSendBack={handleSendBack}
+              onSendBack={setSendingBack}
               onManageStudents={(id, title) => setManagingStudents({ id, title })}
               onPerText={setPerTextFor}
               onManageGrading={(id, title) => setManagingGrading({ id, title })}
@@ -236,6 +242,17 @@ const Dashboard = () => {
         onOpenChange={(open) => !open && setPerTextFor(null)}
         onSaved={loadAssignments}
       />
+
+      <SendBackDialog assignmentId={sendingBack} onClose={() => setSendingBack(null)} onFile={handleSendBack} />
+
+      {receivedCode !== null && assignments && (
+        <ReceiveChoicesDialog
+          key={receivedCode}
+          code={receivedCode}
+          onClose={() => navigate('/', { replace: true })}
+          onAdd={(target) => openFile(choicesFile(target), target.assignment.id)}
+        />
+      )}
 
       {/* Grading Settings Dialog */}
       <GradingSettingsDialog

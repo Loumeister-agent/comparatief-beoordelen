@@ -128,12 +128,22 @@ function sameClass(own: Text[], file: DatasetExport['texts']) {
 }
 
 /**
+ * Dubbel is alleen hetzelfde paar, dezelfde beoordelaar en hetzelfde moment.
+ * createdAt is tekst in het bestand en een Date in de database; ontbreekt het, dan geldt 0.
+ */
+export const judgementKey = (a: number, b: number, j: Pick<Judgement, 'raterId' | 'createdAt'>) =>
+  `${pairKey(a, b)}|${j.raterId ?? ''}|${new Date(j.createdAt ?? 0).getTime()}`;
+
+/**
  * Importeer beoordelingsdata uit een JSON-bestand
  * Retourneert stats over toegevoegde data
+ * into: alleen in deze opdracht samenvoegen (oordelen uit een link), nooit een nieuwe maken
  */
-export async function importDataset(file: File): Promise<{
+export async function importDataset(file: File, into?: number): Promise<{
   newTexts: number;
   newJudgements: number;
+  /** Oordelen die er al stonden zonder opmerking (uit een link) en die nu hun opmerking krijgen. */
+  newComments: number;
   assignmentTitle: string;
   assignmentId: number;
   isNew: boolean;
@@ -173,7 +183,7 @@ export async function importDataset(file: File): Promise<{
           const sameTitled = await db.assignments
             .where('title')
             .equals(assignment.title)
-            .filter(a => a.genre === assignment.genre)
+            .filter(a => into ? a.id === into : a.genre === assignment.genre)
             .toArray();
           let existing: Assignment | undefined;
           for (const candidate of sameTitled) {
@@ -182,6 +192,8 @@ export async function importDataset(file: File): Promise<{
               break;
             }
           }
+
+          if (into && !existing) throw new Error('De opdracht is intussen gewijzigd of verwijderd. Open de link opnieuw.');
 
           let assignmentId: number;
 
@@ -260,11 +272,9 @@ export async function importDataset(file: File): Promise<{
             else await saveAssignmentMeta(assignmentId, meta);
           }
 
-          // Import judgements - dubbel is alleen hetzelfde paar, dezelfde beoordelaar en hetzelfde moment.
-          // createdAt is tekst in het bestand en een Date in de database; ontbreekt het, dan geldt 0.
-          const judgementKey = (a: number, b: number, j: Judgement) =>
-            `${pairKey(a, b)}|${j.raterId ?? ''}|${new Date(j.createdAt ?? 0).getTime()}`;
+          // Import judgements
           let newJudgementsCount = 0;
+          let newComments = 0;
           const judgedPairs = new Set<string>();
 
           // Haal bestaande oordelen op voor deze opdracht
@@ -275,11 +285,11 @@ export async function importDataset(file: File): Promise<{
 
           // Per paar en naam telt alleen het nieuwste oordeel (getEffectiveJudgements); eindoordelen vallen daarbuiten.
           const raterPair = (a: number, b: number, j: Judgement) => `${pairKey(a, b)}|${j.raterId ?? ''}`;
-          const before = new Set<string>();
+          const before = new Map<string, Judgement>();
           const raterPairsBefore = new Set<string>();
           existingJudgements.forEach(j => {
             judgedPairs.add(judgementKey(j.textAId, j.textBId, j));
-            before.add(judgementKey(j.textAId, j.textBId, j));
+            before.set(judgementKey(j.textAId, j.textBId, j), j);
             if (!j.isFinal) raterPairsBefore.add(raterPair(j.textAId, j.textBId, j));
           });
           // Bevat het bestand een oordeel dat er al stond, dan is het dezelfde docent die iets herzag.
@@ -305,6 +315,15 @@ export async function importDataset(file: File): Promise<{
             if (before.has(key)) sameHistory.add(group);
             else if (!judgement.isFinal && raterPairsBefore.has(group)) added.set(group, judgement.raterName || 'onbekend');
             if (judgedPairs.has(key)) {
+              // Eerst een link geopend en nu het bestand: alleen daarin staan de opmerkingen. Wat er al staat, blijft.
+              const known = before.get(key);
+              const { comment, commentA, commentB } = judgement;
+              if (known && (comment || commentA || commentB) && !known.comment && !known.commentA && !known.commentB
+                && known.textAId === newTextAId && known.winner === judgement.winner) {
+                await db.judgements.update(known.id!, { comment, commentA, commentB });
+                before.delete(key);
+                newComments++;
+              }
               continue; // Skip duplicaat
             }
 
@@ -341,6 +360,7 @@ export async function importDataset(file: File): Promise<{
             sameName: { pairs: clashes.length, names: [...new Set(clashes.map(([, name]) => name))] },
             newTexts: newTextsCount,
             newJudgements: newJudgementsCount,
+            newComments,
             assignmentTitle: assignment.title,
             assignmentId,
             isNew: !existing,

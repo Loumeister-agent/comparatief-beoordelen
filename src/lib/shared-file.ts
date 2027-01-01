@@ -34,9 +34,9 @@ export async function withReceivedCheck<T>(runImport: () => Promise<T>): Promise
 }
 
 /** Opent een JSON-bestand; compareId is gevuld als het een ontvangen opdracht is om te vergelijken. */
-export async function openDataset(file: File) {
+export async function openDataset(file: File, into?: number) {
   const { assignment, assignmentMeta, judgements, sharedBy } = JSON.parse(await file.text()) as Partial<DatasetExport>;
-  const result = await withReceivedCheck(() => importDataset(file));
+  const result = await withReceivedCheck(() => importDataset(file, into));
   // Een teruggezette back-up is zelf al het bestand
   if (result.isNew && assignmentMeta) await markBackedUp(result.assignmentId);
   if (judgements?.length !== 0 || (!result.isNew && !isReceived(result.assignmentId))) return { result };
