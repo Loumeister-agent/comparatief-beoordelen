@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// De afspraak en het lespunt van de vorige ronde komen terug bij een nieuwe opdracht. Alles is verzonnen.
+// De afspraak van een vorige ronde komt terug bij een nieuwe opdracht. Alles is verzonnen.
 import 'fake-indexeddb/auto';
 import { createElement } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -44,26 +44,4 @@ it('overschrijft een getypt leerdoel niet en toont niets zonder afspraak', async
   upload();
   await new Promise(r => setTimeout(r, 50));
   expect(button()).toBeNull();
-});
-
-it('brengt ook zonder afspraak het vorige lespunt terug, zonder namen uit die klas', async () => {
-  await add('Oud', 1, 'eerst een stelling');
-  const id = await add('Alleen', 2);
-  await db.texts.add({ assignmentId: id, content: 'x', originalFilename: 'Noor Verzonnen.docx', anonymizedName: 'Tekst 1', createdAt: new Date() });
-  await db.assignmentMeta.put({ assignmentId: id, lessonPoint: 'leg uit zoals Noor in tekst 1' });
-  await db.assignmentMeta.put({ assignmentId: await add('Oefening', 3, undefined, true), lessonPoint: 'oefenpunt' });
-  upload();
-  fireEvent.click(await screen.findByRole('button', { name: 'Neem over als leerdoel' }));
-  expect(screen.getByLabelText('Leerdoel')).toHaveProperty('value', 'leg uit zoals [naam] in [tekst]');
-  expect(document.body.textContent).not.toMatch(/Noor|stelling|oefenpunt/);
-});
-
-it('toont afspraak en lespunt uit dezelfde ronde allebei, en je neemt er een over', async () => {
-  await db.assignmentMeta.put({ assignmentId: await add('Samen', 1, 'eerst de bronnen'), lessonPoint: 'sluit sterk af' });
-  upload();
-  await screen.findByText('eerst de bronnen');
-  fireEvent.click(screen.getAllByRole('button', { name: 'Neem over als leerdoel' })[1]);
-  expect(screen.getByLabelText('Leerdoel')).toHaveProperty('value', 'sluit sterk af');
-  expect(button()).toBeNull();
-  expect(screen.getByText(/Overgenomen als leerdoel/)).toBeTruthy();
 });

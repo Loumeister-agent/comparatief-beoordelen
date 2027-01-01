@@ -65,7 +65,6 @@ const Board = () => {
   const [start] = useState(() => window.innerWidth < 640 ? 1 : 2);
   const [size, setSize] = useState(start);
   const [step, setStep] = useState(0);
-  const [told, setTold] = useState(false); // staat het lespunt al bij de teksten?
   const [alone, setAlone] = useState<number>(); // één tekst groot
 
   // Eén keer, want dismiss is bij elke render nieuw. In een melding kan een naam of een titel staan.
@@ -83,7 +82,6 @@ const Board = () => {
   if (!texts) return null;
 
   const { point } = choice;
-  const later = !!point && texts.length > 0; // eerst zelf kijken, dan pas het lespunt
   const questions = [choice.question, ...choice.more ?? []];
   const question = questions[step];
   const go = (to: number) => { setStep(to); window.scrollTo(0, 0); }; // op een klein scherm staat de vraag anders buiten beeld
@@ -92,10 +90,11 @@ const Board = () => {
   return (
     <main className="min-h-svh flex flex-col gap-4 p-4 sm:p-6 lg:gap-6 lg:px-10 lg:h-svh print:h-auto print:block">
       <div className={cn("mx-auto max-w-[60rem] text-center text-balance", texts.length === 0 && "my-auto space-y-4")}>
-        {(!point || later) && <h1 className="sr-only">Het bord</h1>}
-        {point && !later && <h1 className="text-4xl font-extrabold leading-tight sm:text-6xl [overflow-wrap:anywhere]">{point}</h1>}
-        {question && <p role={questions.length > 1 ? "status" : undefined} className={cn("mt-1 leading-snug [overflow-wrap:anywhere]", point && !later ? "text-2xl sm:text-3xl" : told ? "text-xl lg:text-2xl" : "text-2xl font-bold lg:text-3xl")}>{question}</p>}
-        {later && <div role="status">{told && <h2 className="mt-1 text-3xl font-extrabold leading-tight lg:text-4xl [overflow-wrap:anywhere]">{point}</h2>}</div>}
+        {!point && <h1 className="sr-only">Het bord</h1>}
+        {point && (
+          <h1 className={cn("font-extrabold leading-tight [overflow-wrap:anywhere]", texts.length ? "text-3xl lg:text-4xl" : "text-4xl sm:text-6xl")}>{point}</h1>
+        )}
+        {question && <p role={questions.length > 1 ? "status" : undefined} className={cn("mt-1 leading-snug [overflow-wrap:anywhere]", !point ? "text-2xl font-bold lg:text-3xl" : texts.length ? "text-xl lg:text-2xl" : "text-2xl sm:text-3xl")}>{question}</p>}
       </div>
 
       {texts.length > 0 && (
@@ -140,7 +139,6 @@ const Board = () => {
             <Button variant="outline" onClick={() => go(step + 1)} disabled={step === questions.length - 1} aria-label="Volgende vraag" className="text-foreground"><span className="max-sm:sr-only">Volgende vraag</span><ArrowRight /></Button>
           </div>
         )}
-        {later && <Button variant="outline" className="mr-auto text-foreground" onClick={() => { setTold(!told); window.scrollTo(0, 0); }}>{told ? "Verberg lespunt" : "Toon lespunt"}</Button>}
         {texts.length > 0 && <>
           <Button variant="ghost" size="icon" onClick={() => setSize(size - 1)} disabled={size === 0} aria-label="Tekst kleiner" title="Tekst kleiner"><AArrowDown /></Button>
           <Button variant="ghost" size="icon" onClick={() => setSize(size + 1)} disabled={size === SIZES.length - 1} aria-label="Tekst groter" title="Tekst groter"><AArrowUp /></Button>
