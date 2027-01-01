@@ -33,6 +33,13 @@ it('laat voor de docent precies zes keuzes over', () => {
   expect((PRACTICE_TEXTS.length * PER_TEXT) / 2 - EXAMPLES).toBe(6);
 });
 
+it('beloont geen lengte: de langere tekst is ongeveer even vaak de betere als de zwakkere', () => {
+  const words = PRACTICE_TEXTS.map(t => ({ q: t.quality, n: t.content.split(/\s+/).length }));
+  const longerIsBetter = words.flatMap(a => words.filter(b => a.q > b.q && a.n > b.n)).length; // van de 66 paren
+  expect(longerIsBetter).toBeGreaterThanOrEqual(24);
+  expect(longerIsBetter).toBeLessThanOrEqual(33);
+});
+
 it('gaat van het startscherm in zes keuzes naar drie groepen, met uitleg en zonder back-upvoorstel', async () => {
   app('/');
   fireEvent.click(await screen.findByRole('button', { name: 'Probeer het met 12 verzonnen teksten' }));
