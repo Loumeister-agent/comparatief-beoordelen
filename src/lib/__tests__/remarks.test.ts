@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Alle namen en opmerkingen zijn verzonnen.
 import { createElement, useState } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CommentField } from '@/components/compare/CommentField';
 import type { Judgement, Text } from '../db';
@@ -43,7 +43,7 @@ it('neemt een opmerking over zonder te wissen wat er staat', () => {
   fireEvent.click(chip);
   expect(document.activeElement).toBe(screen.getByRole('textbox'));
   expect(screen.getByRole('textbox')).toHaveProperty('value', 'Al getypt\nGeef een voorbeeld');
-  expect(screen.queryByRole('button')).toBeNull();
+  expect(chip.getAttribute('aria-pressed')).toBe('true'); // en hij blijft staan
 });
 
 it('klapt niet in als je het veld verlaat, anders verschuift de pagina onder je klik', () => {
@@ -55,7 +55,7 @@ it('klapt niet in als je het veld verlaat, anders verschuift de pagina onder je 
   expect(screen.getByRole('button', { name: 'Geef een voorbeeld' }).closest('.hidden')).toBeNull();
 });
 
-it('voegt met een dubbelklik op een keuze er een in, en schuift pas daarna naar het veld', () => {
+it('schuift pas na een dubbelklik naar het veld, en niet terwijl je opnieuw drukt', () => {
   vi.useFakeTimers();
   const scroll = vi.fn();
   Element.prototype.scrollIntoView = scroll;
@@ -73,8 +73,23 @@ it('voegt met een dubbelklik op een keuze er een in, en schuift pas daarna naar 
   fireEvent.pointerDown(field); // opnieuw indrukken en slepen
   vi.advanceTimersByTime(600);
   expect(scroll).toHaveBeenCalledOnce();
-  fireEvent.click(screen.getByRole('button'), { detail: 1 });
-  fireEvent.click(screen.getByRole('button'), { detail: 2 });
-  expect(onChange).toHaveBeenCalledOnce();
   vi.useRealTimers();
+});
+
+it('houdt een gekozen opmerking op haar plek, zodat elke volgende klik raak is en je in het veld blijft', () => {
+  const Field = () => {
+    const [value, onChange] = useState('');
+    return createElement(CommentField, { text: { id: 1, anonymizedName: 'Tekst 1' } as Text, value, onChange, readOnly: false, remarks: ['Geef een voorbeeld'] });
+  };
+  render(createElement(Field));
+  const field = screen.getByRole('textbox') as HTMLTextAreaElement;
+  act(() => field.focus());
+  const button = screen.getByRole('button', { pressed: false });
+  for (let i = 0; i < 3; i++) {
+    expect(fireEvent.mouseDown(button)).toBe(false); // het veld houdt de aandacht
+    fireEvent.click(button);
+    expect(screen.getByRole('button', { pressed: true })).toBe(button);
+  }
+  expect(field.value).toBe('Geef een voorbeeld');
+  expect(document.activeElement).toBe(field);
 });

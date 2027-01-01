@@ -1,6 +1,6 @@
 // Het bord: wat de klas te zien krijgt. Alleen een lespunt, een vraag en teksten als A, B en C; nooit een naam, cijfer, rang of groep.
 import { db, type Text } from "./db";
-import { coverNames, coverStudents, knownNames, ORDINARY } from "./known-names";
+import { coverStudents, cutHtml, cutText, findNames, knownNames, ORDINARY, type Cut } from "./known-names";
 import { PRACTICE_TEXTS } from "./practice";
 
 export type BoardText = Pick<Text, "content" | "contentHtml" | "pages">;
@@ -70,13 +70,16 @@ export const coverOnBoard = (text: string, { all, words }: BoardNames) => coverS
  * Zonder links en omschrijvingen: daar kan een mailadres in staan, en een klik zou het bord verlaten.
  */
 export function forBoard({ content, contentHtml, pages }: BoardText, { all, words }: BoardNames): BoardText {
-  const cover = (text: string) => coverNames(text.replace(/\S+@\S+\.\p{L}+/gu, "[mailadres]"), all, true, words);
-  if (!contentHtml) return { content: cover(content), pages };
+  const find = (text: string): Cut[] => [
+    ...[...text.matchAll(/\S+@\S+\.\p{L}+/gu)].map((m) => ({ from: m.index, to: m.index + m[0].length, by: "[mailadres]" })),
+    ...findNames(text, all, true, words),
+  ];
+  const covered = cutText(content, find(content));
+  if (!contentHtml) return { content: covered, pages };
   const { body } = new DOMParser().parseFromString(contentHtml, "text/html");
   for (const el of body.querySelectorAll("*")) for (const name of ["href", "alt", "title"]) el.removeAttribute(name);
-  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) (walker.currentNode as CharacterData).data = cover((walker.currentNode as CharacterData).data);
-  return { content: cover(content), contentHtml: body.innerHTML, pages };
+  cutHtml(body, find);
+  return { content: covered, contentHtml: body.innerHTML, pages };
 }
 
 /** De namen uit alle opdrachten samen, voor een tekst die nergens bij hoort. Per opdracht bepaald, want wat een gewoon woord is, verschilt per klas. */

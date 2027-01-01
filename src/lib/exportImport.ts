@@ -6,7 +6,7 @@ import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
 import { getCountedJudgements } from './reliability-status';
 import { ADDED_BY_HAND } from './constants';
-import { coverNames, knownNames } from './known-names';
+import { knownNames, mentions } from './known-names';
 import { ownBrowserId, toSendBack } from './received';
 import { fromDataUrl, toDataUrl } from './photos';
 
@@ -33,9 +33,9 @@ const textsForFile = async (assignmentId: number): Promise<DatasetExport['texts'
     .map(async ({ pages, ...text }) => pages ? { ...text, pages: await Promise.all(pages.map(toDataUrl)) } : text));
 
 /** Alleen namen die toch al in deze teksten of opmerkingen staan */
-const namesIn = (texts: Pick<Text, 'content'>[], names: Iterable<string>, judgements: Judgement[] = []) =>
-  [...names].filter(n => {
-    const has = (written?: string | null, anyCase = false) => !!written && coverNames(written, new Set([n]), anyCase) !== written;
+const namesIn = (texts: Pick<Text, 'content'>[], names: Iterable<string>, judgements: Judgement[] = [], all = new Set(names)) =>
+  [...all].filter(n => {
+    const has = (written?: string | null, anyCase = false) => !!written && mentions(written, n, all, anyCase);
     return texts.some(t => has(t.content)) || judgements.some(j => [j.comment, j.commentA, j.commentB].some(c => has(c, true)));
   }).sort();
 

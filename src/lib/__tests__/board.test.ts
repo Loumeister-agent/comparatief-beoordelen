@@ -43,6 +43,7 @@ const NAMES = /Noor|Sem|Bilal|Fenna|Verzonnen opdracht/;
 
 it('zet hooguit drie teksten zonder naam op het bord en komt via een leeg bord terug', async () => {
   open('/les/1');
+  await screen.findByText('Zet de beamer pas aan als het bord in beeld is.');
   for (const name of [/^Noor/, /^Sem/, /^Fenna/]) await click('checkbox', name);
   expect((screen.getByRole('checkbox', { name: /^Bilal/ }) as HTMLButtonElement).disabled).toBe(true);
   await click('button', 'Toon op het bord');
@@ -93,6 +94,13 @@ it('dekt ook namen zonder hoofdletter af, en namen die in de klas ook een gewoon
     'Groetjes [naam], [mailadres]', 'Ik vind [naam] leuk. Groeten van [naam]',
     'een fenna is een vergunning', 'Zo is een fenna. [naam] zijn duur. Geschreven door [naam]',
   ]);
+});
+
+it('dekt op het bord en in een voorbeeld ook een naam of mailadres af dat in Word deels vet is', () => {
+  const rows = ['Noor Vink.docx', 'Sem.docx'].map((originalFilename, i) => ({ id: i, assignmentId: 1, content: 'x', originalFilename, anonymizedName: `Tekst ${i}`, createdAt: date }));
+  const contentHtml = '<p>Door <strong>n</strong>oor. Mail <b>noor.v</b>@voor<i>beeld.nl</i> of <a href="mailto:x">@noor<b>vink</b></a></p><p>Se</p><p>m</p>';
+  const { body } = new DOMParser().parseFromString(forBoard({ content: '', contentHtml }, boardNames(rows)).contentHtml!, 'text/html');
+  expect([...body.children].map(p => p.textContent)).toEqual(['Door [naam]. Mail [mailadres] of @[naam]', 'Se', 'm']);
 });
 
 it('laat een woord staan dat de halve klas gebruikt, maar geen naam vooraan een regel', () => {

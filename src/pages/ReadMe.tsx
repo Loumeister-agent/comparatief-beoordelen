@@ -293,7 +293,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Laat zien in de klas</h4>
               <p className="text-muted-foreground">
-                In het klasbeeld klik je op <strong>Laat zien in de klas</strong>. Je zet dan je lespunt, een vraag en twee of drie teksten op het bord, of alleen het lespunt. De teksten heten A, B en C, in willekeurige volgorde. Namen, cijfers, groepen en plaatsen komen er niet op. Lees de teksten eerst na: namen die de app niet kent en namen op een foto zijn niet afgedekt, en klasgenoten kunnen werk herkennen. <strong>Sluit bord</strong> brengt je eerst naar een leeg scherm, zodat je de beamer kunt uitzetten.
+                In het klasbeeld klik je op <strong>Laat zien in de klas</strong>. Je zet dan je lespunt, een vraag en twee of drie teksten op het bord, of alleen het lespunt. De teksten heten A, B en C, in willekeurige volgorde. Namen, cijfers, groepen en plaatsen komen er niet op. Lees de teksten eerst na: namen die de app niet kent en namen op een foto zijn niet afgedekt, en klasgenoten kunnen werk herkennen. Zet de beamer pas aan als het bord in beeld is: in de voorbereiding staan namen. <strong>Sluit bord</strong> brengt je eerst naar een leeg scherm, zodat je de beamer kunt uitzetten.
               </p>
             </div>
 
