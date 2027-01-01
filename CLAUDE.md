@@ -98,7 +98,7 @@ npm run preview      # preview production build
   - `ResultsTable.tsx` — sortable results table with search, fixed grades ("Cijfer vastzetten"), "Toon achtergrondscores" (theta, SE, infit, split-half)
   - `GradeLine.tsx` — every text as a sheet at its grade, shows gaps and clusters (`lib/grade-line.ts`)
   - `AnchorDialog.tsx` — set/edit/remove anchor grade for a text
-  - `FeedbackDialog.tsx` — configure and trigger per-student feedback PDF export
+  - `FeedbackDialog.tsx` — per-student feedback PDF: who has no comment yet, grade and label off by default, never a rank; sheets in name order
 - `upload/CoverCheck.tsx` — check all photographed sheets and cover names before comparing starts
 - `Krul.tsx` — the red approval mark ("krul"): logo, choice made, result reliable
 - `compare/TextPair.tsx` — the two sheets side by side, on a phone as swipeable sheets; shared by Compare and Discuss

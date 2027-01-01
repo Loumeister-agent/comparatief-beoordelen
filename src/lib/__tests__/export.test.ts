@@ -5,13 +5,14 @@ import ExcelJS from 'exceljs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 // save schrijft in Node een bestand in de werkmap
 const table = vi.hoisted(() => vi.fn());
+const saved = vi.hoisted(() => ({ pdf: '', pages: 0 }));
 vi.mock('jspdf-autotable', () => ({ default: table }));
 vi.mock('jspdf', async (original) => {
   const { default: PDF } = await original<typeof import('jspdf')>();
-  return { default: class extends PDF { save = vi.fn() as never; } };
+  return { default: class extends PDF { save = (() => { saved.pdf = this.output(); saved.pages = this.getNumberOfPages(); }) as never; } };
 });
 import { db } from '../db';
-import { exportToCSV, exportToPDF, exportToXLSX, type ExportData } from '../export';
+import { exportFeedbackPDF, exportToCSV, exportToPDF, exportToXLSX, type ExportData } from '../export';
 import { importResultsFromXLSX } from '../exportImport';
 
 const row = (n: number, originalFilename: string, grade: number): ExportData => ({
@@ -106,4 +107,23 @@ it('geeft een tekst zonder vergelijkingen in geen enkel bestand een cijfer, rang
 
   exportToPDF([row(1, '', 7.5), waiting], 'Verzonnen');
   expect(table.mock.calls[0][1].body[1]).toEqual(['Tekst 9', '–', '–', '–', 'Nog niet vergeleken', '']);
+});
+
+it('geeft leerlingen opmerkingen en schrijfregels, en nooit een rang', () => {
+  const student = (n: number, comments: string[]) => ({ anonymizedName: `Tekst ${n}`, grade: 7.5, label: 'Gemiddeld', comments: comments.map(text => ({ text })) });
+  const students = [student(1, ['goede opbouw']), student(2, []), student(3, ['veel spelfouten'])];
+  exportFeedbackPDF(students, 'Verzonnen', false, false);
+  expect(saved.pages).toBe(2);
+  expect(saved.pdf).toContain('goede opbouw');
+  expect(saved.pdf.match(/Mijn volgende stap/g)).toHaveLength(2);
+  expect(saved.pdf).not.toMatch(/Cijfer|Gemiddeld|rang /);
+
+  exportFeedbackPDF(students, 'Verzonnen', false, true);
+  expect(saved.pdf).toContain('Cijfer: 7,5     Gemiddeld');
+  expect(saved.pdf).not.toContain('rang ');
+
+  // Past het schrijfblok niet meer, dan staat de naam ook op het vervolgblad
+  exportFeedbackPDF([student(4, Array.from({ length: 27 }, (_, i) => `opmerking ${i}`))], 'Verzonnen', false, false);
+  expect(saved.pages).toBe(2);
+  expect(saved.pdf.match(/\(Tekst 4\)/g)).toHaveLength(1);
 });
