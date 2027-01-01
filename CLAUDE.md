@@ -168,6 +168,8 @@ Below an average of `GRADES_FROM` (10) an assignment with a choice that never sh
 ### Labels follow the shown grade
 `gradeLabels()` in `grade-label.ts` compares the shown grade (calibrated if there are fixed grades, after rounding) with the shown average: above is Bovengemiddeld, at or below is Gemiddeld, and 1.28 standard deviations away (the outer 10% of a normal distribution; the deviation counts as at least 0.5) is Topgroep or Ondergemiddeld. So one grade never gets two labels, and nothing below the average is called Bovengemiddeld. Texts with an equal outcome share one rank (1, 2, 2, 4).
 
+What a student should see (grade, label, rank or a percentile band) was researched on 1 January 2027: read `docs/onderzoek/rang-in-leerlingfeedback.md` before changing it. That is advice; the owner decides.
+
 ## Coding Guidelines
 
 ### Language
