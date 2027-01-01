@@ -36,7 +36,7 @@ npm run preview      # preview production build
 | Route | Page | Purpose |
 |-------|------|---------|
 | `/` | Dashboard | List assignments, quick actions |
-| `/upload` | Upload | Create assignment, add texts; offers the `afspraak` and lesson point of the previous round as learning goal (never over a typed one, names of that class covered) |
+| `/upload` | Upload | Create assignment, add texts; offers the latest `afspraak` as learning goal (never over a typed one) |
 | `/upload/:assignmentId` | Upload | Add files to an existing assignment, numbered after the last text (from "Leerlingbeheer") |
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
@@ -200,7 +200,7 @@ The link holds raters (id and name), times and choices, plus a 32-bit hash per t
 Everything meant for a student shows at most the grade and the comments: no label, rank, percentage or group, also not in other words. The owner decided this on 1 January 2027; only the owner can change it. The teacher keeps label and rank in the results and exports. Research behind it: `docs/onderzoek/rang-in-leerlingfeedback.md`.
 
 ### The board never shows who or how good
-`Board.tsx` gets a lesson point, a question and texts as A, B and C in random order: no name, title, grade, rank, label or group, also not in words like "goed" and "zwak", in the address or in a toast. `AfterBoard` in `App.tsx` wraps every route: once the board has been on (`BoardChoice.open`), any page that may show names starts with an empty screen until the teacher dismisses it, whatever the way there (close, back, forward, history, refresh, or a page the browser kept in memory: see `pageshow`; Playwright switches that memory off by default). Only the pages in `NO_NAMES` (board, jury, manual) are exempt; add one only if it can never show a name or title. Names are covered more strictly than while comparing (`forBoard`: any case, no links). New things for the class go through this screen. With texts on the board the lesson point stays hidden until "Toon lespunt": people learn more when they look for the similarity first and get the principle afterwards (Alfieri et al. 2013, not about writing lessons). Words typed in `Lesson.tsx` are saved as the lesson point of the assignment, so they come back in the next round.
+`Board.tsx` gets a lesson point, a question and texts as A, B and C in random order: no name, title, grade, rank, label or group, also not in words like "goed" and "zwak", in the address or in a toast. `AfterBoard` in `App.tsx` wraps every route: once the board has been on (`BoardChoice.open`), any page that may show names starts with an empty screen until the teacher dismisses it, whatever the way there (close, back, forward, history, refresh, or a page the browser kept in memory: see `pageshow`; Playwright switches that memory off by default). Only the pages in `NO_NAMES` (board, jury, manual) are exempt; add one only if it can never show a name or title. Names are covered more strictly than while comparing (`forBoard`: any case, no links). New things for the class go through this screen.
 
 ### Examples are copies
 An example has no link to the assignment or student: names are covered before saving, and no file name, grade, rank or group goes along. Student work needs the consent box. An assignment back-up does not contain examples; the folder has its own file (`format: "voorbeeldmap"`, raise `version` when it changes), recognised by "Bestand openen". Examples never count in a ranking.

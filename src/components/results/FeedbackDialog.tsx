@@ -9,7 +9,7 @@ import { hasBody, TextBody } from "@/components/compare/TextCard";
 import { AlertTriangle, ChevronDown, ChevronRight, Download } from "lucide-react";
 import type { Feedback } from "@/hooks/use-results-data";
 import { classmateRemarks } from "@/lib/class-picture";
-import { db, type Text } from "@/lib/db";
+import { db, type Text, type TextRemark } from "@/lib/db";
 import type { ExportData } from "@/lib/export";
 import { byName, fileNameOf } from "@/lib/utils";
 
@@ -20,8 +20,8 @@ interface FeedbackDialogProps {
   withGrades: boolean; // na een eerste ronde zijn er nog geen cijfers
   results: ExportData[];
   feedback: Feedback;
-  ownRemark: (textId: number) => string;
-  onRemark: (textId: number, text: string) => void;
+  ownRemarks: (textId: number) => TextRemark[];
+  onRemark: (textId: number, id: string, text: string) => void;
   names: Set<string>; // bekende namen van leerlingen
   onOwnJudgements?: () => void; // alleen als deze docent zelf oordelen gaf
 }
@@ -39,7 +39,7 @@ export function FeedbackDialog({ open, onOpenChange, ...rest }: FeedbackDialogPr
 
 type ContentProps = Omit<FeedbackDialogProps, "open"> & { showGrades: boolean; setShowGrades: (show: boolean) => void };
 
-function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRemark, onRemark, names, onOwnJudgements, showGrades, setShowGrades }: ContentProps) {
+function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRemarks, onRemark, names, onOwnJudgements, showGrades, setShowGrades }: ContentProps) {
   const students = byName(results);
   // Vast zolang het venster open is: een rij waarin je typt, mag niet verspringen
   const [without] = useState(() => new Set(students.filter((r) => !r.comments).map((r) => r.textId)));
@@ -57,11 +57,16 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRem
   const missing = results.filter((r) => !r.comments).length;
   const none = missing === results.length;
   const others = students.filter((r) => !without.has(r.textId));
+  const hint = onOwnJudgements && (
+    <p className="text-sm">
+      Een opmerking van tijdens het vergelijken aanpassen? Open <button type="button" className="underline underline-offset-2 font-medium" onClick={onOwnJudgements}>Mijn oordelen</button>, klik bij het paar op "Herzie" en maak dezelfde keuze met de nieuwe opmerking erbij.
+    </p>
+  );
   const rows = (list: ExportData[]) => (
     <ul className="divide-y">
       {list.map((r) => (
-        <Row key={r.textId} student={r} text={texts.get(r.textId!)} given={(feedback.get(r.textId!) ?? []).filter((c) => !c.own).map((c) => c.text)}
-          value={ownRemark(r.textId!)} onChange={(value) => onRemark(r.textId!, value)} names={names} />
+        <Row key={r.textId} student={r} text={texts.get(r.textId!)} feedback={feedback.get(r.textId!) ?? []}
+          own={ownRemarks(r.textId!)} onChange={(id, value) => onRemark(r.textId!, id, value)} names={names} />
       ))}
     </ul>
   );
@@ -90,11 +95,7 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRem
                 </li>
               ))}
             </ul>
-            {onOwnJudgements && (
-              <p>
-                Typte je die tijdens het vergelijken? Open <button type="button" className="underline underline-offset-2 font-medium" onClick={onOwnJudgements}>Mijn oordelen</button>, klik bij het paar op "Herzie" en maak dezelfde keuze met de nieuwe opmerking erbij.
-              </p>
-            )}
+            {hint}
           </div>
         )}
         {without.size > 0 && (
@@ -112,7 +113,7 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRem
               {othersOpen ? <ChevronDown className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
               {others.length} {others.length === 1 ? "leerling heeft" : "leerlingen hebben"} al een opmerking
             </button>
-            {othersOpen && rows(others)}
+            {othersOpen && <>{mentions.length === 0 && hint}{rows(others)}</>}
           </section>
         )}
         {/* Bij een hele klas is de lijst lang: de download blijft in beeld */}
@@ -148,16 +149,21 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRem
 interface RowProps {
   student: ExportData;
   text?: Text;
-  given: string[]; // wat er al op het blad komt en hier niet te wijzigen is
-  value: string;
-  onChange: (value: string) => void;
+  feedback: { text: string; id?: string }[];
+  own: TextRemark[]; // losse opmerkingen die je hier mag aanpassen
+  onChange: (id: string, value: string) => void;
   names: Set<string>;
 }
 
-function Row({ student, text, given, value, onChange, names }: RowProps) {
+function Row({ student, text, feedback, own, onChange, names }: RowProps) {
+  // Vast zolang je typt, want een leeggemaakt veld mag niet verdwijnen. Meestal één veld; meer als je op twee plekken typte
+  const [fields] = useState(() => {
+    const filled = own.filter((r) => r.text.trim());
+    return filled.length > 0 ? filled.map((r) => r.id) : [crypto.randomUUID()];
+  });
+  const given = feedback.filter((c) => !c.id || !fields.includes(c.id)).map((c) => c.text);
   const [reading, setReading] = useState(false);
   const id = `feedback-${student.textId}`;
-  const classmate = classmateRemarks([student], new Map([[student.textId!, [{ text: value.trim() }]]]), names).length > 0;
   return (
     <li className="space-y-2 py-3">
       <div className="flex items-center justify-between gap-3">
@@ -180,8 +186,17 @@ function Row({ student, text, given, value, onChange, names }: RowProps) {
           {[...new Set(given)].map((c) => <li key={c} className="whitespace-pre-line [overflow-wrap:anywhere]">{c}</li>)}
         </ul>
       )}
-      <Textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Wat is de eerste verbetering?" rows={2} className="min-h-0 scroll-mb-32" />
-      {classmate && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een klasgenoot te staan.</p>}
+      {fields.map((key, i) => {
+        const value = own.find((r) => r.id === key)?.text ?? "";
+        const classmate = classmateRemarks([student], new Map([[student.textId!, [{ text: value.trim() }]]]), names).length > 0;
+        return (
+          <div key={key} className="space-y-2">
+            <Textarea id={i === 0 ? id : undefined} aria-label={i === 0 ? undefined : `Opmerking ${i + 1} bij ${student.anonymizedName}`} value={value} onChange={(e) => onChange(key, e.target.value)}
+              placeholder="Wat is de eerste verbetering?" rows={2} className="min-h-0 scroll-mb-32" />
+            {classmate && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een klasgenoot te staan.</p>}
+          </div>
+        );
+      })}
     </li>
   );
 }

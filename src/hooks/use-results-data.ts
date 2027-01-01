@@ -37,8 +37,8 @@ export interface GradingConfig {
   max: number;
 }
 
-/** own: de eigen losse opmerking, aan te passen in Leerlingfeedback */
-export type Feedback = Map<number, { text: string; raterName?: string; own?: boolean }[]>;
+/** id: een losse opmerking, zie Text.remarks */
+export type Feedback = Map<number, { text: string; raterName?: string; id?: string }[]>;
 
 export interface ResultsDataState {
   assignment: Assignment | null;
@@ -76,11 +76,11 @@ export function useResultsData() {
   const feedbackData = useMemo<Feedback>(() => {
     const all: Feedback = new Map(judgedFeedback);
     for (const [id, list] of remarks) {
-      const typed = list.filter(r => r.text.trim()).map(r => ({ text: r.text.trim(), raterName: r.raterName, own: r.raterId === ownRater }));
+      const typed = list.filter(r => r.text.trim()).map(r => ({ text: r.text.trim(), raterName: r.raterName, id: r.id }));
       if (typed.length > 0) all.set(id, [...all.get(id) ?? [], ...typed]);
     }
     return all;
-  }, [judgedFeedback, remarks, ownRater]);
+  }, [judgedFeedback, remarks]);
   const results = useMemo<ExportData[]>(() => outcome.map(r => ({ ...r, comments: feedbackData.get(r.textId!)?.map(c => c.text).join(' | ') })), [outcome, feedbackData]);
 
   // Het scherm volgt elke aanslag, de opslag een halve tel later: bij foto's is dat telkens de hele rij
@@ -103,11 +103,26 @@ export function useResultsData() {
     return () => { window.removeEventListener("pagehide", flush); flush(); };
   }, [flushRemarks]);
 
-  const typeRemark = (textId: number, text: string) => {
+  // Een ander tabblad kan intussen iets hebben aangepast: niet op een oude versie verder typen
+  const refreshRemarks = useCallback(async () => {
+    try {
+      const texts = await db.texts.where("assignmentId").equals(Number(assignmentId)).toArray();
+      setRemarks(prev => new Map(texts.map(t => [t.id!, mergeRemarks(t.remarks, prev.get(t.id!))])));
+    } catch (error) {
+      console.error("Refresh remarks error:", error);
+    }
+  }, [assignmentId]);
+  useEffect(() => {
+    const refresh = () => void refreshRemarks();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refreshRemarks]);
+
+  const typeRemark = (textId: number, id: string, text: string) => {
     const list = remarks.get(textId) ?? [];
-    const old = list.find(r => r.raterId === ownRater);
+    const old = list.find(r => r.id === id);
     const remark: TextRemark = {
-      id: old?.id ?? crypto.randomUUID(), raterId: ownRater, raterName: currentName(Number(assignmentId)) || undefined, text,
+      id, raterId: ownRater, raterName: currentName(Number(assignmentId)) || undefined, text,
       at: Math.max(Date.now(), (old?.at ?? 0) + 1), // ook als de klok van een ander apparaat voorliep
     };
     setRemarks(new Map(remarks).set(textId, mergeRemarks(list, [remark])));
@@ -115,7 +130,9 @@ export function useResultsData() {
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => void flushRemarks(), 500);
   };
-  const ownRemark = (textId: number) => remarks.get(textId)?.find(r => r.raterId === ownRater)?.text ?? "";
+  // Zonder bekende naam, zoals na terugzetten in een nieuwe browser, is niet te zien wat van een ander is: dan is alles aan te passen
+  const editable = (r: TextRemark) => [ownRater, r.raterId].includes("rater-anon") || r.raterId === ownRater;
+  const ownRemarks = (textId: number) => (remarks.get(textId) ?? []).filter(editable);
 
   const [names, setNames] = useState<Set<string>>(new Set());
   const [lessonPoint, setLessonPoint] = useState<{ text: string; edited?: boolean }>();
@@ -402,7 +419,7 @@ export function useResultsData() {
     btResults,
     gradingConfig,
     feedbackData,
-    ownRemark,
+    ownRemarks,
     typeRemark,
     names,
     lessonPoint,

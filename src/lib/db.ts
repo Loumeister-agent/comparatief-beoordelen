@@ -39,6 +39,7 @@ export interface TextRemark {
   raterName?: string;
   text: string; // leeg: gewist
   at: number; // laatst aangepast
+  covered?: boolean; // kopie voor een collega met [naam]: het origineel van hetzelfde moment gaat voor
 }
 
 export interface Judgement {

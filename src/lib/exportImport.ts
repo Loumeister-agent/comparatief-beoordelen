@@ -94,7 +94,10 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
   const withNames = await textsForFile(assignmentId);
   // "Goed gedaan, Noor" zou de collega vertellen van wie de tekst is
   const known = knownNames(withNames, assignment.names);
-  const texts = withNames.map(t => t.remarks ? { ...t, remarks: t.remarks.map(r => ({ ...r, text: coverStudents(r.text, known, t.anonymizedName) })) } : t);
+  const texts = withNames.map(t => t.remarks ? { ...t, remarks: t.remarks.map(r => {
+    const text = coverStudents(r.text, known, t.anonymizedName);
+    return text === r.text ? r : { ...r, text, covered: true };
+  }) } : t);
 
   // De bestandsnaam zegt vaak wie de tekst schreef. De collega krijgt alleen de namen die toch al in de teksten staan,
   // om ze op het scherm af te dekken, en niet bij welke tekst ze horen.

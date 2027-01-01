@@ -117,8 +117,40 @@ it('zegt bij Stuur terug dat opmerkingen alleen met het bestand meegaan', async 
   await screen.findByText(/gaan alleen mee met het bestand/);
 });
 
+it('laat elke losse opmerking zien die op het blad komt, ook twee onder dezelfde naam of zonder naam', async () => {
+  await saveRemark(2, remark('thuis', 'sterk slot'));
+  await saveRemark(2, remark('school', 'let op d/t', 1, 'rater-anon'));
+  await saveRemark(3, remark('robin', 'van Robin', 1, 'rater-robin'));
+  await openDialog();
+  fireEvent.click(screen.getByRole('button', { name: '3 leerlingen hebben al een opmerking' }));
+  const fields = [screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Tekst 2/), screen.getByLabelText<HTMLTextAreaElement>('Opmerking 2 bij Tekst 2')];
+  expect(fields.map(f => f.value)).toEqual(['sterk slot', 'let op d/t']);
+  expect(screen.getByText('van Robin').tagName).toBe('LI');
+  fireEvent.change(fields[1], { target: { value: '' } });
+  cleanup();
+  await waitFor(async () => expect((await db.texts.get(2))!.remarks!.map(r => r.text)).toEqual(['sterk slot', '']));
+});
+
+it('typt verder op wat een ander tabblad intussen bewaarde', async () => {
+  await saveRemark(2, remark('a', 'sterk slot'));
+  await openDialog();
+  fireEvent.click(screen.getByRole('button', { name: '2 leerlingen hebben al een opmerking' }));
+  await saveRemark(2, remark('a', 'sterk slot, maar let op d/t', 2));
+  fireEvent.focus(window);
+  await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Tekst 2/).value).toBe('sterk slot, maar let op d/t'));
+});
+
+it('zet het origineel terug over de afgedekte kopie, in elke volgorde', async () => {
+  await saveRemark(1, remark('a', 'Goed gedaan, Noor'));
+  const shared = await made(() => exportTextsOnly(1));
+  const covered = readRemarks(shared.texts[0].remarks);
+  for (const [first, second] of [[covered, [remark('a', 'Goed gedaan, Noor')]], [[remark('a', 'Goed gedaan, Noor')], covered]]) {
+    expect(mergeRemarks(first, second).map(r => r.text)).toEqual(['Goed gedaan, Noor']);
+  }
+});
+
 it('weigert rommel uit een bestand en houdt de nieuwste versie', () => {
   expect(readRemarks('x')).toEqual([]);
-  expect(readRemarks([null, 3, { id: 'a' }, { ...remark('b', 'goed'), text: {} }, { ...remark('c', 'goed'), extra: 1 }])).toEqual([remark('c', 'goed')]);
+  expect(readRemarks([null, 3, { id: 'a' }, { ...remark('b', 'goed'), text: {} }, remark('d', 'x', 1e300), { ...remark('c', 'goed'), extra: 1 }])).toEqual([remark('c', 'goed')]);
   expect(mergeRemarks([remark('a', 'nieuw', 3)], [remark('a', 'oud', 2), remark('b', 'x')]).map(r => r.text)).toEqual(['nieuw', 'x']);
 });
