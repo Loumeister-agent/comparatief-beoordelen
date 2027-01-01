@@ -9,17 +9,25 @@ export const commentsOf = (j: Judgement): [number, string][] => {
   return [[j.textAId, j.commentA || shared || ""], [j.textBId, j.commentB || shared || ""]];
 };
 
+/** Strenger dan bij het afdekken: "Jong" als achternaam telt ook vooraan de zin. Een keuze minder kost niets. */
+const hasName = (text: string, names: Set<string>) => {
+  const words = text.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  const strict = ["x", ...words.map(w => w.charAt(0).toUpperCase() + w.slice(1))].join(" ");
+  return coverStudents(strict, names) !== strict;
+};
+
 /**
  * Eigen eerdere opmerkingen om opnieuw te gebruiken, de vaakst gebruikte eerst. Niet wat je over een van de teksten
  * in beeld schreef, want dat kan de keuze sturen, en niets met een bekende naam.
  */
 export function reusableRemarks(own: Judgement[], onScreen: (number | undefined)[], names: Set<string>, max = 4): string[] {
-  const all = own.flatMap(commentsOf).map(([id, text]) => ({ id, text: text.trim() })).filter(c => c.text);
+  // Per regel: een opmerking van twee regels bestaat vaak uit twee eerder gebruikte
+  const all = own.flatMap(commentsOf).flatMap(([id, comment]) => comment.split("\n").map(line => ({ id, text: line.trim() }))).filter(c => c.text);
   const hidden = new Set(all.filter(c => onScreen.includes(c.id)).map(c => remarkKey(c.text)));
   const found = new Map<string, { text: string; texts: Set<number> }>();
   for (const { id, text } of all) {
     const key = remarkKey(text);
-    if (hidden.has(key) || coverStudents(text, names) !== text) continue;
+    if (hidden.has(key) || hasName(text, names)) continue;
     const same = found.get(key);
     if (same) same.texts.add(id);
     else found.set(key, { text, texts: new Set([id]) });
