@@ -1,5 +1,4 @@
 import { gradeMeaning } from './grade-band';
-import autoTable from 'jspdf-autotable';
 import { ADDED_BY_HAND } from './constants';
 import { doubtText, type GroupPlace } from './groups';
 import { newPdf, PDF_FONT } from './pdf-doc';
@@ -150,6 +149,7 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string, 
  * Export results to PDF
  */
 export async function exportToPDF(data: ExportData[], assignmentTitle: string) {
+  const { default: autoTable } = await import('jspdf-autotable');
   const doc = await newPdf();
 
   // Title

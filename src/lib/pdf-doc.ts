@@ -1,5 +1,5 @@
 // Leeg pdf-document voor de downloads. De standaardletters van jsPDF kennen alleen West-Europese tekens: ş en ł raken dan verminkt.
-import jsPDF from 'jspdf';
+import type { jsPDF } from 'jspdf';
 import regular from 'pdfjs-dist/standard_fonts/LiberationSans-Regular.ttf?url';
 import bold from 'pdfjs-dist/standard_fonts/LiberationSans-Bold.ttf?url';
 
@@ -13,7 +13,8 @@ async function loadFont(url: string): Promise<string> {
 }
 
 export async function newPdf(): Promise<jsPDF> {
-  const doc = new jsPDF();
+  const { default: PDF } = await import('jspdf'); // groot: pas laden bij het downloaden
+  const doc: jsPDF = new PDF();
   for (const [style, file] of Object.entries({ normal: await loadFont(regular), bold: await loadFont(bold) })) {
     doc.addFileToVFS(`${style}.ttf`, file);
     doc.addFont(`${style}.ttf`, PDF_FONT, style);
