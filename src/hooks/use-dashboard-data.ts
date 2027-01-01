@@ -12,8 +12,9 @@ import { perTextOf, ratersPlanned } from "@/lib/per-text";
 import { getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { assignmentNameKey, currentName, raterIdFor, senderKey } from "@/lib/rater-id";
 import { countUniqueRaters } from "@/lib/rater-analysis";
-import { clashKey, isReceived, openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
+import { clashKey, isReceived, openDataset, SEND_BACK_TOAST, SHARE_TOAST, beforeImport } from "@/lib/shared-file";
 import { isStorageFull, STORAGE_FULL_TOAST } from "@/lib/photos";
+import { forgetReceived } from '@/lib/received';
 import { useToast } from "@/hooks/use-toast";
 
 export interface AssignmentStats {
@@ -30,13 +31,14 @@ export interface AssignmentStats {
   notBackedUp: number; // keuzes die nog in geen bestand staan
 }
 
-function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; isConnected: boolean }) {
+function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; agreement?: 'added' | 'skipped'; isConnected: boolean }) {
   const { newTexts, newJudgements, newComments } = result;
   const texts = `${newTexts} ${newTexts === 1 ? 'tekst' : 'teksten'}`;
   const judgements = `${newJudgements} ${newJudgements === 1 ? 'oordeel' : 'oordelen'}`;
   const parts = [
     newTexts ? `${texts} en ${judgements} toegevoegd.` : newJudgements ? `${judgements} toegevoegd.` : '',
     newComments ? `Opmerkingen toegevoegd bij ${newComments} ${newComments === 1 ? 'oordeel' : 'oordelen'}.` : '',
+    result.agreement === 'added' ? 'De afspraak uit het bestand is overgenomen.' : '',
   ].filter(Boolean);
   const summary = `${result.assignmentTitle}: ${parts.join(' ') || 'alles stond er al.'}`;
   return result.isConnected ? summary : `${summary} Vergelijk nog een paar teksten voor een volledige rangorde.`;
@@ -192,6 +194,7 @@ export function useDashboardData() {
       // Ook het lespunt en de instellingen, en wat eerder verwijderde opdrachten achterlieten
       await db.assignmentMeta.where('assignmentId').noneOf(await db.assignments.toCollection().primaryKeys()).delete();
       for (const key of [clashKey(id), senderKey(id), assignmentNameKey(id)]) localStorage.removeItem(key); // hier staan namen in
+      forgetReceived(id);
       toast({ title: 'Opdracht verwijderd', description: `"${title}" is verwijderd` });
       await loadAssignments();
     } catch (error) {
@@ -209,10 +212,10 @@ export function useDashboardData() {
       const fileName = file.name.toLowerCase();
 
       if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
-        const result = await withReceivedCheck(() => importResultsFromXLSX(file));
+        const result = await beforeImport(() => importResultsFromXLSX(file));
         toast({ title: 'Excel-bestand geopend', description: `${result.assignmentTitle}: ${result.newTexts} teksten toegevoegd` });
       } else if (fileName.endsWith('.csv')) {
-        const result = await withReceivedCheck(() => importCSV(file));
+        const result = await beforeImport(() => importCSV(file));
         toast({ title: 'Bestand geopend', description: importSummary(result) });
       } else if (fileName.endsWith('.json')) {
         const { result, compareId } = await openDataset(file, into);
@@ -223,8 +226,10 @@ export function useDashboardData() {
           navigate(`/compare/${compareId}`);
           return;
         }
-        const kept = result.settingsSkipped ? ' De cijferberekening die deze opdracht al had, blijft gelden; die uit het bestand is niet overgenomen. Wil je die uit het bestand? Maak eerst een back-up, verwijder dan de opdracht, open dit bestand opnieuw en daarna je back-up.'
-          : result.settingsMissing ? ' Dit bestand bevat geen cijferinstellingen, dus de standaardcijfers gelden. Had je eigen instellingen of vaste cijfers, stel die dan opnieuw in.' : '';
+        const kept = (result.agreement === 'skipped' ? ' In het bestand staat een andere afspraak. Die is niet overgenomen; jouw afspraak blijft staan.' : '')
+          + (result.lessonPointSkipped ? ' Het lespunt uit het bestand is niet overgenomen. Je kiest het zelf in het klasbeeld.' : '')
+          + (result.settingsSkipped ? ' De cijferberekening die deze opdracht al had, blijft gelden; die uit het bestand is niet overgenomen. Wil je die uit het bestand? Maak eerst een back-up, verwijder dan de opdracht, open dit bestand opnieuw en daarna je back-up.'
+          : result.settingsMissing ? ' Dit bestand bevat geen cijferinstellingen, dus de standaardcijfers gelden. Had je eigen instellingen of vaste cijfers, stel die dan opnieuw in.' : '');
         const { notCounted, replacedFinals } = result;
         const merged = (notCounted ? ` Van de toegevoegde oordelen ${notCounted === 1 ? 'telt er 1' : `tellen er ${notCounted}`} niet mee voor de rangorde: over dat paar is er een eindoordeel of een nieuwer oordeel van dezelfde docent.` : '')
           + (replacedFinals ? ` Let op: bij ${replacedFinals} ${replacedFinals === 1 ? 'paar' : 'paren'} vervangt een later eindoordeel uit dit bestand het eindoordeel dat er stond. Je wijzigt het bij de resultaten, onder Bespreek meningsverschillen.` : '');

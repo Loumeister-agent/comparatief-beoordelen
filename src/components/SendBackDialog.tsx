@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { makeChoicesLink } from "@/lib/choices-link";
-import { db } from "@/lib/db";
+import { toSendBack } from "@/lib/received";
 
 interface SendBackDialogProps {
   assignmentId: number | null; // null: dicht
@@ -18,16 +18,23 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
   const { toast } = useToast();
   const input = useRef<HTMLInputElement>(null);
   // Vooraf klaar: Safari kopieert alleen meteen na de klik
-  const [ready, setReady] = useState<{ id: number; link: string | null; names: string[]; comments: number } | null>(null);
+  const [ready, setReady] = useState<{ id: number; link: string | null; names: string[]; comments: number; noKey?: boolean; others?: string; none?: boolean } | null>(null);
 
   useEffect(() => {
     if (assignmentId === null) return; // bij het sluiten blijft de inhoud staan tot het venster weg is
     setReady(null);
     let current = true;
     void (async () => {
-      const comments = await db.judgements.where("assignmentId").equals(assignmentId).filter((j) => !!(j.comment || j.commentA || j.commentB)).count();
+      const { judgements, left, name } = await toSendBack(assignmentId);
+      const others = left.length
+        ? `${left.map((t) => t.anonymizedName).join(", ")} ${left.length === 1 ? "gaat" : "gaan"} niet mee, en de oordelen erover ook niet. De app stuurt alleen teksten terug die zeker van ${name ?? "je collega"} kwamen.`
+        : undefined;
+      const comments = judgements.filter((j) => j.comment || j.commentA || j.commentB).length;
+      const none = judgements.length === 0;
       const made = await makeChoicesLink(assignmentId);
-      if (current) setReady({ id: assignmentId, link: made?.link ?? null, names: made?.names ?? [], comments });
+      if (!current) return;
+      if (made === "no-key") setReady({ id: assignmentId, link: null, names: [], comments, noKey: true, others, none });
+      else setReady({ id: assignmentId, link: made?.link ?? null, names: made?.names ?? [], comments, others, none });
     })().catch((error) => {
       console.error("Choices link error:", error);
       if (current) setReady({ id: assignmentId, link: null, names: [], comments: 0 });
@@ -63,9 +70,14 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
           <DialogDescription>
             {ready?.link
               ? "Plak de link in een bericht. Je collega klikt erop en voegt je oordelen toe."
-              : "Deze oordelen passen niet in een link. Stuur je collega het bestand."}
+              : ready?.none
+                ? "Er zijn nog geen oordelen om terug te sturen."
+              : ready?.noKey
+                ? "Stuur je collega het bestand. Een link kan hier nog niet, want de opdracht is gedeeld met een oudere versie van de app. Deelt je collega de opdracht opnieuw en open je dat bestand, dan kan het meestal wel."
+                : "Deze oordelen passen niet in een link. Stuur je collega het bestand."}
           </DialogDescription>
         </DialogHeader>
+        {ready?.others && <p role="status">{ready.others}</p>}
         {ready?.link ? (
           <>
             {withComments && (
@@ -87,7 +99,7 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
             </div>
             {!withComments && <p className="text-sm text-muted-foreground">Werkt de link niet? Stuur dan het bestand. Daar staan ook de teksten in.</p>}
           </>
-        ) : <div>{fileButton}</div>}
+        ) : !ready?.none && <div>{fileButton}</div>}
       </DialogContent>
     </Dialog>
   );

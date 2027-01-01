@@ -12,6 +12,7 @@ export interface Assignment {
   gradesShown?: boolean; // heeft cijfers laten zien; die verdwijnen daarna niet meer (keep-grades.ts)
   together?: boolean; // gedeeld met een collega: ieder doet een deel; false: toch alleen verder (ratersPlanned in per-text.ts)
   linkKey?: string; // geheim van wie de opdracht deelt en wie hem krijgt, voor "Stuur terug" als link (choices-link.ts)
+  lastNumber?: number; // hoogste "Tekst N" die ooit is weggehaald: dat nummer komt niet terug
   practice?: boolean; // oefening met verzonnen teksten (practice.ts)
   numComparisons?: number; // staat nog in oude opdrachten en wordt niet gebruikt
   createdAt: Date;

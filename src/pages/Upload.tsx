@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,8 +7,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, ChevronDown, ChevronRight, Upload as UploadIcon, X } from 'lucide-react';
-import { db } from '@/lib/db';
-import { parseDocument, generateAnonymizedName, parseNames, type ParseResult } from '@/lib/document-parser';
+import { db, type Text } from '@/lib/db';
+import { keepGrades } from '@/lib/keep-grades';
+import { keepReceived } from '@/lib/received';
+import { parseDocument, generateAnonymizedName, parseNames, textNumber, type ParseResult } from '@/lib/document-parser';
 import { checkTexts, isBlocking, type PreflightIssue } from '@/lib/preflight';
 import { boxesFor, coverPhoto, isStorageFull, rotateBox, rotatePhoto, STORAGE_FULL_TOAST, type Covers } from '@/lib/photos';
 import { PageImage } from '@/components/compare/PhotoPages';
@@ -24,6 +26,12 @@ const nameOf = (item: File[]) => item.map(f => f.name).join(', ');
 const Upload = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  // Met een opdracht in het adres: teksten toevoegen aan die opdracht, genummerd na de laatste
+  const addingTo = Number(useParams().assignmentId) || undefined;
+  const [existing, setExisting] = useState<Text[]>([]);
+  const [lastNumber, setLastNumber] = useState(0);
+  const numberOf = (index: number) =>
+    generateAnonymizedName(index + Math.max(lastNumber, ...existing.map(t => textNumber(t.anonymizedName))));
   const [mode, setMode] = useState<'upload' | 'names'>('upload');
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState('');
@@ -45,21 +53,36 @@ const Upload = () => {
   const [covers, setCovers] = useState<Covers>({ stripOn: true, everySheet: false, strip: 0.12, own: new Map() });
   useEffect(() => { window.scrollTo(0, 0); }, [checking]);
 
+  useEffect(() => {
+    if (!addingTo) return;
+    void (async () => {
+      const assignment = await db.assignments.get(addingTo);
+      if (!assignment) return navigate('/');
+      setExisting(await db.texts.where('assignmentId').equals(addingTo).toArray());
+      setLastNumber(assignment.lastNumber ?? 0);
+      setTitle(assignment.title);
+    })();
+  }, [addingTo, navigate]);
+
   const files = items.flat();
   const reading = files.some(f => !parsed.has(f));
   const pagesOf = (item: File[]) => item.flatMap(f => parsed.get(f)?.pages ?? []);
   const sheets: Sheet[] = items.flatMap((item, i) => pagesOf(item).map((page, n, all) => ({
-    page, first: n === 0, name: `${generateAnonymizedName(i)}${all.length > 1 ? `, blad ${n + 1} van ${all.length}` : ''}`,
+    page, first: n === 0, name: `${numberOf(i)}${all.length > 1 ? `, blad ${n + 1} van ${all.length}` : ''}`,
   })));
   // Alleen opnieuw als de bestanden veranderen, niet bij elke toetsaanslag in de titel
   const issues = useMemo(
-    () => items.flat().every(f => parsed.has(f)) ? checkTexts(items.map(item => ({
+    () => items.flat().every(f => parsed.has(f)) ? checkTexts([
+      // Wat er al staat telt mee, zodat je een bestand niet twee keer toevoegt
+      ...existing.map(t => ({ name: t.originalFilename, parsed: { text: t.content, pages: t.pages } })),
+      ...items.map(item => ({
       name: nameOf(item),
       // Alleen foto's en pdf's gaan samen in één tekst
       parsed: item.length === 1 ? parsed.get(item[0])!
         : item.every(f => parsed.get(f)) ? { text: '', pages: item.flatMap(f => parsed.get(f)!.pages ?? []) } : null,
-    }))) : [],
-    [items, parsed]
+      })),
+    ]).filter(issue => issue.index >= existing.length).map(issue => ({ ...issue, index: issue.index - existing.length })) : [],
+    [items, parsed, existing]
   );
   const sameNames = [...new Set(names.filter((n, i) => names.findIndex(o => o.toLowerCase() === n.toLowerCase()) < i))];
   const count = (kind: PreflightIssue['kind']) => issues.filter(i => i.kind === kind).length;
@@ -74,7 +97,9 @@ const Upload = () => {
   ].filter(Boolean).join(' · ');
 
   const describe = (issue: PreflightIssue) => {
-    const other = issue.other === undefined ? '' : `${generateAnonymizedName(issue.other)} (${nameOf(items[issue.other])})`;
+    const there = existing[issue.other ?? -1];
+    const added = (issue.other ?? 0) - existing.length;
+    const other = issue.other === undefined ? '' : there ? `${there.anonymizedName}, die al in de opdracht staat` : `${numberOf(added)} (${nameOf(items[added])})`;
     switch (issue.kind) {
       case 'unreadable': return items[issue.index].some(isPhoto)
         ? 'Niet te lezen. Open het bestand zelf. Lukt dat, sla het dan opnieuw op als jpg of als pdf zonder wachtwoord en kies het opnieuw.'
@@ -141,9 +166,9 @@ const Upload = () => {
       return;
     }
 
-    if (mode === 'upload' ? items.length < 2 : names.length < 2) {
+    if (addingTo ? items.length < 1 : mode === 'upload' ? items.length < 2 : names.length < 2) {
       toast({
-        title: mode === 'upload' ? 'Kies minstens twee teksten' : 'Typ minstens twee namen',
+        title: addingTo ? 'Kies eerst een bestand' : mode === 'upload' ? 'Kies minstens twee teksten' : 'Typ minstens twee namen',
         description: mode === 'upload' ? undefined : 'Zet elke naam op een eigen regel.',
         variant: 'destructive'
       });
@@ -171,7 +196,7 @@ const Upload = () => {
         mode === 'upload'
           ? items.map((item, i) => {
               const { text, html } = parsed.get(item[0])!;
-              return { content: text, contentHtml: html, originalFilename: nameOf(item), anonymizedName: generateAnonymizedName(i) };
+              return { content: text, contentHtml: html, originalFilename: nameOf(item), anonymizedName: numberOf(i) };
             })
           // Teksten op papier: alleen namen, geen inhoud
           : names.map(name => ({ content: '', originalFilename: name, anonymizedName: name }));
@@ -182,6 +207,20 @@ const Upload = () => {
           for (const [n, page] of pagesOf(item).entries()) pages.push(await coverPhoto(page, boxesFor(covers, page, n === 0)));
           if (pages.length > 0) texts[i].pages = pages;
         }
+      }
+
+      if (addingTo) {
+        await keepGrades(addingTo);
+        await keepReceived(addingTo);
+        await db.transaction('rw', db.texts, async () => {
+          for (const text of texts) await db.texts.add({ ...text, assignmentId: addingTo, createdAt: new Date() });
+        });
+        toast({
+          title: texts.length === 1 ? 'Tekst toegevoegd' : `${texts.length} teksten toegevoegd`,
+          description: 'Vergelijk verder. Daarna krijgt elke nieuwe tekst ook een plek in de uitslag.',
+        });
+        navigate('/');
+        return;
       }
 
       const assignmentId = await db.transaction('rw', db.assignments, db.texts, async () => {
@@ -203,7 +242,7 @@ const Upload = () => {
     } catch (error) {
       console.error('Upload error:', error);
       toast(isStorageFull(error) ? STORAGE_FULL_TOAST : {
-        title: 'Opdracht maken mislukt',
+        title: addingTo ? 'Toevoegen mislukt' : 'Opdracht maken mislukt',
         description: 'Er is niets opgeslagen. Probeer het opnieuw.',
         variant: 'destructive'
       });
@@ -220,7 +259,7 @@ const Upload = () => {
             <Button variant="ghost" size="icon" onClick={() => checking ? setChecking(false) : navigate('/')} disabled={uploading} aria-label={checking ? 'Terug naar de bestanden' : 'Terug naar overzicht'} title={checking ? 'Terug naar de bestanden' : 'Terug naar overzicht'}>
               <ArrowLeft className="w-4 h-4" />
             </Button>
-            <h1 className="text-lg font-extrabold">Nieuwe opdracht</h1>
+            <h1 className="text-lg font-extrabold [overflow-wrap:anywhere]">{addingTo ? `Teksten toevoegen aan ${title}` : 'Nieuwe opdracht'}</h1>
           </div>
           <HeaderNav />
         </div>
@@ -230,7 +269,7 @@ const Upload = () => {
         <Card>
           <CardContent className="p-5 sm:p-10 space-y-6">
             {checking ? <CoverCheck sheets={sheets} covers={covers} onChange={setCovers} onRotate={rotateSheet} /> : <>
-            <div className="space-y-2">
+            {!addingTo && <div className="space-y-2">
               <Label htmlFor="title">Titel</Label>
               <Input
                 id="title"
@@ -240,13 +279,13 @@ const Upload = () => {
                 autoFocus
                 required
               />
-            </div>
+            </div>}
 
             <Tabs value={mode} onValueChange={(v) => setMode(v as 'upload' | 'names')}>
-              <TabsList className="grid w-full grid-cols-2 mb-4">
+              {!addingTo && <TabsList className="grid w-full grid-cols-2 mb-4">
                 <TabsTrigger value="upload">Foto, pdf of Word</TabsTrigger>
                 <TabsTrigger value="names">Teksten op papier</TabsTrigger>
-              </TabsList>
+              </TabsList>}
 
               <TabsContent value="upload" tabIndex={-1} className="space-y-4">
                 <input
@@ -273,7 +312,7 @@ const Upload = () => {
                 >
                   <UploadIcon className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
                   <span className="block font-medium">Kies de teksten of sleep ze hierheen</span>
-                  <span className="block text-sm text-muted-foreground">Eén bestand per leerling, minstens twee. Meer foto's van één leerling voeg je daarna samen.</span>
+                  <span className="block text-sm text-muted-foreground">Eén bestand per leerling{addingTo ? '' : ', minstens twee'}. Meer foto's van één leerling voeg je daarna samen.</span>
                 </label>
 
                 {items.length > 0 && (
@@ -293,7 +332,7 @@ const Upload = () => {
                           {[...issues].sort((a, b) => Number(isBlocking(b)) - Number(isBlocking(a))).map(issue => (
                             <li key={`${issue.index}-${issue.kind}`} className="flex items-start justify-between gap-3">
                               <span className="min-w-0 break-words">
-                                <strong className="font-medium">{generateAnonymizedName(issue.index)}</strong>{' '}
+                                <strong className="font-medium">{numberOf(issue.index)}</strong>{' '}
                                 <span className="text-muted-foreground">{nameOf(items[issue.index])}</span>
                                 <span className={`block ${isBlocking(issue) ? 'text-destructive dark:text-red-400' : ''}`}>
                                   {describe(issue)}
@@ -304,7 +343,7 @@ const Upload = () => {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => removeItem(issue.index)}
-                                aria-label={`${nameOf(items[issue.index])} weghalen (${generateAnonymizedName(issue.index)})`}
+                                aria-label={`${nameOf(items[issue.index])} weghalen (${numberOf(issue.index)})`}
                               >
                                 Weghalen
                               </Button>
@@ -324,7 +363,7 @@ const Upload = () => {
                         <li key={index} className="flex items-center justify-between gap-3 pl-3 pr-1 py-1 text-sm">
                           <span className="min-w-0 flex-1">
                             <span className="block truncate">
-                              <strong className="font-medium">{generateAnonymizedName(index)}</strong>{' '}
+                              <strong className="font-medium">{numberOf(index)}</strong>{' '}
                               <span className="text-muted-foreground">{nameOf(item)}</span>
                             </span>
                             {pages.length > 0 && (
@@ -333,11 +372,11 @@ const Upload = () => {
                                 {pages.length > 1 && <span className="text-muted-foreground">{pages.length} bladen</span>}
                                 {index > 0 && pagesOf(items[index - 1]).length > 0 && (
                                   <Button type="button" variant="outline" size="sm" onClick={() => joinPrevious(index)}>
-                                    Hoort bij {generateAnonymizedName(index - 1)}
+                                    Hoort bij {numberOf(index - 1)}
                                   </Button>
                                 )}
                                 {item.length > 1 && (
-                                  <Button type="button" variant="ghost" size="sm" onClick={() => separate(index)} aria-label={`${generateAnonymizedName(index)} weer losmaken`}>
+                                  <Button type="button" variant="ghost" size="sm" onClick={() => separate(index)} aria-label={`${numberOf(index)} weer losmaken`}>
                                     Losmaken
                                   </Button>
                                 )}
@@ -381,9 +420,9 @@ const Upload = () => {
               </TabsContent>
             </Tabs>
 
-            {textCount >= 2 && <PerTextChoice texts={textCount} value={perText} onChange={setChosenPerText} />}
+            {!addingTo && textCount >= 2 && <PerTextChoice texts={textCount} value={perText} onChange={setChosenPerText} />}
 
-            <div>
+            {!addingTo && <div>
               <button
                 type="button"
                 onClick={() => setDetailsOpen(!detailsOpen)}
@@ -417,12 +456,12 @@ const Upload = () => {
                   </div>
                 </div>
               )}
-            </div>
+            </div>}
 
             </>}
 
             <Button type="submit" size="lg" className="w-full" disabled={uploading || (mode === 'upload' && reading)}>
-              {uploading ? 'Bezig...' : mode === 'upload' && sheets.length > 0 && !checking ? 'Verder: namen afdekken' : 'Start met vergelijken'}
+              {uploading ? 'Bezig...' : mode === 'upload' && sheets.length > 0 && !checking ? 'Verder: namen afdekken' : addingTo ? 'Voeg toe' : 'Start met vergelijken'}
             </Button>
           </CardContent>
         </Card>

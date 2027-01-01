@@ -154,7 +154,7 @@ const ReadMe = () => {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Je kunt later altijd leerlingen toevoegen of verwijderen via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. De uitslag kan daardoor verschuiven. Cijfers die je al had, blijven staan. Een nieuwe leerling krijgt pas een plek en een cijfer na een paar vergelijkingen, meestal 3.
+              Je kunt later altijd leerlingen toevoegen of verwijderen via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. Een nieuwe tekst kies je als Word-bestand, foto of pdf en krijgt een nummer. Typ je alleen een naam, dan zie je die bij het vergelijken. De uitslag kan door een wijziging verschuiven. Cijfers die je al had, blijven staan. Een nieuwe leerling krijgt pas een plek en een cijfer na een paar vergelijkingen, meestal 3.
             </p>
           </CardContent>
         </Card>
@@ -445,7 +445,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">De link van mijn collega werkt niet — wat nu?</p>
-              <p className="text-sm text-muted-foreground">Staat er dat de opdracht hier niet staat? Open de link dan in de browser waarin je de opdracht maakte, of open eerst je back-up. Klopt de link niet, dan viel er waarschijnlijk een stuk weg: kopieer hem opnieuw uit het bericht. Lukt het nog niet, vraag je collega dan om "Stuur terug" en "Maak bestand" te kiezen.</p>
+              <p className="text-sm text-muted-foreground">Staat er dat de teksten hier niet staan? Open de link dan in de browser waarin je de opdracht maakte, of open eerst je back-up. Klopt de link niet, dan viel er waarschijnlijk een stuk weg: kopieer hem opnieuw uit het bericht. Lukt het nog niet, vraag je collega dan om "Stuur terug" en "Maak bestand" te kiezen.</p>
             </div>
             <div>
               <p className="font-semibold">Mijn collega is niet zo handig met computers. Hoe leg ik het uit?</p>

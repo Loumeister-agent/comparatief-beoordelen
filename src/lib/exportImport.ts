@@ -6,6 +6,7 @@ import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
 import { ADDED_BY_HAND } from './constants';
 import { coverNames, knownNames } from './known-names';
+import { ownBrowserId, toSendBack } from './received';
 import { fromDataUrl, toDataUrl } from './photos';
 
 export interface DatasetExport {
@@ -14,6 +15,7 @@ export interface DatasetExport {
   judgements: Judgement[];
   assignmentMeta?: AssignmentMeta; // cijferinstellingen en vaste cijfers; ontbreekt in oudere bestanden
   sharedBy?: string; // alleen in een deelbestand: de naam van de afzender
+  sharedFrom?: string; // en een kenmerk van diens browser (received.ts)
 }
 
 /** True als het bestand een andere cijferberekening heeft dan de opdracht die er al staat. */
@@ -29,21 +31,31 @@ const textsForFile = async (assignmentId: number): Promise<DatasetExport['texts'
   (await db.texts.where('assignmentId').equals(assignmentId).toArray())
     .map(async ({ pages, ...text }) => pages ? { ...text, pages: await Promise.all(pages.map(toDataUrl)) } : text));
 
+/** Alleen namen die toch al in deze teksten of opmerkingen staan */
+const namesIn = (texts: Pick<Text, 'content'>[], names: Iterable<string>, judgements: Judgement[] = []) =>
+  [...names].filter(n => {
+    const has = (written?: string | null, anyCase = false) => !!written && coverNames(written, new Set([n]), anyCase) !== written;
+    return texts.some(t => has(t.content)) || judgements.some(j => [j.comment, j.commentA, j.commentB].some(c => has(c, true)));
+  }).sort();
+
 /**
  * Exporteer beoordelingsdata voor een specifieke opdracht als JSON.
  * Een back-up bevat de instellingen; "Stuur terug" niet (settings: false), want de collega stuurt alleen oordelen.
+ * "Stuur terug" laat ook teksten weg die niet van de afzender kwamen. Geeft terug of alles in het bestand staat.
  */
-export async function exportDataset(assignmentId: number, { settings = true } = {}): Promise<void> {
+export async function exportDataset(assignmentId: number, { settings = true } = {}): Promise<boolean> {
   const assignment = await db.assignments.get(assignmentId);
   if (!assignment) {
     throw new Error('Opdracht niet gevonden');
   }
 
-  const texts = await textsForFile(assignmentId);
-  const judgements = await db.judgements.where('assignmentId').equals(assignmentId).toArray();
+  const allTexts = await textsForFile(assignmentId);
+  const back = settings ? undefined : await toSendBack(assignmentId);
+  const texts = back ? allTexts.filter(t => back.texts.some(b => b.id === t.id)) : allTexts;
+  const judgements = back?.judgements ?? await db.judgements.where('assignmentId').equals(assignmentId).toArray();
 
   const data: DatasetExport = {
-    assignment,
+    assignment: back && assignment.names ? { ...assignment, names: namesIn(texts, assignment.names, judgements) } : assignment,
     texts,
     judgements,
     // Een back-up heeft het veld altijd; ontbreekt het, dan komt het bestand van een oudere versie (of is het "Stuur terug").
@@ -60,6 +72,7 @@ export async function exportDataset(assignmentId: number, { settings = true } = 
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+  return texts.length === allTexts.length;
 }
 
 /**
@@ -80,8 +93,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
 
   // De bestandsnaam zegt vaak wie de tekst schreef. De collega krijgt alleen de namen die toch al in de teksten staan,
   // om ze op het scherm af te dekken, en niet bij welke tekst ze horen.
-  const names = [...knownNames(texts, assignment.names)]
-    .filter(n => texts.some(t => coverNames(t.content, new Set([n])) !== t.content)).sort();
+  const names = namesIn(texts, knownNames(texts, assignment.names));
 
   const data: DatasetExport = {
     assignment: { ...assignment, names, afspraak: undefined, practice: undefined, gradesShown: undefined, together: true, linkKey }, // de voorbeeldkeuzes van de oefening gaan niet mee
@@ -91,6 +103,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
   };
   const name = currentName(assignmentId);
   if (name && slug(name) !== 'docent') data.sharedBy = name;
+  data.sharedFrom = ownBrowserId();
 
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
@@ -152,11 +165,17 @@ export async function importDataset(file: File, into?: number): Promise<{
   newComments: number;
   assignmentTitle: string;
   assignmentId: number;
+  /** De teksten uit het bestand, met hun id hier. */
+  textIds: number[];
   isNew: boolean;
   /** Nieuw aangemaakt terwijl er al een opdracht met deze titel stond, met andere teksten. */
   sameTitle: boolean;
   isConnected: boolean;
   settingsSkipped: boolean;
+  /** De afspraak uit het bestand: overgenomen omdat er nog geen was, of een andere dan de eigen, die blijft staan. */
+  agreement?: 'added' | 'skipped';
+  /** Het lespunt uit het bestand is niet overgenomen in de bestaande opdracht. */
+  lessonPointSkipped: boolean;
   /** Een nieuwe opdracht uit een bestand met oordelen maar zonder cijferinstellingen: de standaardcijfers gelden. */
   settingsMissing: boolean;
   /** Toegevoegde oordelen die niet meetellen: er is een eindoordeel of een nieuwer oordeel van dezelfde docent. */
@@ -271,6 +290,7 @@ export async function importDataset(file: File, into?: number): Promise<{
 
           // Instellingen alleen bij een nieuwe opdracht; een bestaande houdt de eigen cijferberekening.
           let settingsSkipped = false;
+          let lessonPointSkipped = false;
           if (data.assignmentMeta) {
             const meta = {
               ...data.assignmentMeta,
@@ -279,8 +299,11 @@ export async function importDataset(file: File, into?: number): Promise<{
                 .filter(a => textIdMap.has(a.textId))
                 .map(a => ({ ...a, textId: textIdMap.get(a.textId)! })),
             };
-            if (existing) settingsSkipped = gradingDiffers(meta, await db.assignmentMeta.get(assignmentId));
-            else await saveAssignmentMeta(assignmentId, meta);
+            if (existing) {
+              const own = await db.assignmentMeta.get(assignmentId);
+              settingsSkipped = gradingDiffers(meta, own);
+              lessonPointSkipped = !!meta.lessonPoint && meta.lessonPoint !== own?.lessonPoint;
+            } else await saveAssignmentMeta(assignmentId, meta);
           }
 
           // Import judgements
@@ -374,10 +397,13 @@ export async function importDataset(file: File, into?: number): Promise<{
             newComments,
             assignmentTitle: assignment.title,
             assignmentId,
+            textIds: [...textIdMap.values()],
             isNew: !existing,
             sameTitle: !existing && sameTitled.length > 0,
             isConnected: connected,
             settingsSkipped,
+            agreement: !existing || !assignment.afspraak || existing.afspraak === assignment.afspraak ? undefined : existing.afspraak ? 'skipped' : 'added',
+            lessonPointSkipped,
             settingsMissing: !existing && !data.assignmentMeta && judgements.length > 0,
             notCounted,
             replacedFinals,

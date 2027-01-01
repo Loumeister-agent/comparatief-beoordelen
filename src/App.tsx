@@ -20,6 +20,7 @@ const App = () => (
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/upload" element={<Upload />} />
+        <Route path="/upload/:assignmentId" element={<Upload />} />
         <Route path="/compare/:assignmentId" element={<Compare />} />
         <Route path="/results/:assignmentId" element={<Results />} />
         <Route path="/discuss/:assignmentId" element={<Discuss />} />

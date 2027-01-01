@@ -34,10 +34,11 @@ async function setup(offset: number, votes: Vote[], rater = 'Robin', { n = 4, ti
 }
 const VOTES: Vote[] = [[1, 2, 'A'], [3, 2, 'B'], [4, 1, 'EQUAL']];
 const wipe = () => Promise.all(db.tables.map(t => t.clear()));
+const made = async (id: number) => await makeChoicesLink(id) as { link: string; names: string[] };
 const codeOf = (link: string) => codeFrom(new URL(link).hash)!;
 /** De link van een collega, daarna een lege database voor de ontvanger */
 async function linkFrom(...args: Parameters<typeof setup>) {
-  const code = codeOf((await makeChoicesLink(await setup(...args)))!.link);
+  const code = codeOf((await made(await setup(...args))).link);
   await wipe();
   return code;
 }
@@ -85,7 +86,7 @@ describe('oordelen als link', () => {
   it('telt link en bestand samen één keer, en haalt opmerkingen alsnog uit het bestand', async () => {
     const withComment: Vote[] = [[1, 2, 'A', { commentB: 'sterk slot' }], VOTES[1], VOTES[2]];
     const id = await setup(500, withComment);
-    const code = codeOf((await makeChoicesLink(id))!.link);
+    const code = codeOf((await made(id)).link);
     const file = new File([JSON.stringify({ assignment: await db.assignments.get(id), texts: await db.texts.toArray(), judgements: await db.judgements.toArray() })], 'x.json');
     await wipe();
     await setup(100, [], 'Sam');
@@ -149,23 +150,23 @@ describe('oordelen als link', () => {
     const id = await setup(500, [[1, 2, 'A'], [2, 4, 'A']], 'Robin', { paper: true });
     await sameMoment();
     await db.texts.delete(503);
-    const made = (await makeChoicesLink(id))!;
-    expect(made.names).toEqual(['Robin']);
+    const sent = await made(id);
+    expect(sent.names).toEqual(['Robin']);
     await wipe();
     await setup(100, [], 'Sam', { paper: true });
     await sameMoment();
     await db.texts.delete(101);
-    const [target] = await targetsOf(codeOf(made.link));
+    const [target] = await targetsOf(codeOf(sent.link));
     expect([target.fresh.map(j => [j.textAId, j.textBId]), target.missing]).toEqual([[[102, 104]], 1]);
   });
 
   it('geeft bij papier zonder gedeelde sleutel geen link, en past niet bij een andere sleutel', async () => {
     const id = await setup(500, VOTES, 'Robin', { paper: true });
-    const code = codeOf((await makeChoicesLink(id))!.link);
+    const code = codeOf((await made(id)).link);
     await db.assignments.update(id, { linkKey: 'andere sleutel' });
     expect(await targetsOf(code)).toEqual([]);
     await db.assignments.update(id, { linkKey: undefined });
-    expect(await makeChoicesLink(id)).toBeNull();
+    expect(await makeChoicesLink(id)).toBe('no-key');
   });
 
   it('krijgt de sleutel via Deel met collega, ook bij opnieuw delen', async () => {
@@ -214,7 +215,7 @@ describe('oordelen als link', () => {
   it('past voor een half deel van 28 teksten, en geeft anders geen link', async () => {
     const pairs = Array.from({ length: 27 }, (_, i) => i + 1).flatMap(gap => Array.from({ length: 28 - gap }, (_, i): Vote => [i + 1, i + 1 + gap, 'A']));
     const half = await setup(500, pairs.slice(0, 98), 'Robin', { n: 28 });
-    expect((await makeChoicesLink(half))!.link.length).toBeLessThan(1500);
+    expect((await made(half)).link.length).toBeLessThan(1500);
     expect(await makeChoicesLink(await setup(1000, pairs.slice(0, 300), 'Robin', { n: 28 }))).toBeNull();
     expect(await makeChoicesLink(await setup(2000, [[1, 2, 'A', { isFinal: true }]]))).toBeNull();
     expect(await makeChoicesLink(await setup(3000, []))).toBeNull();

@@ -42,7 +42,7 @@ export function ReceiveChoicesDialog({ code, onClose, onAdd }: ReceiveChoicesDia
     found === "broken" ? ["Deze link klopt niet", "Er is waarschijnlijk een stuk weggevallen. Kopieer de hele link uit het bericht en open hem opnieuw. Lukt dat niet, vraag je collega dan om het bestand."]
     : found === "version" ? ["Laad de pagina opnieuw", "Deze link komt uit een nieuwere versie van de app. Werkt hij na het laden nog niet, vraag je collega dan om het bestand."]
     : found === "error" ? ["De link kon niet worden gelezen", "Er is niets veranderd. Laad de pagina opnieuw of vraag je collega om het bestand."]
-    : targets.length === 0 ? ["Deze opdracht staat hier niet", `De oordelen van ${found.from} horen bij teksten die niet in deze browser staan.`]
+    : targets.length === 0 ? ["Deze teksten staan hier niet", `De oordelen van ${found.from} horen bij teksten die niet in deze browser staan.`]
     : !first && targets[0].missing > 0 ? ["Hier valt niets toe te voegen", `Wat bij "${targets[0].assignment.title}" past, staat er al. ${count(targets[0].missing)} van ${found.from} ${targets[0].missing === 1 ? "hoort" : "horen"} bij een tekst die hier niet meer staat.`]
     : !first ? ["Deze oordelen staan er al", `De oordelen van ${found.from} zijn al toegevoegd aan "${targets[0].assignment.title}". Er verandert niets.`]
     : [`Oordelen van ${found.from}`, fresh.length === 1
@@ -66,7 +66,8 @@ export function ReceiveChoicesDialog({ code, onClose, onAdd }: ReceiveChoicesDia
           <ul className="list-disc space-y-1 pl-5">
             <li>Maakte je de opdracht in een andere browser of op een ander apparaat? Open de link daar.</li>
             <li>Heb je een back-up van de opdracht? Open die eerst en daarna de link.</li>
-            <li>Lukt dat niet? Vraag je collega om het bestand. Daar staan ook de teksten in.</li>
+            <li>Heb je de opdracht opnieuw gemaakt? Dan zijn het voor de app andere teksten, ook met dezelfde titel en bestanden.</li>
+            <li>Lukt het niet? Vraag je collega om het bestand. Dat opent dan meestal als een aparte opdracht.</li>
           </ul>
         )}
         {first && (

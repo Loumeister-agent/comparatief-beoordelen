@@ -30,13 +30,13 @@ let blob: Blob;
 beforeAll(() => {
   vi.stubGlobal('FileReader', NodeFileReader);
   vi.stubGlobal('document', { createElement: () => ({ click() {} }), body: { appendChild() {}, removeChild() {} } });
-  vi.stubGlobal('localStorage', { getItem: () => null });
+  vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} });
   vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { blob = b as Blob; return 'blob:x'; });
 });
 afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const textsOf = (id: number) => db.texts.where('assignmentId').equals(id).toArray();
-const written = async (run: Promise<void>) => { await run; return JSON.parse(await blob.text()); };
+const written = async (run: Promise<unknown>) => { await run; return JSON.parse(await blob.text()); };
 const open = (data: object) => importDataset(new File([JSON.stringify(data)], 'x.json'));
 
 async function make(title: string, pages: (i: number) => Blob[] | undefined, createdAt = date) {
