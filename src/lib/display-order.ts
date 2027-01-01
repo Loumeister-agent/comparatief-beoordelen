@@ -28,3 +28,9 @@ export function winnerForSide(side: Side, leftIsA: boolean): "A" | "B" | "EQUAL"
   if (side === "equal") return "EQUAL";
   return (side === "left") === leftIsA ? "A" : "B";
 }
+
+/** Opmaak bij maar één van de twee zou verraden welke het is; een geplakte foto staat alleen in de opmaak en blijft dus wel */
+export function sameLook(a?: string, b?: string): [string | undefined, string | undefined] {
+  const html = (h?: string) => (a && b) || h?.includes("<img") ? h : undefined;
+  return [html(a), html(b)];
+}

@@ -1,6 +1,6 @@
 // Twee klassen op één schaal. Elke opdracht houdt haar eigen uitslag; alleen de afstand tussen de twee schalen wordt geschat,
 // uit keuzes tussen teksten van de ene en de andere klas.
-import { gradeCurve } from "@/lib/anchor-grading";
+import { gradeCurve, gradeError } from "@/lib/anchor-grading";
 import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { backSubstitutionTranspose, choleskyDecompose, forwardSubstitution } from "@/lib/bradley-terry";
 import { type GradedClass, gradeClass } from "@/lib/class-results";
@@ -94,7 +94,9 @@ function scaleOf({ bt, anchors, grading }: GradedClass) {
   const curve = gradeCurve(bt, anchors, grading);
   const thetas = bt.map((r) => r.theta);
   const [low, high] = [Math.min(...thetas), Math.max(...thetas)];
-  return { low, high, grade: (theta: number) => Math.min(10, Math.max(1, curve(Math.min(high, Math.max(low, theta))))) };
+  const [min, max] = grading.band ? [1, 10] : [grading.min, grading.max];
+  const inside = (grade: number) => Math.min(max, Math.max(min, grade));
+  return { low, high, curve, inside, grade: (theta: number) => inside(curve(Math.min(high, Math.max(low, theta)))) };
 }
 
 export interface LoadedClass {
@@ -139,7 +141,8 @@ export function linkClasses(first: GradedClass, second: GradedClass, between: Ch
     const place = to - shift;
     if (place < b.low || place > b.high) return [];
     const grade = b.grade(place);
-    return [{ mark, grade, low: Math.max(1, grade - margin), high: Math.min(10, grade + margin) }];
+    const around = gradeError(b.curve, { theta: place, standardError: MARGIN * error }, second.bt); // op een steil stuk groter
+    return [{ mark, grade, low: b.inside(grade - around), high: b.inside(grade + around) }];
   });
   return { shift, error, difference, margin, verdict: verdictOf(difference, margin), rows };
 }
@@ -176,6 +179,7 @@ export const readBetween = (value: unknown): BetweenChoice[] =>
   (Array.isArray(value) ? value : []).flatMap((c: Partial<BetweenChoice> | null): BetweenChoice[] =>
     c && [c.a, c.b].every((m) => typeof m === "string" && /^[0-9a-f]{8}$/.test(m)) && c.a !== c.b
       && ["A", "B", "EQUAL"].includes(c.winner!) && typeof c.raterId === "string" && Number.isSafeInteger(c.at)
+      && c.at! <= Date.now() + 86_400_000 // een keuze uit de toekomst zou altijd de nieuwste blijven
       ? [{ a: c.a!, b: c.b!, winner: c.winner!, raterId: c.raterId, at: c.at! }] : []);
 
 /** De keuzes tussen deze twee klassen, met de tekst uit de eerste klas steeds als a. marks: kenmerk -> tekst-id, per klas */

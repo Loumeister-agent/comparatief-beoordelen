@@ -10,6 +10,7 @@ import { countNotBackedUp, markBackedUp, saveToFile } from '../backup';
 import { marksOf } from '../choices-link';
 import { changeBetween, type Choice, compareStudents, fitShift, linkClasses, loadClass, mergeBetween, nextBetween, readBetween, resolveBetween, verdictOf } from '../class-link';
 import { type BetweenChoice, db } from '../db';
+import { sameLook } from '../display-order';
 import { exportDataset, exportTextsOnly, importDataset } from '../exportImport';
 
 const N = 12;
@@ -165,7 +166,7 @@ it('voegt een back-up samen met de keuzes die er al staan', async () => {
 
 it('neemt uit een bestand alleen kloppende keuzes over', () => {
   const good = { a: '0000aaaa', b: '0000bbbb', winner: 'A', raterId: 'rater-sam', at: 5 };
-  expect(readBetween([good, null, { ...good, a: '<img>' }, { ...good, winner: 'C' }, { ...good, at: 'nu' }, { ...good, b: good.a }, { ...good, extra: 1 }]))
+  expect(readBetween([good, null, { ...good, a: '<img>' }, { ...good, winner: 'C' }, { ...good, at: 'nu' }, { ...good, b: good.a }, { ...good, at: Date.now() + 2 * 86_400_000 }, { ...good, extra: 1 }]))
     .toEqual([good, good]);
   expect(readBetween('x')).toEqual([]);
 });
@@ -209,4 +210,22 @@ it('vergelijkt de klassen niet als er een nog geen cijfers heeft', async () => {
   await screen.findByText(/Nog niet zover: Klas Blauw\./);
   expect(screen.queryByRole('button', { name: 'Start met vergelijken' })).toBeNull();
   await waitFor(() => screen.getByText('Twee leerlingen naast elkaar'));
+});
+
+it('laat opmaak alleen zien als beide teksten die hebben, want anders is de klas te herkennen', () => {
+  expect(sameLook('<b>x</b>', undefined)).toEqual([undefined, undefined]);
+  expect(sameLook('<b>x</b>', '<i>y</i>')).toEqual(['<b>x</b>', '<i>y</i>']);
+  expect(sameLook('<img src="data:x">', undefined)).toEqual(['<img src="data:x">', undefined]);
+});
+
+it('geeft op een steile cijferlijn een bredere marge, en nooit een cijfer buiten de grenzen van die klas', async () => {
+  const { first, second, between } = await resolved(await choices(1, 20));
+  const row = (c: typeof second) => linkClasses(first, c, between).rows[0];
+  const sorted = [...second.bt].sort((x, y) => x.theta - y.theta);
+  const steep = { ...second, anchors: [{ textId: sorted[3].textId, grade: 4 }, { textId: sorted[8].textId, grade: 9 }] };
+  expect(row(steep).high - row(steep).low).toBeGreaterThan(row(second).high - row(second).low);
+  for (const r of linkClasses(first, { ...second, grading: { ...second.grading, min: 6, max: 7 } }, between).rows) {
+    expect(Math.min(r.low, r.grade)).toBeGreaterThanOrEqual(6);
+    expect(Math.max(r.high, r.grade)).toBeLessThanOrEqual(7);
+  }
 });

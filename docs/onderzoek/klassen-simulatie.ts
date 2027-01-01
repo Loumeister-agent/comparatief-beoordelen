@@ -44,7 +44,7 @@ const anchorsOf = (placed: Placed[], count: number): Placed[] => {
 interface Setup { n: number; perText: number; spread: number; taste: number; gap: number; anchors: number; steps: number[] }
 
 function simulate({ n, perText, spread, taste, gap, anchors, steps }: Setup) {
-  const out = steps.map(() => [] as { est: number; err: number; real: number; pairs: { clear: boolean; right: boolean; apart: number }[] }[]);
+  const out = steps.map(() => [] as { est: number; err: number; real: number; stretch: number; pairs: { clear: boolean; right: boolean; apart: number }[] }[]);
   for (let run = 0; run < RUNS; run++) {
     const truth = new Map<number, number>();
     const classes = [0, 1].map((c) => {
@@ -84,7 +84,7 @@ function simulate({ n, perText, spread, taste, gap, anchors, steps }: Setup) {
         const error = Math.sqrt(a.standardError ** 2 + b.standardError ** 2 + link.error ** 2);
         return { clear: Math.abs(apart) > 1.64 * error, right: apart > 0 === truth.get(a.textId)! > truth.get(b.textId)!, apart: Math.abs(apart) * slope };
       });
-      out[s].push({ est: link.shift * slope, err: link.error * slope, real, pairs });
+      out[s].push({ est: link.shift * slope, err: link.error * slope, real, stretch: perPoint, pairs });
     });
   }
   return out;
@@ -100,6 +100,7 @@ function report(name: string, setup: Setup) {
     const said = (v: string) => runs.filter((r) => verdict(r) === v);
     const pairs = runs.flatMap((r) => r.pairs);
     const clear = pairs.filter((p) => p.clear);
+    const close = pairs.filter((p) => p.apart < 0.5);
     console.log([
       name, s < all.length ? `${setup.steps[s]} keuzes` : "stopt bij een antwoord",
       `echt ${mean(runs.map((r) => r.real)).toFixed(2)}`, `geschat ${mean(runs.map((r) => r.est)).toFixed(2)}`,
@@ -107,7 +108,8 @@ function report(name: string, setup: Setup) {
       `binnen marge ${pct(runs.filter((r) => Math.abs(r.est - r.real) <= MARGIN * r.err).length, runs.length)}`,
       `"verschil" ${pct(said("differs").length, runs.length)} (kant goed ${pct(said("differs").filter((r) => r.est > 0 === r.real > 0).length, said("differs").length)})`,
       `"houdt stand" ${pct(said("holds").length, runs.length)} (echt onder 1 punt ${pct(said("holds").filter((r) => Math.abs(r.real) < 1).length, said("holds").length)})`,
-      `leerlingen: duidelijk ${pct(clear.length, pairs.length)}, daarvan goed ${pct(clear.filter((p) => p.right).length, clear.length)}`,
+      `leerlingen: duidelijk ${pct(clear.length, pairs.length)}, daarvan goed ${pct(clear.filter((p) => p.right).length, clear.length)}, minder dan een half punt uit elkaar: duidelijk ${pct(close.filter((p) => p.clear).length, close.length)}`,
+      `rek ${mean(runs.map((r) => r.stretch)).toFixed(2)}`,
     ].join(" | "));
   });
 }

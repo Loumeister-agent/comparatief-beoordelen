@@ -8,7 +8,7 @@ Ja, in grove stappen. Na 20 tot 40 keuzes tussen twee klassen kan de app zeggen 
 
 - **Werk:** 20 keuzes, naar schatting 40 tot 80 minuten. Twee klassen van 25 helemaal opnieuw samen beoordelen kost bij 10 keer per tekst 250 keuzes.
 - **Marge:** na 20 keuzes ongeveer 0,75 punt naar elke kant, na 30 ongeveer 0,6 en na 40 ongeveer 0,5 tot 0,55.
-- **Twee losse leerlingen:** van willekeurige paren uit twee klassen is ongeveer de helft duidelijk. Liggen de cijfers dicht bij elkaar, dan is het dat bijna nooit.
+- **Twee losse leerlingen:** van willekeurige paren uit twee klassen is ongeveer de helft duidelijk. Liggen ze omgerekend minder dan een half punt uit elkaar, dan is het dat nooit.
 
 ## Wat het onderzoek zegt
 
@@ -50,7 +50,7 @@ Bij "ongeveer 0" zijn de klassen gemiddeld gelijk, maar per herhaling verschille
 
 Met vijf of acht ankers helpt doorgaan nauwelijks, want de plek van elk anker in de eigen klas blijft onzeker. Twaalf is bij 20 keuzes ongeveer even goed, daarna iets minder. Daarom kiest de app uit alle teksten en gebruikt ze elke tekst ongeveer even vaak.
 
-**Welke teksten naast elkaar?** Teksten op dezelfde plek in hun eigen klas. Bijsturen met de tussenstand leek zuiniger, maar hield een toevallige uitschieter in stand: de fout was dan groter dan de app zelf berekende (binnen twee standaardfouten in 50 tot 95% van de gevallen).
+**Welke teksten naast elkaar?** Teksten op dezelfde plek in hun eigen klas. Bijsturen met de tussenstand leek zuiniger, maar hield een toevallige uitschieter in stand: de fout was dan groter dan de app zelf berekende (binnen twee standaardfouten in 50 tot 95% van de gevallen). Dat komt uit een losse proef met 60 herhalingen per situatie; die variant zit niet in het script.
 
 **Een correctie.** De paren die de app binnen een klas kiest, rekken de uitslag op, met 3 tot 44% in de nagespeelde situaties. Keuzes tussen klassen doen dat niet. Zonder correctie kwam een verschil van 0,91 punt als 0,67 uit de berekening. De app vermenigvuldigt de afstand en de onzekerheid daarom met 1,25; dan wordt het 0,84. Dat getal is gekozen met dezelfde simulatie en is dus niet los daarvan getoetst.
 
@@ -67,4 +67,4 @@ Met vijf of acht ankers helpt doorgaan nauwelijks, want de plek van elk anker in
 
 ## Niet onderzocht
 
-Geen docent heeft dit geprobeerd. De simulatie neemt aan dat een docent binnen en tussen klassen dezelfde maatstaf gebruikt, niet moe wordt en geen leerling herkent. De tijd per keuze komt uit andere studies. Drie of meer klassen tegelijk koppelen is niet gebouwd en niet nagespeeld: elk tweetal klassen is een eigen vergelijking.
+Geen docent heeft dit geprobeerd. De simulatie rekent met een rechte cijferlijn; een bandbreedte, vaste cijfers en de regels voor een 5,5, 7 en 8 zitten er niet in. Ze neemt aan dat een docent binnen en tussen klassen dezelfde maatstaf gebruikt, niet moe wordt en geen leerling herkent. De tijd per keuze komt uit andere studies. Drie of meer klassen tegelijk koppelen is niet gebouwd en niet nagespeeld: elk tweetal klassen is een eigen vergelijking.

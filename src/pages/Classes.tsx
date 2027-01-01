@@ -23,7 +23,7 @@ import {
   nextBetween, resolveBetween,
 } from "@/lib/class-link";
 import { type Assignment, type BetweenChoice, db, type Text } from "@/lib/db";
-import { displayOrder, type Side, winnerForSide } from "@/lib/display-order";
+import { displayOrder, sameLook, type Side, winnerForSide } from "@/lib/display-order";
 import { gradeRange } from "@/lib/grade-line";
 import { keepGrades } from "@/lib/keep-grades";
 import { knownNames } from "@/lib/known-names";
@@ -124,8 +124,9 @@ const Classes = () => {
     const b = second.texts.find((t) => t.id === next.b)!;
     const { left, right, leftIsA } = displayOrder(a, b, raterId);
     // Zonder id en naam, zodat niets zegt uit welke klas een tekst komt. Op papier moet je weten welk blad je pakt.
+    const [htmlA, htmlB] = sameLook(a.contentHtml, b.contentHtml);
     const sheet = (t: Text, name: string) => ({
-      ...t, id: undefined, anonymizedName: hasBody(t) ? name : `${t.anonymizedName}, ${(t === a ? first : second).assignment.title}`,
+      ...t, id: undefined, contentHtml: t === a ? htmlA : htmlB, anonymizedName: hasBody(t) ? name : `${t.anonymizedName}, ${(t === a ? first : second).assignment.title}`,
     });
     return { a, b, left: sheet(left, "Tekst A"), right: sheet(right, "Tekst B"), leftIsA };
   }, [next, first, second, raterId]);
@@ -187,7 +188,7 @@ const Classes = () => {
           <div className="flex items-start justify-between gap-3 mb-3">
             <div>
               <h2 ref={headingRef} tabIndex={-1} className="text-xl sm:text-2xl font-extrabold leading-tight outline-none">Welke tekst is beter?</h2>
-              {hasBody(pair.a) && hasBody(pair.b) && <p className="text-sm text-muted-foreground">Eén tekst uit elke klas. Welke uit welke komt, zie je niet.</p>}
+              {hasBody(pair.a) && hasBody(pair.b) && !pair.a.pages === !pair.b.pages && <p className="text-sm text-muted-foreground">Eén tekst uit elke klas. Welke uit welke komt, zie je niet.</p>}
             </div>
             {mine && <Button variant="ghost" onClick={undo} disabled={saving}>Vorige</Button>}
           </div>
@@ -205,12 +206,14 @@ const Classes = () => {
     // De klas erbij: in elke klas zit een "Tekst 3"
     const named = (t: Text, title: string) => ({ ...t, anonymizedName: `${t.anonymizedName}, ${title}` });
     const [left, right] = [named(textA, nameA), named(textB, nameB)];
+    // Op de knoppen en in de kop alleen de naam, zolang dat duidelijk is
+    const [shortLeft, shortRight] = textA.anonymizedName === textB.anonymizedName ? [left, right] : [textA, textB];
     return page("Twee leerlingen naast elkaar", (
       <>
         <div className="sm:sticky sm:top-0 z-10 bg-desk pb-4 pt-1">
           <div className="flex items-start justify-between gap-3 mb-3">
             <h2 ref={headingRef} tabIndex={-1} className="text-xl sm:text-2xl font-extrabold leading-tight outline-none [overflow-wrap:anywhere]">
-              {!choice ? "Welke tekst is beter?" : choice === "equal" ? "Jij vindt ze gelijkwaardig" : `Jij vindt ${(choice === "left" ? textA : textB).anonymizedName} beter`}
+              {!choice ? "Welke tekst is beter?" : choice === "equal" ? "Jij vindt ze gelijkwaardig" : `Jij vindt ${(choice === "left" ? shortLeft : shortRight).anonymizedName} beter`}
             </h2>
             {choice && <Button variant="outline" onClick={() => setReading(false)}>Andere leerlingen</Button>}
           </div>
@@ -218,7 +221,7 @@ const Classes = () => {
             ? <StudentGrades first={first} second={second!} a={textA} b={textB} link={link} choice={choice} />
             : (
               <div className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:bg-desk max-sm:p-3">
-                <ChoiceButtons left={left} right={right} onChoose={setChoice} />
+                <ChoiceButtons left={shortLeft} right={shortRight} onChoose={setChoice} />
               </div>
             )}
         </div>
