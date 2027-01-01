@@ -6,7 +6,7 @@
 
 **Waarom.** Een docent moet een cijfer kunnen uitleggen. Eigen inschatting: er is geen docent die erom vroeg.
 
-**Waar in de code.** Een functie naast `exportToPDF` in `export.ts`, met `pdf-doc.ts`. De gegevens zijn er al in `use-results-data.ts`: `raterAnalysis`, `anchors`, `gradingConfig`, `connected`. De status komt uit `reliability-status.ts`. De knop hoort onder **Meer** op de resultatenpagina.
+**Waar in de code.** Een functie naast `exportToPDF` in `export.ts`, met `pdf-doc.ts`. De meeste gegevens staan al in `use-results-data.ts`: `raterAnalysis` (leeg bij alleen werken), `anchors`, `gradingConfig`, `connected`. De afronding staat in `assignmentMeta.gradeRounding`. De status komt uit `reliability-status.ts`. De knop hoort onder **Meer** op de resultatenpagina.
 
 **Afhankelijk van.** Handig na [onzekerheid in downloads](onzekerheid-in-downloads.md), want het deelt de waarschuwing.
 

@@ -8,7 +8,7 @@
 
 **Waar in de code.** `anchor-grading.ts` rekent al met vaste cijfers, maar koppelt ze aan tekst-id's binnen één opdracht. Nodig zijn een markering op `Text`, paren kiezen in `pairing.ts`, en uitsluiting van ijkteksten in `use-results-data.ts`, `groups.ts`, `class-picture.ts` en `export.ts`. Delen loopt via `exportImport.ts`.
 
-**Afhankelijk van.** De voorbeeldmap, als bron van de teksten.
+**Afhankelijk van.** De voorbeeldmap, als bron van de teksten. De map bewaart bewust geen cijfer. Het afgesproken cijfer hoort bij de set ijkteksten, samen met de herkomst: naam van de set, opdracht, genre en datum.
 
 **Valkuilen**
 - IJkteksten tellen niet mee in het klasgemiddelde, aantallen, groepen, labels, leerlingbladen en exports. Loop elke plek na die over alle teksten telt.

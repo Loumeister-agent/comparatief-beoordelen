@@ -15,7 +15,7 @@
 - Bewaar het citaat zelf, geen positie: Word-opmaak (`contentHtml`) en afgedekte namen verschuiven posities.
 - Een citaat kan een naam bevatten en maakt een leerling herkenbaar. Het klasbeeld toont daarom geen citaten.
 - Selecteren op een telefoon botst met vegen tussen de bladen in `TextPair.tsx`.
-- "Stuur terug" als link neemt geen opmerkingen mee, dus ook geen citaten.
+- "Stuur terug" als link neemt geen opmerkingen mee, dus ook geen citaten. Opent de docent later het bestand, dan vult `importDataset` alleen `comment`, `commentA` en `commentB` aan. Neem het citaat daar mee.
 
 **Klaar als**
 - Opmerkingen zonder passage precies zo werken als daarvoor, ook uit oude back-ups.

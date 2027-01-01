@@ -8,10 +8,10 @@
 
 **Waar in de code.** Maak van voorbeelden een gewone opdracht en gebruik het bestaande delen, samenvoegen en `Discuss.tsx`. De gekozen afspraak (`Assignment.afspraak`) gaat mee als leerdoel van de echte opdracht.
 
-**Afhankelijk van.** De voorbeeldmap en "De afspraak komt terug".
+**Afhankelijk van.** De voorbeeldmap.
 
 **Valkuilen**
-- Toon geen "juist" antwoord en geen score per collega: afwijken is gespreksstof.
+- Toon geen "juist" antwoord: afwijken is gespreksstof. Een gewone opdracht met meer beoordelaars toont `RaterOverviewCard`, met een percentage per collega. Bepaal of dat hier weg moet.
 - Keuzes uit het afstemmen tellen niet mee in de echte opdracht.
 - Alleen werken blijft mogelijk. Sla deze stap over als niemand erom vraagt.
 

@@ -8,7 +8,7 @@ Kort literatuuronderzoek, 1 januari 2027.
 
 Liever niet. Geef de leerling het cijfer en de opmerkingen, en laat label, rang en percentage weg. De docent blijft alles zien.
 
-1. **De band klopt te vaak niet.** In een nagespeelde klas van 25 kreeg bij 10 vergelijkingen per tekst 43 tot 59% van de leerlingen de juiste band. Bij 20 vergelijkingen was dat 52 tot 66%.
+1. **De band klopt te vaak niet.** In een nagespeelde klas van 25 kreeg bij 10 vergelijkingen per tekst 41 tot 57% van de leerlingen de juiste band. Bij 20 vergelijkingen was dat 52 tot 66%.
 2. **Het effect op leerlingen is niet te voorspellen.** Sommige studies vinden betere prestaties, andere slechtere, en voor zwakke leerlingen spreken ze elkaar tegen. Het onderzoek geeft dus geen reden voor een verbod, maar ook geen reden om een onzekere band toch te tonen.
 3. **Opmerkingen doen het beter dan alleen een cijfer.** Dat vond een meta-analyse in basis- en voortgezet onderwijs. De app geeft die opmerkingen al mee.
 
@@ -56,10 +56,10 @@ Percentielen passen bij toetsen met een grote normgroep. Hier is de groep één 
 
 | | 10 keer per tekst | 20 keer per tekst |
 |---|---|---|
-| Juiste band | 43 tot 59% | 52 tot 66% |
-| Twee of meer banden ernaast | 3 tot 12% | 1 tot 6% |
+| Juiste band | 41 tot 57% | 52 tot 66% |
+| Twee of meer banden ernaast | 3 tot 13% | 1 tot 6% |
 | "Top 10%" terecht gekregen | 50 tot 63% | 59 tot 72% |
-| Juiste helft van de klas | 79 tot 88% | 86 tot 91% |
+| Juiste helft van de klas | 79 tot 87% | 86 tot 91% |
 | Plaatsen ernaast, de middelste leerling | 2 tot 3 | 1 tot 2 |
 | Plaatsen ernaast, een op de tien leerlingen | minstens 5 tot 8 | minstens 4 tot 6 |
 

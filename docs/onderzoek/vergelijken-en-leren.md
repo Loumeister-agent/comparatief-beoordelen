@@ -32,10 +32,10 @@ Uit [`rangbanden-simulatie.ts`](rangbanden-simulatie.ts): klassen van 25 teksten
 
 | Het "betere" voorbeeld staat | echt beter bij 10 keer per tekst | bij 20 keer |
 |---|---|---|
-| 1 plaats hoger | 56 tot 61% | 58 tot 63% |
-| 3 plaatsen hoger | 66 tot 75% | 72 tot 80% |
-| 5 plaatsen hoger | 74 tot 86% | 82 tot 91% |
-| 8 plaatsen hoger | 82 tot 94% | 92 tot 98% |
+| 1 plaats hoger | 56 tot 59% | 57 tot 62% |
+| 3 plaatsen hoger | 65 tot 75% | 71 tot 81% |
+| 5 plaatsen hoger | 73 tot 85% | 81 tot 92% |
+| 8 plaatsen hoger | 83 tot 94% | 91 tot 98% |
 
 De simulatie neemt aan dat alle docenten dezelfde maatstaf hebben. De echte cijfers zijn eerder lager.
 
