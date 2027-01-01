@@ -133,7 +133,7 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
               {point && !meta?.lessonPointEdited && point === chosenRemark && (
                 <p className="text-sm text-muted-foreground">Dit is letterlijk een opmerking bij een tekst. Zeg het liever in je eigen woorden.</p>
               )}
-              {point.trim() && chosen.length > 0 && <p className="text-sm text-muted-foreground">Eerst kijkt de klas. Het lespunt verschijnt als je op het bord op <strong>Toon lespunt</strong> klikt.</p>}
+              {point.trim() && chosen.length > 0 && <p className="text-sm text-muted-foreground">Komt pas in beeld als je op het bord op <strong>Toon lespunt</strong> klikt.</p>}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="bord-vraag">Vraag aan de klas</Label>
