@@ -180,7 +180,7 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 
 ### PLAN-28: Uncertainty-Aware Grades and Result Status
 
-**Status**: grotendeels gebouwd. Wel: bij opdrachten met een gekozen aantal geen cijfers onder gemiddeld 10 vergelijkingen per tekst, tenzij ze al cijfers toonden (drie groepen met twijfelgevallen), "Voorlopige uitslag", de veeg om de stip die toont hoeveel een cijfer nog kan schuiven, en onder gemiddeld 14 een waarschuwing in Excel en de uitslag-pdf. Niet: die waarschuwing in CSV en leerlingfeedback, een waarschuwing bij twee cijfers die te dicht bij elkaar liggen, en een onzekerheid in cijferpunten in de downloads.
+**Status**: grotendeels gebouwd. Wel: bij opdrachten met een gekozen aantal geen cijfers onder gemiddeld 10 vergelijkingen per tekst, tenzij ze al cijfers toonden (drie groepen, vanaf gemiddeld 8 vijf, met twijfelgevallen), "Voorlopige uitslag", de veeg om de stip die toont hoeveel een cijfer nog kan schuiven, en onder gemiddeld 14 een waarschuwing in Excel en de uitslag-pdf. Niet: die waarschuwing in CSV en leerlingfeedback, een waarschuwing bij twee cijfers die te dicht bij elkaar liggen, en een onzekerheid in cijferpunten in de downloads.
 
 **Priority**: High — scientific credibility
 

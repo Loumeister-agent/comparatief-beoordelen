@@ -21,13 +21,13 @@ export const classmateRemarks = (results: ExportData[], feedback: Map<number, { 
       .map((text) => ({ student: r, text }));
   });
 
-/** Per groep de opmerkingen. results staan van hoog naar laag, of op groep met place gevuld. */
+/** Altijd drie groepen, ook als de uitslag er vijf heeft: voor een lespunt is fijner niet nodig */
 export function classPicture(results: ExportData[], feedback: Map<number, { text: string }[]>, names: Set<string>): ClassRemark[][] {
-  const compared = results.filter(hasResult);
-  const computed = compared.some((r) => r.place) ? [] : placeInGroups(compared);
+  const compared = results.filter(hasResult).sort((a, b) => a.rank - b.rank);
+  const places = placeInGroups(compared);
   const groups = GROUPS.map(() => new Map<string, ClassRemark>());
   compared.forEach((r, i) => {
-    const group = groups[(r.place ?? computed[i]).group];
+    const group = groups[places[i].group];
     const own = new Set<string>(); // twee keer hetzelfde bij één tekst telt één keer
     for (const { text } of feedback.get(r.textId!) ?? []) {
       const shown = coverStudents(text, names);

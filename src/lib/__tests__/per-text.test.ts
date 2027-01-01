@@ -1,7 +1,7 @@
 // Keuze van het aantal vergelijkingen en de drie groepen van een eerste ronde. Alle gegevens zijn verzonnen.
 import { expect, it } from 'vitest';
-import { doubtText, placeInGroups } from '../groups';
-import { gradeCaution, groupsOnly, minPerText, outlook, perTextOf, suggestedPerText, timeFor, workload } from '../per-text';
+import { doubtText, FIVE_GROUPS, GROUPS, placeInGroups } from '../groups';
+import { fiveGroups, gradeCaution, groupsOnly, minPerText, outlook, perTextOf, suggestedPerText, timeFor, workload } from '../per-text';
 
 it('houdt 20 aan voor opdrachten zonder geldige keuze', () => {
   expect([undefined, {}, { comparisonsPerText: 0 }, { comparisonsPerText: 7.5 }, { comparisonsPerText: 99 }, { comparisonsPerText: '7' as unknown as number }].map(a => perTextOf(a, 28)))
@@ -31,7 +31,7 @@ it('rekent werk, mensen en tijd vooraf uit', () => {
 });
 
 it('waarschuwt bij weinig vergelijkingen dat cijfers alleen richting geven', () => {
-  expect([7, 10, 14].map(n => outlook(n).level)).toEqual([1, 2, 3]);
+  expect([7, 10, 14].map(n => outlook(n, 28).level)).toEqual([1, 2, 3]);
   expect(gradeCaution([11, 12])).toContain('gemiddeld 11 keer');
   expect(gradeCaution([14, 20])).toBeNull();
 });
@@ -44,11 +44,21 @@ it('maakt drie even grote groepen en merkt teksten bij een grens als twijfel', (
   expect(places.map(p => p.doubt)).toEqual([[], [1], [0], [], [], []]);
   expect(doubtText(places[1])).toBe('Bovenste of middelste groep');
   expect(doubtText(places[0])).toBe('');
-  expect(doubtText({ group: 1, doubt: [0, 2] })).toBe('Alle drie de groepen');
+  expect(doubtText({ names: GROUPS, group: 1, doubt: [0, 2] })).toBe('Alle drie de groepen');
 });
 
 it('houdt teksten met dezelfde rang bij elkaar en kan met heel kleine groepen om', () => {
   expect(placeInGroups([at(1, 1), at(1, 1), at(1, 1), at(-3, 4)]).map(p => p.group)).toEqual([0, 0, 0, 2]);
   expect(placeInGroups([at(1, 1), at(-1, 2)]).map(p => p.group)).toEqual([0, 2]);
   expect(placeInGroups([at(0, 1), at(0, 1), at(0, 1)]).map(p => p.group)).toEqual([1, 1, 1]);
+});
+
+it('maakt vanaf gemiddeld 8 vijf groepen, maar niet met minder dan 10 teksten', () => {
+  expect([[7.9, 28], [8, 28], [8, 10], [9, 9]].map(([perText, n]) => fiveGroups(perText, n))).toEqual([false, true, true, false]);
+  expect([7, 8, 9, 10].map(n => outlook(n, 28).result.split(' ')[0])).toEqual(['Drie', 'Vijf', 'Vijf', 'Een']);
+  expect(outlook(8, 9).result).toContain('Drie groepen');
+  const places = placeInGroups(Array.from({ length: 10 }, (_, i) => at(5 - i, i + 1, 1.1)), FIVE_GROUPS);
+  expect(places.map(p => p.group)).toEqual([0, 0, 1, 1, 2, 2, 3, 3, 4, 4]);
+  expect(doubtText(places[2])).toBe('Bovenste of tweede groep');
+  expect(doubtText({ names: FIVE_GROUPS, group: 2, doubt: [1, 3] })).toBe('Tweede, middelste of vierde groep');
 });

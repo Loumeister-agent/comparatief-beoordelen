@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Krul } from "@/components/Krul";
 import type { ExportData } from "@/lib/export";
-import { canReachGrades, gradeCaution, GRADES_FROM } from "@/lib/per-text";
+import { canReachGrades, FIVE_FROM, fiveGroups, gradeCaution, GRADES_FROM } from "@/lib/per-text";
 import { comparisonAdvice, comparisonsLeft, getReliabilityStatus, needsMoreRaters, type whatHelps } from "@/lib/reliability-status";
 
 interface ReliabilityCardProps {
@@ -36,13 +36,14 @@ export function ReliabilityCard({ results, perText, graphConnected, allPairsJudg
   const exhausted = (!own.canContinue || own.shareDone) && !isReliable;
   const alone = !canReachGrades(results.length, raterCount);
   const groups = results.some(r => r.place);
+  const five = results.some(r => r.place?.names.length === 5);
   const doubtful = results.filter(r => r.place?.doubt.length).length;
   const doubts = doubtful === 0 ? "" : ` Bij ${doubtful} ${doubtful === 1 ? "tekst" : "teksten"} is de groep onzeker.`;
   const [title, message] = !groups
     ? [MESSAGES[status][0], isReliable ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken. ${gradeCaution(counts) ? "Dat geeft een redelijk beeld. De cijfers geven alleen een richting." : MESSAGES.reliable[1]}` : MESSAGES[status][1]]
     : isReliable
-      ? ["Eerste ronde klaar", `Je hebt drie groepen.${doubts} Je kunt hier stoppen. Wil je een volgorde met cijfers? Dan is gemiddeld minstens ${GRADES_FROM} keer per tekst nodig${alone ? `. Met ${results.length} teksten lukt dat alleen als er een collega bij komt` : ""}; je keuzes tot nu toe blijven meetellen.`]
-      : ["Tussenstand", `Dit zijn voorlopige groepen, ze kunnen nog flink veranderen.${perText >= GRADES_FROM ? ` Cijfers zie je vanaf gemiddeld ${GRADES_FROM} vergelijkingen per tekst.` : ""}`];
+      ? ["Eerste ronde klaar", `Je hebt ${five ? "vijf" : "drie"} groepen.${doubts} Je kunt hier stoppen.${!five && fiveGroups(FIVE_FROM, results.length) ? ` Vanaf gemiddeld ${FIVE_FROM} keer per tekst worden het vijf groepen.` : ""} Wil je een volgorde met cijfers? Dan is gemiddeld minstens ${GRADES_FROM} keer per tekst nodig${alone ? `. Met ${results.length} teksten lukt dat alleen als er een collega bij komt` : ""}; je keuzes tot nu toe blijven meetellen.`]
+      : ["Tussenstand", `Dit zijn voorlopige groepen, ze kunnen nog flink veranderen.${!five && fiveGroups(perText, results.length) ? ` Vijf groepen zie je vanaf gemiddeld ${FIVE_FROM} vergelijkingen per tekst.` : ""}${perText >= GRADES_FROM ? ` Cijfers zie je vanaf gemiddeld ${GRADES_FROM} vergelijkingen per tekst.` : ""}`];
   const advice = exhausted
     ? `${own.shareDone ? "Jouw deel is klaar." : allPairsJudged ? "Alle teksten zijn met elkaar vergeleken." : "Er zijn geen paren meer voor jou."} ${own.help.text}${own.help.button ? ` Klik daarvoor op het startscherm op "${own.help.button}".` : ""}`
     : message;

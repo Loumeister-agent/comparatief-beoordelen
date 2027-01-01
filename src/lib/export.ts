@@ -1,6 +1,6 @@
 import autoTable from 'jspdf-autotable';
 import { ADDED_BY_HAND } from './constants';
-import { doubtText, GROUPS, type GroupPlace } from './groups';
+import { doubtText, type GroupPlace } from './groups';
 import { newPdf, PDF_FONT } from './pdf-doc';
 import { gradeCaution, GRADES_FROM } from './per-text';
 import { fileNameOf, formatGrade } from './utils';
@@ -26,12 +26,14 @@ export interface ExportData {
 
 type WithResult = ExportData & Required<Pick<ExportData, 'rank' | 'label' | 'grade' | 'theta' | 'standardError'>>;
 export const hasResult = (d: ExportData): d is WithResult => d.rank != null;
-const groupName = (d: ExportData) => d.place ? GROUPS[d.place.group] : d.reliability;
+const groupName = (d: ExportData) => d.place ? d.place.names[d.place.group] : d.reliability;
 
 const csvText = (value: string) => /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 
 const firstRound = (data: ExportData[]) => data.some(d => d.place);
-const FIRST_ROUND_NOTE = `Eerste ronde: drie groepen, nog geen cijfers. Bij twijfel ligt de tekst dicht bij een grens. Cijfers geeft de app vanaf gemiddeld ${GRADES_FROM} vergelijkingen per tekst.`;
+const firstRoundNote = (data: ExportData[]) => `Eerste ronde: ${data.some(d => d.place?.names.length === 5)
+  ? 'vijf groepen (bovenste, tweede, middelste, vierde en onderste), nog geen cijfers. Ongeveer de helft van de teksten staat in de goede groep, de meeste andere staan er één naast.'
+  : 'drie groepen, nog geen cijfers.'} Bij twijfel ligt de tekst dicht bij een grens. Cijfers geeft de app vanaf gemiddeld ${GRADES_FROM} vergelijkingen per tekst.`;
 
 /**
  * Export results to CSV
@@ -47,7 +49,7 @@ export function exportToCSV(data: ExportData[], assignmentTitle: string) {
   const rows = data.map(d => [
     csvText(d.anonymizedName),
     ...(hasFileNames ? [csvText(fileNameOf(d))] : []),
-    ...(firstRound(data) ? [groupName(d), d.place ? doubtText(d.place) : ''] : !hasResult(d) ? ['', '', '', ...(hasAnchored ? [''] : []), '', '', d.reliability] : [
+    ...(firstRound(data) ? [groupName(d), d.place ? csvText(doubtText(d.place)) : ''] : !hasResult(d) ? ['', '', '', ...(hasAnchored ? [''] : []), '', '', d.reliability] : [
       d.rank,
       d.label,
       csvText(formatGrade(d.grade)),
@@ -125,7 +127,7 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string, 
   const caution = gradeCaution(data.map(d => d.judgementCount));
   const explanation = workbook.addWorksheet('Uitleg');
   explanation.columns = [{ width: 24 }, { width: 100 }];
-  explanation.addRows(groups ? [['Groep', FIRST_ROUND_NOTE]] : [
+  explanation.addRows(groups ? [['Groep', firstRoundNote(data)]] : [
     ['Cijfer', 'Vergelijkt de teksten met elkaar: de gemiddelde tekst krijgt een ' + formatGrade(gradeBase) + '.' + (caution ? ` ${caution}` : '')],
     ...(hasAnchored ? [['Geijkt cijfer', 'Cijfer omgerekend met de cijfers die je hebt vastgezet.']] : []),
     ['Theta', 'Score waaruit het cijfer is berekend. Hoger is beter; het gemiddelde is 0.'],
@@ -157,7 +159,7 @@ export async function exportToPDF(data: ExportData[], assignmentTitle: string) {
   doc.text('Vergelijkende beoordeling - Resultaten', 14, 28);
 
   const groups = firstRound(data);
-  const note = groups ? FIRST_ROUND_NOTE : gradeCaution(data.map(d => d.judgementCount));
+  const note = groups ? firstRoundNote(data) : gradeCaution(data.map(d => d.judgementCount));
   doc.setFontSize(10);
   const noteLines: string[] = note ? doc.splitTextToSize(note, 180) : [];
   if (note) doc.text(noteLines, 14, 35);

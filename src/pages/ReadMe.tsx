@@ -45,7 +45,7 @@ const ReadMe = () => {
             <ol className="list-decimal list-inside space-y-2">
               <li><strong>Maak een opdracht aan</strong>: klik op "Nieuwe opdracht", kies de teksten en kies hoe vaak je elke tekst wilt vergelijken. Je ziet vooraf hoeveel werk dat is.</li>
               <li><strong>Vergelijk</strong>: je krijgt steeds twee teksten te zien. Klik op de betere. Ga door tot de app zegt dat je klaar bent.</li>
-              <li><strong>Bekijk de resultaten</strong>: na een eerste ronde zie je drie groepen, bij meer vergelijkingen een rangorde met cijfers. Je kunt ze downloaden als Excel of PDF.</li>
+              <li><strong>Bekijk de resultaten</strong>: na een eerste ronde zie je drie of vijf groepen, bij meer vergelijkingen een rangorde met cijfers. Je kunt ze downloaden als Excel of PDF.</li>
             </ol>
             <p className="text-sm text-muted-foreground mt-2">
               Dat is alles! Hieronder vind je uitgebreidere uitleg per onderdeel.
@@ -135,7 +135,8 @@ const ReadMe = () => {
                 Met de schuif kies je hoe vaak elke tekst gemiddeld aan de beurt komt. Je ziet meteen het aantal keuzes, de geschatte tijd en wat je ervan mag verwachten.
               </p>
               <ul className="list-disc list-inside space-y-1 text-muted-foreground">
-                <li><strong>Minder dan 10 keer: eerste indruk.</strong> Je krijgt drie groepen en een lijst met twijfelgevallen. Geen cijfers, ook niet in de downloads. De app stelt 7 keer voor.</li>
+                <li><strong>5 tot 7 keer: eerste indruk.</strong> Je krijgt drie groepen en een lijst met twijfelgevallen. Geen cijfers, ook niet in de downloads. De app stelt 7 keer voor.</li>
+                <li><strong>8 of 9 keer: eerste indruk, fijner verdeeld.</strong> Je krijgt vijf groepen met twijfelgevallen, ook zonder cijfers. Daarvoor zijn minstens 10 teksten nodig; met minder blijven het drie groepen.</li>
                 <li><strong>10 tot 13 keer: redelijk beeld.</strong> Je krijgt een rangorde met cijfers. De cijfers geven alleen een richting.</li>
                 <li><strong>14 tot 20 keer: vrij stevig beeld.</strong> Ook dan zegt een klein verschil in cijfer weinig.</li>
               </ul>
@@ -229,9 +230,9 @@ const ReadMe = () => {
             </p>
 
             <div>
-              <h4 className="font-semibold mb-2">Na een eerste ronde: drie groepen</h4>
+              <h4 className="font-semibold mb-2">Na een eerste ronde: drie of vijf groepen</h4>
               <p className="text-muted-foreground">
-                Is elke tekst gemiddeld minder dan 10 keer vergeleken, dan zie je een bovenste, middelste en onderste groep, zonder cijfers. Bij "Twijfel" ligt de tekst dicht bij de grens met een andere groep: lees die nog eens. In nagespeelde klassen stonden ongeveer 6 van de 10 teksten in de goede groep, met gokken zijn dat er 3. Gebruik de groepen dus als startpunt, bijvoorbeeld om te kiezen welke teksten je nog eens leest. Opdrachten van voor deze keuze houden hun cijfers, zolang je het aantal niet wijzigt. Had een opdracht al cijfers, dan blijven die staan, ook als je een leerling toevoegt of verwijdert.
+                Is elke tekst gemiddeld minder dan 10 keer vergeleken, dan zie je groepen, zonder cijfers. Tot gemiddeld 8 keer zijn dat een bovenste, middelste en onderste groep. Vanaf gemiddeld 8 keer zijn het er vijf: bovenste, tweede, middelste, vierde en onderste. Bij "Twijfel" ligt de tekst dicht bij de grens met een andere groep: lees die nog eens. In nagespeelde klassen stonden met drie groepen ongeveer 6 van de 10 teksten in de goede groep; met gokken zijn dat er 3. Met vijf groepen waren dat er 4 of 5, en met gokken 2. Ruim 8 van de 10 stonden dan in de goede groep of in die ernaast. Vijf groepen zeggen dus meer over de plek, maar zitten er vaker naast, en meer dan de helft van de teksten is een twijfelgeval. Voeg je een leerling toe, dan kan het gemiddelde zakken en zie je tijdelijk weer drie groepen. Gebruik de groepen dus als startpunt, bijvoorbeeld om te kiezen welke teksten je nog eens leest. Opdrachten van voor deze keuze houden hun cijfers, zolang je het aantal niet wijzigt. Had een opdracht al cijfers, dan blijven die staan, ook als je een leerling toevoegt of verwijdert.
               </p>
             </div>
 
@@ -285,7 +286,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Klasbeeld</h4>
               <p className="text-muted-foreground">
-                Klik op <strong>Klasbeeld</strong> om alle opmerkingen per groep bij elkaar te zien. Namen die de app kent, staan er als [naam]; initialen en andere namen blijven staan. Klik op de opmerking die een les waard is: dat is je lespunt. Je kunt de woorden nog aanpassen. De app bewaart het bij de opdracht. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
+                Klik op <strong>Klasbeeld</strong> om alle opmerkingen per groep bij elkaar te zien. Dat zijn altijd drie groepen. Namen die de app kent, staan er als [naam]; initialen en andere namen blijven staan. Klik op de opmerking die een les waard is: dat is je lespunt. Je kunt de woorden nog aanpassen. De app bewaart het bij de opdracht. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
               </p>
             </div>
           </CardContent>

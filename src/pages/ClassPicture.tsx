@@ -136,6 +136,7 @@ const ClassPicture = () => {
               {without > 0 && `Bij ${without} van de ${results.length} teksten staat geen opmerking. `}
               {waiting > 0 && `Opmerkingen bij ${waiting} ${waiting === 1 ? "tekst" : "teksten"} ontbreken hier, want daarvoor is nog te weinig vergeleken. `}
               Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
+              {results.some((r) => r.place?.names.length === 5) && "Hier staan drie groepen, ook al heeft je uitslag er vijf. "}
               Een tekst dicht bij een grens kan ook in de groep ernaast horen.
             </p>
             <p className="text-sm text-muted-foreground max-w-prose">

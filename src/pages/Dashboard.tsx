@@ -130,7 +130,7 @@ const Dashboard = () => {
                 Leg twee teksten naast elkaar en kies de betere
               </h1>
               <p className="text-lg leading-snug text-muted-foreground mt-4 mb-4 max-w-prose">
-                Dat doe je een aantal keer. De app maakt van je keuzes eerst drie groepen. Vergelijk je langer door, dan krijg je een rangorde met cijfers. Het werkt met Word-bestanden, foto's, pdf's en teksten op papier.
+                Dat doe je een aantal keer. De app maakt van je keuzes eerst drie groepen. Vergelijk je langer door, dan worden het er vijf en daarna krijg je een rangorde met cijfers. Het werkt met Word-bestanden, foto's, pdf's en teksten op papier.
               </p>
               <ul className="mb-6 max-w-prose list-disc space-y-1 pl-5">
                 <li>Gratis en zonder account.</li>

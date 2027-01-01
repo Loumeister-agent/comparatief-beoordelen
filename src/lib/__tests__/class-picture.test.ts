@@ -10,6 +10,7 @@ import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
 import { classmateRemarks, classPicture } from '../class-picture';
 import { coverStudents, knownNames } from '../known-names';
 import { db, type Judgement } from '../db';
+import { FIVE_GROUPS } from '../groups';
 import type { ExportData } from '../export';
 import { exportDataset, importDataset } from '../exportImport';
 
@@ -35,9 +36,9 @@ it('verdeelt over drie groepen, dekt namen af en telt per tekst', () => {
   expect(classPicture(results, feedback, new Set(['kim']))).toEqual([
     top, [], [{ text: 'Mist een slot', count: 2 }, { text: '[naam] argument zonder bewijs', count: 1 }],
   ]);
-  // In de eerste ronde staan de teksten niet op volgorde en geldt de groep van het scherm
-  const placed = results.slice(0, 6).reverse().map(r => ({ ...r, place: { group: r.textId === 1 ? 0 : 1, doubt: [] } }));
-  expect(classPicture(placed, feedback, new Set(['kim']))[0]).toEqual(top);
+  // In de eerste ronde staan de teksten niet op volgorde en tellen vijf groepen weer als drie
+  const placed = results.slice(0, 6).reverse().map(r => ({ ...r, place: { names: FIVE_GROUPS, group: r.textId! - 1, doubt: [] } }));
+  expect(classPicture(placed, feedback, new Set(['kim']))).toEqual(classPicture(results, feedback, new Set(['kim'])));
 });
 
 const date = new Date(2025, 0, 1);
