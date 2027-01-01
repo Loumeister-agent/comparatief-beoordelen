@@ -29,6 +29,7 @@ const Dashboard = () => {
   const {
     assignments,
     stats,
+    exampleCount,
     importing,
     fileInputRef,
     loadAssignments,
@@ -89,10 +90,14 @@ const Dashboard = () => {
       </Button>
     </div>
   );
-  const practice = assignments && !assignments.some(a => a.practice) && (
-    <button type="button" onClick={handlePractice} className="mt-3 min-h-8 rounded-md text-left text-sm font-semibold underline underline-offset-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      Probeer het met 12 verzonnen teksten
-    </button>
+  const linkStyle = "mt-3 min-h-8 rounded-md text-left text-sm font-semibold underline underline-offset-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  const offerPractice = assignments && !assignments.some(a => a.practice);
+  const links = (offerPractice || exampleCount > 0) && (
+    <div className="flex flex-wrap gap-x-6">
+      {offerPractice && <button type="button" onClick={handlePractice} className={linkStyle}>Probeer het met 12 verzonnen teksten</button>}
+      {/* Pas zichtbaar voor wie iets bewaarde */}
+      {exampleCount > 0 && <button type="button" onClick={() => navigate('/voorbeelden')} className={linkStyle}>Je voorbeeldmap ({exampleCount})</button>}
+    </div>
   );
 
   return (
@@ -124,7 +129,7 @@ const Dashboard = () => {
                 Gratis en zonder account. De teksten blijven in je browser tot je ze zelf deelt.
               </p>
               {actions}
-              {practice}
+              {links}
               <details className="mt-1 max-w-prose text-sm">
                 <summary className="min-h-8 w-fit cursor-pointer rounded-md py-1 font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   Hoe werkt het en hoeveel tijd kost het?
@@ -148,7 +153,7 @@ const Dashboard = () => {
               {actions}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-              {practice || <span />}
+              {links || <span />}
               {assignments.length >= 4 && (
                 <div className="relative max-sm:w-full">
                   <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />

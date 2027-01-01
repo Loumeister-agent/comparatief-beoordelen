@@ -89,6 +89,17 @@ export interface AssignmentMeta {
   lessonPointEdited?: boolean; // de docent paste de woorden zelf aan
 }
 
+/** Voorbeeld om in de klas te laten zien: een kopie met afgedekte namen, los van elke opdracht (examples.ts) */
+export interface Example {
+  key: string; // ook in het bestand, zodat hetzelfde voorbeeld niet dubbel binnenkomt
+  content: string;
+  contentHtml?: string;
+  pages?: Blob[];
+  why: string; // waarom het leerzaam is
+  consent?: boolean; // werk van een leerling, die het goed vindt; ontbreekt bij een eigen tekst
+  createdAt: Date;
+}
+
 export class AssessmentDB extends Dexie {
   assignments!: Table<Assignment, number>;
   texts!: Table<Text, number>;
@@ -96,6 +107,7 @@ export class AssessmentDB extends Dexie {
   scores!: Table<Score, number>;
   previousFits!: Table<PreviousFit, number>;
   assignmentMeta!: Table<AssignmentMeta, number>;
+  examples!: Table<Example, string>;
 
   constructor() {
     super('AssessmentDB');
@@ -184,6 +196,9 @@ export class AssessmentDB extends Dexie {
       previousFits: '++id, assignmentId, calculatedAt',
       assignmentMeta: 'assignmentId'
     });
+
+    // Version 10: voorbeeldmap. Alleen een tabel erbij; Dexie houdt de andere tabellen zoals ze in versie 9 staan
+    this.version(10).stores({ examples: 'key' });
 
     // Een oudere versie van de app bewaart de bladen uit een deelbestand als data-URL
     this.table('texts').hook('reading', (text: Text) => {

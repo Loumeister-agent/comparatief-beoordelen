@@ -49,6 +49,8 @@ Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 ke
 
 **Laat zien in de klas** (in het klasbeeld) zet je lespunt, een vraag en twee of drie teksten op een rustig bordscherm, of alleen het lespunt. De teksten heten A, B en C, in willekeurige volgorde, zonder naam, cijfer, groep of plaats. Lees ze eerst na: namen die de app niet kent en namen op een foto zijn niet afgedekt, en klasgenoten kunnen werk herkennen.
 
+**Voorbeeldmap** bewaart teksten die je vaker in de klas wilt gebruiken, met een zin waarom ze leerzaam zijn. Het is een kopie met afgedekte namen, los van de opdracht. Voor werk van een leerling vink je aan dat die het goed vindt. De map staat alleen in je browser en zit niet in de back-up van een opdracht: met **Bewaar als bestand** maak je er een eigen bestand van, ook om te delen.
+
 **Hoeveel vergelijkingen?** Dat kies je per opdracht, en je ziet vooraf het aantal keuzes, de geschatte tijd en wat je ervan mag verwachten. Elke vergelijking telt voor twee teksten. Voor 28 teksten:
 
 | Gemiddeld per tekst | Keuzes | Geschatte tijd | Wat je krijgt | Teksten in het goede derde deel* |
@@ -155,7 +157,7 @@ npx vitest run       # tests in src/lib/__tests__/
 - **Stopadvies**: het gekozen gemiddelde per tekst (5 tot 20), geen tekst onder ongeveer 70% daarvan, en een verbonden vergelijkingsnetwerk
 - **Eerste ronde**: onder gemiddeld 8 drie even grote groepen, bij 8 tot 10 vijf (vanaf 10 teksten); twijfel als de score binnen een halve standaardfout van een groepsgrens ligt
 
-### Database schema (Dexie v9)
+### Database schema (Dexie v10)
 
 ```
 assignments:    ++id, title, createdAt
@@ -164,6 +166,7 @@ judgements:     ++id, assignmentId, pairKey, textAId, textBId, raterId
 scores:         ++id, assignmentId, textId
 previousFits:   ++id, assignmentId
 assignmentMeta: assignmentId
+examples:       key
 ```
 
 Zie `CLAUDE.md` voor volledige architectuurdocumentatie.
