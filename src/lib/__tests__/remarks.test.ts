@@ -69,6 +69,10 @@ it('voegt met een dubbelklik op een keuze er een in, en schuift pas daarna naar 
   expect(scroll).not.toHaveBeenCalled();
   vi.advanceTimersByTime(100);
   expect(scroll).toHaveBeenCalledOnce();
+  fireEvent.click(field, { detail: 1 });
+  fireEvent.pointerDown(field); // opnieuw indrukken en slepen
+  vi.advanceTimersByTime(600);
+  expect(scroll).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole('button'), { detail: 1 });
   fireEvent.click(screen.getByRole('button'), { detail: 2 });
   expect(onChange).toHaveBeenCalledOnce();

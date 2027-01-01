@@ -20,6 +20,7 @@ interface CommentFieldProps {
  */
 export function CommentField({ text, value, onChange, readOnly, leerdoel, remarks }: CommentFieldProps) {
   const typed = new Set(value.split("\n").map(remarkKey));
+  const scrollTimer = useRef<number>();
   const [opened, setOpened] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const clickedAt = useRef(-Infinity); // laatste klik of tik op een keuze
@@ -39,9 +40,11 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
         onFocus={() => setOpened(true)}
         // Op een telefoon vallen de keuzes anders onder de rand van het blad. Pas na een dubbelklik: schuift het blad
         // eerder, dan landt de tweede klik ergens anders en typ je in de sneltoetsen
+        // Druk je opnieuw in het veld, bijvoorbeeld om te selecteren, dan blijft het blad liggen tot je loslaat
+        onPointerDown={() => clearTimeout(scrollTimer.current)}
         onClick={(e) => {
           const area = e.currentTarget;
-          setTimeout(() => {
+          scrollTimer.current = window.setTimeout(() => {
             if (document.activeElement === area) area.parentElement!.scrollIntoView?.({ block: "nearest" });
           }, DOUBLE_CLICK_MS);
         }}
