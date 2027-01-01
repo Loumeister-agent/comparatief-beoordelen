@@ -1,3 +1,4 @@
+import { gradeMeaning } from './grade-band';
 import autoTable from 'jspdf-autotable';
 import { ADDED_BY_HAND } from './constants';
 import { doubtText, type GroupPlace } from './groups';
@@ -72,7 +73,7 @@ export function exportToCSV(data: ExportData[], assignmentTitle: string) {
 /**
  * Export results to Excel
  */
-export async function exportToXLSX(data: ExportData[], assignmentTitle: string, perText: number, gradeBase = 7) {
+export async function exportToXLSX(data: ExportData[], assignmentTitle: string, perText: number, meaning = gradeMeaning({ base: 7 })) {
   const ExcelJS = (await import('exceljs')).default;
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet('Resultaten');
@@ -128,7 +129,7 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string, 
   const explanation = workbook.addWorksheet('Uitleg');
   explanation.columns = [{ width: 24 }, { width: 100 }];
   explanation.addRows(groups ? [['Groep', firstRoundNote(data)]] : [
-    ['Cijfer', 'Vergelijkt de teksten met elkaar: de gemiddelde tekst krijgt een ' + formatGrade(gradeBase) + '.' + (caution ? ` ${caution}` : '')],
+    ['Cijfer', 'Vergelijkt de teksten met elkaar: ' + meaning + '.' + (caution ? ` ${caution}` : '')],
     ...(hasAnchored ? [['Geijkt cijfer', 'Cijfer omgerekend met de cijfers die je hebt vastgezet.']] : []),
     ['Theta', 'Score waaruit het cijfer is berekend. Hoger is beter; het gemiddelde is 0.'],
     ['SE', 'Onzekerheid van die score. Lager is zekerder.'],

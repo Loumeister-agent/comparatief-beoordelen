@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-// Opmerkingen en het paar bij Herzie en Ongedaan maken, en de cijferinstellingen. Alle gegevens zijn verzonnen.
+// Opmerkingen en het paar bij Herzie en Ongedaan maken. Alle gegevens zijn verzonnen.
 import 'fake-indexeddb/auto';
 import { createElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { GradingSettingsDialog } from '@/components/GradingSettingsDialog';
 import Compare from '@/pages/Compare';
 import { db, type Judgement } from '../db';
 
@@ -176,19 +175,4 @@ it('gaat na herzien terug naar het zelf gekozen paar, met wat je daar typte', as
   await screen.findByText('zelf gekozen paar');
   await waitFor(() => expect(names()).toEqual(chosen));
   expect(fields()[0].value).toBe('al getypt');
-});
-
-it('bewaart 6.5 en 1.5 met een punt goed, en weigert wat geen cijfer is', async () => {
-  const onOpenChange = vi.fn();
-  render(createElement(GradingSettingsDialog, { assignmentId: 1, assignmentTitle: 'Verzonnen', open: true, onOpenChange }));
-  const base = await screen.findByLabelText('Basiscijfer');
-  type(base, '65');
-  fireEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
-  expect(await db.assignmentMeta.get(1)).toBeUndefined();
-  expect(onOpenChange).not.toHaveBeenCalled();
-  type(base, '6.5');
-  type(screen.getByLabelText('Spreiding'), '1.5');
-  fireEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
-  await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-  expect(await db.assignmentMeta.get(1)).toMatchObject({ gradeBase: 6.5, gradeScale: 1.5 });
 });

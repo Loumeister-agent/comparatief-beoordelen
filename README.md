@@ -118,7 +118,7 @@ Ja, elke keuze is meteen bewaard. Op het startscherm zie je hoeveel keuzes en ti
 Eén foutje verandert de uitslag meestal weinig. Je kunt oordelen herzien via de knop "Mijn oordelen" op de vergelijkpagina.
 
 **Kan ik de cijfers aanpassen?**
-De gemiddelde leerling krijgt standaard een 7,0. Via **"Cijferinstellingen"** kun je het basiscijfer en de spreiding aanpassen. Je kunt ook ijkpunten instellen: wijs een tekst een vast cijfer toe (bijv. 6,0) en de rest wordt automatisch herschaald.
+De gemiddelde leerling krijgt standaard een 7,0. Bij de resultaten kies je zelf het laagste en het hoogste cijfer: de zwakste tekst krijgt het laagste, de sterkste het hoogste en de rest komt er naar verhouding tussen. Je kunt ook ijkpunten instellen: wijs een tekst een vast cijfer toe (bijv. 6,0) en de rest wordt automatisch herschaald.
 
 **Hoe nauwkeurig zijn de cijfers?**
 Niet op de tiende. In een simulatie zat bij 10 keer per tekst ongeveer 1 op de 6 cijfers er meer dan een heel punt naast. Bij 20 keer was dat ongeveer 1 op de 11 met twee docenten, en 1 op de 8 als je alleen beoordeelt. Kijk vooral naar de rangorde en de labels (Topgroep, Bovengemiddeld, enzovoort) en houd je eigen oordeel ernaast.

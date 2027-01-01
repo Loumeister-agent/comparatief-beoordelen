@@ -40,6 +40,9 @@ export function formatGrade(grade: number): string {
   return grade.toFixed(1).replace(".", ",");
 }
 
+/** Afgerond op 0,1, 0,5 of 1 */
+export const roundTo = (grade: number, step: number) => Math.round(grade * (1 / step)) / (1 / step);
+
 /** Getypt getal met een komma of een punt; NaN als het geen getal is */
 export function parseDecimal(input: string): number {
   const typed = input.trim();

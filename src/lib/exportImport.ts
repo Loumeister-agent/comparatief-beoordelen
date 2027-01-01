@@ -24,7 +24,7 @@ export interface DatasetExport {
 /** True als het bestand een andere cijferberekening heeft dan de opdracht die er al staat. */
 function gradingDiffers(a: Partial<AssignmentMeta>, b: Partial<AssignmentMeta> = {}) {
   const grading = (m: Partial<AssignmentMeta>) => JSON.stringify([
-    m.gradeBase ?? 7, m.gradeScale ?? 1.2, m.gradeMin ?? 1, m.gradeMax ?? 10, m.gradeRounding ?? 0.1,
+    m.gradeBase ?? 7, m.gradeScale ?? 1.2, m.gradeMin ?? 1, m.gradeMax ?? 10, m.gradeRounding ?? 0.1, m.gradeBand?.low, m.gradeBand?.high,
     (m.anchors ?? []).map(x => `${x.textId}:${x.grade}`).sort(),
   ]);
   return grading(a) !== grading(b);

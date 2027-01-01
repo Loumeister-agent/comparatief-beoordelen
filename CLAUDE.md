@@ -87,6 +87,7 @@ npm run preview      # preview production build
 | `rater-analysis.ts` | Per-rater agreement stats, disagreement detection, tie rate, judge infit |
 | `split-half.ts` | Monte Carlo split-half reliability coefficient with Spearman-Brown correction |
 | `anchor-grading.ts` | Anchor-based grading: refit linear transform through teacher-set anchor points |
+| `grade-band.ts` | Turns the chosen lowest and highest grade into base, scale and limits; the sentence that says what the grades mean |
 | `grade-limit.ts` | Which two texts around the pass mark to read next, and when that is offered (`canSetLimit`) |
 | `grade-label.ts` | Label (Topgroep, Bovengemiddeld, ...) from the shown grade and its distance to the average |
 | `assignment-meta.ts` | Save per-assignment settings, also when the row does not exist yet |
@@ -111,7 +112,6 @@ npm run preview      # preview production build
 - `dashboard/ReceiveChoicesDialog.tsx` — opened by a link from a colleague; adds nothing until the teacher confirms
 - `ExampleDialog.tsx` — save a text in the example folder, with extra names to cover and the consent box
 - `PerTextChoice.tsx` / `PerTextDialog.tsx` — choose how often each text is compared, with work and expectation up front (Upload, dashboard, results)
-- `GradingSettingsDialog.tsx` — configure base grade, scale, min/max, rounding
 - `ManageStudentsDialog.tsx` — edit student list for an assignment
 - `StudentDetailsDialog.tsx` — detailed per-student scores modal
 - `results/` — Results page subcomponents:
@@ -122,6 +122,7 @@ npm run preview      # preview production build
   - `AnchorInfoCard.tsx` — anchor status banner with clear-all button
   - `ResultsTable.tsx` — sortable results table with search, fixed grades ("Cijfer vastzetten"), "Toon achtergrondscores" (theta, SE, infit, split-half)
   - `GradeSmear.tsx` — dot at the grade with a smear of one standard error, shared by the table and the pass mark screen
+  - `GradeBandFields.tsx` — lowest and highest grade plus rounding, above the grade line; shows the current range until the teacher sets one
   - `GradeLine.tsx` — every text as a sheet at its grade, shows gaps and clusters (`lib/grade-line.ts`)
   - `AnchorDialog.tsx` — set/edit/remove anchor grade for a text
   - `FeedbackDialog.tsx` — per-student feedback PDF: who has no comment yet with a field to type it, a comment naming a classmate stays off the sheet unless ticked, grade off by default, never a label, rank or group; sheets in name order
@@ -152,7 +153,7 @@ scores:        ++id, assignmentId, textId, rank
 previousFits:  ++id, assignmentId, calculatedAt
 assignmentMeta: assignmentId
                  fields: judgementMode?, seRepeatThreshold?, gradeBase?, gradeScale?,
-                         gradeMin?, gradeMax?, gradeRounding?, anchors?, lessonPoint?, lessonPointEdited?
+                         gradeMin?, gradeMax?, gradeBand?, gradeRounding?, anchors?, lessonPoint?, lessonPointEdited?
 examples:      key (uuid, also in the file)
                  fields: content, contentHtml?, pages?, why, consent?, createdAt
 ```
@@ -200,6 +201,8 @@ The link holds raters (id and name), times and choices, plus a 32-bit hash per t
 
 ### Grading is norm-referenced
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.
+
+The teacher sets a lowest and highest grade on the results screen (`AssignmentMeta.gradeBand`, no index changed): the weakest text gets the lowest, the strongest the highest, the rest linear in theta. `bandGrading()` turns that into `base`, `scale`, `min` and `max`, so fixed grades, the smear and the pass mark need no second calculation. Without `gradeBand` the old base and scale apply, so older assignments keep their grades; there is no screen for base and scale any more. Fixed grades go first and may move the range away from the chosen ends, but never outside them: one straight line, cut off at the ends. A line through the ends and the fixed grades would give the same difference in quality a different value in each part, and a flatter line would give a whole class the same grade when a middle text is fixed at the highest grade. Both ends must fit the rounding step, otherwise rounding would push grades outside them.
 
 ### A rewritten version is not a text
 `Text.revision` holds the new version and the choices between old and new (`old`, `new` or `equal` per rater). It is not a row in `texts` and its choices are not in `judgements`, so it cannot change ranks or grades; no table or index changed, so the schema stays v10. Deleting a student deletes it too, and a file needs no ids to match. `blindPair` gives neutral names, a fixed random side and no Word formatting when only one version has it; nothing on screen or in a toast may say which is new, or whose text it is (so no line about covered names on one sheet), before the rater's last choice. Show a direction only: no grade, count or percentage of progress. "Deel met collega" leaves the choices out; a link cannot carry them, so then only the file is offered. When two files differ, the version added last stays; the same typed text added by two teachers is one version with the choices of both. Removing a version leaves `Text.revisionRemoved`, so an older file does not bring it back. File names of new versions are not stored, but names in them go to `assignment.names` to be covered. Copying an assignment leaves new versions out, like judgements.
@@ -286,7 +289,7 @@ All of the following are live in the current codebase. `ROADMAP.md` is the index
 | PLAN-31 | Old and new: compare a rewritten version blind, outside the ranking | `Revisions.tsx`, `revision.ts`, `Upload.tsx` |
 | UI-1 | Grade line: texts as sheets at their grade (replaces the histogram) | `GradeLine.tsx`, `grade-line.ts` |
 | UI-2 | Student name search/filter in Results table | `ResultsTable.tsx` |
-| UI-3 | Grade rounding toggle (0.1 / 0.5 / 1) stored on `assignmentMeta.gradeRounding` | `GradingSettingsDialog.tsx`, `use-results-data.ts` |
+| UI-3 | Lowest and highest grade, and grade rounding (0.1 / 0.5 / 1), on the results screen | `GradeBandFields.tsx`, `grade-band.ts`, `use-results-data.ts` |
 | UI-4 | Assignment duplication (clones texts, excludes judgements/meta) | `use-dashboard-data.ts`, `AssignmentCard.tsx` |
 | UI-5 | Assignment search/filter on Dashboard (appears when ≥4 assignments exist) | `Dashboard.tsx` |
 | UI-6 | Prominent "Start met vergelijken" / "Ga verder" button based on judgement progress, gone when no pairs are left (`/compare/:id?oordelen` opens "Mijn oordelen"); other actions under "Meer" | `AssignmentCard.tsx` |

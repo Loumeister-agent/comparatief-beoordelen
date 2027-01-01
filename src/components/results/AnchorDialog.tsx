@@ -37,7 +37,7 @@ export function AnchorDialog({ open, onOpenChange, target, results, anchors, gra
     if (!target) return;
     const grade = parseDecimal(gradeInput);
     if (isNaN(grade) || grade < gradingConfig.min || grade > gradingConfig.max) {
-      toast({ title: "Ongeldig cijfer", description: `Voer een cijfer in tussen ${gradingConfig.min} en ${gradingConfig.max}`, variant: "destructive" });
+      toast({ title: "Ongeldig cijfer", description: `Voer een cijfer in van ${formatGrade(gradingConfig.min)} tot en met ${formatGrade(gradingConfig.max)}`, variant: "destructive" });
       return;
     }
     await onSave(target.textId, grade);

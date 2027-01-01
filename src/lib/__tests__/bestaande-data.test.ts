@@ -373,7 +373,7 @@ describe('instellingen in de back-up', () => {
   });
   afterAll(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-  const settings = { gradeBase: 6, gradeScale: 1.5, gradeMin: 2, gradeMax: 9, gradeRounding: 0.5 as const };
+  const settings = { gradeBase: 6, gradeScale: 1.5, gradeMin: 2, gradeMax: 9, gradeBand: { low: 4, high: 8.5 }, gradeRounding: 0.5 as const };
   const find = async (title: string) => (await db.assignments.where('title').equals(title).first())!.id!;
   const exported = async (run: Promise<unknown>) => { await run; return JSON.parse(await blob.text()); };
   const open = (data: object) => importDataset(new File([JSON.stringify(data)], 'x.json'));
@@ -402,6 +402,7 @@ describe('instellingen in de back-up', () => {
     expect((await open(data)).settingsSkipped).toBe(false);
     const result = await open({ ...data, assignmentMeta: { ...data.assignmentMeta, gradeBase: 8 } });
     expect(result.settingsSkipped).toBe(true);
+    expect((await open({ ...data, assignmentMeta: { ...data.assignmentMeta, gradeBand: { low: 3, high: 8.5 } } })).settingsSkipped).toBe(true);
     expect(await db.assignmentMeta.get(await find('Samenvoegen'))).toMatchObject(settings);
   });
 

@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
-import { GradingSettingsDialog } from '@/components/GradingSettingsDialog';
 import { PerTextDialog } from '@/components/PerTextDialog';
 import { SendBackDialog } from '@/components/SendBackDialog';
 import { ReceiveChoicesDialog } from '@/components/dashboard/ReceiveChoicesDialog';
@@ -51,7 +50,6 @@ const Dashboard = () => {
 
   // Sub-dialog state
   const [managingStudents, setManagingStudents] = useState<{ id: number; title: string } | null>(null);
-  const [managingGrading, setManagingGrading] = useState<{ id: number; title: string } | null>(null);
 
   const [perTextFor, setPerTextFor] = useState<number | null>(null);
   const [sendingBack, setSendingBack] = useState<number | null>(null);
@@ -177,7 +175,6 @@ const Dashboard = () => {
               onSendBack={setSendingBack}
               onManageStudents={(id, title) => setManagingStudents({ id, title })}
               onPerText={setPerTextFor}
-              onManageGrading={(id, title) => setManagingGrading({ id, title })}
             />
           ))}
         </div>
@@ -241,14 +238,6 @@ const Dashboard = () => {
           onAdd={(target) => openFile(choicesFile(target), target.assignment.id)}
         />
       )}
-
-      {/* Grading Settings Dialog */}
-      <GradingSettingsDialog
-        assignmentId={managingGrading?.id ?? 0}
-        assignmentTitle={managingGrading?.title ?? ''}
-        open={!!managingGrading}
-        onOpenChange={(open) => !open && setManagingGrading(null)}
-      />
     </div>
   );
 };
