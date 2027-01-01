@@ -9,6 +9,7 @@ import Board from '@/pages/Board';
 import Dashboard from '@/pages/Dashboard';
 import Examples from '@/pages/Examples';
 import Lesson from '@/pages/Lesson';
+import LessonMenu from '@/pages/LessonMenu';
 import { db } from '../db';
 import { PRACTICE_TEXTS } from '../practice';
 import { addExample, examplesFile, openExamplesFile } from '../examples';
@@ -32,6 +33,7 @@ afterEach(() => { cleanup(); sessionStorage.clear(); });
 
 const open = (path: string) => render(createElement(MemoryRouter, { initialEntries: [path] }, createElement(Routes, null,
   createElement(Route, { path: '/', element: createElement(Dashboard) }),
+  createElement(Route, { path: '/in-de-les', element: createElement(LessonMenu) }),
   createElement(Route, { path: '/voorbeelden', element: createElement(Examples) }),
   createElement(Route, { path: '/les', element: createElement(Lesson) }),
   createElement(Route, { path: '/les/:assignmentId', element: createElement(Lesson) }),
@@ -57,7 +59,8 @@ it('bewaart een kopie zonder namen, alleen met toestemming, en die blijft na het
 
   await Promise.all([db.assignments.clear(), db.texts.clear()]);
   open('/');
-  await click('button', 'Je voorbeeldmap (1)');
+  await click('link', 'In de les');
+  await click('link', /^Voorbeeldmap \(1\)/);
   await click('button', 'Laat zien in de klas');
   await click('checkbox', /^Sterk slot/);
   await click('button', 'Toon op het bord');

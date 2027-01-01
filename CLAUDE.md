@@ -41,6 +41,7 @@ npm run preview      # preview production build
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
 | `/discuss/:assignmentId` | Discuss | Disagreements between raters, one pair at a time |
+| `/in-de-les` | LessonMenu | Second tab next to `/` (`AppHeader.tsx`): menu of everything for the class. `?opdracht=` keeps the chosen assignment |
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
 | `/les/:assignmentId`, `/les` | Lesson | The teacher prepares the board: lesson point, question, up to three texts from the assignment and the example folder |
 | `/voorbeelden` | Examples | Example folder: texts kept for later lessons |
@@ -201,6 +202,9 @@ Everything meant for a student shows at most the grade and the comments: no labe
 
 ### The board never shows who or how good
 `Board.tsx` gets a lesson point, a question and texts as A, B and C in random order: no name, title, grade, rank, label or group, also not in words like "goed" and "zwak", in the address or in a toast. `AfterBoard` in `App.tsx` wraps every route: once the board has been on (`BoardChoice.open`), any page that may show names starts with an empty screen until the teacher dismisses it, whatever the way there (close, back, forward, history, refresh, or a page the browser kept in memory: see `pageshow`; Playwright switches that memory off by default). Only the pages in `NO_NAMES` (board, jury, manual) are exempt; add one only if it can never show a name or title. Names are covered more strictly than while comparing (`forBoard`: any case, no links). New things for the class go through this screen.
+
+### Judging and lessons are separate tabs
+The owner decided this on 1 January 2027. **Beoordelen** (`/`) holds everything from upload to results, including "Leerlingfeedback", the agreement between colleagues and the practice assignment. **In de les** (`/in-de-les`) holds what is only for the class: class picture, board, jury and example folder. The results have one button to it. A new lesson function goes in that menu, not on a judging page. Old addresses keep working.
 
 ### Examples are copies
 An example has no link to the assignment or student: names are covered before saving, and no file name, grade, rank or group goes along. Student work needs the consent box. An assignment back-up does not contain examples; the folder has its own file (`format: "voorbeeldmap"`, raise `version` when it changes), recognised by "Bestand openen". Examples never count in a ranking.

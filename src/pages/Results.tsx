@@ -168,9 +168,9 @@ const Results = () => {
             <MessageSquare className="w-4 h-4" />
             Leerlingfeedback
           </Button>
-          <Button variant="outline" onClick={() => navigate(`/klasbeeld/${assignment?.id}`)}>
+          <Button variant="outline" onClick={() => navigate(`/in-de-les?opdracht=${assignment?.id}`)}>
             <Presentation className="w-4 h-4" />
-            Klasbeeld
+            In de les
           </Button>
           <Button variant="ghost" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>
             Meer

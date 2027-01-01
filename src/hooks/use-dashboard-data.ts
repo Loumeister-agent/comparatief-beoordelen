@@ -53,13 +53,11 @@ export function useDashboardData() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [assignments, setAssignments] = useState<Assignment[] | null>(null); // null: nog niet gelezen
   const [stats, setStats] = useState<Map<number, AssignmentStats>>(new Map());
-  const [exampleCount, setExampleCount] = useState(0);
   const [importing, setImporting] = useState(false);
 
   const loadAssignments = useCallback(async () => {
     const allAssignments = await db.assignments.orderBy('createdAt').reverse().toArray();
     setAssignments(allAssignments);
-    setExampleCount(await db.examples.count());
 
     const statsMap = new Map<number, AssignmentStats>();
     for (const assign of allAssignments) {
@@ -282,7 +280,6 @@ export function useDashboardData() {
   return {
     assignments,
     stats,
-    exampleCount,
     importing,
     fileInputRef,
     loadAssignments,

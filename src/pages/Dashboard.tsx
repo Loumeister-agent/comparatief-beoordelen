@@ -14,10 +14,9 @@ import { SendBackDialog } from '@/components/SendBackDialog';
 import { ReceiveChoicesDialog } from '@/components/dashboard/ReceiveChoicesDialog';
 import { choicesFile, codeFrom } from '@/lib/choices-link';
 import { timeFor, workload } from '@/lib/per-text';
-import { HeaderNav } from '@/components/HeaderNav';
+import { AppHeader } from '@/components/AppHeader';
 import { AssignmentCard } from '@/components/dashboard/AssignmentCard';
 import { TryOut } from '@/components/dashboard/TryOut';
-import { Krul } from '@/components/Krul';
 import { useDashboardData } from '@/hooks/use-dashboard-data';
 
 // Voorbeeld op het lege startscherm: een klas van 28 in een eerste ronde van 7 keer
@@ -29,7 +28,6 @@ const Dashboard = () => {
   const {
     assignments,
     stats,
-    exampleCount,
     importing,
     fileInputRef,
     loadAssignments,
@@ -92,24 +90,11 @@ const Dashboard = () => {
   );
   const linkStyle = "mt-3 min-h-8 rounded-md text-left text-sm font-semibold underline underline-offset-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   const offerPractice = assignments && !assignments.some(a => a.practice);
-  const links = (offerPractice || exampleCount > 0) && (
-    <div className="flex flex-wrap gap-x-6">
-      {offerPractice && <button type="button" onClick={handlePractice} className={linkStyle}>Probeer het met 12 verzonnen teksten</button>}
-      {/* Pas zichtbaar voor wie iets bewaarde */}
-      {exampleCount > 0 && <button type="button" onClick={() => navigate('/voorbeelden')} className={linkStyle}>Je voorbeeldmap ({exampleCount})</button>}
-    </div>
-  );
+  const links = offerPractice && <button type="button" onClick={handlePractice} className={linkStyle}>Probeer het met 12 verzonnen teksten</button>;
 
   return (
     <div className="min-h-screen">
-      <header className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center gap-2">
-        <Krul className="h-9 mr-1" />
-        <p className="flex-1 min-w-0 text-lg font-extrabold leading-tight">Vergelijkende beoordeling</p>
-        <Button variant="link" onClick={() => navigate('/readme')} className="text-foreground underline px-2">
-          Handleiding
-        </Button>
-        <HeaderNav />
-      </header>
+      <AppHeader />
       <input
         ref={fileInputRef}
         type="file"

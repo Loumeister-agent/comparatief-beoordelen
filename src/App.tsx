@@ -10,6 +10,7 @@ import Results from "./pages/Results";
 import Discuss from "./pages/Discuss";
 import ClassPicture from "./pages/ClassPicture";
 import Lesson from "./pages/Lesson";
+import LessonMenu from "./pages/LessonMenu";
 import Examples from "./pages/Examples";
 import Jury from "./pages/Jury";
 import Board, { AfterBoard } from "./pages/Board";
@@ -43,6 +44,7 @@ const App = () => (
           <Route path="/compare/:assignmentId" element={<Compare />} />
           <Route path="/results/:assignmentId" element={<Results />} />
           <Route path="/discuss/:assignmentId" element={<Discuss />} />
+          <Route path="/in-de-les" element={<LessonMenu />} />
           <Route path="/klasbeeld/:assignmentId" element={<ClassPicture />} />
           <Route path="/voorbeelden" element={<Examples />} />
           <Route path="/les" element={<Lesson />} />
