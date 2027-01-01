@@ -24,7 +24,7 @@ export function FeedbackDialog({ open, onOpenChange, onExport, withGrades, resul
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Leerlingfeedback</DialogTitle>
         </DialogHeader>
