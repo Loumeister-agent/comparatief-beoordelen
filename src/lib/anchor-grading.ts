@@ -122,14 +122,15 @@ export function fitAnchors(
   return { a, b };
 }
 
-/** Laagste en hoogste cijfer na het vastzetten. stretched: de onderlinge verschillen worden veel groter of kleiner, zoals bij twee vaste cijfers vlak bij elkaar */
+/** Laagste en hoogste cijfer na het vastzetten. stretched: de volgorde draait om, of de onderlinge verschillen worden veel groter of kleiner, zoals bij twee vaste cijfers vlak bij elkaar */
 export function previewAnchor(results: { textId?: number; theta: number }[], anchors: Anchor[], next: Anchor, grading: { scale: number; sigma: number; min: number; max: number }) {
   const all = results.map((r) => ({ textId: r.textId!, theta: r.theta }));
   const after = [...anchors.filter((a) => a.textId !== next.textId), next];
   const grades = calculateAnchoredGrades(all, after, grading)?.map((r) => r.anchoredGrade);
   if (!grades?.length) return null;
   const change = gradeSlope(results, after, grading) / gradeSlope(results, anchors, grading);
-  return { low: Math.min(...grades), high: Math.max(...grades), stretched: change > 1.5 || change < 1 / 1.5 };
+  const reversed = fitAnchors(all, after, grading)!.b < 0;
+  return { low: Math.min(...grades), high: Math.max(...grades), stretched: reversed || change > 1.5 || change < 1 / 1.5 };
 }
 
 /** Hoeveel cijfer één punt op de schaal is; daarmee wordt een standaardfout een afstand in cijfers */

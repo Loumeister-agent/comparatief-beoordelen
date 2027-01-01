@@ -37,6 +37,7 @@ it('waarschuwt als een tweede vast cijfer vlak bij het eerste alles oprekt', () 
   const grading = { scale: 1.2, sigma: 1.3, min: 1, max: 10 };
   expect(previewAnchor(results, [], { textId: 3, grade: 5.5 }, grading)?.stretched).toBe(false); // alleen schuiven
   expect(previewAnchor(results, [{ textId: 4, grade: 5 }], { textId: 3, grade: 6 }, grading)).toEqual({ low: 1, high: 10, stretched: true });
+  expect(previewAnchor(results, [{ textId: 2, grade: 6 }], { textId: 5, grade: 7.8 }, grading)?.stretched).toBe(true); // omgekeerd
 });
 
 beforeAll(() => {
@@ -67,6 +68,10 @@ it('zet een cijfer vast vanaf de grens en verandert zelf niets', async () => {
   await screen.findByText('Past het cijfer bij wat je leest?');
   expect(screen.getAllByText(/Waarschijnlijk \d,\d tot \d,\d/)).toHaveLength(2);
   expect((await db.assignmentMeta.get(1))?.anchors ?? []).toEqual([]);
+
+  const field = screen.getByLabelText('Grens');
+  for (const value of ['6', '6,', '6,5', '5,5']) fireEvent.change(field, { target: { value } });
+  expect(screen.getByLabelText('Grens')).toBe(field); // nog hetzelfde veld, dus de cursor blijft staan
 
   fireEvent.click(screen.getAllByRole('button', { name: /^Cijfer vastzetten/ })[0]);
   fireEvent.change(await screen.findByLabelText(/^Cijfer voor/), { target: { value: '4,5' } });

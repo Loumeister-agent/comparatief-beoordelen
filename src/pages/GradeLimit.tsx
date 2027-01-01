@@ -73,7 +73,7 @@ const GradeLimit = () => {
     const typed = parseDecimal(value);
     if (!(typed >= gradingConfig.min && typed <= gradingConfig.max)) return;
     setLimit(typed);
-    setPairs([]);
+    setPairs([nextAtLimit(graded, typed, [])]); // niet leeg: dan verdwijnt het invoerveld even en daarmee de cursor
   };
 
   return (
