@@ -19,6 +19,9 @@ export function AnchorInfoCard({ anchors, results: all, band, onClearAll }: Anch
   const waiting = all.filter(r => !hasResult(r) && anchors.some(a => a.textId === r.textId));
   const active = anchors.length - waiting.length;
   const conflict = findAnchorConflict(results, anchors, band);
+  // Met een bandbreedte krijgt elke vastgezette tekst precies zijn cijfer, behalve als twee op dezelfde plek een ander cijfer kregen
+  const fixed = results.flatMap(r => anchors.filter(a => a.textId === r.textId).map(a => ({ rank: r.rank, grade: a.grade })));
+  const samePlace = band && fixed.some(x => fixed.some(y => x.rank === y.rank && x.grade !== y.grade));
   const flat = findFlatAnchors(results, anchors, band);
 
   return (
@@ -34,6 +37,7 @@ export function AnchorInfoCard({ anchors, results: all, band, onClearAll }: Anch
                   ? "Eén tekst heeft een vast cijfer (ijkpunt). De app past de andere cijfers daarop aan."
                   : band ? `${active} teksten hebben een vast cijfer (ijkpunt). De app past de andere cijfers daarop aan.`
                   : `${active} teksten hebben een vast cijfer (ijkpunt). De app zoekt cijfers die daar samen zo goed mogelijk bij passen. Ook een vastgezet cijfer kan daardoor iets anders uitvallen.`}{" "}
+                {samePlace && "Vastgezette teksten op dezelfde plek in de rangorde krijgen samen het midden van hun cijfers. "}
                 {active > 0 && <>Gebruik de kolom <strong>Geijkt cijfer</strong>.</>}
                 {waiting.length > 0 && ` Het vaste cijfer van ${waiting.map(r => r.anonymizedName).join(", ")} telt pas mee als die tekst vaker is vergeleken.`}
               </p>

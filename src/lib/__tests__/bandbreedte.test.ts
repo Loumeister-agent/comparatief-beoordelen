@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import GradeLimit from '@/pages/GradeLimit';
 import Results from '@/pages/Results';
 import { type AssignmentMeta, db } from '../db';
-import { calculateAnchoredGrades, gradeCurve, gradeError, sameGradeNote } from '../anchor-grading';
+import { calculateAnchoredGrades, gradeCurve, gradeError, findFlatAnchors, sameGradeNote } from '../anchor-grading';
 import { bandGrading } from '../grade-band';
 
 beforeAll(() => {
@@ -137,6 +137,28 @@ it('maakt een tekst op een vlak stuk niet zekerder, en laat de veeg op een recht
   expect(gradeError(flat, one, class12)).toBeCloseTo((4.5 / 5.5) * 0.5);
   const straight = gradeCurve(class12, [{ textId: 1, grade: 8 }], { scale: 1.2, sigma: 1.5 });
   expect(gradeError(straight, one, class12)).toBeCloseTo((1.2 / 1.5) * 0.5);
+});
+
+it('telt mee wat door het afronden gelijk wordt, en raadt een ruimere grens alleen aan als die helpt', () => {
+  const note = (anchors: [number, number][], rounding?: number) => sameGradeNote(class12, anchors.map(([textId, grade]) => ({ textId, grade })), { ...band59, rounding });
+  const whole = graded([10, 5]).filter(g => Math.round(g) === 5).length;
+  expect(whole).toBeGreaterThan(3);
+  expect(note([[10, 5]], 1)).toBe(` ${whole} teksten krijgen een 5,0. Kies een lager laagste cijfer, dan blijft er verschil.`);
+  expect(note([[1, 8], [4, 8]])).toBe(' 4 teksten krijgen een 8,0.');
+});
+
+it('meldt dat iedereen hetzelfde cijfer krijgt als de uiteinden gelijk vaststaan', () => {
+  const ranked = class12.map(r => ({ ...r, rank: r.textId }));
+  const flat = (...anchors: [number, number][]) => findFlatAnchors(ranked, anchors.map(([textId, grade]) => ({ textId, grade })), band59.band);
+  expect(flat([1, 7], [12, 7])).toEqual({ sameRank: false });
+  expect(flat([4, 7], [6, 7])).toBeNull();
+});
+
+it('rekt de veeg niet op als een vast cijfer vlak naast de zwakste tekst ligt', () => {
+  const close = [2.75, 1, 0, -2.7, -2.75].map((theta, i) => ({ textId: i + 1, theta }));
+  const curve = gradeCurve(close, [{ textId: 4, grade: 6 }], band59);
+  expect(curve(-5)).toBe(5);
+  expect(gradeError(curve, { theta: -2.75, standardError: 0.6 }, close)).toBeLessThan(1);
 });
 
 it('zet een onvoldoende vast onder het gekozen laagste cijfer en zegt vooraf wat er gebeurt', async () => {

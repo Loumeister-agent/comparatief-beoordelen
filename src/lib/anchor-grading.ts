@@ -70,11 +70,12 @@ function bandCurve(thetas: number[], fixed: { theta: number; grade: number }[], 
   if (first.theta - weakest > TIE_TOLERANCE) knots.unshift({ theta: weakest, grade: Math.min(band.low, first.grade) });
   if (strongest - last.theta > TIE_TOLERANCE) knots.push({ theta: strongest, grade: Math.max(band.high, last.grade) });
   if (knots.length === 1) return () => first.grade;
-  return (theta) => {
-    const next = knots.findIndex((k) => k.theta >= theta);
-    const i = next === -1 ? knots.length - 1 : Math.max(1, next);
+  return (place) => {
+    const theta = Math.min(knots[knots.length - 1].theta, Math.max(knots[0].theta, place)); // voorbij de uiteinden vlak
+    const i = Math.max(1, knots.findIndex((k) => k.theta >= theta));
     const [from, to] = [knots[i - 1], knots[i]];
-    return from.grade + ((to.grade - from.grade) * (theta - from.theta)) / (to.theta - from.theta);
+    const grade = from.grade + ((to.grade - from.grade) * (theta - from.theta)) / (to.theta - from.theta);
+    return Math.round(grade * 1e9) / 1e9; // rekenruis rond 8,65 zou een betere tekst een tiende lager zetten
   };
 }
 
@@ -99,11 +100,19 @@ export function sameGradeNote(results: Placed, anchors: Anchor[], grading: { sca
   const grades = calculateAnchoredGrades(all, anchors, grading)?.map((r) => r.anchoredGrade);
   if (!grades) return "";
   const high = Math.max(...grades);
+  const rounded = (g: number) => roundTo(g, grading.rounding ?? 0.1);
+  // Helpt een ruimere grens echt? Niet als de sterkste of zwakste tekst zelf vaststaat
+  const helps = (band: GradeBand, same: number[]) => {
+    const curve = gradeCurve(results, anchors, { ...grading, band });
+    return curve(Math.max(...same)) - curve(Math.min(...same)) >= 0.1;
+  };
   return [...new Set([Math.min(...grades), high])].map((end) => {
     const same = all.filter((_, i) => grades[i] === end).map((r) => r.theta);
     if (Math.max(...same) - Math.min(...same) <= TIE_TOLERANCE) return "";
-    const wider = !grading.band || end === (end === high ? 10 : 1) ? "" : ` Kies${where} een ${end === high ? "hoger hoogste" : "lager laagste"} cijfer, dan blijft er verschil.`;
-    return ` ${same.length} teksten krijgen een ${formatGrade(roundTo(end, grading.rounding ?? 0.1))}.${wider}`;
+    const wider = !grading.band ? ""
+      : end === high && helps({ ...grading.band, high: 10 }, same) ? ` Kies${where} een hoger hoogste cijfer, dan blijft er verschil.`
+      : end !== high && helps({ ...grading.band, low: 1 }, same) ? ` Kies${where} een lager laagste cijfer, dan blijft er verschil.` : "";
+    return ` ${grades.filter((g) => rounded(g) === rounded(end)).length} teksten krijgen een ${formatGrade(rounded(end))}.${wider}`;
   }).join("");
 }
 
@@ -137,11 +146,15 @@ export function findFlatAnchors(
   anchors: Anchor[],
   band?: GradeBand,
 ): { sameRank: boolean } | null {
-  if (band) return null; // de uiteinden houden dan verschil
   const fixed = results.filter((r) => anchors.some((a) => a.textId === r.textId));
   if (fixed.length < 2) return null;
+  const sameRank = new Set(fixed.map((r) => r.rank)).size === 1;
+  if (band) {
+    const curve = gradeCurve(results, anchors, { scale: 1, sigma: 1, band });
+    return new Set(results.map((r) => curve(r.theta))).size === 1 ? { sameRank } : null;
+  }
   const fit = fitAnchors(results.map((r) => ({ textId: r.textId!, theta: r.theta })), anchors, { scale: 1, sigma: 1 });
-  return Math.abs(fit!.b) < 1e-9 ? { sameRank: new Set(fixed.map((r) => r.rank)).size === 1 } : null;
+  return Math.abs(fit!.b) < 1e-9 ? { sameRank } : null;
 }
 
 /** De lijn grade = a + b * theta door de ijkpunten, of null als er geen (geldige) ijkpunten zijn */
