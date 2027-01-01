@@ -216,6 +216,8 @@ const Results = () => {
         onOpenChange={setFeedbackDialogOpen}
         onExport={handleExportFeedback}
         withGrades={!groups}
+        results={results}
+        onOwnJudgements={own.judged ? () => navigate(`/compare/${assignment?.id}?oordelen`) : undefined}
       />
 
       {/* Anchor Setting Dialog */}

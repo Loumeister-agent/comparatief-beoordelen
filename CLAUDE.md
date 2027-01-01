@@ -98,7 +98,7 @@ npm run preview      # preview production build
   - `ResultsTable.tsx` — sortable results table with search, fixed grades ("Cijfer vastzetten"), "Toon achtergrondscores" (theta, SE, infit, split-half)
   - `GradeLine.tsx` — every text as a sheet at its grade, shows gaps and clusters (`lib/grade-line.ts`)
   - `AnchorDialog.tsx` — set/edit/remove anchor grade for a text
-  - `FeedbackDialog.tsx` — configure and trigger per-student feedback PDF export
+  - `FeedbackDialog.tsx` — per-student feedback PDF: who has no comment yet, grade and label off by default, never a rank; sheets in name order
 - `upload/CoverCheck.tsx` — check all photographed sheets and cover names before comparing starts
 - `Krul.tsx` — the red approval mark ("krul"): logo, choice made, result reliable
 - `compare/TextPair.tsx` — the two sheets side by side, on a phone as swipeable sheets; shared by Compare and Discuss
@@ -167,6 +167,8 @@ Below an average of `GRADES_FROM` (10) an assignment with a choice that never sh
 
 ### Labels follow the shown grade
 `gradeLabels()` in `grade-label.ts` compares the shown grade (calibrated if there are fixed grades, after rounding) with the shown average: above is Bovengemiddeld, at or below is Gemiddeld, and 1.28 standard deviations away (the outer 10% of a normal distribution; the deviation counts as at least 0.5) is Topgroep or Ondergemiddeld. So one grade never gets two labels, and nothing below the average is called Bovengemiddeld. Texts with an equal outcome share one rank (1, 2, 2, 4).
+
+What a student should see (grade, label, rank or a percentile band) was researched on 1 January 2027: read `docs/onderzoek/rang-in-leerlingfeedback.md` before changing it. That is advice; the owner decides.
 
 ## Coding Guidelines
 

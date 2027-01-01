@@ -205,20 +205,20 @@ export interface StudentFeedback {
   grade: number;
   anchoredGrade?: number;
   label: string;
-  rank: number;
   comments: { text: string; raterName?: string }[];
 }
 
 /**
  * Export per-student feedback as a PDF — one section per student.
- * Designed to be handed to students: shows collected comments as
- * bullet points. Grade/label/rank are optional (showGrades flag).
+ * Designed to be handed to students: collected comments as bullet points, then
+ * lines for the student's own next step. Grade and label are optional; the rank
+ * is never shown, because it only tells students who did better.
  */
 export function exportFeedbackPDF(
   students: StudentFeedback[],
   assignmentTitle: string,
   hasMultipleRaters: boolean,
-  showGrades: boolean = true,
+  showGrades: boolean,
 ) {
   // Only include students that have at least one comment
   const withFeedback = students.filter(s => s.comments.length > 0);
@@ -237,6 +237,14 @@ export function exportFeedbackPDF(
     if (i > 0) doc.addPage();
 
     let y = 20;
+    // Elk vervolgblad draagt de naam, want de bladen gaan los de klas in
+    const nextPage = () => {
+      doc.addPage();
+      doc.setFontSize(10);
+      doc.setTextColor(100, 100, 100);
+      doc.text([s.anonymizedName, fileNameOf(s)].filter(Boolean).join(' - '), margin, 20);
+      y = 32;
+    };
 
     // Assignment title
     doc.setFontSize(11);
@@ -261,7 +269,7 @@ export function exportFeedbackPDF(
       const displayGrade = s.anchoredGrade != null ? s.anchoredGrade : s.grade;
       doc.setFontSize(13);
       doc.setTextColor(60, 60, 60);
-      doc.text(`Cijfer: ${formatGrade(displayGrade)}     ${s.label}     (rang ${s.rank} van ${students.length})`, margin, y);
+      doc.text(`Cijfer: ${formatGrade(displayGrade)}     ${s.label}`, margin, y);
       y += 4;
     }
 
@@ -297,8 +305,7 @@ export function exportFeedbackPDF(
 
       // Check page overflow
       if (y + lines.length * 5 + 4 > doc.internal.pageSize.getHeight() - 15) {
-        doc.addPage();
-        y = 20;
+        nextPage();
       }
 
       // Bullet
@@ -308,6 +315,20 @@ export function exportFeedbackPDF(
       doc.text(lines, margin + 6, y);
       y += lines.length * 5 + 3;
     }
+
+    // Alleen schrijfruimte: de leerling kiest zelf wat hij met de feedback doet
+    const ruled = 3;
+    if (y + 14 + ruled * 10 > doc.internal.pageSize.getHeight() - 15) nextPage();
+    y += 8;
+    doc.setFontSize(12);
+    doc.setTextColor(0, 0, 0);
+    doc.text('Mijn volgende stap', margin, y);
+    y += 6;
+    doc.setFontSize(10);
+    doc.setTextColor(100, 100, 100);
+    doc.text('Kies één opmerking. Wat doe je daarmee in je volgende tekst?', margin, y);
+    doc.setDrawColor(150, 150, 150);
+    for (let line = 1; line <= ruled; line++) doc.line(margin, y + line * 10, margin + usable, y + line * 10);
   }
 
   doc.save(`${assignmentTitle}_feedback.pdf`);
