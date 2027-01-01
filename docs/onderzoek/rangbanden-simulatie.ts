@@ -1,5 +1,5 @@
 // Hoe vaak klopt "top 10, 25, 50, 75 of 90%" als je een klas naspeelt met de rekenkern van de app?
-// Hoort bij rang-in-leerlingfeedback.md. Draaien (ongeveer een minuut): npx tsx docs/onderzoek/rangbanden-simulatie.ts
+// Hoort bij rang-in-leerlingfeedback.md en vergelijken-en-leren.md. Draaien (ongeveer een minuut): npx tsx docs/onderzoek/rangbanden-simulatie.ts
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
 import type { Judgement, Text } from "@/lib/db";
 import { generatePairs } from "@/lib/pairing";
@@ -14,6 +14,7 @@ const random = () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
+Math.random = random; // pairing.ts loot bij gelijke paren
 const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 const placesOf = (values: number[]) => values.map((v) => 1 + values.filter((w) => w > v).length);
 const standardize = (values: number[]) => {
@@ -48,6 +49,7 @@ for (const spread of [1, 1.5, 2]) for (const n of [12, 25, 30]) for (const perTe
   const bandOf = (place: number) => CUTS.findIndex((cut) => place <= cut * n + 1e-9);
   const count = { band: 0, farOff: 0, half: 0, top: 0, topRight: 0, gradeOff: 0 };
   const placesOff: number[] = [];
+  const higher = [1, 3, 5, 8].map((steps) => ({ steps, pairs: 0, right: 0 })); // is een tekst die hoger staat ook echt beter?
   for (let run = 0; run < RUNS; run++) {
     const texts = Array.from({ length: n }, (_, i) => ({ id: i + 1 })) as Text[];
     const truth = texts.map(() => normal() * spread);
@@ -66,6 +68,11 @@ for (const spread of [1, 1.5, 2]) for (const n of [12, 25, 30]) for (const perTe
       if (Math.abs(zReal[i] - zShown[i]) * 1.2 > 1) count.gradeOff++; // 1,2 is de standaardspreiding van de cijfers
       placesOff.push(Math.abs(place - shown[i]));
     });
+    const order = texts.map((_, i) => i).sort((a, b) => found[b] - found[a]);
+    for (const h of higher) for (let i = h.steps; i < n; i++) {
+      h.pairs++;
+      if (truth[order[i - h.steps]] > truth[order[i]]) h.right++;
+    }
   }
   placesOff.sort((a, b) => a - b);
   const pct = (part: number, whole = n * RUNS) => `${Math.round((100 * part) / whole)}%`;
@@ -77,5 +84,6 @@ for (const spread of [1, 1.5, 2]) for (const n of [12, 25, 30]) for (const perTe
     `juiste helft ${pct(count.half)}`,
     `cijfer meer dan een punt ernaast ${pct(count.gradeOff)}`,
     `plaatsen ernaast: mediaan ${placesOff[placesOff.length >> 1]}, een op de tien minstens ${placesOff[Math.floor(placesOff.length * 0.9)]}`,
+    `hoger is echt beter: ${higher.map((h) => `${h.steps} plaatsen ${pct(h.right, h.pairs)}`).join(", ")}`,
   ].join(" | "));
 }
