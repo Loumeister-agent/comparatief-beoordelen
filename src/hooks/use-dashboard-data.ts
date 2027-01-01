@@ -14,6 +14,7 @@ import { assignmentNameKey, currentName, raterIdFor, senderKey } from "@/lib/rat
 import { countUniqueRaters } from "@/lib/rater-analysis";
 import { clashKey, isReceived, openDataset, SEND_BACK_TOAST, SHARE_TOAST, beforeImport } from "@/lib/shared-file";
 import { isStorageFull, STORAGE_FULL_TOAST } from "@/lib/photos";
+import { forgetReceived } from '@/lib/received';
 import { useToast } from "@/hooks/use-toast";
 
 export interface AssignmentStats {
@@ -193,6 +194,7 @@ export function useDashboardData() {
       // Ook het lespunt en de instellingen, en wat eerder verwijderde opdrachten achterlieten
       await db.assignmentMeta.where('assignmentId').noneOf(await db.assignments.toCollection().primaryKeys()).delete();
       for (const key of [clashKey(id), senderKey(id), assignmentNameKey(id)]) localStorage.removeItem(key); // hier staan namen in
+      forgetReceived(id);
       toast({ title: 'Opdracht verwijderd', description: `"${title}" is verwijderd` });
       await loadAssignments();
     } catch (error) {

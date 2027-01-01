@@ -263,7 +263,7 @@ describe('Stuur terug bij een ontvangen opdracht', () => {
     const spy = vi.spyOn(URL, 'createObjectURL').mockImplementation(b => { blob = b as Blob; return 'blob:x'; });
     await saveToFile(id, { settings: false });
     spy.mockRestore();
-    return JSON.parse(await blob.text()) as { texts: { anonymizedName: string }[]; judgements: object[] };
+    return JSON.parse(await blob.text()) as { assignment: { names?: string[] }; texts: { anonymizedName: string }[]; judgements: object[] };
   };
   const names = async (id: number) => (await sentBack(id)).texts.map(t => t.anonymizedName);
   const first = ['Tekst 1', 'Tekst 2', 'Tekst 3', 'Tekst 4'];
@@ -336,6 +336,11 @@ describe('Stuur terug bij een ontvangen opdracht', () => {
     const back = await sentBack(id);
     expect(back.texts.map(t => t.anonymizedName)).toEqual(first);
     expect(JSON.stringify(back)).not.toMatch(/fenna/i);
+
+    // Staat de naam in een opmerking die meegaat, dan blijft hij daar ook bij de collega afgedekt
+    const own = await db.texts.where('assignmentId').equals(id).toArray();
+    await db.judgements.add({ assignmentId: id, textAId: own[0].id!, textBId: own[1].id!, winner: 'A', commentA: 'opbouw zoals bij Fenna', createdAt: new Date(2025, 0, 5) });
+    expect((await sentBack(id)).assignment.names).toEqual(['fenna']);
   });
 
   it('stuurt een tekst die je weghaalde en uit je back-up terugzette gewoon mee', async () => {

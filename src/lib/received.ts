@@ -12,6 +12,8 @@ const key = (assignmentId: number) => `terugsturen-${assignmentId}`;
 export const isReceived = (assignmentId: number) => localStorage.getItem(key(assignmentId)) !== null;
 export const setReceived = (assignmentId: number, received: Received) => localStorage.setItem(key(assignmentId), JSON.stringify(received));
 
+export const forgetReceived = (assignmentId: number) => localStorage.removeItem(key(assignmentId));
+
 export const uploadTimes = (texts: Pick<Text, "createdAt">[]) => texts.map((t) => new Date(t.createdAt).getTime());
 const textsOf = (assignmentId: number) => db.texts.where("assignmentId").equals(assignmentId).toArray();
 

@@ -31,9 +31,12 @@ const textsForFile = async (assignmentId: number): Promise<DatasetExport['texts'
   (await db.texts.where('assignmentId').equals(assignmentId).toArray())
     .map(async ({ pages, ...text }) => pages ? { ...text, pages: await Promise.all(pages.map(toDataUrl)) } : text));
 
-/** Alleen namen die toch al in deze teksten staan */
-const namesIn = (texts: Pick<Text, 'content'>[], names: Iterable<string>) =>
-  [...names].filter(n => texts.some(t => coverNames(t.content, new Set([n])) !== t.content)).sort();
+/** Alleen namen die toch al in deze teksten of opmerkingen staan */
+const namesIn = (texts: Pick<Text, 'content'>[], names: Iterable<string>, judgements: Judgement[] = []) =>
+  [...names].filter(n => {
+    const has = (written?: string | null, anyCase = false) => !!written && coverNames(written, new Set([n]), anyCase) !== written;
+    return texts.some(t => has(t.content)) || judgements.some(j => [j.comment, j.commentA, j.commentB].some(c => has(c, true)));
+  }).sort();
 
 /**
  * Exporteer beoordelingsdata voor een specifieke opdracht als JSON.
@@ -52,7 +55,7 @@ export async function exportDataset(assignmentId: number, { settings = true } = 
   const judgements = back?.judgements ?? await db.judgements.where('assignmentId').equals(assignmentId).toArray();
 
   const data: DatasetExport = {
-    assignment: back && assignment.names ? { ...assignment, names: namesIn(texts, assignment.names) } : assignment,
+    assignment: back && assignment.names ? { ...assignment, names: namesIn(texts, assignment.names, judgements) } : assignment,
     texts,
     judgements,
     // Een back-up heeft het veld altijd; ontbreekt het, dan komt het bestand van een oudere versie (of is het "Stuur terug").
