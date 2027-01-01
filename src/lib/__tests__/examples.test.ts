@@ -10,6 +10,7 @@ import Dashboard from '@/pages/Dashboard';
 import Examples from '@/pages/Examples';
 import Lesson from '@/pages/Lesson';
 import { db } from '../db';
+import { PRACTICE_TEXTS } from '../practice';
 import { addExample, examplesFile, openExamplesFile } from '../examples';
 
 const date = new Date(2025, 0, 1);
@@ -63,6 +64,31 @@ it('bewaart een kopie zonder namen, alleen met toestemming, en die blijft na het
   await screen.findByRole('region', { name: 'Tekst A' });
   expect(document.body.textContent).toContain('Groeten van [naam]');
   expect(document.body.textContent).not.toContain('Sterk slot');
+});
+
+it('dekt in een geplakte tekst namen uit de opdrachten af', async () => {
+  open('/voorbeelden');
+  await click('button', 'Eigen tekst toevoegen');
+  await type(/^Waarom/, 'Slot van Noor');
+  await type('Tekst', 'Ik ben Noor.');
+  await screen.findByText(/Er lijkt een leerling in te staan/);
+  await click('button', 'Bewaar');
+  await waitFor(async () => expect(await db.examples.toArray()).toMatchObject([{ content: 'Ik ben [naam].', why: 'Slot van [naam]' }]));
+});
+
+it('vraagt in de oefening alleen bij een verzonnen tekst geen toestemming', async () => {
+  await db.assignments.update(1, { practice: true });
+  await db.texts.update(2, { content: PRACTICE_TEXTS[0].content });
+  open('/les/1');
+  await click('checkbox', /^Noor/);
+  await click('button', 'Bewaar als voorbeeld');
+  await screen.findByRole('checkbox', { name: /De leerling vindt het goed/ });
+  await click('button', 'Annuleren');
+  await click('checkbox', /^Noor/);
+  await click('checkbox', /^Sem/);
+  await click('button', 'Bewaar als voorbeeld');
+  await screen.findByLabelText(/^Waarom/);
+  expect(screen.queryByRole('checkbox', { name: /De leerling vindt het goed/ })).toBeNull();
 });
 
 it('neemt een eigen tekst op zonder vinkje', async () => {

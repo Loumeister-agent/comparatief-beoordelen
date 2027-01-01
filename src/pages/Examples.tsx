@@ -7,6 +7,7 @@ import { ExampleDialog } from "@/components/ExampleDialog";
 import { HeaderNav } from "@/components/HeaderNav";
 import { TextBody } from "@/components/compare/TextCard";
 import { useToast } from "@/hooks/use-toast";
+import { namesInApp, type BoardNames } from "@/lib/board";
 import { db, type Example } from "@/lib/db";
 import { examplesFile, examplesOpenedToast, getExamples, openExamplesFile } from "@/lib/examples";
 import { isStorageFull, STORAGE_FULL_TOAST } from "@/lib/photos";
@@ -15,7 +16,7 @@ const Examples = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [examples, setExamples] = useState<Example[]>();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<BoardNames>(); // gevuld zolang het venster open is
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = useCallback(() => getExamples().then(setExamples, (error) => {
@@ -23,6 +24,15 @@ const Examples = () => {
     toast({ title: "Fout bij laden", variant: "destructive" });
   }), [toast]);
   useEffect(() => { void load(); }, [load]);
+
+  const add = async () => {
+    try {
+      setAdding(await namesInApp());
+    } catch (error) {
+      console.error("Names error:", error);
+      toast({ title: "Fout bij laden", variant: "destructive" });
+    }
+  };
 
   const download = async () => {
     try {
@@ -96,7 +106,7 @@ const Examples = () => {
             <h1 className="text-3xl font-extrabold leading-tight">Nog geen voorbeelden</h1>
             <p>Hier bewaar je teksten die je vaker in de klas wilt laten zien. Plak een eigen tekst, of kies bij een opdracht <strong>Klasbeeld</strong>, <strong>Laat zien in de klas</strong> en dan <strong>Bewaar als voorbeeld</strong>.</p>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => setAdding(true)}><Plus />Eigen tekst toevoegen</Button>
+              <Button onClick={() => void add()}><Plus />Eigen tekst toevoegen</Button>
               {openButton}
             </div>
           </div>
@@ -110,7 +120,7 @@ const Examples = () => {
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => navigate("/les")}><Presentation />Laat zien in de klas</Button>
-                <Button variant="outline" onClick={() => setAdding(true)}><Plus />Eigen tekst toevoegen</Button>
+                <Button variant="outline" onClick={() => void add()}><Plus />Eigen tekst toevoegen</Button>
                 <Button variant="outline" onClick={download}><Download />Bewaar als bestand</Button>
                 {openButton}
               </div>
@@ -139,7 +149,7 @@ const Examples = () => {
           </>
         )}
       </main>
-      {adding && <ExampleDialog onClose={() => setAdding(false)} onSaved={() => { setAdding(false); void load(); }} />}
+      {adding && <ExampleDialog names={adding} onClose={() => setAdding(undefined)} onSaved={() => { setAdding(undefined); void load(); }} />}
     </div>
   );
 };

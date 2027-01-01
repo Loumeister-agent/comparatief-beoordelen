@@ -15,6 +15,7 @@ import { EmptyBoard } from "@/pages/Board";
 import { boardNames, coverOnBoard, forBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, refTo, setBoardOpen, shuffle, type BoardText } from "@/lib/board";
 import type { Example } from "@/lib/db";
 import { getExamples } from "@/lib/examples";
+import { PRACTICE_TEXTS } from "@/lib/practice";
 import { byName } from "@/lib/utils";
 
 const defaultQuestion = (texts: number) => texts ? "Wat werkt hier, en waarom?" : "Waar zie je dit in je eigen tekst?";
@@ -68,7 +69,7 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
   const names = useMemo(() => boardNames(data?.texts ?? [], data?.assignment.names), [data]);
   const own = useMemo<Item[]>(() => byName((data?.texts ?? []).filter(hasBody))
     .map((t) => ({ ref: refTo.text(t.id!), name: t.anonymizedName, text: forBoard(t, names), student: t })), [data, names]);
-  const saved = useMemo<Item[]>(() => examples.map((e) => ({ ref: refTo.example(e.key), name: e.why || "Zonder uitleg", text: forBoard(e) })), [examples]);
+  const saved = useMemo<Item[]>(() => examples.map((e) => ({ ref: refTo.example(e.key), name: e.why || "Zonder uitleg", text: forBoard(e, names) })), [examples, names]);
   const items = [...own, ...saved];
   const [saving, setSaving] = useState<BoardText>();
 
@@ -174,7 +175,8 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
                 Klasgenoten kunnen werk ook herkennen aan het onderwerp, de stijl of het handschrift. Kies liever werk uit een andere klas, of vraag het de leerling eerst.
               </p>
               {chosen.map((ref, i) => {
-                const item = items.find((t) => t.ref === ref)!;
+                const item = items.find((t) => t.ref === ref);
+                if (!item) return null; // intussen in een ander tabblad verwijderd
                 return (
                   <article key={ref} className="rounded-lg border bg-card p-4 sm:px-6">
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
@@ -195,7 +197,7 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
         <ExampleDialog
           text={saving}
           names={names}
-          invented={assignment?.practice}
+          invented={PRACTICE_TEXTS.some((t) => t.content === saving.content)}
           onClose={() => setSaving(undefined)}
           onSaved={() => { setSaving(undefined); onSaved(); }}
         />

@@ -49,9 +49,6 @@ export function readBoard(): BoardChoice | null {
 /** all: woorden uit de bestandsnamen en de namenlijst; words: welke daarvan in de teksten ook een gewoon woord zijn */
 export interface BoardNames { all: Set<string>; words: Set<string> }
 
-/** Een voorbeeld is bij het bewaren al afgedekt */
-const NO_NAMES: BoardNames = { all: new Set(), words: new Set() };
-
 export function boardNames(texts: Text[], shared?: string[]): BoardNames {
   const sure = knownNames(texts, shared);
   const all = [...knownNames(texts.map((t) => ({ ...t, content: "" })), shared)];
@@ -72,7 +69,7 @@ export const coverOnBoard = (text: string, { all, words }: BoardNames) => coverS
  * Alleen de inhoud, strenger afgedekt dan bij het vergelijken: ook "groetjes noor", want de klas kijkt mee.
  * Zonder links en omschrijvingen: daar kan een mailadres in staan, en een klik zou het bord verlaten.
  */
-export function forBoard({ content, contentHtml, pages }: BoardText, { all, words }: BoardNames = NO_NAMES): BoardText {
+export function forBoard({ content, contentHtml, pages }: BoardText, { all, words }: BoardNames): BoardText {
   const cover = (text: string) => coverNames(text.replace(/\S+@\S+\.\p{L}+/gu, "[mailadres]"), all, true, words);
   if (!contentHtml) return { content: cover(content), pages };
   const { body } = new DOMParser().parseFromString(contentHtml, "text/html");
@@ -82,17 +79,21 @@ export function forBoard({ content, contentHtml, pages }: BoardText, { all, word
   return { content: cover(content), contentHtml: body.innerHTML, pages };
 }
 
+/** De namen uit alle opdrachten samen, voor een tekst die nergens bij hoort. Per opdracht bepaald, want wat een gewoon woord is, verschilt per klas. */
+export async function namesInApp(): Promise<BoardNames> {
+  const perClass = await Promise.all((await db.assignments.toArray()).map(async (a) =>
+    boardNames(await db.texts.where("assignmentId").equals(a.id!).toArray(), a.names)));
+  return { all: new Set(perClass.flatMap((n) => [...n.all])), words: new Set(perClass.flatMap((n) => [...n.words])) };
+}
+
 export async function loadBoardTexts({ assignmentId, texts: refs }: BoardChoice): Promise<BoardText[]> {
-  const found = new Map<string, BoardText>();
-  if (assignmentId) {
-    const texts = await db.texts.where("assignmentId").equals(assignmentId).toArray();
-    const names = boardNames(texts, (await db.assignments.get(assignmentId))?.names);
-    for (const t of texts) if (refs.includes(refTo.text(t.id!))) found.set(refTo.text(t.id!), forBoard(t, names));
-  }
-  for (const e of await db.examples.toArray()) found.set(refTo.example(e.key), forBoard(e));
-  // Uit de app zelf en niet uit een oefenopdracht: die kan een docent hebben aangepast
-  PRACTICE_TEXTS.forEach(({ content }, i) => found.set(refTo.invented(i), { content }));
-  return refs.flatMap((ref) => found.get(ref) ?? []);
+  const texts = assignmentId ? await db.texts.where("assignmentId").equals(assignmentId).toArray() : [];
+  const names = boardNames(texts, assignmentId ? (await db.assignments.get(assignmentId))?.names : undefined);
+  const found = await Promise.all(refs.map(async (ref) =>
+    texts.find((t) => refTo.text(t.id!) === ref) ?? (ref.startsWith(refTo.example("")) ? db.examples.get(ref.slice(refTo.example("").length)) : undefined)
+    // Uit de app zelf en niet uit een oefenopdracht: die kan een docent hebben aangepast
+    ?? PRACTICE_TEXTS.find((_, i) => refTo.invented(i) === ref)));
+  return found.flatMap((text) => text ? forBoard(text, names) : []);
 }
 
 /** Willekeurig, zodat de volgorde niets over de uitslag zegt */
