@@ -83,25 +83,21 @@ export function useResultsData() {
   }, [judgedFeedback, remarks]);
   const results = useMemo<ExportData[]>(() => outcome.map(r => ({ ...r, comments: feedbackData.get(r.textId!)?.map(c => c.text).join(' | ') })), [outcome, feedbackData]);
 
-  // Het scherm volgt elke aanslag, de opslag een halve tel later: bij foto's is dat telkens de hele rij
-  const unsaved = useRef(new Map<number, TextRemark>());
-  const timer = useRef<number>();
-  const flushRemarks = useCallback(async () => {
-    clearTimeout(timer.current);
-    const writes = [...unsaved.current];
-    unsaved.current.clear();
+  // Meteen opslaan, want een pagina die sluit maakt wachtend werk niet af. Steeds één schrijfactie tegelijk: bij foto's is dat de hele rij.
+  const unsaved = useRef(new Map<number, Map<string, TextRemark>>());
+  const writing = useRef<Promise<void>>();
+  const flushRemarks = useCallback(() => writing.current ??= (async () => {
     try {
-      await Promise.all(writes.map(([textId, remark]) => saveRemark(textId, remark)));
+      while (unsaved.current.size > 0) {
+        const writes = [...unsaved.current].flatMap(([textId, list]) => [...list.values()].map(remark => ({ textId, remark })));
+        unsaved.current.clear();
+        for (const { textId, remark } of writes) await saveRemark(textId, remark);
+      }
     } catch (error) {
       console.error("Save remark error:", error);
       toast({ title: "Opmerking niet opgeslagen", description: "Kopieer wat je typte en laad de pagina opnieuw.", variant: "destructive" });
     }
-  }, [toast]);
-  useEffect(() => {
-    const flush = () => void flushRemarks();
-    window.addEventListener("pagehide", flush);
-    return () => { window.removeEventListener("pagehide", flush); flush(); };
-  }, [flushRemarks]);
+  })().finally(() => { writing.current = undefined; }), [toast]); // pas na de toekenning, ook als er niets te schrijven was
 
   // Een ander tabblad kan intussen iets hebben aangepast: niet op een oude versie verder typen
   const refreshRemarks = useCallback(async () => {
@@ -126,12 +122,12 @@ export function useResultsData() {
       at: Math.max(Date.now(), (old?.at ?? 0) + 1), // ook als de klok van een ander apparaat voorliep
     };
     setRemarks(new Map(remarks).set(textId, mergeRemarks(list, [remark])));
-    unsaved.current.set(textId, remark);
-    clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void flushRemarks(), 500);
+    unsaved.current.set(textId, new Map(unsaved.current.get(textId)).set(id, remark));
+    void flushRemarks();
   };
-  // Zonder bekende naam, zoals na terugzetten in een nieuwe browser, is niet te zien wat van een ander is: dan is alles aan te passen
-  const editable = (r: TextRemark) => [ownRater, r.raterId].includes("rater-anon") || r.raterId === ownRater;
+  // Zonder bekende naam, zoals na terugzetten in een nieuwe browser, is niet te zien wat van een ander is: dan is alles aan te passen,
+  // behalve in een opdracht van een collega
+  const editable = (r: TextRemark) => r.raterId === ownRater || (!isReceived(Number(assignmentId)) && [ownRater, r.raterId].includes("rater-anon"));
   const ownRemarks = (textId: number) => (remarks.get(textId) ?? []).filter(editable);
 
   const [names, setNames] = useState<Set<string>>(new Set());

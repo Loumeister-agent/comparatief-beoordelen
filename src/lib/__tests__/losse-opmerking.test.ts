@@ -126,9 +126,19 @@ it('laat elke losse opmerking zien die op het blad komt, ook twee onder dezelfde
   const fields = [screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Tekst 2/), screen.getByLabelText<HTMLTextAreaElement>('Opmerking 2 bij Tekst 2')];
   expect(fields.map(f => f.value)).toEqual(['sterk slot', 'let op d/t']);
   expect(screen.getByText('van Robin').tagName).toBe('LI');
+  fireEvent.change(fields[0], { target: { value: 'sterk slot!' } });
   fireEvent.change(fields[1], { target: { value: '' } });
   cleanup();
-  await waitFor(async () => expect((await db.texts.get(2))!.remarks!.map(r => r.text)).toEqual(['sterk slot', '']));
+  await waitFor(async () => expect((await db.texts.get(2))!.remarks!.map(r => r.text)).toEqual(['sterk slot!', '']));
+});
+
+it('laat in een opdracht van een collega diens opmerking staan, ook zonder naam', async () => {
+  await saveRemark(2, remark('a', 'van de afzender', 1, 'rater-anon'));
+  localStorage.setItem('terugsturen-1', 'ja');
+  await openDialog();
+  fireEvent.click(screen.getByRole('button', { name: '2 leerlingen hebben al een opmerking' }));
+  expect(screen.getByText('van de afzender').tagName).toBe('LI');
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Tekst 2/).value).toBe('');
 });
 
 it('typt verder op wat een ander tabblad intussen bewaarde', async () => {
