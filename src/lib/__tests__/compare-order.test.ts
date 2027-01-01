@@ -24,7 +24,7 @@ beforeAll(() => {
 
 beforeEach(async () => {
   await Promise.all(db.tables.map(t => t.clear()));
-  await db.assignments.add({ id: 1, title: 'Verzonnen opdracht', createdAt: new Date(2025, 0, 1), updatedAt: new Date(2025, 0, 1) });
+  await db.assignments.add({ id: 1, title: 'Verzonnen opdracht', genre: 'Algemeen', createdAt: new Date(2025, 0, 1), updatedAt: new Date(2025, 0, 1) });
   await db.texts.bulkAdd(texts);
 });
 

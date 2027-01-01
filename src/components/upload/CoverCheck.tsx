@@ -88,7 +88,7 @@ export function CoverCheck({ sheets, covers, onChange, onRotate }: CoverCheckPro
       <div className="max-w-prose space-y-2">
         <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold leading-tight outline-none">Kijk na of er nog namen zichtbaar zijn</h2>
         <p>
-          {covers.stripOn && `Bovenaan ${covers.everySheet ? "elk blad" : "het eerste blad van elke tekst"} is een strook afgedekt, want daar staat vaak de naam. Kijk of de strook hoog genoeg is. `}
+          {covers.stripOn && `Bovenaan ${covers.everySheet ? "elk blad" : "het eerste blad van elke tekst"} is een strook afgedekt, want daar staat vaak de naam. Kijk of de strook hoog genoeg is. Bedekt hij ook de tekst zelf? Maak hem dan minder hoog of zet hem uit. `}
           Staat er {covers.stripOn && "ergens anders "}een naam? Kies het blad en sleep een vak over de naam.
         </p>
         <p className="text-sm text-muted-foreground">
