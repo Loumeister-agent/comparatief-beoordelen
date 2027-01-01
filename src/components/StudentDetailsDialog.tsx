@@ -5,6 +5,7 @@ import { hasBody, TextBody } from '@/components/compare/TextCard';
 import { db, type Text } from '@/lib/db';
 import { getEffectiveJudgements, getOwnJudgements } from '@/lib/effective-judgements';
 import { getCountedJudgements } from '@/lib/reliability-status';
+import { OTHERS_HIDDEN } from '@/lib/remarks';
 import { CheckCircle, XCircle, Equal } from 'lucide-react';
 
 interface StudentDetailsDialogProps {
@@ -12,6 +13,8 @@ interface StudentDetailsDialogProps {
   studentName: string;
   assignmentId: number;
   practice?: boolean; // voorbeeldkeuzes zijn geen eindoordeel van een overleg
+  mayRead: (raterId?: string) => boolean; // opmerkingen van een ander pas na de eigen ronde
+  othersHidden?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -24,6 +27,7 @@ interface JudgementDetail {
   comment?: string;
   commentStudent?: string;
   commentOpponent?: string;
+  raterId?: string;
   raterName?: string;
   isFinal?: boolean;
   overruled: boolean; // vervangen door een eindoordeel
@@ -34,6 +38,8 @@ export function StudentDetailsDialog({
   studentName,
   assignmentId,
   practice,
+  mayRead,
+  othersHidden,
   open,
   onOpenChange
 }: StudentDetailsDialogProps) {
@@ -108,6 +114,7 @@ export function StudentDetailsDialog({
           comment: j.comment, // Oude algemene comment (backwards compatibility)
           commentStudent,
           commentOpponent,
+          raterId: j.raterId,
           raterName: j.raterName || undefined,
           isFinal: j.isFinal,
           overruled,
@@ -146,7 +153,9 @@ export function StudentDetailsDialog({
               </div>
             )}
 
-            {text?.remarks?.filter(r => r.text.trim()).map(r => (
+            {othersHidden && <p className="text-sm text-muted-foreground">{OTHERS_HIDDEN}</p>}
+
+            {text?.remarks?.filter(r => r.text.trim() && mayRead(r.raterId)).map(r => (
               <div key={r.id} className="p-3 bg-secondary/10 rounded-lg text-sm">
                 <div className="font-medium text-xs text-muted-foreground mb-1">Opmerking{r.raterName && hasMultipleRaters ? ` van ${r.raterName}` : ''}:</div>
                 <div className="whitespace-pre-line [overflow-wrap:anywhere]">{r.text}</div>
@@ -194,7 +203,7 @@ export function StudentDetailsDialog({
                           {j.winner === 'tie' && 'Gelijkwaardig'}
                         </Badge>
                       </div>
-                      {(j.commentStudent || j.commentOpponent || j.comment) && (
+                      {mayRead(j.raterId) && (j.commentStudent || j.commentOpponent || j.comment) && (
                         <div className="ml-11 space-y-2">
                           {j.commentStudent && (
                             <div className="p-3 bg-secondary/10 rounded-lg text-sm">
