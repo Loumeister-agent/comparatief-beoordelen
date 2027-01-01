@@ -243,7 +243,7 @@ const ReadMe = () => {
                   <strong>Rangorde</strong> — alle teksten gesorteerd van best naar minst goed. Klik op een naam om de tekst zelf te lezen, met alle vergelijkingen en opmerkingen.
                 </li>
                 <li>
-                  <strong>Cijfer</strong> — automatisch berekend. De gemiddelde leerling krijgt standaard een 7,0. Dit kun je aanpassen via "Cijferinstellingen" op het startscherm.
+                  <strong>Cijfer</strong> — automatisch berekend. De gemiddelde leerling krijgt standaard een 7,0. Boven de cijferlijn kies je zelf het laagste en het hoogste cijfer.
                 </li>
                 <li>
                   <strong>De cijferlijn</strong>: elke tekst ligt als een blad op de plek van het cijfer. Zo zie je welke teksten dicht bij elkaar liggen en waar een gat zit.
@@ -412,17 +412,18 @@ const ReadMe = () => {
           </CardHeader>
           <CardContent className="space-y-4">
             <p>
-              De cijfers zijn <strong>relatief</strong>: ze geven de positie van een leerling ten opzichte van de rest van de klas weer. De gemiddelde leerling krijgt altijd het basiscijfer (standaard 7,0).
+              De cijfers zijn <strong>relatief</strong>: ze geven de positie van een leerling ten opzichte van de rest van de klas weer. Zolang je niets instelt, krijgt de gemiddelde leerling een 7,0.
             </p>
 
             <div>
-              <h4 className="font-semibold mb-2">Instellingen aanpassen</h4>
+              <h4 className="font-semibold mb-2">Laagste en hoogste cijfer</h4>
               <p className="text-muted-foreground mb-2">
-                Via <strong>"Cijferinstellingen"</strong> op het startscherm kun je twee dingen aanpassen:
+                Bij de resultaten staan boven de cijferlijn het <strong>laagste</strong> en het <strong>hoogste cijfer</strong>. Pas ze aan en je ziet meteen hoe de cijfers verschuiven:
               </p>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                <li><strong>Basiscijfer</strong> — welk cijfer krijgt de gemiddelde leerling? Standaard 7,0.</li>
-                <li><strong>Spreiding</strong> — hoe ver liggen de cijfers uit elkaar? Hogere waarde = meer verschil tussen leerlingen.</li>
+                <li>De zwakste tekst krijgt het laagste cijfer, de sterkste het hoogste. De rest komt ertussen, naar verhouding. Springt één tekst er ver uit, dan komen de andere dus dichter bij elkaar te liggen.</li>
+                <li>Heb je ook een cijfer vastgezet, dan gaat dat voor. De cijfers lopen dan soms niet helemaal tot het laagste of hoogste cijfer, maar komen er nooit buiten. Teksten die erbuiten zouden vallen, krijgen het laagste of hoogste cijfer.</li>
+                <li>Met <strong>"Terug naar automatisch"</strong> krijg je de oude cijfers terug. De gekozen afronding blijft staan.</li>
               </ul>
             </div>
 

@@ -71,7 +71,7 @@ const GradeLimit = () => {
   const changeLimit = (value: string) => {
     setLimitInput(value);
     const typed = parseDecimal(value);
-    if (!(typed >= gradingConfig.min && typed <= gradingConfig.max)) return;
+    if (!(typed >= 1 && typed <= 10)) return; // ook buiten de gekozen bandbreedte: 5,5 blijft de grens
     setLimit(typed);
     setPairs([nextAtLimit(graded, typed, [])]); // niet leeg: dan verdwijnt het invoerveld even en daarmee de cursor
   };

@@ -12,6 +12,7 @@ import type { SplitHalfResult } from "@/lib/split-half";
 import { gradeSlope } from "@/lib/anchor-grading";
 import type { GradingConfig } from "@/hooks/use-results-data";
 import { GradeSmear } from "@/components/results/GradeSmear";
+import { gradeMeaning } from "@/lib/grade-band";
 import { gradeRange } from "@/lib/grade-line";
 import { fileNameOf, formatGrade } from "@/lib/utils";
 
@@ -281,7 +282,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
         </Table>
 
         <p className="mt-4 text-sm text-muted-foreground">
-          De cijfers vergelijken leerlingen met elkaar: de gemiddelde tekst krijgt een {formatGrade(gradingConfig.base)}. Hoe breder de veeg om de stip, hoe meer het cijfer nog kan verschuiven. Met het potlood zet je een cijfer vast.
+          De cijfers vergelijken leerlingen met elkaar{hasAnchors ? "" : `: ${gradeMeaning(gradingConfig)}`}. Hoe breder de veeg om de stip, hoe meer het cijfer nog kan verschuiven. Met het potlood zet je een cijfer vast.
           Klik op een tekst om de vergelijkingen en opmerkingen te zien, en de tekst zelf als die in de app staat.
         </p>
         <Button variant="ghost" size="sm" onClick={() => setShowDetails(!showDetails)} aria-expanded={showDetails} className="mt-2 -ml-3 text-muted-foreground no-print">

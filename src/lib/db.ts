@@ -104,14 +104,21 @@ export interface Anchor {
   grade: number;
 }
 
+/** Laagste en hoogste cijfer die de docent koos */
+export interface GradeBand {
+  low: number;
+  high: number;
+}
+
 export interface AssignmentMeta {
   assignmentId: number;
   judgementMode?: 'accumulate' | 'replace' | 'moderate';
   seRepeatThreshold?: number;
-  gradeBase?: number;   // default 7
-  gradeScale?: number;  // default 1.2
+  gradeBase?: number;   // default 7; niet meer in te stellen, geldt zonder gradeBand
+  gradeScale?: number;  // default 1.2; idem
   gradeMin?: number;    // default 1
   gradeMax?: number;    // default 10
+  gradeBand?: GradeBand; // gaat voor gradeBase en gradeScale; ontbreekt zolang de docent niets kiest
   gradeRounding?: 0.1 | 0.5 | 1; // default 0.1 (round to 1 decimal)
   anchors?: Anchor[];   // ijkpunten: tekst X → vast cijfer Y
   lessonPoint?: string; // opmerking die de docent in het klasbeeld koos, namen al afgedekt

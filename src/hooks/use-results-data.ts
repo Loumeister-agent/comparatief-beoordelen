@@ -6,9 +6,10 @@ import { sheetKey } from '@/lib/class-picture';
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { db, Assignment, type Text, TextRemark } from "@/lib/db";
-import type { Anchor } from "@/lib/db";
+import type { Anchor, AssignmentMeta, GradeBand } from "@/lib/db";
 import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
+import { bandGrading, gradeMeaning } from "@/lib/grade-band";
 import { gradeLabels } from "@/lib/grade-label";
 import { calculateAnchoredGrades, findAnchorConflict, findFlatAnchors } from "@/lib/anchor-grading";
 import { getEffectiveJudgements, getOwnJudgements } from "@/lib/effective-judgements";
@@ -27,7 +28,7 @@ import { knownNames } from "@/lib/known-names";
 import { commentsOf, mayReadOf, ownRoundDone } from "@/lib/remarks";
 import { isReceived } from "@/lib/shared-file";
 import { mergeRemarks, saveRemark } from "@/lib/text-remarks";
-import { byName } from "@/lib/utils";
+import { byName, roundTo } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 export interface GradingConfig {
@@ -36,6 +37,8 @@ export interface GradingConfig {
   sigma: number;
   min: number;
   max: number;
+  rounding: 0.1 | 0.5 | 1;
+  band?: GradeBand;
 }
 
 /** id: een losse opmerking, zie Text.remarks */
@@ -71,7 +74,7 @@ export function useResultsData() {
   const [splitHalf, setSplitHalf] = useState<SplitHalfResult | null>(null);
   const [anchors, setAnchors] = useState<Anchor[]>([]);
   const [btResults, setBtResults] = useState<{ textId: number; theta: number }[]>([]);
-  const [gradingConfig, setGradingConfig] = useState<GradingConfig>({ base: 7, scale: 1.2, sigma: 1, min: 1, max: 10 });
+  const [gradingConfig, setGradingConfig] = useState<GradingConfig>({ base: 7, scale: 1.2, sigma: 1, min: 1, max: 10, rounding: 0.1 });
   const [judgedFeedback, setJudgedFeedback] = useState<Feedback>(new Map()); // getypt tijdens het vergelijken
   const [remarks, setRemarks] = useState<Map<number, TextRemark[]>>(new Map()); // en los daarvan
   const ownRater = raterIdFor(currentName(Number(assignmentId)));
@@ -184,8 +187,9 @@ export function useResultsData() {
         min: meta?.gradeMin ?? 1,
         max: meta?.gradeMax ?? 10,
       };
-      const roundingStep = meta?.gradeRounding ?? 0.1;
-      const roundGrade = (g: number) => Math.round(g * (1 / roundingStep)) / (1 / roundingStep);
+      const band = meta?.gradeBand;
+      const rounding = meta?.gradeRounding ?? 0.1;
+      const roundGrade = (g: number) => roundTo(g, rounding);
       const loadedAnchors = (meta?.anchors ?? []).filter(a => texts.some(t => t.id === a.textId)); // niet van een verwijderde leerling
       setAnchors(loadedAnchors);
       setLessonPoint(meta?.lessonPoint ? { text: meta.lessonPoint, edited: meta.lessonPointEdited } : undefined);
@@ -199,7 +203,7 @@ export function useResultsData() {
       const { placed, left: leftForGrade } = enoughForGrade(texts, counted, perText);
       const placedIds = new Set(placed.map(t => t.id!));
       const between = judgements.filter(j => placedIds.has(j.textAId) && placedIds.has(j.textBId));
-      const bt = calculateBradleyTerry(placed, between, 0.1, grading);
+      let bt = calculateBradleyTerry(placed, between, 0.1, grading);
 
       // Rater analysis
       const ownAndFinal = [...getOwnJudgements(allJudgements), ...judgements.filter(j => j.isFinal)];
@@ -239,7 +243,11 @@ export function useResultsData() {
       const meanTheta = thetas.reduce((a, b) => a + b, 0) / thetas.length;
       const variance = thetas.reduce((s, t) => s + (t - meanTheta) ** 2, 0) / Math.max(thetas.length, 1);
       const sigma = Math.sqrt(Math.max(variance, 1e-12));
-      const anchorGradingCfg = { base: grading.base, scale: grading.scale, sigma, min: grading.min, max: grading.max };
+      const anchorGradingCfg: GradingConfig = { ...grading, ...(band && bandGrading(thetas, sigma, band)), sigma, rounding, band };
+      if (band) {
+        const { base, scale, min, max } = anchorGradingCfg;
+        bt = bt.map(r => ({ ...r, grade: Math.max(min, Math.min(max, roundTo(base + (scale / sigma) * r.theta, 0.1))) }));
+      }
       setBtResults(bt.map(r => ({ textId: r.textId, theta: r.theta })));
       setGradingConfig(anchorGradingCfg);
 
@@ -345,6 +353,20 @@ export function useResultsData() {
     loadResults();
   }, [assignment, loadResults]);
 
+  const saveGrading = useCallback(async (settings: Pick<AssignmentMeta, "gradeBand" | "gradeRounding">) => {
+    if (!assignment?.id) return;
+    const save = async () => {
+      try {
+        await saveAssignmentMeta(assignment.id!, settings);
+        await loadResults();
+      } catch (error) {
+        console.error("Save grading error:", error);
+        toast({ title: "Fout bij opslaan", variant: "destructive" });
+      }
+    };
+    await (savingGrades.current = savingGrades.current.then(save)); // na elkaar, zodat de laatste keuze blijft staan
+  }, [assignment, toast, loadResults]);
+
   const saveLessonPoint = useCallback(async (point?: { text: string; edited?: boolean }) => {
     if (!assignment?.id) return;
     try {
@@ -358,13 +380,20 @@ export function useResultsData() {
 
   // --- Export helpers ---
 
+  // Wie een cijfer typt en meteen op downloaden klikt, slaat met die klik pas op: eerst dat afwachten, dan de nieuwste cijfers nemen
+  const savingGrades = useRef<Promise<void>>(Promise.resolve());
+  const latest = useRef({ results, gradingConfig });
+  latest.current = { results, gradingConfig };
+
   const handleExport = useCallback(async (format: "csv" | "xlsx" | "pdf") => {
     if (!assignment) return;
+    await savingGrades.current;
+    const { results, gradingConfig } = latest.current;
     try {
       if (format === "csv") {
         exportToCSV(results, assignment.title);
       } else if (format === "xlsx") {
-        await exportToXLSX(results, assignment.title, perTextOf(assignment, results.length), gradingConfig.base);
+        await exportToXLSX(results, assignment.title, perTextOf(assignment, results.length), gradeMeaning(gradingConfig));
       } else {
         await exportToPDF(results, assignment.title);
       }
@@ -373,11 +402,12 @@ export function useResultsData() {
       console.error("Export error:", error);
       toast({ title: "Bestand maken mislukt", description: "Controleer je internet, ververs de pagina en probeer het opnieuw.", variant: "destructive" });
     }
-  }, [assignment, results, gradingConfig, toast]);
+  }, [assignment, toast]);
 
   const handleExportDataset = useCallback(async () => {
     if (!assignment?.id) return;
     try {
+      await savingGrades.current;
       await flushRemarks();
       await saveToFile(assignment.id);
       toast(BACKUP_TOAST);
@@ -438,6 +468,7 @@ export function useResultsData() {
     saveAnchor,
     removeAnchor,
     clearAllAnchors,
+    saveGrading,
     // Exports
     handleExport,
     handleExportDataset,

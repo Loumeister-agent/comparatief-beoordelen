@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Trash2, Pencil, Download, Users, Settings, SlidersHorizontal, Copy, Send, Share2, ChevronDown, ChevronUp } from "lucide-react";
+import { Trash2, Pencil, Download, Users, SlidersHorizontal, Copy, Send, Share2, ChevronDown, ChevronUp } from "lucide-react";
 import { Krul } from "@/components/Krul";
 import { isReceived } from "@/lib/shared-file";
 import { BackupNote } from "@/components/BackupNote";
@@ -22,7 +22,6 @@ interface AssignmentCardProps {
   onShare: (id: number) => void;
   onSendBack: (id: number) => void;
   onManageStudents: (id: number, title: string) => void;
-  onManageGrading: (id: number, title: string) => void;
   onPerText: (id: number) => void;
 }
 
@@ -36,7 +35,6 @@ export function AssignmentCard({
   onShare,
   onSendBack,
   onManageStudents,
-  onManageGrading,
   onPerText,
 }: AssignmentCardProps) {
   const navigate = useNavigate();
@@ -116,10 +114,6 @@ export function AssignmentCard({
             <Button variant="ghost" size="sm" onClick={() => onPerText(assignment.id!)}>
               <SlidersHorizontal className="w-4 h-4" />
               Aantal vergelijkingen
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => onManageGrading(assignment.id!, assignment.title)}>
-              <Settings className="w-4 h-4" />
-              Cijferinstellingen
             </Button>
             <Button variant="ghost" size="sm" onClick={() => onExport(assignment.id!)}>
               <Download className="w-4 h-4" />
