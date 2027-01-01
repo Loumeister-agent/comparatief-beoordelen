@@ -194,7 +194,7 @@ export function ManageStudentsDialog({
                     <div
                       key={student.id}
                       ref={i === students.length - 1 ? lastRow : undefined}
-                      className="flex items-center justify-between p-2 hover:bg-muted rounded-lg"
+                      className="scroll-mb-28 flex items-center justify-between p-2 hover:bg-muted rounded-lg"
                     >
                       <div className="flex-1">
                         <p className="font-medium">{student.anonymizedName}</p>
@@ -217,7 +217,8 @@ export function ManageStudentsDialog({
           </div>
         </div>
 
-        <DialogFooter>
+        {/* Op een laag scherm past het venster niet: de knop blijft dan onderin staan */}
+        <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 bg-background px-6 pb-6 pt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Sluiten
           </Button>
