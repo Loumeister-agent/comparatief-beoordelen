@@ -80,13 +80,13 @@ const ClassPicture = () => {
                             aria-pressed={chosen}
                             onClick={() => saveLessonPoint(chosen ? undefined : text)}
                             className={cn(
-                              "relative w-full min-h-11 rounded-md py-2 pr-10 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                              "relative -mx-2 w-[calc(100%+1rem)] min-h-11 rounded-md py-2 pl-2 pr-12 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                               chosen && "font-bold",
                             )}
                           >
                             <span className="whitespace-pre-line [overflow-wrap:anywhere]">{text}</span>
                             {count > 1 && <span className="block text-sm font-normal text-muted-foreground">bij {count} teksten</span>}
-                            {chosen && <Krul draw className="absolute right-1 top-1 h-9" />}
+                            {chosen && <Krul draw className="absolute right-2 top-1 h-9" />}
                           </button>
                         </li>
                       );
@@ -99,8 +99,10 @@ const ClassPicture = () => {
             <p className="text-sm text-muted-foreground max-w-prose">
               {without > 0 && `Bij ${without} van de ${results.length} teksten staat geen opmerking. `}
               Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
-              De groepen zijn even groot gemaakt en vergelijken de teksten met elkaar.
-              Namen die de app kent, zijn vervangen door [naam]. Een leerling kan een opmerking toch herkennen: laat de klas daarom het lespunt zien, niet deze pagina.
+              Een tekst dicht bij een grens kan ook in de groep ernaast horen.
+            </p>
+            <p className="text-sm text-muted-foreground max-w-prose">
+              Namen die de app kent, zijn vervangen door [naam]. Een leerling kan een opmerking toch herkennen. Laat de klas daarom het lespunt zien, niet deze pagina.
             </p>
           </>
         )}
