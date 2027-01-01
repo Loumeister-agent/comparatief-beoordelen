@@ -4,6 +4,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatGrade, parseDecimal } from "@/lib/utils";
+import { previewAnchor } from "@/lib/anchor-grading";
+import { hasResult, type ExportData } from "@/lib/export";
 import { useToast } from "@/hooks/use-toast";
 import type { Anchor } from "@/lib/db";
 import type { GradingConfig } from "@/hooks/use-results-data";
@@ -11,21 +13,22 @@ import type { GradingConfig } from "@/hooks/use-results-data";
 interface AnchorDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  target: { textId: number; name: string; currentGrade?: number } | null;
+  target: { textId: number; name: string; currentGrade?: number; shownGrade?: number } | null;
+  results: ExportData[];
   anchors: Anchor[];
   gradingConfig: GradingConfig;
   onSave: (textId: number, grade: number) => Promise<void>;
   onRemove: (textId: number) => Promise<void>;
 }
 
-export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfig, onSave, onRemove }: AnchorDialogProps) {
+export function AnchorDialog({ open, onOpenChange, target, results, anchors, gradingConfig, onSave, onRemove }: AnchorDialogProps) {
   const { toast } = useToast();
   const [gradeInput, setGradeInput] = useState("");
 
   useEffect(() => {
     if (target) {
       const existing = anchors.find(a => a.textId === target.textId);
-      const grade = existing ? existing.grade : target.currentGrade;
+      const grade = existing ? existing.grade : target.shownGrade ?? target.currentGrade;
       setGradeInput(grade == null ? "" : formatGrade(grade));
     }
   }, [target, anchors]);
@@ -40,6 +43,11 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
     await onSave(target.textId, grade);
     onOpenChange(false);
   };
+
+  const typed = parseDecimal(gradeInput);
+  const placed = results.filter(hasResult);
+  const preview = target && typed >= gradingConfig.min && typed <= gradingConfig.max && placed.some(r => r.textId === target.textId)
+    ? previewAnchor(placed, anchors, { textId: target.textId, grade: typed }, gradingConfig) : null;
 
   const isExistingAnchor = target ? anchors.some(a => a.textId === target.textId) : false;
 
@@ -68,6 +76,12 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
                 {target.currentGrade == null ? "(nog geen cijfer berekend)" : `(berekend: ${formatGrade(target.currentGrade)})`}
               </span>
             </div>
+            {preview && (
+              <p className="text-sm" aria-live="polite">
+                De cijfers lopen dan van {formatGrade(preview.low)} tot {formatGrade(preview.high)}.
+                {preview.stretched && <strong className="block">Let op: de verschillen tussen alle teksten veranderen hierdoor sterk.</strong>}
+              </p>
+            )}
             <div className="flex justify-between">
               {isExistingAnchor && (
                 <Button

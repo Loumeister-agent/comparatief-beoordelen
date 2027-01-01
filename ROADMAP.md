@@ -27,7 +27,6 @@ Elk onderdeel heeft één plan met wat de docent merkt, waarom, waar het in de c
 |---|---|---|
 | [Nu herschrijven](docs/plannen/nu-herschrijven.md) (PLAN-32) | Een concrete herschrijfopdracht op het leerlingblad | – |
 | [Onzekerheid in downloads](docs/plannen/onzekerheid-in-downloads.md) (PLAN-28) | De waarschuwing ook in CSV, en cijfers die te dicht bij elkaar liggen | – |
-| [Cesuurhulp](docs/plannen/cesuurhulp.md) (PLAN-30) | Teksten rond een cijfergrens naast elkaar | – |
 | [IJkteksten die meetellen](docs/plannen/ijkteksten.md) (PLAN-27) | Dezelfde afspraak voor elke klas | – |
 | [Methoderapport](docs/plannen/methoderapport.md) (PLAN-29) | Eén bladzijde over hoe de uitslag tot stand kwam | – |
 | [Oud en nieuw](docs/plannen/oud-en-nieuw.md) (PLAN-31) | Is de herschreven versie beter? | Liefst eerst Nu herschrijven |

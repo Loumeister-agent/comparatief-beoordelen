@@ -9,9 +9,10 @@ import { Eye, EyeOff, ArrowUpDown, ArrowUp, ArrowDown, Lock, MessageSquare, Help
 import { type ExportData, hasResult } from "@/lib/export";
 import type { Anchor as AnchorType } from "@/lib/db";
 import type { SplitHalfResult } from "@/lib/split-half";
-import { fitAnchors } from "@/lib/anchor-grading";
+import { gradeSlope } from "@/lib/anchor-grading";
 import type { GradingConfig } from "@/hooks/use-results-data";
-import { gradePosition, gradeRange } from "@/lib/grade-line";
+import { GradeSmear } from "@/components/results/GradeSmear";
+import { gradeRange } from "@/lib/grade-line";
 import { fileNameOf, formatGrade } from "@/lib/utils";
 
 interface ResultsTableProps {
@@ -85,23 +86,10 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
   // Dezelfde lijn als boven de tabel; de veeg is één standaardfout naar elke kant, omgerekend naar cijfers
   const compared = results.filter(hasResult);
   const range = gradeRange(compared.map(r => r.anchoredGrade ?? r.grade));
-  const slope = Math.abs(
-    fitAnchors(compared.map(r => ({ textId: r.textId!, theta: r.theta })), anchors, gradingConfig)?.b
-      ?? gradingConfig.scale / gradingConfig.sigma,
-  );
-  const place = (r: ExportData) => {
-    if (!hasResult(r)) return <span className="text-sm text-muted-foreground">{r.reliability}</span>;
-    const grade = r.anchoredGrade ?? r.grade;
-    const from = gradePosition(grade - slope * r.standardError, range);
-    const to = gradePosition(grade + slope * r.standardError, range);
-    return (
-      <div className="relative h-5 min-w-24" aria-hidden="true">
-        <div className="absolute inset-x-0 top-1/2 border-t" />
-        <div className="absolute top-1/2 h-2.5 -translate-y-1/2 rounded-full bg-smear [print-color-adjust:exact]" style={{ left: `${from}%`, width: `${to - from}%` }} />
-        <div className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary [print-color-adjust:exact]" style={{ left: `${gradePosition(grade, range)}%` }} />
-      </div>
-    );
-  };
+  const slope = gradeSlope(compared, anchors, gradingConfig);
+  const place = (r: ExportData) => hasResult(r)
+    ? <GradeSmear grade={r.anchoredGrade ?? r.grade} error={slope * r.standardError} range={range} />
+    : <span className="text-sm text-muted-foreground">{r.reliability}</span>;
 
   return (
     <Card>
