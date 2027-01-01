@@ -29,8 +29,8 @@ const fromBase64 = (value: string) =>
 /** Elk oordeel heeft vooraan een vast aantal tekens voor het paar, de beoordelaar en de keuze */
 const widthFor = (texts: number, raters: number) => (texts * texts * raters * WINNERS.length - 1).toString(36).length;
 
-/** null: dit past niet in een link, dan blijft het bestand over */
-export async function makeChoicesLink(assignmentId: number): Promise<{ link: string; names: string[] } | null> {
+/** null: dit past niet in een link, dan blijft het bestand over. 'no-key': na opnieuw delen kan het wel */
+export async function makeChoicesLink(assignmentId: number): Promise<{ link: string; names: string[] } | "no-key" | null> {
   const texts = await db.texts.where("assignmentId").equals(assignmentId).toArray();
   const judgements = (await db.judgements.where("assignmentId").equals(assignmentId).toArray())
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
@@ -39,7 +39,7 @@ export async function makeChoicesLink(assignmentId: number): Promise<{ link: str
 
   // Gedeeld met een oudere versie van de app: geen sleutel
   const key = (await db.assignments.get(assignmentId))?.linkKey;
-  if (!key && texts.some((t) => !t.content)) return null;
+  if (!key && texts.some((t) => !t.content)) return "no-key";
   const own = await marksOf(texts, key);
   const marks = [...own].sort(); // de volgorde van uploaden zou met een klassenlijst verraden wie wie is
   if (new Set(marks).size < marks.length) return null; // twee teksten niet uit elkaar te houden

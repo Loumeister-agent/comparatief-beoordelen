@@ -199,6 +199,52 @@ describe('Stuur terug bij een ontvangen opdracht', () => {
     expect(isReceived(id)).toBe(true);
   });
 
+  describe('opnieuw gedeeld met een leerling erbij', () => {
+    const late = { id: 9, assignmentId: 1, content: 'Verzonnen tekst van Fenna', originalFilename: '', anonymizedName: 'Tekst 9', createdAt: new Date(2025, 0, 3) };
+    const again = async (title: string, change: (data: { assignment: object; texts: object[] }) => void = () => {}, key?: string) => {
+      const data = JSON.parse(await shared(title).text());
+      data.assignment.linkKey = key;
+      const first = (await openDataset(new File([JSON.stringify(data)], 'gedeeld.json'))).compareId!;
+      await db.judgements.add({ ...judgements[0], id: undefined, assignmentId: first, raterId: 'rater-bert', raterName: 'Bert' });
+      data.texts.push(late);
+      data.assignment.names = ['fenna'];
+      change(data);
+      const second = (await openDataset(new File([JSON.stringify(data)], 'gedeeld.json'))).compareId;
+      return { first, second };
+    };
+
+    it('houdt Stuur terug, de keuzes en dekt de nieuwe naam af', async () => {
+      const { first, second } = await again('Late leerling', undefined, 'sleutel');
+      expect(second).toBe(first);
+      expect(isReceived(first)).toBe(true);
+      expect(await db.texts.where('assignmentId').equals(first).count()).toBe(texts.length + 1);
+      expect(await db.judgements.where('assignmentId').equals(first).count()).toBe(1);
+      expect((await db.assignments.get(first))!.names).toEqual(['fenna']);
+    });
+
+    it('ook zonder sleutel, en als de collega tegelijk een leerling weghaalde', async () => {
+      const old = await again('Late leerling, oud');
+      expect(isReceived(old.first)).toBe(true);
+      const swapped = await again('Late leerling, gewisseld', d => { d.texts.splice(0, 1); }, 'sleutel');
+      expect(swapped.second).toBe(swapped.first);
+      expect(isReceived(swapped.first)).toBe(true);
+    });
+
+    it('komt terug als een eerdere versie van de app de knop weghaalde', async () => {
+      const id = await receive('Hersteld delen');
+      store.set(`afzender-${id}`, 'Anja');
+      store.delete(`terugsturen-${id}`);
+      expect((await openDataset(shared('Hersteld delen'))).compareId).toBe(id);
+      expect(isReceived(id)).toBe(true);
+    });
+
+    it('vervalt nog steeds als het bestand van iemand anders is', async () => {
+      const other = await again('Van een ander', d => { d.texts.splice(0, 1); (d.assignment as { linkKey?: string }).linkKey = 'ander'; }, 'sleutel');
+      expect(other.second).toBeUndefined();
+      expect(isReceived(other.first)).toBe(false);
+    });
+  });
+
   it('houdt een tweede collega met dezelfde titel maar andere teksten apart', async () => {
     const id = await receive('Dubbel');
     const other = (await openDataset(shared('Dubbel', 'ander'))).compareId;
@@ -295,6 +341,19 @@ describe('instellingen in de back-up', () => {
     const result = await open({ ...data, assignmentMeta: { ...data.assignmentMeta, gradeBase: 8 } });
     expect(result.settingsSkipped).toBe(true);
     expect(await db.assignmentMeta.get(await find('Samenvoegen'))).toMatchObject(settings);
+  });
+
+  it('meldt een andere afspraak of een ander lespunt uit het bestand en laat de eigen staan', async () => {
+    const id = await make('Afspraken');
+    const data = await exported(exportDataset(id));
+    const other = { ...data, assignment: { ...data.assignment, afspraak: 'eerst de opbouw' }, assignmentMeta: { ...data.assignmentMeta, lessonPoint: 'mooi slot' } };
+    expect(await open(other)).toMatchObject({ agreement: 'added', lessonPointSkipped: true });
+    expect(await open(other)).toMatchObject({ agreement: undefined });
+    await db.assignments.update(id, { afspraak: 'eerst de bronnen' });
+    await saveAssignmentMeta(id, { lessonPoint: 'mooi slot' });
+    expect(await open(other)).toMatchObject({ agreement: 'skipped', lessonPointSkipped: false });
+    expect((await db.assignments.get(id))!.afspraak).toBe('eerst de bronnen');
+    expect(await open(data)).toMatchObject({ agreement: undefined, lessonPointSkipped: false });
   });
 
   it('maakt bij een oude back-up geen instellingen aan', async () => {

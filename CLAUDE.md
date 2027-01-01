@@ -37,6 +37,7 @@ npm run preview      # preview production build
 |-------|------|---------|
 | `/` | Dashboard | List assignments, quick actions |
 | `/upload` | Upload | Create assignment, add texts |
+| `/upload/:assignmentId` | Upload | Add files to an existing assignment, numbered after the last text (from "Leerlingbeheer") |
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |

@@ -18,7 +18,7 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
   const { toast } = useToast();
   const input = useRef<HTMLInputElement>(null);
   // Vooraf klaar: Safari kopieert alleen meteen na de klik
-  const [ready, setReady] = useState<{ id: number; link: string | null; names: string[]; comments: number } | null>(null);
+  const [ready, setReady] = useState<{ id: number; link: string | null; names: string[]; comments: number; noKey?: boolean } | null>(null);
 
   useEffect(() => {
     if (assignmentId === null) return; // bij het sluiten blijft de inhoud staan tot het venster weg is
@@ -27,7 +27,9 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
     void (async () => {
       const comments = await db.judgements.where("assignmentId").equals(assignmentId).filter((j) => !!(j.comment || j.commentA || j.commentB)).count();
       const made = await makeChoicesLink(assignmentId);
-      if (current) setReady({ id: assignmentId, link: made?.link ?? null, names: made?.names ?? [], comments });
+      if (!current) return;
+      if (made === "no-key") setReady({ id: assignmentId, link: null, names: [], comments, noKey: true });
+      else setReady({ id: assignmentId, link: made?.link ?? null, names: made?.names ?? [], comments });
     })().catch((error) => {
       console.error("Choices link error:", error);
       if (current) setReady({ id: assignmentId, link: null, names: [], comments: 0 });
@@ -63,7 +65,9 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
           <DialogDescription>
             {ready?.link
               ? "Plak de link in een bericht. Je collega klikt erop en voegt je oordelen toe."
-              : "Deze oordelen passen niet in een link. Stuur je collega het bestand."}
+              : ready?.noKey
+                ? "Stuur je collega het bestand. Een link kan hier nog niet, want de opdracht is gedeeld met een oudere versie van de app. Deelt je collega de opdracht opnieuw en open je dat bestand, dan kan het wel."
+                : "Deze oordelen passen niet in een link. Stuur je collega het bestand."}
           </DialogDescription>
         </DialogHeader>
         {ready?.link ? (

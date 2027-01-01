@@ -32,7 +32,7 @@ const show = (path: string, route: string, page: () => ReactNode) => render(crea
   createElement(Routes, null, createElement(Route, { path: route, element: createElement(page) }))));
 const results = () => show('/results/1', '/results/:assignmentId', Results);
 const compare = () => show('/compare/1', '/compare/:assignmentId', Compare);
-const manage = () => render(createElement(ManageStudentsDialog, { assignmentId: 1, assignmentTitle: 'Verzonnen', open: true, onOpenChange() {}, onUpdate() {} }));
+const manage = () => render(createElement(ManageStudentsDialog, { assignmentId: 1, assignmentTitle: 'Verzonnen', open: true, onOpenChange() {}, onUpdate() {}, onAddFiles() {} }));
 
 beforeAll(() => {
   window.scrollTo = vi.fn();

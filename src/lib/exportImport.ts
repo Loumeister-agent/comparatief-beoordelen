@@ -157,6 +157,10 @@ export async function importDataset(file: File, into?: number): Promise<{
   sameTitle: boolean;
   isConnected: boolean;
   settingsSkipped: boolean;
+  /** De afspraak uit het bestand: overgenomen omdat er nog geen was, of een andere dan de eigen, die blijft staan. */
+  agreement?: 'added' | 'skipped';
+  /** Het lespunt uit het bestand is niet overgenomen in de bestaande opdracht. */
+  lessonPointSkipped: boolean;
   /** Een nieuwe opdracht uit een bestand met oordelen maar zonder cijferinstellingen: de standaardcijfers gelden. */
   settingsMissing: boolean;
   /** Toegevoegde oordelen die niet meetellen: er is een eindoordeel of een nieuwer oordeel van dezelfde docent. */
@@ -271,6 +275,7 @@ export async function importDataset(file: File, into?: number): Promise<{
 
           // Instellingen alleen bij een nieuwe opdracht; een bestaande houdt de eigen cijferberekening.
           let settingsSkipped = false;
+          let lessonPointSkipped = false;
           if (data.assignmentMeta) {
             const meta = {
               ...data.assignmentMeta,
@@ -279,8 +284,11 @@ export async function importDataset(file: File, into?: number): Promise<{
                 .filter(a => textIdMap.has(a.textId))
                 .map(a => ({ ...a, textId: textIdMap.get(a.textId)! })),
             };
-            if (existing) settingsSkipped = gradingDiffers(meta, await db.assignmentMeta.get(assignmentId));
-            else await saveAssignmentMeta(assignmentId, meta);
+            if (existing) {
+              const own = await db.assignmentMeta.get(assignmentId);
+              settingsSkipped = gradingDiffers(meta, own);
+              lessonPointSkipped = !!meta.lessonPoint && meta.lessonPoint !== own?.lessonPoint;
+            } else await saveAssignmentMeta(assignmentId, meta);
           }
 
           // Import judgements
@@ -378,6 +386,8 @@ export async function importDataset(file: File, into?: number): Promise<{
             sameTitle: !existing && sameTitled.length > 0,
             isConnected: connected,
             settingsSkipped,
+            agreement: !existing || !assignment.afspraak || existing.afspraak === assignment.afspraak ? undefined : existing.afspraak ? 'skipped' : 'added',
+            lessonPointSkipped,
             settingsMissing: !existing && !data.assignmentMeta && judgements.length > 0,
             notCounted,
             replacedFinals,

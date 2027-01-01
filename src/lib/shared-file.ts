@@ -15,7 +15,7 @@ const countTexts = (assignmentId: number) => db.texts.where("assignmentId").equa
 
 /**
  * Voert een import uit. Komen er teksten bij in een ontvangen opdracht, dan vervalt "Stuur terug":
- * die knop zou anders ook leerlingteksten van iemand anders meesturen.
+ * die knop zou anders ook leerlingteksten van iemand anders meesturen. Deelt dezelfde collega opnieuw, dan zet openDataset haar terug.
  */
 export async function withReceivedCheck<T>(runImport: () => Promise<T>): Promise<T> {
   const before = new Map<number, number>();
@@ -35,18 +35,26 @@ export async function withReceivedCheck<T>(runImport: () => Promise<T>): Promise
 
 /** Opent een JSON-bestand; compareId is gevuld als het een ontvangen opdracht is om te vergelijken. */
 export async function openDataset(file: File, into?: number) {
-  const { assignment, assignmentMeta, judgements, sharedBy } = JSON.parse(await file.text()) as Partial<DatasetExport>;
+  const { assignment, assignmentMeta, judgements, sharedBy, texts: sent } = JSON.parse(await file.text()) as Partial<DatasetExport>;
+  const before = new Map((await db.assignments.toArray()).map((a) => [a.id!, { key: a.linkKey, names: a.names, received: isReceived(a.id!) }]));
   const result = await withReceivedCheck(() => importDataset(file, into));
   // Een teruggezette back-up is zelf al het bestand
   if (result.isNew && assignmentMeta) await markBackedUp(result.assignmentId);
-  if (judgements?.length !== 0 || (!result.isNew && !isReceived(result.assignmentId))) return { result };
+  const texts = await countTexts(result.assignmentId);
+  // Opnieuw gedeeld door dezelfde collega, met een leerling erbij: "Stuur terug" blijft. Dezelfde collega is dezelfde sleutel,
+  // of een bestand met al je teksten erin. Dat laatste haalt de knop ook terug als een eerdere versie van de app haar weghaalde.
+  const old = before.get(result.assignmentId);
+  const again = !!old && ((old.received && !!old.key && old.key === assignment?.linkKey) ||
+    ((old.received || localStorage.getItem(senderKey(result.assignmentId)) !== null) && texts === sent?.length));
+  if (judgements?.length !== 0 || !(result.isNew || again || isReceived(result.assignmentId))) return { result };
   markReceived(result.assignmentId);
   // Wie de opdracht deelt, bepaalt het aantal: zonder dit blijft een collega bij opnieuw delen op het oude aantal steken
-  const texts = await countTexts(result.assignmentId);
   if (perTextOf(assignment, texts) !== perTextOf(await db.assignments.get(result.assignmentId), texts)) {
     await db.assignments.update(result.assignmentId, { comparisonsPerText: perTextOf(assignment, texts) });
   }
   if (assignment?.linkKey) await db.assignments.update(result.assignmentId, { linkKey: assignment.linkKey });
+  // De tekst van een nieuwe leerling kan nieuwe namen bevatten om af te dekken
+  if (old && Array.isArray(assignment?.names)) await db.assignments.update(result.assignmentId, { names: [...new Set([...old.names ?? [], ...assignment.names])] });
   if (assignment?.together) await db.assignments.update(result.assignmentId, { together: true });
   // Alleen zolang je nog niets koos: daarna zou een andere naam je eigen oordelen dubbel laten tellen
   if (sharedBy && await db.judgements.where("assignmentId").equals(result.assignmentId).count() === 0) {
