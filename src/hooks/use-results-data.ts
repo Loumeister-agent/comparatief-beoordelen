@@ -23,7 +23,7 @@ import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, ex
 import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
 import { currentName, raterIdFor } from "@/lib/rater-id";
 import { knownNames } from "@/lib/known-names";
-import { commentsOf, ownRoundDone } from "@/lib/remarks";
+import { commentsOf, mayReadOf, ownRoundDone } from "@/lib/remarks";
 import { isReceived } from "@/lib/shared-file";
 import { mergeRemarks, saveRemark } from "@/lib/text-remarks";
 import { byName } from "@/lib/utils";
@@ -75,9 +75,7 @@ export function useResultsData() {
   const [remarks, setRemarks] = useState<Map<number, TextRemark[]>>(new Map()); // en los daarvan
   const ownRater = raterIdFor(currentName(Number(assignmentId)));
   const [roundDone, setRoundDone] = useState(false);
-  // Zonder naam is in je eigen opdracht niet te zien van wie het is; dan blijft het staan
-  const mayRead = useCallback((raterId?: string) => roundDone || !raterId || raterId === ownRater
-    || (raterId === "rater-anon" && !isReceived(Number(assignmentId))), [roundDone, ownRater, assignmentId]);
+  const mayRead = useMemo(() => mayReadOf(roundDone, ownRater, isReceived(Number(assignmentId))), [roundDone, ownRater, assignmentId]);
   const { feedbackData, othersHidden } = useMemo(() => {
     const feedbackData: Feedback = new Map();
     let othersHidden = false;
@@ -428,6 +426,7 @@ export function useResultsData() {
     gradingConfig,
     feedbackData,
     mayRead,
+    ownRater,
     othersHidden,
     ownRemarks,
     typeRemark,

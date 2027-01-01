@@ -9,11 +9,12 @@ import { ADDED_BY_HAND } from './constants';
 import { coverStudents, knownNames, mentions } from './known-names';
 import { ownBrowserId, toSendBack } from './received';
 import { fromDataUrl, toDataUrl } from './photos';
+import { mergeRevision, readRevision, revisionForFile, type RevisionFile } from './revision';
 import { mergeRemarks, readRemarks } from './text-remarks';
 
 export interface DatasetExport {
   assignment: Assignment;
-  texts: (Omit<Text, 'pages'> & { pages?: string[] })[]; // bladen als data-URL
+  texts: (Omit<Text, 'pages' | 'revision'> & { pages?: string[]; revision?: RevisionFile })[]; // bladen als data-URL
   judgements: Judgement[];
   assignmentMeta?: AssignmentMeta; // cijferinstellingen en vaste cijfers; ontbreekt in oudere bestanden
   sharedBy?: string; // alleen in een deelbestand: de naam van de afzender
@@ -29,15 +30,20 @@ function gradingDiffers(a: Partial<AssignmentMeta>, b: Partial<AssignmentMeta> =
   return grading(a) !== grading(b);
 }
 
-const textsForFile = async (assignmentId: number): Promise<DatasetExport['texts']> => Promise.all(
+/** choices: ook wat er bij oud en nieuw is gekozen; een collega begint daar blanco */
+const textsForFile = async (assignmentId: number, choices: boolean): Promise<DatasetExport['texts']> => Promise.all(
   (await db.texts.where('assignmentId').equals(assignmentId).toArray())
-    .map(async ({ pages, ...text }) => pages ? { ...text, pages: await Promise.all(pages.map(toDataUrl)) } : text));
+    .map(async ({ pages, revision, ...text }) => ({
+      ...text,
+      ...(pages && { pages: await Promise.all(pages.map(toDataUrl)) }),
+      ...(revision && { revision: await revisionForFile(revision, choices) }),
+    })));
 
 /** Alleen namen die toch al in deze teksten of opmerkingen staan */
-const namesIn = (texts: Pick<Text, 'content' | 'remarks'>[], names: Iterable<string>, judgements: Judgement[] = [], all = new Set(names)) =>
+const namesIn = (texts: Pick<FileText, 'content' | 'remarks' | 'revision'>[], names: Iterable<string>, judgements: Judgement[] = [], all = new Set(names)) =>
   [...all].filter(n => {
     const has = (written?: string | null, anyCase = false) => !!written && mentions(written, n, all, anyCase);
-    return texts.some(t => has(t.content) || t.remarks?.some(r => has(r.text, true))) || judgements.some(j => [j.comment, j.commentA, j.commentB].some(c => has(c, true)));
+    return texts.some(t => has(t.content) || has(t.revision?.content) || t.remarks?.some(r => has(r.text, true))) || judgements.some(j => [j.comment, j.commentA, j.commentB].some(c => has(c, true)));
   }).sort();
 
 /**
@@ -51,7 +57,7 @@ export async function exportDataset(assignmentId: number, { settings = true } = 
     throw new Error('Opdracht niet gevonden');
   }
 
-  const allTexts = await textsForFile(assignmentId);
+  const allTexts = await textsForFile(assignmentId, true);
   const back = settings ? undefined : await toSendBack(assignmentId);
   const texts = back ? allTexts.filter(t => back.texts.some(b => b.id === t.id)) : allTexts;
   const judgements = back?.judgements ?? await db.judgements.where('assignmentId').equals(assignmentId).toArray();
@@ -91,7 +97,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
   const linkKey = assignment.linkKey ?? crypto.randomUUID();
   if (!assignment.linkKey) await db.assignments.update(assignmentId, { linkKey });
 
-  const withNames = await textsForFile(assignmentId);
+  const withNames = await textsForFile(assignmentId, false);
   // "Goed gedaan, Noor" zou de collega vertellen van wie de tekst is
   const known = knownNames(withNames, assignment.names);
   const texts = withNames.map(t => t.remarks ? { ...t, remarks: t.remarks.map(r => {
@@ -175,6 +181,14 @@ export async function importDataset(file: File, into?: number): Promise<{
   newComments: number;
   /** Teksten die er al stonden en waar een losse opmerking bij komt of verandert. */
   newRemarks: number;
+  /** Teksten die er al stonden en waar een nieuwe versie of een keuze tussen oud en nieuw bij komt. */
+  newRevisions: number;
+  /** Teksten waar een latere nieuwe versie uit het bestand de versie met keuzes hier vervangt. */
+  revisionsReplaced: number;
+  /** Teksten waar de versie uit het bestand hier is weggehaald; die komt niet terug. */
+  revisionsRemoved: number;
+  /** Teksten waar al een latere nieuwe versie stond; die blijft. */
+  revisionsSkipped: number;
   assignmentTitle: string;
   assignmentId: number;
   /** De teksten uit het bestand, met hun id hier. */
@@ -257,6 +271,10 @@ export async function importDataset(file: File, into?: number): Promise<{
           let newTextsCount = 0;
           let photosMissing = 0;
           let newRemarks = 0;
+          let newRevisions = 0;
+          let revisionsSkipped = 0;
+          let revisionsReplaced = 0;
+          let revisionsRemoved = 0;
           const textIdMap = new Map<number, number>(); // oude id -> nieuwe id
           const ownTexts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
           const claimed = new Set<number>();
@@ -278,7 +296,9 @@ export async function importDataset(file: File, into?: number): Promise<{
           }
 
           for (const text of texts) {
-            const { id, pages, remarks: fileRemarks, ...textData } = text;
+            const { id, pages, remarks: fileRemarks, revision: fileRevision, ...textData } = text;
+            const revision = readRevision(fileRevision);
+            const revisionPagesMissing = (revision?.pages?.length ?? 0) < (fileRevision?.pages?.length ?? 0);
             const remarks = readRemarks(fileRemarks);
             const photos = pages?.map(fromDataUrl).filter(p => p !== null);
             const known = ownTexts.find(t => t.id === textIdMap.get(id!));
@@ -292,15 +312,28 @@ export async function importDataset(file: File, into?: number): Promise<{
                 await db.texts.update(known.id!, { remarks: merged });
                 newRemarks++;
               }
+              // Alleen als er nu geen versie is: wie dezelfde tekst opnieuw toevoegde, krijgt de keuzes van de collega wel
+              const removed = !known.revision && !!fileRevision && fileRevision.at <= (known.revisionRemoved ?? 0);
+              if (removed) revisionsRemoved++;
+              const together = mergeRevision(known.revision, removed ? undefined : revision);
+              if (together === 'older') revisionsSkipped++;
+              else if (together !== 'same') {
+                await db.texts.update(known.id!, { revision: together });
+                newRevisions++;
+                if (known.revision?.choices.some(c => !together.choices.some(o => o.raterId === c.raterId))) revisionsReplaced++;
+              }
+              const kept = typeof together === 'string' ? known.revision : together;
+              if (revisionPagesMissing && !removed && together !== 'older' && (kept?.pages?.length ?? 0) < fileRevision!.pages!.length) photosMissing++;
               continue;
             }
             if (into) throw new Error(CHANGED_MEANWHILE);
             // Voeg nieuwe tekst toe
-            if (photos && photos.length < pages!.length) photosMissing++;
+            if ((photos && photos.length < pages!.length) || revisionPagesMissing) photosMissing++;
             const newId = await db.texts.add({
               ...textData,
               ...(photos?.length && { pages: photos }),
               ...(remarks.length && { remarks }),
+              ...(revision && { revision }),
               assignmentId,
               createdAt: textData.createdAt ? new Date(textData.createdAt) : new Date(),
             });
@@ -417,6 +450,10 @@ export async function importDataset(file: File, into?: number): Promise<{
             comparisons: getCountedJudgements(allJudgements).length,
             newComments,
             newRemarks,
+            newRevisions,
+            revisionsSkipped,
+            revisionsReplaced,
+            revisionsRemoved,
             assignmentTitle: assignment.title,
             assignmentId,
             textIds: [...textIdMap.values()],

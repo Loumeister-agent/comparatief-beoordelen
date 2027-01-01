@@ -23,7 +23,7 @@ export interface Disagreement {
   textAName: string;
   textBName: string;
   /** comments: waarom, per tekst; een oude algemene opmerking heeft geen tekst */
-  raterVotes: { raterName: string; winner: 'A' | 'B' | 'EQUAL'; comments: { textName?: string; text: string }[] }[];
+  raterVotes: { raterId?: string; raterName: string; winner: 'A' | 'B' | 'EQUAL'; comments: { textName?: string; text: string }[] }[];
   disagreementCount: number; // number of conflicting decisive votes
   finalWinner?: 'A' | 'B' | 'EQUAL'; // eindoordeel; ontbreekt zolang het paar niet besproken is
 }
@@ -82,6 +82,7 @@ export function findDisagreements(all: Judgement[], texts: Text[]): Disagreement
     // Met een eindoordeel blijft het paar staan, ook als iemand zijn keuze later aanpast: anders is het niet meer te wijzigen
     if (final || (hasA && hasB)) {
       const raterVotes = votes.map(j => ({
+        raterId: j.raterId,
         raterName: j.raterName || j.raterId || 'unknown',
         winner: j.winner,
         comments: commentsOf(j, textNameMap),

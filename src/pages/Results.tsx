@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ChevronDown, ChevronUp, Database, Download, FileSpreadsheet, FileText, MessageSquare, Presentation, Scale } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, Columns2, Database, Download, FileSpreadsheet, FileText, MessageSquare, Presentation, Scale } from "lucide-react";
 import { HeaderNav } from "@/components/HeaderNav";
 import { StudentDetailsDialog } from "@/components/StudentDetailsDialog";
 import { useResultsData } from "@/hooks/use-results-data";
@@ -19,6 +19,7 @@ import { PracticeNote } from "@/components/PracticeNote";
 import { PerTextDialog } from "@/components/PerTextDialog";
 import { GRADES_FROM, perTextOf } from "@/lib/per-text";
 import { comparisonsLeft } from "@/lib/reliability-status";
+import { hasBody } from "@/components/compare/TextCard";
 import { GradeLine } from "@/components/results/GradeLine";
 import { clashKey } from "@/lib/shared-file";
 import { canSetLimit } from "@/lib/grade-limit";
@@ -29,6 +30,7 @@ const Results = () => {
 
   const {
     assignment,
+    texts,
     results,
     loading,
     connected,
@@ -49,6 +51,7 @@ const Results = () => {
     handleExportFeedback,
     feedbackData,
     mayRead,
+    ownRater,
     othersHidden,
     ownRemarks,
     typeRemark,
@@ -185,6 +188,12 @@ const Results = () => {
             <Presentation className="w-4 h-4" />
             In de les
           </Button>
+          {texts.some(hasBody) && (
+            <Button variant="outline" onClick={() => navigate(`/oud-nieuw/${assignment?.id}`)}>
+              <Columns2 className="w-4 h-4" />
+              Oud en nieuw
+            </Button>
+          )}
           <Button variant="ghost" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>
             Meer
             {moreOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -221,6 +230,7 @@ const Results = () => {
         assignmentId={assignment?.id || 0}
         practice={assignment?.practice}
         mayRead={mayRead}
+        othersHidden={othersHidden}
         open={!!selectedStudent}
         onOpenChange={(open) => !open && setSelectedStudent(null)}
       />
@@ -241,6 +251,7 @@ const Results = () => {
         withGrades={!groups}
         results={results}
         feedback={feedbackData}
+        ownRater={ownRater}
         othersHidden={othersHidden}
         ownRemarks={ownRemarks}
         onRemark={typeRemark}

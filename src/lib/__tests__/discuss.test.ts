@@ -158,3 +158,13 @@ it('bewaart de afspraak, toont die bij de resultaten en neemt die mee uit een ba
   await importDataset(new File([JSON.stringify(backup)], 'x.json'));
   expect((await db.assignments.get(1))!.afspraak).toBe('Eerst de onderbouwing');
 });
+
+it('verbergt ook hier de opmerkingen van een ander tot de eigen ronde klaar is', async () => {
+  await db.assignments.update(1, { comparisonsPerText: 20, together: true });
+  localStorage.setItem('raterName', 'Cato');
+  localStorage.setItem('terugsturen-1', 'ja');
+  open('/discuss/1');
+  await click(/^Tekst 1 is beter/);
+  await screen.findByText('Opmerkingen van een collega zie je zodra jouw ronde klaar is.');
+  expect(document.body.textContent).not.toMatch(/Sterke opbouw/);
+});

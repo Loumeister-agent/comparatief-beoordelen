@@ -17,6 +17,8 @@ import { db } from "@/lib/db";
 import { coverNames, knownNames } from "@/lib/known-names";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { choiceName, findDisagreements } from "@/lib/rater-analysis";
+import { mayReadOf, OTHERS_HIDDEN, ownRoundDone } from "@/lib/remarks";
+import { isReceived } from "@/lib/received";
 import { pairKey } from "@/lib/utils";
 
 const Discuss = () => {
@@ -40,6 +42,11 @@ const Discuss = () => {
   }, [data, pair]);
 
   const names = useMemo(() => knownNames(data?.texts ?? [], data?.assignment.names), [data]);
+
+  const mayRead = useMemo(() => {
+    const received = isReceived(Number(assignmentId));
+    return mayReadOf(!!data && ownRoundDone(data.assignment, data.texts, data.allJudgements, raterId, received), raterId, received);
+  }, [data, raterId, assignmentId]);
 
   const choose = useCallback((s: Side) => { if (!saving) setSide(s); }, [saving]);
 
@@ -175,7 +182,7 @@ const Discuss = () => {
                       {current.raterVotes.map((v, i) => (
                         <li key={i} className="min-w-0 [overflow-wrap:anywhere]">
                           {v.raterName}: <strong>{choiceName(current, v.winner)}</strong>
-                          {v.comments.map((c, k) => (
+                          {mayRead(v.raterId) && v.comments.map((c, k) => (
                             <p key={k} className="mt-1 whitespace-pre-line border-l-2 pl-3 text-sm">
                               {c.textName && <span className="text-muted-foreground">Over {c.textName}: </span>}
                               {coverNames(c.text, names)}
@@ -185,6 +192,7 @@ const Discuss = () => {
                         </li>
                       ))}
                     </ul>
+                    {current.raterVotes.some(v => v.comments.length > 0 && !mayRead(v.raterId)) && <p className="text-sm text-muted-foreground">{OTHERS_HIDDEN}</p>}
                     <div className="space-y-1.5">
                       <Label htmlFor="afspraak">Afspraak voor de volgende keer (mag leeg blijven)</Label>
                       <Input

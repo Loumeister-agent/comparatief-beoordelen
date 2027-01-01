@@ -22,7 +22,7 @@ export async function beforeImport<T>(runImport: () => Promise<T>): Promise<T> {
 
 /** Opent een JSON-bestand; compareId is gevuld als het een ontvangen opdracht is om te vergelijken. */
 export async function openDataset(file: File, into?: number) {
-  const { assignment, assignmentMeta, judgements, sharedBy, sharedFrom } = JSON.parse(await file.text()) as Partial<DatasetExport>;
+  const { assignment, assignmentMeta, texts: fileTexts, judgements, sharedBy, sharedFrom } = JSON.parse(await file.text()) as Partial<DatasetExport>;
   const result = await beforeImport(() => importDataset(file, into));
   const id = result.assignmentId;
   // Een teruggezette back-up of een nieuw deelbestand is zelf al het bestand
@@ -30,7 +30,8 @@ export async function openDataset(file: File, into?: number) {
   // Een eerdere versie van de app haalde "Stuur terug" weg bij opnieuw delen; de naam van de afzender staat er dan nog
   const lostFrom = localStorage.getItem(senderKey(id));
   const old = await getReceived(id) ?? (lostFrom !== null && lostFrom === sharedBy ? { times: [], name: lostFrom } : undefined);
-  if (judgements?.length !== 0 || (!result.isNew && !old)) return { result };
+  // Een deelbestand bevat nooit keuzes, ook niet tussen oud en nieuw
+  if (judgements?.length !== 0 || fileTexts?.some((t) => t.revision?.choices?.length) || (!result.isNew && !old)) return { result };
   const sender = { from: sharedFrom, name: sharedBy };
   const again = !!old && sameSender({ from: old.from, name: old.name ?? (old.from ? undefined : lostFrom ?? undefined) }, sender);
   if (!old || again) {

@@ -5,6 +5,7 @@ import { hasBody, TextBody } from '@/components/compare/TextCard';
 import { db, type Text } from '@/lib/db';
 import { getEffectiveJudgements, getOwnJudgements } from '@/lib/effective-judgements';
 import { getCountedJudgements } from '@/lib/reliability-status';
+import { OTHERS_HIDDEN } from '@/lib/remarks';
 import { CheckCircle, XCircle, Equal } from 'lucide-react';
 
 interface StudentDetailsDialogProps {
@@ -13,6 +14,7 @@ interface StudentDetailsDialogProps {
   assignmentId: number;
   practice?: boolean; // voorbeeldkeuzes zijn geen eindoordeel van een overleg
   mayRead: (raterId?: string) => boolean; // opmerkingen van een ander pas na de eigen ronde
+  othersHidden?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -37,6 +39,7 @@ export function StudentDetailsDialog({
   assignmentId,
   practice,
   mayRead,
+  othersHidden,
   open,
   onOpenChange
 }: StudentDetailsDialogProps) {
@@ -149,6 +152,8 @@ export function StudentDetailsDialog({
                 <TextBody text={text} />
               </div>
             )}
+
+            {othersHidden && <p className="text-sm text-muted-foreground">{OTHERS_HIDDEN}</p>}
 
             {text?.remarks?.filter(r => r.text.trim() && mayRead(r.raterId)).map(r => (
               <div key={r.id} className="p-3 bg-secondary/10 rounded-lg text-sm">

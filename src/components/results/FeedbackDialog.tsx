@@ -21,6 +21,7 @@ interface FeedbackDialogProps {
   withGrades: boolean; // na een eerste ronde zijn er nog geen cijfers
   results: ExportData[];
   feedback: Feedback;
+  ownRater: string;
   othersHidden: boolean;
   ownRemarks: (textId: number) => TextRemark[];
   onRemark: (textId: number, id: string, text: string) => void;
@@ -41,7 +42,7 @@ export function FeedbackDialog({ open, onOpenChange, ...rest }: FeedbackDialogPr
 
 type ContentProps = Omit<FeedbackDialogProps, "open"> & { showGrades: boolean; setShowGrades: (show: boolean) => void };
 
-function Content({ onOpenChange, onExport, withGrades, results, feedback, othersHidden, ownRemarks, onRemark, names, onOwnJudgements, showGrades, setShowGrades }: ContentProps) {
+function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRater, othersHidden, ownRemarks, onRemark, names, onOwnJudgements, showGrades, setShowGrades }: ContentProps) {
   const students = byName(results);
   // Vast zolang het venster open is: een rij waarin je typt, mag niet verspringen
   const [without] = useState(() => new Set(students.filter((r) => !r.comments).map((r) => r.textId)));
@@ -49,9 +50,12 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, others
   const [atOpen] = useState(() => new Set(allMentions().map((m) => `${m.student.textId} ${m.text}`)));
   const mentions = allMentions().filter((m) => atOpen.has(`${m.student.textId} ${m.text}`));
   // Een losse opmerking pas je in de lijst zelf aan, een van tijdens het vergelijken bij Mijn oordelen
-  const typedAs = (loose: boolean) => mentions.some((m) => feedback.get(m.student.textId!)?.some((c) => c.text === m.text && !!c.id === loose));
-  const [othersOpen, setOthersOpen] = useState(() => typedAs(true));
-  const hintAbove = typedAs(false);
+  type Comment = { raterId?: string; id?: string };
+  const isMentioned = (test: (c: Comment) => boolean) => mentions.some((m) => feedback.get(m.student.textId!)?.some((c) => c.text === m.text && test(c)));
+  const ownJudged = (c: Comment) => !c.id && (!c.raterId || c.raterId === ownRater);
+  const [othersOpen, setOthersOpen] = useState(() => isMentioned((c) => !!c.id));
+  const hintAbove = isMentioned(ownJudged);
+  const hintInList = !hintAbove && [...feedback.values()].flat().some(ownJudged);
   const [texts, setTexts] = useState<Map<number, Text>>(new Map());
   useEffect(() => {
     db.texts.bulkGet(results.map((r) => r.textId!))
@@ -119,7 +123,7 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, others
               {othersOpen ? <ChevronDown className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
               {others.length} {others.length === 1 ? "leerling heeft" : "leerlingen hebben"} al een opmerking
             </button>
-            {othersOpen && <>{!hintAbove && hint}{rows(others)}</>}
+            {othersOpen && <>{hintInList && hint}{rows(others)}</>}
           </section>
         )}
         {/* Bij een hele klas is de lijst lang: de download blijft in beeld */}

@@ -85,7 +85,7 @@ export function TextCard({ text, chosen, names, className, children }: TextCardP
   };
 
   const body = pages?.length
-    ? <PhotoPages name={text.anonymizedName} pages={pages} zoom={ZOOMS[zoom]} onRotate={rotate} busy={rotating} />
+    ? <PhotoPages name={text.anonymizedName} pages={pages} zoom={ZOOMS[zoom]} onRotate={text.id ? rotate : undefined} busy={rotating} />
     : <TextBody text={showNames ? text : covered} />;
 
   const zoomButtons = !!pages?.length && ([["kleiner", ZoomOut, -1], ["groter", ZoomIn, 1]] as const).map(([label, Icon, step]) => (

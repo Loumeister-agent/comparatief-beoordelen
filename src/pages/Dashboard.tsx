@@ -168,7 +168,7 @@ const Dashboard = () => {
             <AssignmentCard
               key={assignment.id}
               assignment={assignment}
-              stats={stats.get(assignment.id!) || { texts: 0, judgements: 0, expected: 0, canContinue: true, shareDone: false, hasOwn: false, help: '', reliableTexts: 0, isDone: false, raterCount: 0, notBackedUp: 0 }}
+              stats={stats.get(assignment.id!) || { texts: 0, judgements: 0, expected: 0, canContinue: true, shareDone: false, hasOwn: false, choseRevision: false, help: '', reliableTexts: 0, isDone: false, raterCount: 0, notBackedUp: 0 }}
               onEdit={handleEditClick}
               onDelete={handleDelete}
               onDuplicate={handleDuplicate}

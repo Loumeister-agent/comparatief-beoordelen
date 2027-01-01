@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { SendBackDialog } from '@/components/SendBackDialog';
 import Results from '@/pages/Results';
 import { countNotBackedUp, saveToFile } from '../backup';
-import { db, type Judgement, type TextRemark } from '../db';
+import { db, type Assignment, type Judgement, type TextRemark } from '../db';
 import { exportDataset, exportTextsOnly, importDataset } from '../exportImport';
 import { ownRoundDone } from '../remarks';
 import { mergeRemarks, readRemarks, saveRemark } from '../text-remarks';
@@ -166,19 +166,23 @@ it('toont opmerkingen van een ander pas als de eigen ronde klaar is', async () =
   expect(screen.queryByText(/zodra jouw ronde klaar is/)).toBeNull();
 });
 
-it('kent een eigen ronde, ook voor wie de opdracht deelde of zelf niets vergelijkt', async () => {
+it('kent een eigen ronde, ook voor wie de opdracht deelde', async () => {
   const texts = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, assignmentId: 1, content: '', originalFilename: '', anonymizedName: `${i}`, createdAt: date }));
   const pairs = texts.flatMap((a, i) => texts.slice(i + 1).map(b => [a.id, b.id]));
   const by = (raterId: string, n: number) => pairs.slice(0, n).map(([textAId, textBId]) => ({ assignmentId: 1, textAId, textBId, winner: 'A', raterId, createdAt: date }) as Judgement);
   const a = { id: 1, title: 'x', genre: 'x', createdAt: date, updatedAt: date, comparisonsPerText: 7, together: true }; // 28 samen, 14 elk
-  const done = (own: number, other: number, received = false, assignment = a) => ownRoundDone(assignment, texts, [...by('rater-sam', own), ...by('rater-robin', other)], 'rater-sam', received);
+  const done = (own: number, other: number, received = false, assignment: Assignment = a, me = 'rater-sam') => ownRoundDone(assignment, texts, [...by('rater-sam', own), ...by('rater-robin', other)], me, received);
   expect(done(5, 3)).toBe(false);
   expect(done(14, 3)).toBe(true); // de collega deed minder dan de helft
-  expect(done(0, 10)).toBe(true); // alleen verzamelen
+  expect(done(0, 10)).toBe(false); // nog niet begonnen
+  expect(done(0, 28)).toBe(true); // anderen deden alles al
+  expect(done(5, 3, false, a, 'rater-anon')).toBe(true); // back-up teruggezet in een andere browser
   expect(done(0, 0, true)).toBe(false);
   expect(done(13, 0, true)).toBe(false);
   expect(done(14, 0, true)).toBe(true);
-  expect(done(5, 3, false, { ...a, comparisonsPerText: undefined as unknown as number })).toBe(true); // van vóór de keuze
+  expect(done(5, 3, false, { ...a, comparisonsPerText: undefined })).toBe(true); // van vóór de keuze
+  expect(done(5, 0, true, { ...a, comparisonsPerText: undefined })).toBe(false); // maar niet bij de ontvanger
+  expect(done(5, 3, false, { ...a, together: undefined })).toBe(true); // nooit gedeeld: de ander is dan jouw vorige naam
 });
 
 it('verwijst alleen bij een opmerking van tijdens het vergelijken naar Mijn oordelen, en opent anders de lijst', async () => {
@@ -189,8 +193,12 @@ it('verwijst alleen bij een opmerking van tijdens het vergelijken naar Mijn oord
   const warning = () => screen.getByLabelText('Opmerkingen met een klasgenoot').parentElement!;
   expect(within(warning()).queryByRole('button', { name: 'Mijn oordelen' })).toBeNull();
   cleanup();
+  await db.judgements.toCollection().modify({ commentA: undefined });
+  await openDialog();
+  expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Mijn oordelen' })).toBeNull(); // niets van tijdens het vergelijken
+  cleanup();
   await db.texts.update(2, { remarks: [] });
-  await db.judgements.toCollection().modify(j => { if (j.commentA) j.commentA = 'beter dan Sem'; });
+  await db.judgements.toCollection().modify(j => { if (j.textAId === 1) j.commentA = 'beter dan Sem'; });
   await openDialog();
   within(warning()).getByRole('button', { name: 'Mijn oordelen' });
   screen.getByRole('button', { name: '1 leerling heeft al een opmerking', expanded: false });
