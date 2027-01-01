@@ -23,9 +23,8 @@ export const BACKUP_TOAST = {
   description: "Bewaar het bestand op een plek die je terugvindt. Met 'Bestand openen' op het startscherm zet je alles terug.",
 };
 
-/** Maakt het bestand; ook "Stuur terug" (settings: false) bevat alle teksten en keuzes */
+/** Maakt het bestand. "Stuur terug" (settings: false) is ook een back-up, tenzij er teksten van anderen uit wegbleven */
 export async function saveToFile(assignmentId: number, options?: { settings: boolean }) {
   const ids = await idsOf(assignmentId); // vooraf: een keuze uit een ander tabblad kan het bestand net missen
-  await exportDataset(assignmentId, options);
-  await markBackedUp(assignmentId, ids);
+  if (await exportDataset(assignmentId, options)) await markBackedUp(assignmentId, ids);
 }

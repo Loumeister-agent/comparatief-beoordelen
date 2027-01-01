@@ -14,6 +14,7 @@ import type { ExportData } from '../export';
 import { exportDataset, importDataset } from '../exportImport';
 
 beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn(); // kent jsdom niet
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
 });
 beforeEach(() => Promise.all(db.tables.map(t => t.clear())));
@@ -124,7 +125,7 @@ const named = async (commentA: string) => {
 it('houdt de naam van een verwijderde leerling afgedekt en zegt dat een lespunt weg is', async () => {
   window.confirm = () => true;
   await named('opbouw zoals bij Hanna');
-  render(createElement(ManageStudentsDialog, { assignmentId: 1, assignmentTitle: 'x', open: true, onOpenChange() {}, onUpdate() {} }));
+  render(createElement(ManageStudentsDialog, { assignmentId: 1, assignmentTitle: 'x', open: true, onOpenChange() {}, onUpdate() {}, onAddFiles() {} }));
   fireEvent.click(await screen.findByRole('button', { name: 'Tekst 3 verwijderen' }));
   await waitFor(async () => expect((await db.assignments.get(1))!.names).toEqual(['hanna']));
   cleanup();

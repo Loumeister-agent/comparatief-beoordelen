@@ -32,7 +32,7 @@ const show = (path: string, route: string, page: () => ReactNode) => render(crea
   createElement(Routes, null, createElement(Route, { path: route, element: createElement(page) }))));
 const results = () => show('/results/1', '/results/:assignmentId', Results);
 const compare = () => show('/compare/1', '/compare/:assignmentId', Compare);
-const manage = () => render(createElement(ManageStudentsDialog, { assignmentId: 1, assignmentTitle: 'Verzonnen', open: true, onOpenChange() {}, onUpdate() {} }));
+const manage = () => render(createElement(ManageStudentsDialog, { assignmentId: 1, assignmentTitle: 'Verzonnen', open: true, onOpenChange() {}, onUpdate() {}, onAddFiles() {} }));
 
 beforeAll(() => {
   window.scrollTo = vi.fn();
@@ -224,12 +224,14 @@ it('wist met de opdracht ook het lespunt en de namen die de browser erbij bewaar
   await setup(3, {}, votes(3));
   await db.assignmentMeta.bulkAdd([{ assignmentId: 1, lessonPoint: 'mooi slot' }, { assignmentId: 99, lessonPoint: 'van eerder' }]);
   localStorage.setItem('afzender-1', 'Robin');
+  localStorage.setItem('terugsturen-1', JSON.stringify({ times: [], name: 'Robin' }));
   show('/', '/', Dashboard);
   fireEvent.click(await screen.findByRole('button', { name: /^Meer/ }));
   fireEvent.click(await screen.findByRole('button', { name: /^Verwijder/ }));
   await waitFor(async () => expect(await db.assignments.count()).toBe(0));
   await waitFor(async () => expect(await db.assignmentMeta.count()).toBe(0));
   await waitFor(() => expect(localStorage.getItem('afzender-1')).toBeNull());
+  await waitFor(() => expect(localStorage.getItem('terugsturen-1')).toBeNull());
 });
 
 it('meldt geen vast cijfer meer van een verwijderde leerling', async () => {

@@ -3,12 +3,14 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Trash2, UserPlus } from 'lucide-react';
+import { FilePlus, Trash2, UserPlus } from 'lucide-react';
 import { ADDED_BY_HAND } from '@/lib/constants';
+import { textNumber } from '@/lib/document-parser';
 import { fileNameOf } from '@/lib/utils';
 import { db, Text } from '@/lib/db';
 import { namesLeftBehind } from '@/lib/known-names';
 import { keepGrades } from '@/lib/keep-grades';
+import { keepReceived } from '@/lib/received';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -18,6 +20,7 @@ interface ManageStudentsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUpdate: () => void;
+  onAddFiles: (assignmentId: number) => void;
 }
 
 export function ManageStudentsDialog({
@@ -25,7 +28,8 @@ export function ManageStudentsDialog({
   assignmentTitle,
   open,
   onOpenChange,
-  onUpdate
+  onUpdate,
+  onAddFiles
 }: ManageStudentsDialogProps) {
   const { toast } = useToast();
   const [students, setStudents] = useState<Text[]>([]);
@@ -63,6 +67,7 @@ export function ManageStudentsDialog({
     setLoading(true);
     try {
       await keepGrades(assignmentId);
+      await keepReceived(assignmentId);
       await db.texts.add({
         assignmentId,
         anonymizedName: newStudentName.trim(),
@@ -102,10 +107,12 @@ export function ManageStudentsDialog({
         await db.texts.delete(student.id!);
 
         // Een naam die nog in een opmerking of tekst staat, blijft afgedekt
-        const names = (await db.assignments.get(student.assignmentId))?.names;
+        const { names, lastNumber = 0 } = (await db.assignments.get(student.assignmentId)) ?? {};
         const judgements = await db.judgements.where('assignmentId').equals(student.assignmentId).toArray();
         const rest = texts.filter(t => t.id !== student.id);
         const left = namesLeftBehind(texts, rest, names, [...rest.map(t => t.content), ...judgements.flatMap(j => [j.comment, j.commentA, j.commentB])]);
+        // Dit nummer komt niet terug
+        await db.assignments.update(student.assignmentId, { lastNumber: Math.max(lastNumber, textNumber(student.anonymizedName)) });
         if (left.length > 0) await db.assignments.update(student.assignmentId, { names: [...names ?? [], ...left] });
       });
 
@@ -123,9 +130,12 @@ export function ManageStudentsDialog({
     }
   };
 
+  // Alles op papier: dan zijn er alleen namen en valt er geen bestand te kiezen
+  const withFiles = students.some(s => s.content || s.pages?.length);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Leerlingbeheer - {assignmentTitle}</DialogTitle>
           <DialogDescription>De uitslag vergelijkt de leerlingen met elkaar. Voeg je iemand toe of verwijder je iemand, dan kan die van de anderen ook verschuiven.</DialogDescription>
@@ -134,7 +144,17 @@ export function ManageStudentsDialog({
         <div className="space-y-4">
           {/* Toevoegen sectie */}
           <div className="space-y-2 p-4 border rounded-lg bg-muted/50">
-            <Label htmlFor="new-student">Nieuwe leerling toevoegen</Label>
+            {withFiles && (
+              <div className="space-y-2 pb-3">
+                <p className="text-sm font-medium">Nieuwe leerling toevoegen</p>
+                <Button onClick={() => onAddFiles(assignmentId!)}>
+                  <FilePlus className="w-4 h-4 mr-2" />
+                  Kies Word, foto of pdf
+                </Button>
+                <p className="text-sm text-muted-foreground">De tekst krijgt een nummer, net als de andere.</p>
+              </div>
+            )}
+            <Label htmlFor="new-student">{withFiles ? 'Of typ een naam, voor een tekst op papier' : 'Nieuwe leerling toevoegen'}</Label>
             <div className="flex gap-2">
               <Input
                 id="new-student"
@@ -156,13 +176,14 @@ export function ManageStudentsDialog({
                 Toevoegen
               </Button>
             </div>
+            {withFiles && <p className="text-sm text-muted-foreground">Let op: deze naam zie je bij het vergelijken.</p>}
             <p role="status" className="min-h-5 text-sm [overflow-wrap:anywhere]">{done}</p>
           </div>
 
           {/* Lijst van leerlingen */}
           <div className="space-y-2">
             <Label>Huidige leerlingen ({students.length})</Label>
-            <ScrollArea className="h-[300px] border rounded-lg p-4">
+            <ScrollArea className="h-[min(300px,25vh)] border rounded-lg p-4">
               {students.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">
                   Nog geen leerlingen

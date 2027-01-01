@@ -37,6 +37,7 @@ npm run preview      # preview production build
 |-------|------|---------|
 | `/` | Dashboard | List assignments, quick actions |
 | `/upload` | Upload | Create assignment, add texts |
+| `/upload/:assignmentId` | Upload | Add files to an existing assignment, numbered after the last text (from "Leerlingbeheer") |
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
@@ -53,6 +54,7 @@ npm run preview      # preview production build
 | `per-text.ts` | The teacher's choice per assignment (`comparisonsPerText`): default, workload, time and what to expect, and from which average grades are shown (`GRADES_FROM`) |
 | `backup.ts` | Which judgements are in no file yet (last judgement id per assignment in localStorage); every back-up and "Stuur terug" goes through `saveToFile` |
 | `choices-link.ts` | "Stuur terug" as a link: choices only, behind `#keuzes=`; strict reading of untrusted links, and finding the assignment they belong to |
+| `received.ts` | Which assignments and texts came from a colleague (localStorage); "Stuur terug" sends only those texts, so it never lapses and never leaks another teacher's students |
 | `practice.ts` | Practice assignment (`Assignment.practice`): twelve invented texts and 36 example judgements by "Voorbeeld"; `PracticeNote.tsx` explains the normal screens |
 | `keep-grades.ts` | Marks an assignment once it shows grades (`Assignment.gradesShown`), so they never disappear when the average drops |
 | `enough-for-grade.ts` | Which texts have enough comparisons for a grade or group, and how many the others still need |

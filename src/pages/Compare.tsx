@@ -22,7 +22,7 @@ import { PracticeNote } from "@/components/PracticeNote";
 import { EXAMPLES } from "@/lib/practice";
 import { BackupNote } from "@/components/BackupNote";
 import { SendBackDialog } from "@/components/SendBackDialog";
-import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
+import { BACKUP_TOAST, countNotBackedUp, saveToFile } from "@/lib/backup";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { knownNames } from "@/lib/known-names";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
@@ -365,7 +365,7 @@ const Compare = () => {
   const saveFile = async (sendBack: boolean) => {
     try {
       await saveToFile(assignment!.id!, { settings: !sendBack });
-      setNotBackedUp(0);
+      setNotBackedUp(await countNotBackedUp(assignment!.id!));
       toast(sendBack ? SEND_BACK_TOAST : BACKUP_TOAST);
     } catch (error) {
       console.error("Save file error:", error);

@@ -31,7 +31,7 @@ beforeEach(async () => { await Promise.all(db.tables.map(t => t.clear())); await
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 it('voegt pas toe na een klik, en zegt daarna dat alles er al staat', async () => {
-  const { link } = (await makeChoicesLink(1))!;
+  const { link } = (await makeChoicesLink(1)) as { link: string };
   await db.judgements.clear();
   openLink(link);
   await screen.findByText('2 oordelen toevoegen aan "Verzonnen"?');
@@ -45,10 +45,10 @@ it('voegt pas toe na een klik, en zegt daarna dat alles er al staat', async () =
 });
 
 it('legt uit wat er mis is bij een andere opdracht en een afgebroken link', async () => {
-  const { link } = (await makeChoicesLink(1))!;
+  const { link } = (await makeChoicesLink(1)) as { link: string };
   await db.texts.clear();
   openLink(link);
-  await screen.findByText('Deze opdracht staat hier niet');
+  await screen.findByText('Deze teksten staan hier niet');
   cleanup();
   openLink(link.slice(0, -2));
   await screen.findByText('Deze link klopt niet');
@@ -67,4 +67,11 @@ it('houdt het bestand als uitweg, ook als er geen link kan', async () => {
   expect(screen.queryByRole('button', { name: 'Kopieer link' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Maak bestand' }));
   expect(onFile).toHaveBeenCalledWith(1);
+});
+
+it('zegt bij papier uit een oud deelbestand dat opnieuw delen helpt', async () => {
+  await db.texts.toCollection().modify({ content: '' });
+  render(createElement(SendBackDialog, { assignmentId: 1, onClose() {}, onFile() {} }));
+  await screen.findByText(/Deelt je collega de opdracht opnieuw/);
+  expect(screen.getByRole('button', { name: 'Maak bestand' })).toBeTruthy();
 });

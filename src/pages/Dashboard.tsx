@@ -232,6 +232,7 @@ const Dashboard = () => {
         assignmentId={managingStudents?.id ?? null}
         assignmentTitle={managingStudents?.title ?? ''}
         open={!!managingStudents}
+        onAddFiles={(id) => navigate(`/upload/${id}`)}
         onOpenChange={(open) => !open && setManagingStudents(null)}
         onUpdate={loadAssignments}
       />
