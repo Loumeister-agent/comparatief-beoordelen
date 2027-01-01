@@ -2,18 +2,16 @@
 // Het bord voor de klas: alleen wat de docent koos, zonder namen of plaats in de uitslag. Alle gegevens zijn verzonnen.
 import 'fake-indexeddb/auto';
 import { createElement } from 'react';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import Board from '@/pages/Board';
-import Jury from '@/pages/Jury';
-import Lesson from '@/pages/Lesson';
+import App from '@/App';
 import { db } from '../db';
 import { boardNames, forBoard, shuffle } from '../board';
 
 const date = new Date(2025, 0, 1);
 
 beforeAll(() => {
+  window.scrollTo = vi.fn();
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 });
@@ -27,22 +25,23 @@ beforeEach(async () => {
 });
 afterEach(() => { cleanup(); sessionStorage.clear(); });
 
-const open = (...paths: string[]) => {
-  const router = createMemoryRouter([
-    { path: '/les/:assignmentId', element: createElement(Lesson) },
-    { path: '/jury', element: createElement(Jury) },
-    { path: '/bord', element: createElement(Board) },
-    { path: '/klasbeeld/:id', element: createElement('p', null, 'Klasbeeld') },
-    { path: '/', element: createElement('p', null, 'Startscherm') },
-  ], { initialEntries: paths });
-  render(createElement(RouterProvider, { router }));
-  return router;
+// De echte app met de geschiedenis van de browser, zodat ook de bewaking om de pagina's heen meedoet
+const open = (path: string) => {
+  window.history.pushState(null, '', path);
+  render(createElement(App));
 };
+const at = () => window.location.pathname;
+/** Terug of vooruit met de knop van de browser */
+const go = (steps: number) => act(async () => {
+  const arrived = new Promise(ok => window.addEventListener('popstate', ok, { once: true }));
+  window.history.go(steps);
+  await arrived;
+});
 const click = async (role: string, name: string | RegExp) => fireEvent.click(await screen.findByRole(role, { name }));
 const NAMES = /Noor|Sem|Bilal|Fenna|Verzonnen opdracht/;
 
 it('zet hooguit drie teksten zonder naam op het bord en komt via een leeg bord terug', async () => {
-  const router = open('/les/1');
+  open('/les/1');
   for (const name of [/^Noor/, /^Sem/, /^Fenna/]) await click('checkbox', name);
   expect((screen.getByRole('checkbox', { name: /^Bilal/ }) as HTMLButtonElement).disabled).toBe(true);
   await click('button', 'Toon op het bord');
@@ -59,7 +58,7 @@ it('zet hooguit drie teksten zonder naam op het bord en komt via een leeg bord t
 
   await click('button', 'Sluit bord');
   await screen.findByText(/Zet eerst de beamer uit/);
-  expect(router.state.location.pathname).toBe('/les/1');
+  expect(at()).toBe('/les/1');
   expect(document.body.innerHTML).not.toMatch(/Noor|Sem|Verzonnen|argument/);
   await click('button', 'Terug naar je voorbereiding');
   expect((await screen.findAllByRole('checkbox', { checked: true }))).toHaveLength(3); // de keuze staat er nog
@@ -69,7 +68,7 @@ it('toont ook alleen het lespunt', async () => {
   open('/les/1');
   await click('button', 'Toon op het bord');
   await screen.findByText('Waar zie je dit in je eigen tekst?');
-  expect(screen.queryByRole('region')).toBeNull();
+  expect(screen.queryByRole('region', { name: /^Tekst/ })).toBeNull();
 });
 
 it('waarschuwt bij een naam in de woorden voor het bord', async () => {
@@ -107,25 +106,27 @@ it('dekt een achternaam af die ook een gewoon woord is', () => {
 });
 
 it('begint ook na de knop Volgende van de browser weer met een leeg scherm', async () => {
-  const router = open('/les/1');
+  open('/les/1');
   await click('button', 'Toon op het bord');
   await click('button', 'Sluit bord');
   await click('button', 'Terug naar je voorbereiding');
   await screen.findByLabelText(/^Lespunt/);
-  await act(() => router.navigate(1));
+  await go(1);
   await click('button', 'Sluit bord');
   await screen.findByText(/Zet eerst de beamer uit/);
 });
 
 it('neemt na een eerder bord het nieuwe lespunt uit het klasbeeld over', async () => {
-  const router = open('/les/1');
+  await db.judgements.add({ assignmentId: 1, textAId: 1, textBId: 2, winner: 'A', commentA: 'Helder begin', raterId: 'sam', createdAt: date }); // zonder opmerking is er geen klasbeeld
+  open('/les/1');
   await click('button', 'Toon op het bord');
   await click('button', 'Sluit bord');
   await click('button', 'Terug naar je voorbereiding');
   await click('button', 'Terug naar klasbeeld');
-  await screen.findByText('Klasbeeld');
+  await waitFor(() => expect(at()).toBe('/klasbeeld/1'));
   await db.assignmentMeta.update(1, { lessonPoint: 'Sluit sterk af' });
-  await act(() => router.navigate('/les/1'));
+
+  await click('button', /Laat zien in de klas/);
   expect((await screen.findByLabelText<HTMLInputElement>(/^Lespunt/)).value).toBe('Sluit sterk af');
   await click('checkbox', /^Noor/);
   expect(screen.getByLabelText<HTMLInputElement>('Vraag aan de klas').value).toBe('Wat werkt hier, en waarom?');
@@ -134,16 +135,15 @@ it('neemt na een eerder bord het nieuwe lespunt uit het klasbeeld over', async (
 it('toont zonder keuze een leeg bord, en na het verwijderen van de opdracht geen teksten', async () => {
   open('/bord');
   await click('button', 'Terug naar het startscherm');
-  await screen.findByText('Startscherm');
+  await waitFor(() => expect(at()).toBe('/'));
   cleanup();
   sessionStorage.setItem('bord', JSON.stringify({ from: '/les/9', question: 'Wat werkt hier?', assignmentId: 9, texts: ['tekst:1'] }));
   open('/bord');
   await screen.findByText('Wat werkt hier?');
-  await waitFor(() => expect(screen.queryByRole('region')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('region', { name: /^Tekst/ })).toBeNull());
 });
 
 it('zet voor de jury twee verzonnen teksten op het bord, met drie vragen na elkaar', async () => {
-  window.scrollTo = vi.fn();
   open('/jury');
   const shown = () => screen.getAllByRole('region', { name: /^Tekst/ }).map(r => r.textContent);
   await screen.findByRole('button', { name: 'Toon op het bord' });
@@ -163,13 +163,52 @@ it('zet voor de jury twee verzonnen teksten op het bord, met drie vragen na elka
   expect(await db.judgements.count()).toBe(0);
 });
 
-it('toont ook een leeg scherm als de docent na de jury terugbladert', async () => {
-  const router = open('/les/1');
+it('toont na de jury bij terugbladeren eerst een leeg scherm voor de uitslag met namen, en één keer', async () => {
+  await db.judgements.bulkAdd([[1, 2], [2, 3], [3, 4], [1, 4]].map(([textAId, textBId]) => ({ assignmentId: 1, textAId, textBId, winner: 'A' as const, raterId: 'sam', createdAt: date })));
+  open('/results/1');
+  await screen.findAllByText('Noor');
+  cleanup();
+  open('/readme');
   await click('link', 'De klas als jury');
   await click('button', 'Toon op het bord');
   await click('button', 'Sluit bord');
   await screen.findByText(/Een goed antwoord is er niet/);
-  await act(() => router.navigate(-1));
+  await go(-2); // de geschiedenis van de browser slaat bladzijden over
+  expect(at()).toBe('/results/1');
+  await screen.findByText(/Zet eerst de beamer uit/);
+  expect(document.body.textContent).not.toMatch(NAMES);
+  await go(1);
+  await screen.findByRole('heading', { level: 1 }); // de handleiding heeft geen namen en houdt niet op
+  expect(screen.queryByText(/Zet eerst de beamer uit/)).toBeNull();
+  await go(-1);
+  await click('button', 'Ga verder');
+  await screen.findAllByText('Noor');
+  await go(1);
+  await go(-1);
+  await screen.findAllByText('Noor');
+});
+
+it('houdt na het lesbord elke pagina met namen achter het lege scherm, ook bij terug, vooruit en verversen', async () => {
+  for (const path of ['/', '/upload', '/upload/1', '/compare/1', '/results/1', '/discuss/1', '/klasbeeld/1', '/voorbeelden', '/les', '/les/1', '/bestaat-niet']) {
+    open('/klasbeeld/1');
+    cleanup();
+    sessionStorage.clear();
+    open('/les/1');
+    await click('button', 'Toon op het bord');
+    await screen.findByText('Waar zie je dit in je eigen tekst?');
+    cleanup(); // verversen, of een ander adres in dit tabblad
+    open(path);
+    await screen.findByText(/Zet eerst de beamer uit/);
+    expect(document.body.textContent, path).not.toMatch(NAMES);
+    cleanup();
+  }
+  open('/klasbeeld/1');
+  cleanup();
+  open('/bord');
+  await go(-1);
+  await screen.findByText(/Zet eerst de beamer uit/);
+  await go(1); // vooruit: het bord staat weer aan
+  await click('button', 'Sluit bord');
   await screen.findByText(/Zet eerst de beamer uit/);
   expect(document.body.textContent).not.toMatch(NAMES);
 });

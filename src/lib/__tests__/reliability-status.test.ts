@@ -311,8 +311,10 @@ describe('paarkeuze', () => {
     for (const [n, perText, done] of [[11, 6, 30], [13, 7, 35], [12, 7, 33], [12, 7, 42], [12, 10, 60]]) {
       const start = before(judge(n, ['sam'], [], done, perText).judgements);
       const texts = addedLater(n, 1);
+      // Tegen teksten die meedoen: door de loting deed tekst 1 in 1 op de paar duizend keer zelf nog niet mee, en dan telt hij terecht niet
+      const { placed } = enoughForGrade(texts, start, perText);
       const lefts = Array.from({ length: 4 }, (_, k) =>
-        enoughForGrade(texts, [...start, ...Array.from({ length: k }, (_, i) => vote('sam', i + 1, n + 1))], perText).left.get(n + 1));
+        enoughForGrade(texts, [...start, ...placed.slice(0, k).map(t => vote('sam', t.id!, n + 1))], perText).left.get(n + 1));
       expect(lefts, `${n} teksten, ${done} keuzes`).toEqual([3, 2, 1, undefined]);
     }
   });

@@ -14,7 +14,7 @@ export interface BoardChoice {
   assignmentId?: number;
   texts: string[]; // in de volgorde op het bord, zie refTo
   saved?: string; // het lespunt bij de opdracht op dat moment; is dat intussen anders, dan geldt het nieuwe
-  open?: boolean; // het bord stond net aan: de voorbereiding begint dan met een leeg scherm
+  open?: boolean; // de beamer kan nog aan staan: eerst een leeg scherm, zie AfterBoard
 }
 
 export const MAX_ON_BOARD = 3;

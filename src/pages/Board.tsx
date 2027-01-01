@@ -1,6 +1,6 @@
-// Het bord voor de klas: wat de docent in Lesson.tsx of Jury.tsx klaarzette. In Lesson staan namen: wie daar terugkomt, ziet eerst een leeg scherm.
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+// Het bord voor de klas: wat de docent in Lesson.tsx of Jury.tsx klaarzette.
+import { useEffect, useReducer, useState, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AArrowDown, AArrowUp, ArrowLeft, ArrowRight, Maximize, Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TextBody } from "@/components/compare/TextCard";
@@ -12,7 +12,7 @@ const SIZES = [0.8, 1, 1.25, 1.55, 1.9, 2.4];
 const COLUMNS = ["", "", "md:grid-cols-2", "lg:grid-cols-3"];
 
 /** Leeg scherm voordat er weer iets van de docent in beeld komt */
-export function EmptyBoard({ text, action, onLeave }: { text: string; action: string; onLeave: () => void }) {
+function EmptyBoard({ text, action, onLeave }: { text: string; action: string; onLeave: () => void }) {
   const leave = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
     onLeave();
@@ -23,6 +23,26 @@ export function EmptyBoard({ text, action, onLeave }: { text: string; action: st
       <p className="max-w-prose text-muted-foreground">{text}</p>
       <Button variant="outline" onClick={leave}>{action}</Button>
     </main>
+  );
+}
+
+const NO_NAMES = ["/bord", "/jury", "/readme"];
+
+/**
+ * Om alle pagina's heen: heeft het bord aangestaan, dan komt vóór elke pagina waar namen kunnen staan eerst een leeg scherm,
+ * hoe je er ook komt (knop, terug, vooruit, geschiedenis, verversen). Een nieuwe pagina valt er vanzelf onder.
+ */
+export function AfterBoard({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  const choice = readBoard();
+  if (!choice?.open || NO_NAMES.includes(pathname)) return children;
+  return (
+    <EmptyBoard
+      text="Zet eerst de beamer uit of op pauze: op de volgende pagina kunnen namen staan."
+      action={choice.from === pathname ? "Terug naar je voorbereiding" : "Ga verder"}
+      onLeave={() => { setBoardOpen(false); refresh(); }}
+    />
   );
 }
 
