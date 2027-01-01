@@ -1,6 +1,8 @@
 # Moet een leerling zien of die bij de top 10, 25, 50, 75 of 90% hoort?
 
-Kort literatuuronderzoek, 1 januari 2027. Dit is een advies; de docent die de app beheert, beslist.
+Kort literatuuronderzoek, 1 januari 2027.
+
+**Besluit van de eigenaar, 1 januari 2027.** Op de vraag wat er naast het cijfer op het leerlingblad mag staan, was het antwoord: "Niets: alleen cijfer en opmerkingen". Op het blad staan dus de opmerkingen, en het cijfer als de docent dat aanvinkt. Label, rang, groep en percentage staan er nooit op. De docent ziet label en rang wel, in de resultaten en de bestanden voor eigen gebruik. Hieronder staat het advies waarop het besluit volgde.
 
 ## Antwoord
 

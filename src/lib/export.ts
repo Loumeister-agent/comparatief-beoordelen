@@ -208,15 +208,15 @@ export interface StudentFeedback {
   /** Ontbreekt bij een tekst die nog te weinig is vergeleken: dan alleen de opmerkingen */
   grade?: number;
   anchoredGrade?: number;
-  label?: string;
   comments: { text: string; raterName?: string }[];
 }
 
 /**
  * Export per-student feedback as a PDF — one section per student.
  * Designed to be handed to students: collected comments as bullet points, then
- * lines for the student's own next step. Grade and label are optional; the rank
- * is never shown, because it only tells students who did better.
+ * lines for the student's own next step. The grade is optional. Label,
+ * rank, group or percentage never appear: the owner decided on 1 January 2027
+ * that a student sees only the grade and the comments.
  */
 export async function exportFeedbackPDF(
   students: StudentFeedback[],
@@ -277,12 +277,12 @@ export async function exportFeedbackPDF(
     }
     y += 10;
 
-    // Grade + label line (optional)
+    // Grade line (optional)
     if (showGrades && s.grade != null) {
       const displayGrade = s.anchoredGrade != null ? s.anchoredGrade : s.grade;
       doc.setFontSize(13);
       doc.setTextColor(60, 60, 60);
-      doc.text(`Cijfer: ${formatGrade(displayGrade)}     ${s.label}`, margin, y);
+      doc.text(`Cijfer: ${formatGrade(displayGrade)}`, margin, y);
       y += 4;
     }
 

@@ -340,7 +340,6 @@ export function useResultsData() {
       originalFilename: r.originalFilename,
       grade: r.grade,
       anchoredGrade: r.anchoredGrade,
-      label: r.label,
       comments: r.textId != null ? (feedbackData.get(r.textId) ?? []) : [],
     }));
     const hasMultipleRaters = (raterAnalysis?.uniqueRaterCount ?? 0) > 1;
