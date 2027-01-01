@@ -1,6 +1,7 @@
 // Het bord: wat de klas te zien krijgt. Alleen een lespunt, een vraag en teksten als A, B en C; nooit een naam, cijfer, rang of groep.
 import { db, type Text } from "./db";
 import { coverNames, coverStudents, knownNames, ORDINARY } from "./known-names";
+import { PRACTICE_TEXTS } from "./practice";
 
 export type BoardText = Pick<Text, "content" | "contentHtml" | "pages">;
 
@@ -9,8 +10,9 @@ export interface BoardChoice {
   from: string; // de pagina waar de docent het bord klaarzette
   point?: string;
   question?: string;
+  more?: string[]; // vragen die daarna komen
   assignmentId?: number;
-  texts: string[]; // in de volgorde op het bord: refTo.text of refTo.example
+  texts: string[]; // in de volgorde op het bord, zie refTo
   saved?: string; // het lespunt bij de opdracht op dat moment; is dat intussen anders, dan geldt het nieuwe
   open?: boolean; // het bord stond net aan: de voorbereiding begint dan met een leeg scherm
 }
@@ -18,7 +20,7 @@ export interface BoardChoice {
 export const MAX_ON_BOARD = 3;
 export const LETTERS = ["A", "B", "C"];
 
-export const refTo = { text: (id: number) => `tekst:${id}`, example: (key: string) => `voorbeeld:${key}` };
+export const refTo = { text: (id: number) => `tekst:${id}`, example: (key: string) => `voorbeeld:${key}`, invented: (index: number) => `verzonnen:${index}` };
 
 const KEY = "bord";
 
@@ -88,6 +90,8 @@ export async function loadBoardTexts({ assignmentId, texts: refs }: BoardChoice)
     for (const t of texts) if (refs.includes(refTo.text(t.id!))) found.set(refTo.text(t.id!), forBoard(t, names));
   }
   for (const e of await db.examples.toArray()) found.set(refTo.example(e.key), forBoard(e));
+  // Uit de app zelf en niet uit een oefenopdracht: die kan een docent hebben aangepast
+  PRACTICE_TEXTS.forEach(({ content }, i) => found.set(refTo.invented(i), { content }));
   return refs.flatMap((ref) => found.get(ref) ?? []);
 }
 

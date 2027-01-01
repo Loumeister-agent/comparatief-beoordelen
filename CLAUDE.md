@@ -44,6 +44,7 @@ npm run preview      # preview production build
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
 | `/les/:assignmentId`, `/les` | Lesson | The teacher prepares the board: lesson point, question, up to three texts from the assignment and the example folder |
 | `/voorbeelden` | Examples | Example folder: texts kept for later lessons |
+| `/jury` | Jury | Two invented texts from `practice.ts` for the board, with three questions; needs no assignment and stores no choices |
 | `/bord` | Board | What the class sees |
 | `/readme` | ReadMe | In-app documentation |
 

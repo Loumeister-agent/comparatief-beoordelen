@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import Board from '@/pages/Board';
+import Jury from '@/pages/Jury';
 import Lesson from '@/pages/Lesson';
 import { db } from '../db';
 import { boardNames, forBoard, shuffle } from '../board';
@@ -29,6 +30,7 @@ afterEach(() => { cleanup(); sessionStorage.clear(); });
 const open = (...paths: string[]) => {
   const router = createMemoryRouter([
     { path: '/les/:assignmentId', element: createElement(Lesson) },
+    { path: '/jury', element: createElement(Jury) },
     { path: '/bord', element: createElement(Board) },
     { path: '/klasbeeld/:id', element: createElement('p', null, 'Klasbeeld') },
     { path: '/', element: createElement('p', null, 'Startscherm') },
@@ -138,6 +140,27 @@ it('toont zonder keuze een leeg bord, en na het verwijderen van de opdracht geen
   open('/bord');
   await screen.findByText('Wat werkt hier?');
   await waitFor(() => expect(screen.queryByRole('region')).toBeNull());
+});
+
+it('zet voor de jury twee verzonnen teksten op het bord, met drie vragen na elkaar', async () => {
+  window.scrollTo = vi.fn();
+  open('/jury');
+  const shown = () => screen.getAllByRole('region', { name: /^Tekst/ }).map(r => r.textContent);
+  await screen.findByRole('button', { name: 'Toon op het bord' });
+  const prepared = shown();
+  expect(new Set(prepared).size).toBe(2);
+  await click('button', 'Toon op het bord');
+  await screen.findByRole('button', { name: 'Toon alleen tekst A' });
+  expect(shown()).toEqual(prepared);
+  expect(document.body.textContent).toMatch(/Steek je hand op/);
+  await click('button', 'Volgende vraag');
+  expect(screen.getByRole('status').textContent).toMatch(/^Noem één verschil/);
+  await click('button', 'Volgende vraag');
+  expect((screen.getByRole('button', { name: 'Volgende vraag' }) as HTMLButtonElement).disabled).toBe(true);
+  await click('button', 'Sluit bord');
+  await screen.findByText(/Een goed antwoord is er niet/);
+  expect(shown()).toEqual(prepared);
+  expect(await db.judgements.count()).toBe(0);
 });
 
 it('zet elke tekst even vaak op elke plek', () => {

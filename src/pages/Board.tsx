@@ -1,7 +1,7 @@
 // Het bord voor de klas: wat de docent in Lesson.tsx klaarzette. Sluiten of teruggaan leidt daar eerst naar een leeg scherm.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AArrowDown, AArrowUp, Maximize, Printer, X } from "lucide-react";
+import { AArrowDown, AArrowUp, ArrowLeft, ArrowRight, Maximize, Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TextBody } from "@/components/compare/TextCard";
 import { useToast } from "@/hooks/use-toast";
@@ -33,6 +33,7 @@ const Board = () => {
   const [texts, setTexts] = useState<BoardText[]>();
   const [start] = useState(() => window.innerWidth < 640 ? 1 : 2);
   const [size, setSize] = useState(start);
+  const [step, setStep] = useState(0);
   const [alone, setAlone] = useState<number>(); // één tekst groot
 
   // Eén keer, want dismiss is bij elke render nieuw. In een melding kan een naam of een titel staan.
@@ -49,7 +50,10 @@ const Board = () => {
   if (!choice) return <EmptyBoard text="Er staat niets op het bord." action="Terug naar het startscherm" onLeave={() => navigate("/", { replace: true })} />;
   if (!texts) return null;
 
-  const { point, question } = choice;
+  const { point } = choice;
+  const questions = [choice.question, ...choice.more ?? []];
+  const question = questions[step];
+  const go = (to: number) => { setStep(to); window.scrollTo(0, 0); }; // op een klein scherm staat de vraag anders buiten beeld
   const shown = texts.map((text, i) => ({ text, letter: LETTERS[i], i })).filter(({ i }) => alone === undefined || alone === i);
 
   return (
@@ -59,7 +63,7 @@ const Board = () => {
         {point && (
           <h1 className={cn("font-extrabold leading-tight [overflow-wrap:anywhere]", texts.length ? "text-3xl lg:text-4xl" : "text-4xl sm:text-6xl")}>{point}</h1>
         )}
-        {question && <p className={cn("mt-1 leading-snug [overflow-wrap:anywhere]", texts.length ? "text-xl lg:text-2xl" : "text-2xl sm:text-3xl")}>{question}</p>}
+        {question && <p role={questions.length > 1 ? "status" : undefined} className={cn("mt-1 leading-snug [overflow-wrap:anywhere]", texts.length ? "text-xl lg:text-2xl" : "text-2xl sm:text-3xl")}>{question}</p>}
       </div>
 
       {texts.length > 0 && (
@@ -98,6 +102,12 @@ const Board = () => {
       )}
 
       <div className="no-print flex justify-end gap-1 text-muted-foreground max-lg:sticky max-lg:bottom-0 max-lg:-mx-4 max-lg:bg-desk max-lg:px-4 max-lg:py-1">
+        {questions.length > 1 && (
+          <div className="mr-auto flex gap-1">
+            <Button variant="outline" size="icon" onClick={() => go(step - 1)} disabled={step === 0} aria-label="Vorige vraag" title="Vorige vraag" className="text-foreground"><ArrowLeft /></Button>
+            <Button variant="outline" onClick={() => go(step + 1)} disabled={step === questions.length - 1} aria-label="Volgende vraag" className="text-foreground"><span className="max-sm:sr-only">Volgende vraag</span><ArrowRight /></Button>
+          </div>
+        )}
         {texts.length > 0 && <>
           <Button variant="ghost" size="icon" onClick={() => setSize(size - 1)} disabled={size === 0} aria-label="Tekst kleiner" title="Tekst kleiner"><AArrowDown /></Button>
           <Button variant="ghost" size="icon" onClick={() => setSize(size + 1)} disabled={size === SIZES.length - 1} aria-label="Tekst groter" title="Tekst groter"><AArrowUp /></Button>

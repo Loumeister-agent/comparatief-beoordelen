@@ -1,6 +1,6 @@
 // Voorbereiding van het bord: de docent kiest een lespunt, een vraag en twee of drie teksten. Alles mag leeg blijven.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import { ArrowLeft, BookmarkPlus, Presentation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -162,6 +162,9 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
                 </div>
               </fieldset>
             )}
+            <p className="text-sm">
+              Liever geen werk van leerlingen? Zet twee verzonnen teksten op het bord met <Link to="/jury" className="font-semibold underline underline-offset-4">De klas als jury</Link>.
+            </p>
           </div>
 
           {chosen.length > 0 && (

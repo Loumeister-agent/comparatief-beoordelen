@@ -51,6 +51,8 @@ Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 ke
 
 **Voorbeeldmap** bewaart teksten die je vaker in de klas wilt gebruiken, met een zin waarom ze leerzaam zijn. Het is een kopie met afgedekte namen, los van de opdracht. Voor werk van een leerling vink je aan dat die het goed vindt. De map staat alleen in je browser en zit niet in de back-up van een opdracht: met **Bewaar als bestand** maak je er een eigen bestand van, ook om te delen.
 
+**De klas als jury** zet twee verzonnen teksten op het bord. De klas stemt met handopsteken, legt een verschil uit en maakt één zin sterker. Je vindt het bij **Laat zien in de klas** en in de handleiding; een opdracht is niet nodig.
+
 **Hoeveel vergelijkingen?** Dat kies je per opdracht, en je ziet vooraf het aantal keuzes, de geschatte tijd en wat je ervan mag verwachten. Elke vergelijking telt voor twee teksten. Voor 28 teksten:
 
 | Gemiddeld per tekst | Keuzes | Geschatte tijd | Wat je krijgt | Teksten in het goede derde deel* |

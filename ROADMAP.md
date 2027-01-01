@@ -15,13 +15,9 @@ Gemak voor de docent is de maat, niet winst en niet het aantal functies. Daarom 
 
 Wat de app al kan, staat in [`README.md`](README.md) (voor docenten) en [`CLAUDE.md`](CLAUDE.md) (voor bouwers). Plannen voor vertaling en schoollicenties staan los hiervan in [`GROWTH_PLAN.md`](GROWTH_PLAN.md).
 
-## Nu in aanbouw: de eerste vijf
+## Nu in aanbouw
 
-De eigenaar gaf hiervoor akkoord. Is een onderdeel live, haal het dan hier weg en beschrijf het in `CLAUDE.md`. Nummer 1 (de afspraak komt terug), 2 (kijkvraag en eigen opmerkingen hergebruiken), 3 (voorbeelden voor in de les) en 4 (voorbeeldmap) zijn al live.
-
-| # | Onderdeel | Wat de docent merkt | Grens |
-|---|---|---|---|
-| 5 | **De klas als jury** | Op hetzelfde bordscherm twee verzonnen teksten; de klas stemt met handopsteken en legt een verschil uit | Geen codes, telefoons of telling |
+Niets. De eerste vijf zijn live: de afspraak komt terug, kijkvraag en eigen opmerkingen hergebruiken, voorbeelden voor in de les, voorbeeldmap en de klas als jury. Ze staan beschreven in `CLAUDE.md`.
 
 ## Later
 
@@ -36,7 +32,7 @@ Elk onderdeel heeft één plan met wat de docent merkt, waarom, waar het in de c
 | [Methoderapport](docs/plannen/methoderapport.md) (PLAN-29) | Eén bladzijde over hoe de uitslag tot stand kwam | – |
 | [Oud en nieuw](docs/plannen/oud-en-nieuw.md) (PLAN-31) | Is de herschreven versie beter? | Liefst eerst Nu herschrijven |
 | [Vooraf afstemmen](docs/plannen/beoordelaars-afstemmen.md) (PLAN-21) | De sectie vergelijkt eerst samen voorbeelden | – |
-| [Jury met telling](docs/plannen/jury-met-codes.md) (PLAN-33) | Leerlingen kiezen op hun eigen apparaat | De klas als jury |
+| [Jury met telling](docs/plannen/jury-met-codes.md) (PLAN-33) | Leerlingen kiezen op hun eigen apparaat | – |
 | [Passage aanwijzen](docs/plannen/passage-aanwijzen.md) (PLAN-34) | Een opmerking bij een zin uit de tekst | – |
 | [Opmerkingen inspreken](docs/plannen/opmerkingen-inspreken.md) (PLAN-35) | Praten in plaats van typen | Nederlandse spraakherkenning op het apparaat |
 
