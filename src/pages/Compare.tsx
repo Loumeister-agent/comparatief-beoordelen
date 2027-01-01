@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { CommentField } from "@/components/compare/CommentField";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -28,17 +28,12 @@ import { SendBackDialog } from "@/components/SendBackDialog";
 import { BACKUP_TOAST, countNotBackedUp, saveToFile } from "@/lib/backup";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { knownNames } from "@/lib/known-names";
+import { commentsOf, reusableRemarks } from "@/lib/remarks";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { comparisonCount, pairKey } from "@/lib/utils";
 import { average, canReachGrades, GRADES_FROM, groupsOnly, outlook, perTextOf } from "@/lib/per-text";
 import { MARK_MS } from "@/lib/constants";
 import type { Judgement } from "@/lib/db";
-
-/** Opmerkingen per tekst; oude oordelen hebben er één voor het hele paar */
-const commentsOf = (j: Judgement): [number, string][] => {
-  const shared = !j.commentA && !j.commentB ? j.comment : undefined;
-  return [[j.textAId, j.commentA || shared || ""], [j.textBId, j.commentB || shared || ""]];
-};
 
 const REMARKS = "Je ziet opmerkingen terug bij de resultaten en in de leerlingfeedback. Ze tellen niet mee voor de uitslag.";
 
@@ -129,6 +124,7 @@ const Compare = () => {
   // Alleen de beoordeelde teksten; een opmerking bij een andere tekst blijft staan
   const leftId = order?.left.id;
   const rightId = order?.right.id;
+  const remarks = useMemo(() => reusableRemarks(myJudgements, [leftId, rightId], names), [myJudgements, leftId, rightId, names]);
   const clearJudgedComments = useCallback(() => {
     setComments(prev => ({ ...prev, [commentKey(leftId, revisingId)]: undefined, [commentKey(rightId, revisingId)]: undefined }));
   }, [leftId, rightId, revisingId, commentKey]);
@@ -666,20 +662,14 @@ const Compare = () => {
           names={names}
           className="max-sm:flex-1"
           footer={(text) => (
-            <div className="mt-6 border-t pt-4">
-              <label htmlFor={`comment-${text.id}`} className="text-sm font-medium">
-                Opmerking bij {text.anonymizedName} <span className="font-normal text-muted-foreground">(optioneel)</span>
-              </label>
-              <Textarea
-                id={`comment-${text.id}`}
-                value={comments[commentKey(text.id, revisingId)] ?? ""}
-                onChange={(e) => setComments(prev => ({ ...prev, [commentKey(text.id, revisingId)]: e.target.value }))}
-                readOnly={!!marked}
-                placeholder="Bijv. 'goede opbouw' of 'veel spelfouten'"
-                rows={2}
-                className="mt-2 min-h-0"
-              />
-            </div>
+            <CommentField
+              text={text}
+              value={comments[commentKey(text.id, revisingId)] ?? ""}
+              onChange={(value) => setComments(prev => ({ ...prev, [commentKey(text.id, revisingId)]: value }))}
+              readOnly={!!marked}
+              leerdoel={assignment?.leerdoel}
+              remarks={remarks}
+            />
           )}
         />
       </div>

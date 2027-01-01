@@ -41,6 +41,8 @@ Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 ke
 5. Klik op **"Resultaten"** om de groepen of de rangorde met cijfers te bekijken
 6. Download de resultaten als Excel of PDF
 
+**Opmerkingen** typ je onder een tekst. Sta je in het veld, dan zie je het leerdoel en je eigen eerdere opmerkingen uit de opdracht, zodat je er een kunt overnemen. Opmerkingen over de twee teksten in beeld of met een naam die de app kent, staan er niet bij.
+
 **Leerlingfeedback** maakt per leerling een blad met de opmerkingen en schrijflijnen voor "Mijn volgende stap". Vooraf zie je bij wie nog een opmerking ontbreekt. Het cijfer staat er alleen op als je dat aanvinkt. Label, groep en plaats in de rangorde staan er nooit op: die ziet alleen de docent.
 
 **Klasbeeld** zet alle opmerkingen per groep op één pagina, zonder namen die de app kent. Je kiest er een lespunt uit. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
