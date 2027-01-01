@@ -45,7 +45,7 @@ export function AnchorDialog({ open, onOpenChange, target, anchors, gradingConfi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent aria-describedby={undefined} className="max-w-sm">
         <DialogHeader>
           <DialogTitle>Cijfer vastzetten</DialogTitle>
         </DialogHeader>

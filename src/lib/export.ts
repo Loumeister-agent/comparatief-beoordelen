@@ -1,6 +1,7 @@
-import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { ADDED_BY_HAND } from './constants';
 import { doubtText, GROUPS, type GroupPlace } from './groups';
+import { newPdf, PDF_FONT } from './pdf-doc';
 import { gradeCaution, GRADES_FROM } from './per-text';
 import { fileNameOf, formatGrade } from './utils';
 
@@ -145,8 +146,8 @@ export async function exportToXLSX(data: ExportData[], assignmentTitle: string, 
 /**
  * Export results to PDF
  */
-export function exportToPDF(data: ExportData[], assignmentTitle: string) {
-  const doc = new jsPDF();
+export async function exportToPDF(data: ExportData[], assignmentTitle: string) {
+  const doc = await newPdf();
 
   // Title
   doc.setFontSize(18);
@@ -186,7 +187,7 @@ export function exportToPDF(data: ExportData[], assignmentTitle: string) {
     }),
     theme: 'striped',
     headStyles: { fillColor: [37, 99, 235] },
-    styles: { fontSize: 8 },
+    styles: { fontSize: 8, font: PDF_FONT },
     columnStyles: { [pdfHeaders.length - 1]: { cellWidth: 50 } }
   });
 
@@ -215,12 +216,12 @@ export interface StudentFeedback {
  * lines for the student's own next step. Grade and label are optional; the rank
  * is never shown, because it only tells students who did better.
  */
-export function exportFeedbackPDF(
+export async function exportFeedbackPDF(
   students: StudentFeedback[],
   assignmentTitle: string,
   hasMultipleRaters: boolean,
   showGrades: boolean,
-) {
+): Promise<boolean> {
   // Only include students that have at least one comment
   const withFeedback = students.filter(s => s.comments.length > 0);
 
@@ -228,7 +229,7 @@ export function exportFeedbackPDF(
     return false; // signal: nothing to export
   }
 
-  const doc = new jsPDF();
+  const doc = await newPdf();
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 14;
   const usable = pageWidth - 2 * margin;
@@ -238,30 +239,39 @@ export function exportFeedbackPDF(
     if (i > 0) doc.addPage();
 
     let y = 20;
+    // Een lange naam of titel loopt door op de volgende regel; y staat daarna op de laatste regel
+    const wrapped = (text: string) => {
+      const lines: string[] = doc.splitTextToSize(text, usable);
+      doc.text(lines, margin, y);
+      y += ((lines.length - 1) * doc.getFontSize() * doc.getLineHeightFactor()) / doc.internal.scaleFactor;
+    };
+    // "Handmatig toegevoegd" zegt een leerling niets
+    const fileName = s.originalFilename === ADDED_BY_HAND ? '' : fileNameOf(s);
     // Elk vervolgblad draagt de naam, want de bladen gaan los de klas in
     const nextPage = () => {
       doc.addPage();
       doc.setFontSize(10);
       doc.setTextColor(100, 100, 100);
-      doc.text([s.anonymizedName, fileNameOf(s)].filter(Boolean).join(' - '), margin, 20);
-      y = 32;
+      y = 20;
+      wrapped([s.anonymizedName, fileName].filter(Boolean).join(' - '));
+      y += 12;
     };
 
     // Assignment title
     doc.setFontSize(11);
     doc.setTextColor(120, 120, 120);
-    doc.text(assignmentTitle, margin, y);
+    wrapped(assignmentTitle);
     y += 10;
 
     // Student name
     doc.setFontSize(20);
     doc.setTextColor(0, 0, 0);
-    doc.text(`Feedback: ${s.anonymizedName}`, margin, y);
-    if (fileNameOf(s)) {
+    wrapped(`Feedback: ${s.anonymizedName}`);
+    if (fileName) {
       y += 6;
       doc.setFontSize(10);
       doc.setTextColor(100, 100, 100);
-      doc.text(fileNameOf(s), margin, y);
+      wrapped(fileName);
     }
     y += 10;
 

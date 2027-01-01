@@ -27,7 +27,7 @@ export function MyJudgementsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[80vh]">
+      <DialogContent aria-describedby={undefined} className="max-w-2xl max-h-[80vh]">
         <DialogHeader>
           <DialogTitle>Mijn oordelen ({judgements.length})</DialogTitle>
         </DialogHeader>

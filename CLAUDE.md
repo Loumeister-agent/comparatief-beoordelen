@@ -64,6 +64,7 @@ npm run preview      # preview production build
 | `db.ts` | Dexie schema v9 (6 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta) |
 | `graph.ts` | DFS connectivity check |
 | `export.ts` | CSV, Excel, PDF export + per-student feedback PDF |
+| `pdf-doc.ts` | Empty PDF with a font that knows ş and ł; a line with an emoji or another script is drawn by the browser |
 | `exportImport.ts` | JSON dataset export/import, CSV import, Excel import |
 | `document-parser.ts` | Reads a chosen file: .docx via Mammoth, .txt, photo or pdf |
 | `photos.ts` | Page images: downscale to JPEG, rotate, cover boxes, data URLs for JSON, full-storage message |
@@ -122,7 +123,7 @@ npm run preview      # preview production build
 
 ```
 assignments:   ++id, title, createdAt
-                 fields: title, genre, createdAt, updatedAt, comparisonsPerText?, gradesShown?, together?, afspraak?, numComparisons? (old, not used), names? (from a shared file)
+                 fields: title, genre, createdAt, updatedAt, comparisonsPerText?, gradesShown?, together?, afspraak?, numComparisons? (old, not used), names? (from a shared file, or of a removed student still mentioned)
 texts:         ++id, assignmentId, anonymizedName
                  fields: content, contentHtml?, pages? (JPEG blobs), originalFilename, anonymizedName, createdAt
 judgements:    ++id, assignmentId, pairKey, textAId, textBId, raterId, supersedesJudgementId, createdAt
@@ -132,7 +133,7 @@ scores:        ++id, assignmentId, textId, rank
 previousFits:  ++id, assignmentId, calculatedAt
 assignmentMeta: assignmentId
                  fields: judgementMode?, seRepeatThreshold?, gradeBase?, gradeScale?,
-                         gradeMin?, gradeMax?, gradeRounding?, anchors?, lessonPoint?
+                         gradeMin?, gradeMax?, gradeRounding?, anchors?, lessonPoint?, lessonPointEdited?
 ```
 
 **Schema history**: v4 (pairKey backfill) → v5 (grading defaults) → v6 (commentA/B) → v7 (raterName for team mode) → v8 (contentHtml for Word formatting) → v9 (anchors for anchor-based grading)

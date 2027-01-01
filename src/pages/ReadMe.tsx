@@ -285,7 +285,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Klasbeeld</h4>
               <p className="text-muted-foreground">
-                Klik op <strong>Klasbeeld</strong> om alle opmerkingen per groep bij elkaar te zien, zonder namen. Klik op de opmerking die een les waard is: dat is je lespunt. De app bewaart het bij de opdracht. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
+                Klik op <strong>Klasbeeld</strong> om alle opmerkingen per groep bij elkaar te zien. Namen die de app kent, staan er als [naam]; initialen en andere namen blijven staan. Klik op de opmerking die een les waard is: dat is je lespunt. Je kunt de woorden nog aanpassen. De app bewaart het bij de opdracht. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
               </p>
             </div>
           </CardContent>

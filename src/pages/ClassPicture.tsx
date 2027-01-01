@@ -1,19 +1,23 @@
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Pencil, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { HeaderNav } from "@/components/HeaderNav";
 import { Krul } from "@/components/Krul";
 import { useResultsData } from "@/hooks/use-results-data";
-import { classPicture } from "@/lib/class-picture";
+import { classPicture, remarkKey } from "@/lib/class-picture";
 import { hasResult } from "@/lib/export";
 import { GROUPS } from "@/lib/groups";
+import { coverStudents } from "@/lib/known-names";
 import { cn } from "@/lib/utils";
 
 const ClassPicture = () => {
   const navigate = useNavigate();
   const { assignment, results, loading, feedbackData, names, lessonPoint, saveLessonPoint } = useResultsData();
   const groups = useMemo(() => classPicture(results, feedbackData, names), [results, feedbackData, names]);
+  const [draft, setDraft] = useState<string>(); // gevuld zolang de docent het lespunt aanpast
+  const wasEditing = useRef(false); // na het aanpassen gaat de focus terug naar de knop
 
   if (loading) {
     return (
@@ -25,6 +29,14 @@ const ClassPicture = () => {
 
   const without = results.filter((r) => !r.comments).length;
   const waiting = results.filter((r) => r.comments && !hasResult(r)).length;
+  // Een gekozen opmerking volgt de lijst: een naam die later bekend wordt, verdwijnt ook hier. Eigen woorden blijven staan.
+  const point = lessonPoint && (lessonPoint.edited ? lessonPoint.text : coverStudents(lessonPoint.text, names));
+  const isChosen = (text: string) => !!point && !lessonPoint.edited && remarkKey(text) === remarkKey(point);
+  const note = !point ? "Welke opmerking is een les waard? Klik erop."
+    : lessonPoint.edited && coverStudents(point, names) !== point ? "Let op: hierin lijkt een leerling te staan. Pas dat aan voordat je het lespunt laat zien."
+    : !lessonPoint.edited && !groups.flat().some((r) => isChosen(r.text)) ? "Deze opmerking staat niet meer in de lijst. Kies een andere, pas het lespunt aan of wis het."
+    : "Bewaard bij deze opdracht. Klik op een andere opmerking om te wisselen.";
+  const choose = (next?: { text: string; edited?: boolean }) => { setDraft(undefined); void saveLessonPoint(next); };
   const empty = without === results.length;
 
   return (
@@ -52,14 +64,36 @@ const ClassPicture = () => {
         ) : (
           <>
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="max-w-prose min-w-0 space-y-1" role="status">
-                <h2 className="text-3xl font-extrabold leading-tight [overflow-wrap:anywhere]">{lessonPoint ? `Lespunt: ${lessonPoint}` : "Kies een lespunt"}</h2>
-                <p className="text-muted-foreground no-print">
-                  {lessonPoint ? "Bewaard bij deze opdracht. Klik op een andere opmerking om te wisselen." : "Welke opmerking is een les waard? Klik erop."}
-                </p>
-              </div>
-              <div className="flex gap-2 no-print">
-                {lessonPoint && <Button variant="ghost" onClick={() => saveLessonPoint(undefined)}>Wis lespunt</Button>}
+              {draft === undefined ? (
+                <div className="max-w-prose min-w-0 space-y-1" role="status">
+                  <h2 className="text-3xl font-extrabold leading-tight [overflow-wrap:anywhere]">{point ? `Lespunt: ${point}` : "Kies een lespunt"}</h2>
+                  <p className="text-muted-foreground no-print">{note}</p>
+                </div>
+              ) : (
+                <form
+                  className="w-full max-w-prose space-y-2 no-print"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const text = draft.trim();
+                    choose(text === point ? lessonPoint : text ? { text, edited: true } : undefined);
+                  }}
+                >
+                  <label htmlFor="lespunt" className="font-semibold">Lespunt in je eigen woorden</label>
+                  <Input id="lespunt" value={draft} onChange={(e) => setDraft(e.target.value)} autoFocus />
+                  <div className="flex gap-2">
+                    <Button type="submit">Bewaar</Button>
+                    <Button type="button" variant="ghost" onClick={() => setDraft(undefined)}>Annuleren</Button>
+                  </div>
+                </form>
+              )}
+              <div className="flex flex-wrap gap-2 no-print">
+                {point && draft === undefined && <>
+                  <Button variant="ghost" onClick={() => choose()}>Wis lespunt</Button>
+                  <Button variant="outline" autoFocus={wasEditing.current} onClick={() => { wasEditing.current = true; setDraft(point); }}>
+                    <Pencil className="w-4 h-4" />
+                    Pas aan
+                  </Button>
+                </>}
                 <Button variant="outline" onClick={() => window.print()}>
                   <Printer className="w-4 h-4" />
                   Afdrukken
@@ -74,13 +108,13 @@ const ClassPicture = () => {
                   {groups[i].length === 0 && <p className="mt-2 text-sm text-muted-foreground">Geen opmerkingen</p>}
                   <ul className="mt-3 divide-y">
                     {groups[i].map(({ text, count }) => {
-                      const chosen = text === lessonPoint;
+                      const chosen = isChosen(text);
                       return (
                         <li key={text}>
                           <button
                             type="button"
                             aria-pressed={chosen}
-                            onClick={() => saveLessonPoint(chosen ? undefined : text)}
+                            onClick={() => { wasEditing.current = false; choose(chosen ? undefined : { text }); }}
                             className={cn(
                               "relative -mx-2 w-[calc(100%+1rem)] min-h-11 rounded-md py-2 pl-2 pr-12 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                               chosen && "font-bold",
@@ -105,7 +139,7 @@ const ClassPicture = () => {
               Een tekst dicht bij een grens kan ook in de groep ernaast horen.
             </p>
             <p className="text-sm text-muted-foreground max-w-prose">
-              Namen die de app kent, zijn vervangen door [naam]. Een leerling kan een opmerking toch herkennen. Laat de klas daarom het lespunt zien, niet deze pagina.
+              Namen die de app kent, zijn vervangen door [naam]; initialen en andere namen blijven staan. Een leerling kan een opmerking toch herkennen. Laat de klas daarom het lespunt zien, niet deze pagina.
             </p>
           </>
         )}

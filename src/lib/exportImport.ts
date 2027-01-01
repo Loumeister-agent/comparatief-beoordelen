@@ -64,7 +64,7 @@ export async function exportDataset(assignmentId: number, { settings = true } = 
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${assignment.title}_data.json`;
+  link.download = `${assignment.title}_${settings ? 'data' : 'terug'}.json`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

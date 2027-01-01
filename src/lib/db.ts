@@ -86,6 +86,7 @@ export interface AssignmentMeta {
   gradeRounding?: 0.1 | 0.5 | 1; // default 0.1 (round to 1 decimal)
   anchors?: Anchor[];   // ijkpunten: tekst X → vast cijfer Y
   lessonPoint?: string; // opmerking die de docent in het klasbeeld koos, namen al afgedekt
+  lessonPointEdited?: boolean; // de docent paste de woorden zelf aan
 }
 
 export class AssessmentDB extends Dexie {

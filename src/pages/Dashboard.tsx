@@ -200,7 +200,7 @@ const Dashboard = () => {
 
       {/* Edit Dialog */}
       <Dialog open={!!editingAssignment} onOpenChange={(open) => !open && setEditingAssignment(null)}>
-        <DialogContent>
+        <DialogContent aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>Titel aanpassen</DialogTitle>
           </DialogHeader>

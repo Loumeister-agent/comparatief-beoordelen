@@ -10,7 +10,7 @@ import { startPractice } from "@/lib/practice";
 import { isConnected } from "@/lib/graph";
 import { perTextOf, ratersPlanned } from "@/lib/per-text";
 import { getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
-import { currentName, raterIdFor } from "@/lib/rater-id";
+import { assignmentNameKey, currentName, raterIdFor, senderKey } from "@/lib/rater-id";
 import { countUniqueRaters } from "@/lib/rater-analysis";
 import { clashKey, isReceived, openDataset, SEND_BACK_TOAST, SHARE_TOAST, beforeImport } from "@/lib/shared-file";
 import { isStorageFull, STORAGE_FULL_TOAST } from "@/lib/photos";
@@ -190,6 +190,9 @@ export function useDashboardData() {
       await db.judgements.where('assignmentId').equals(id).delete();
       await db.scores.where('assignmentId').equals(id).delete();
       await db.assignments.delete(id);
+      // Ook het lespunt en de instellingen, en wat eerder verwijderde opdrachten achterlieten
+      await db.assignmentMeta.where('assignmentId').noneOf(await db.assignments.toCollection().primaryKeys()).delete();
+      for (const key of [clashKey(id), senderKey(id), assignmentNameKey(id)]) localStorage.removeItem(key); // hier staan namen in
       toast({ title: 'Opdracht verwijderd', description: `"${title}" is verwijderd` });
       await loadAssignments();
     } catch (error) {
