@@ -6,13 +6,15 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { HeaderNav } from "@/components/HeaderNav";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ChoiceButtons } from "@/components/compare/ChoiceButtons";
 import { TextPair } from "@/components/compare/TextPair";
 import { useAssignmentData } from "@/hooks/use-assignment-data";
 import { useRaterIdentification } from "@/hooks/use-compare-data";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/db";
-import { knownNames } from "@/lib/known-names";
+import { coverNames, knownNames } from "@/lib/known-names";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
 import { choiceName, findDisagreements } from "@/lib/rater-analysis";
 import { pairKey } from "@/lib/utils";
@@ -29,6 +31,7 @@ const Discuss = () => {
   const [index, setIndex] = useState(0);
   const [side, setSide] = useState<Side>();
   const [saving, setSaving] = useState(false);
+  const [agreement, setAgreement] = useState<string>(); // undefined: nog niet aangepast
 
   const queue = useMemo(() => {
     if (!data) return [];
@@ -46,6 +49,12 @@ const Discuss = () => {
     headingRef.current?.focus();
     window.scrollTo(0, 0);
   }, [index]);
+
+  // Na de keuze staat het blok niet meer vast: haal de redenen in beeld, ook als je onderaan aan het lezen was
+  const revealed = !!side;
+  useEffect(() => {
+    if (revealed) headingRef.current?.scrollIntoView?.({ block: "start" });
+  }, [revealed]);
 
   if (loading || !data) {
     return (
@@ -65,6 +74,17 @@ const Discuss = () => {
     setSide(undefined);
     if (index < queue.length - 1) setIndex(index + 1);
     else toResults();
+  };
+
+  // Bij het verlaten van het veld, zodat ook "Sla over" en de terugknop niets kwijtraken
+  const saveAgreement = async () => {
+    if (agreement === undefined) return;
+    try {
+      await db.assignments.update(data.assignment.id!, { afspraak: agreement.trim() || undefined });
+    } catch (error) {
+      console.error("Save agreement error:", error);
+      toast({ title: "Fout bij opslaan", variant: "destructive" });
+    }
   };
 
   const save = async () => {
@@ -126,10 +146,11 @@ const Discuss = () => {
             </div>
           )}
 
-          <div className="sm:sticky sm:top-0 z-10 bg-desk pb-4 pt-1">
+          {/* Na de keuze niet meer vastzetten: met de redenen erbij bedekt het blok anders de teksten */}
+          <div className={`${side ? "" : "sm:sticky sm:top-0"} z-10 bg-desk pb-4 pt-1`}>
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
-                <h2 ref={headingRef} tabIndex={-1} className="text-xl sm:text-2xl font-extrabold leading-tight outline-none">
+                <h2 ref={headingRef} tabIndex={-1} className="text-xl sm:text-2xl font-extrabold leading-tight outline-none scroll-mt-4">
                   {side ? "Wat is jullie eindoordeel?" : "Welke tekst is beter?"}
                 </h2>
                 <p className="text-sm text-muted-foreground">
@@ -146,16 +167,39 @@ const Discuss = () => {
             <div role="status">
               {side && (
                 <Card className="mt-4">
-                  <CardContent className="p-4 flex flex-wrap items-center justify-between gap-4">
-                    <ul className="flex flex-wrap gap-x-6 gap-y-1">
-                      {current.finalWinner && (
-                        <li>Eindoordeel tot nu toe: <strong>{choiceName(current, current.finalWinner)}</strong></li>
-                      )}
+                  <CardContent className="p-4 space-y-4">
+                    {current.finalWinner && (
+                      <p>Eindoordeel tot nu toe: <strong>{choiceName(current, current.finalWinner)}</strong></p>
+                    )}
+                    <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                       {current.raterVotes.map((v, i) => (
-                        <li key={i}>{v.raterName}: <strong>{choiceName(current, v.winner)}</strong></li>
+                        <li key={i} className="min-w-0 [overflow-wrap:anywhere]">
+                          {v.raterName}: <strong>{choiceName(current, v.winner)}</strong>
+                          {v.comments.map((c, k) => (
+                            <p key={k} className="mt-1 whitespace-pre-line border-l-2 pl-3 text-sm">
+                              {c.textName && <span className="text-muted-foreground">Over {c.textName}: </span>}
+                              {coverNames(c.text, names)}
+                            </p>
+                          ))}
+                          {v.comments.length === 0 && <p className="mt-1 text-sm text-muted-foreground">Geen opmerking geschreven.</p>}
+                        </li>
                       ))}
                     </ul>
-                    <Button onClick={save} disabled={saving}>Bewaar eindoordeel</Button>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="afspraak">Afspraak voor de volgende keer (mag leeg blijven)</Label>
+                      <Input
+                        id="afspraak"
+                        value={agreement ?? data.assignment.afspraak ?? ""}
+                        onChange={(e) => setAgreement(e.target.value)}
+                        onBlur={saveAgreement}
+                        onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                        placeholder="Bijvoorbeeld: eerst de onderbouwing"
+                        maxLength={200}
+                      />
+                    </div>
+                    <div className="flex justify-end">
+                      <Button onClick={save} disabled={saving}>Bewaar eindoordeel</Button>
+                    </div>
                   </CardContent>
                 </Card>
               )}

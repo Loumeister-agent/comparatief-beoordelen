@@ -9,11 +9,13 @@ import { pairKey } from "@/lib/utils";
 
 interface DisagreementsCardProps {
   disagreements: Disagreement[];
+  /** Wat bij het bespreken is afgesproken */
+  agreement?: string;
   /** Zonder paar: alle paren die nog open staan */
   onDiscuss: (pair?: string) => void;
 }
 
-export function DisagreementsCard({ disagreements, onDiscuss }: DisagreementsCardProps) {
+export function DisagreementsCard({ disagreements, agreement, onDiscuss }: DisagreementsCardProps) {
   const [expanded, setExpanded] = useState(false);
 
   if (disagreements.length === 0) return null;
@@ -49,6 +51,10 @@ export function DisagreementsCard({ disagreements, onDiscuss }: DisagreementsCar
             </Button>
           )}
         </div>
+
+        {agreement && (
+          <p className="mt-3 [overflow-wrap:anywhere]"><span className="font-medium">Afspraak voor de volgende keer: </span>{agreement}</p>
+        )}
 
         {/* Ingeklapt wel afdrukken */}
         <div className={`mt-4 space-y-3 ${expanded ? "" : "hidden print:block"}`}>

@@ -59,10 +59,11 @@ it('toont keuzes pas na het eigen oordeel, bewaart het eindoordeel en laat eerde
   await click('Bespreek meningsverschillen');
 
   await screen.findByText(/1 van 2/);
-  expect(document.body.textContent).not.toMatch(/Anna|Bram/);
+  expect(document.body.textContent).not.toMatch(/Anna|Bram|Sterke opbouw|Afspraak/); // ook de reden pas na je keuze
   await click(/^Tekst 2 is beter/);
   const reveal = within(screen.getByRole('status'));
-  expect(reveal.getAllByRole('listitem').map(li => li.textContent)).toEqual(['Anna: Tekst 1', 'Bram: Tekst 2']);
+  expect(reveal.getAllByRole('listitem').map(li => li.textContent)).toEqual(
+    ['Anna: Tekst 1Over Tekst 1: Sterke opbouw', 'Bram: Tekst 2Geen opmerking geschreven.']);
   expect(await finals()).toHaveLength(0); // nog niets bewaard
   await click('Bewaar eindoordeel');
 
@@ -137,4 +138,24 @@ it('een back-up met eindoordeel geeft na terugzetten hetzelfde eindoordeel', asy
     await db.judgements.where('assignmentId').equals(a).toArray(), await db.texts.where('assignmentId').equals(a).toArray(),
   ).map(({ textAId, textBId, ...d }) => d);
   await waitFor(async () => expect(await of(id)).toEqual(await of(1)));
+});
+
+it('zet een opmerking bij de goede tekst, ook als de collega de teksten andersom had', async () => {
+  await db.judgements.add({ ...vote('Cato', 2, 1, 'B', 10), commentA: 'Warrig', comment: 'oud' });
+  const [pair] = findDisagreements(await db.judgements.toArray(), texts).filter(d => d.textBId === 2);
+  expect(pair.raterVotes.find(v => v.raterName === 'Cato')).toMatchObject({ winner: 'A', comments: [{ textName: 'Tekst 2', text: 'Warrig' }] });
+});
+
+it('bewaart de afspraak, toont die bij de resultaten en neemt die mee uit een back-up', async () => {
+  open('/discuss/1?pair=1-2');
+  await click(/^Tekst 2 is beter/);
+  const field = screen.getByLabelText(/Afspraak voor de volgende keer/);
+  fireEvent.change(field, { target: { value: ' Eerst de onderbouwing ' } });
+  fireEvent.blur(field);
+  await click('Bewaar eindoordeel');
+  await waitFor(() => expect(document.body.textContent).toContain('Afspraak voor de volgende keer: Eerst de onderbouwing'));
+  const backup = { assignment: await db.assignments.get(1), texts, judgements: await db.judgements.toArray() };
+  await db.assignments.update(1, { afspraak: undefined });
+  await importDataset(new File([JSON.stringify(backup)], 'x.json'));
+  expect((await db.assignments.get(1))!.afspraak).toBe('Eerst de onderbouwing');
 });
