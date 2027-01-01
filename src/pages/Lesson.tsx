@@ -1,6 +1,6 @@
 // Voorbereiding van het bord: de docent kiest een lespunt, een vraag en twee of drie teksten. Alles mag leeg blijven.
 import { useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import { ArrowLeft, Presentation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -9,36 +9,51 @@ import { Label } from "@/components/ui/label";
 import { HeaderNav } from "@/components/HeaderNav";
 import { hasBody, TextBody } from "@/components/compare/TextCard";
 import { useAssignmentData, type AssignmentData } from "@/hooks/use-assignment-data";
-import { forBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, shuffle } from "@/lib/board";
-import { coverStudents, knownNames } from "@/lib/known-names";
+import { EmptyBoard } from "@/pages/Board";
+import { boardNames, coverOnBoard, forBoard, leaveBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, shuffle } from "@/lib/board";
 import { byName } from "@/lib/utils";
+
+const defaultQuestion = (texts: number) => texts ? "Wat werkt hier, en waarom?" : "Waar zie je dit in je eigen tekst?";
 
 const Lesson = () => {
   const { assignmentId } = useParams();
+  const { pathname } = useLocation();
+  const [fromBoard, setFromBoard] = useState(() => { const b = readBoard(); return !!b?.open && b.from === pathname; });
+  return fromBoard ? (
+    <EmptyBoard
+      text="Zet eerst de beamer uit of op pauze: op de volgende pagina kunnen namen staan."
+      action="Terug naar je voorbereiding"
+      onLeave={() => { leaveBoard(); setFromBoard(false); }}
+    />
+  ) : <FromAssignment assignmentId={assignmentId} />;
+};
+
+function FromAssignment({ assignmentId }: { assignmentId?: string }) {
   const { data } = useAssignmentData(assignmentId, { skipEffective: true });
   return data ? <Prepare data={data} /> : (
     <div className="min-h-screen flex items-center justify-center">
       <p className="text-muted-foreground">Laden...</p>
     </div>
   );
-};
+}
 
 function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }) {
   const navigate = useNavigate();
   const from = useLocation().pathname;
-  const [earlier] = useState(() => { const b = readBoard(); return b?.from === from ? b : null; }); // terug van het bord
-  const names = useMemo(() => knownNames(texts, assignment.names), [texts, assignment.names]);
+  const returning = useNavigationType() === "POP"; // van het bord of na verversen; wie uit het klasbeeld komt, begint opnieuw
+  const [earlier] = useState(() => { const b = readBoard(); return returning && b?.from === from ? b : null; });
+  const names = useMemo(() => boardNames(texts, assignment.names), [texts, assignment.names]);
   const readable = useMemo(() => byName(texts.filter(hasBody)), [texts]);
 
-  const [point, setPoint] = useState(earlier?.point ?? (meta.lessonPointEdited ? meta.lessonPoint! : coverStudents(meta.lessonPoint ?? "", names)));
+  const [point, setPoint] = useState(earlier?.point ?? (meta.lessonPointEdited ? meta.lessonPoint! : coverOnBoard(meta.lessonPoint ?? "", names)));
   const [chosen, setChosen] = useState<number[]>(() => earlier?.textIds.filter((id) => readable.some((t) => t.id === id)) ?? []);
-  const [ownQuestion, setQuestion] = useState(earlier?.question);
-  const question = ownQuestion ?? (chosen.length ? "Wat werkt hier, en waarom?" : "Waar zie je dit in je eigen tekst?");
+  const [ownQuestion, setQuestion] = useState(earlier?.question === defaultQuestion(earlier?.textIds.length ?? 0) ? undefined : earlier?.question);
+  const question = ownQuestion ?? defaultQuestion(chosen.length);
 
   // Niet de volgorde van aanklikken: wie eerst de sterkste kiest, zou die anders als A op het bord zetten
   const toggle = (id: number) => setChosen(chosen.includes(id) ? chosen.filter((c) => c !== id) : shuffle([...chosen, id]));
   const nothing = !point.trim() && chosen.length === 0;
-  const named = coverStudents(point, names) !== point || coverStudents(question, names) !== question;
+  const named = coverOnBoard(point, names) !== point || coverOnBoard(question, names) !== question;
 
   return (
     <div className="min-h-screen">
@@ -65,7 +80,7 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
             size="lg"
             className="max-sm:w-full"
             disabled={nothing}
-            onClick={() => openBoard({ from, point: point.trim(), question: question.trim(), assignmentId: assignment.id, textIds: chosen }, navigate)}
+            onClick={() => openBoard({ from, point: coverOnBoard(point.trim(), names), question: coverOnBoard(question.trim(), names), assignmentId: assignment.id, textIds: chosen }, navigate)}
           >
             <Presentation className="w-5 h-5" />
             Toon op het bord
@@ -77,7 +92,7 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
             <div className="space-y-1.5">
               <Label htmlFor="bord-lespunt">Lespunt (mag leeg blijven)</Label>
               <Input id="bord-lespunt" value={point} onChange={(e) => setPoint(e.target.value)} maxLength={200} placeholder="Bijvoorbeeld: leg elk argument uit" />
-              {point && !meta.lessonPointEdited && point === coverStudents(meta.lessonPoint ?? "", names) && (
+              {point && !meta.lessonPointEdited && point === coverOnBoard(meta.lessonPoint ?? "", names) && (
                 <p className="text-sm text-muted-foreground">Dit is letterlijk een opmerking bij een tekst. Zeg het liever in je eigen woorden.</p>
               )}
             </div>
@@ -85,7 +100,7 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
               <Label htmlFor="bord-vraag">Vraag aan de klas</Label>
               <Input id="bord-vraag" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={200} />
             </div>
-            {named && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een leerling te staan. Pas dat aan voordat je het laat zien.</p>}
+            {named && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een leerling te staan. Op het bord komt daar [naam] of [tekst]. Pas de zin liever aan.</p>}
 
             {readable.length === 0 ? (
               <p className="text-muted-foreground">Deze teksten staan op papier. Op het bord zet je daarom alleen het lespunt en de vraag.</p>

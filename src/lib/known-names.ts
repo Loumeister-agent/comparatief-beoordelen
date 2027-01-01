@@ -41,22 +41,22 @@ export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'a
   return new Set([...own, ...(Array.isArray(shared) ? shared : [])]);
 }
 
-/** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. Met anyCase ook "kim", voor snel getypte opmerkingen. */
-export function coverNames(text: string, names: Set<string>, anyCase = false): string {
+/** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. Met anyCase ook "kim", voor snel getypte opmerkingen. words: namen die in deze klas ook een gewoon woord zijn. */
+export function coverNames(text: string, names: Set<string>, anyCase = false, words?: Set<string>): string {
   return text
     .replace(/[\p{L}\p{M}]+/gu, (word, at: number) => {
       const name = nameIn(fold(word), names);
       const capital = /^\p{Lu}/u.test(word);
       if (!name || !(anyCase || capital)) return word;
-      if (anyCase && ORDINARY.has(name) && (!capital || /(^|[.!?:\n"“‘'(-])\s*$/.test(text.slice(0, at)))) return word;
+      if (anyCase && (ORDINARY.has(name) || words?.has(name)) && (!capital || /(^|[.!?:\n"“‘'(-])\s*$/.test(text.slice(0, at)))) return word;
       return '[naam]';
     })
     .replace(/\[naam\](?:[ -]\[naam\])+/g, '[naam]');
 }
 
 /** Voor opmerkingen: dekt ook "tekst 4" af, want zo noemt de app een leerling. own is de naam van de tekst waar de opmerking bij hoort. */
-export const coverStudents = (text: string, names: Set<string>, own = '') =>
-  coverNames(text, names, true).replace(
+export const coverStudents = (text: string, names: Set<string>, own = '', words?: Set<string>) =>
+  coverNames(text, names, true, words).replace(
     /(\b(?:de|deze|die|een|elke|per|je|jouw|zijn|haar|hun|mijn) )?\b(tekst (?:\d+|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf))\b/gi,
     // "noem in je tekst drie argumenten" gaat over het aantal, "beter dan tekst drie" over een leerling
     (found, before = '', ref: string) => ref.toLowerCase() === own.toLowerCase() || (before && !/\d/.test(ref)) ? found : `${before}[tekst]`,

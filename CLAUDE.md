@@ -42,7 +42,7 @@ npm run preview      # preview production build
 | `/results/:assignmentId` | Results | Ranking, grades, export |
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
 | `/les/:assignmentId` | Lesson | The teacher prepares the board: lesson point, question, up to three texts |
-| `/bord`, `/bord/leeg` | Board | What the class sees; the empty board sits between it and every page with names |
+| `/bord` | Board | What the class sees |
 | `/readme` | ReadMe | In-app documentation |
 
 ### Core Library (src/lib/)
@@ -187,7 +187,7 @@ The link holds raters (id and name), times and choices, plus a 32-bit hash per t
 Everything meant for a student shows at most the grade and the comments: no label, rank, percentage or group, also not in other words. The owner decided this on 1 January 2027; only the owner can change it. The teacher keeps label and rank in the results and exports. Research behind it: `docs/onderzoek/rang-in-leerlingfeedback.md`.
 
 ### The board never shows who or how good
-`Board.tsx` gets a lesson point, a question and texts as A, B and C in random order: no name, title, grade, rank, label or group, also not in words like "goed" and "zwak", in the address or in a toast. `openBoard` puts `/bord/leeg` in the history before `/bord`, so closing and the browser's back button both land on an empty screen first. New things for the class go through this screen.
+`Board.tsx` gets a lesson point, a question and texts as A, B and C in random order: no name, title, grade, rank, label or group, also not in words like "goed" and "zwak", in the address or in a toast. Closing it and the browser's back button both lead to `Lesson`, which starts with an empty screen as long as `BoardChoice.open` is set; do not rely on an extra history entry, browsers may skip it. Names are covered more strictly than while comparing (`forBoard`: any case, no links). New things for the class go through this screen.
 
 ## Coding Guidelines
 

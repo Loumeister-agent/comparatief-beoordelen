@@ -3,12 +3,12 @@
 import 'fake-indexeddb/auto';
 import { createElement } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import Board from '@/pages/Board';
 import Lesson from '@/pages/Lesson';
 import { db } from '../db';
-import { shuffle } from '../board';
+import { boardNames, forBoard, shuffle } from '../board';
 
 const date = new Date(2025, 0, 1);
 
@@ -30,7 +30,7 @@ const open = (...paths: string[]) => {
   const router = createMemoryRouter([
     { path: '/les/:assignmentId', element: createElement(Lesson) },
     { path: '/bord', element: createElement(Board) },
-    { path: '/bord/leeg', element: createElement(Board, { key: 'leeg', blank: true }) },
+    { path: '/klasbeeld/:id', element: createElement('p', null, 'Klasbeeld') },
     { path: '/', element: createElement('p', null, 'Startscherm') },
   ], { initialEntries: paths });
   render(createElement(RouterProvider, { router }));
@@ -57,7 +57,7 @@ it('zet hooguit drie teksten zonder naam op het bord en komt via een leeg bord t
 
   await click('button', 'Sluit bord');
   await screen.findByText(/Zet eerst de beamer uit/);
-  expect(router.state.location.pathname).toBe('/bord/leeg');
+  expect(router.state.location.pathname).toBe('/les/1');
   expect(document.body.innerHTML).not.toMatch(/Noor|Sem|Verzonnen|argument/);
   await click('button', 'Terug naar je voorbereiding');
   expect((await screen.findAllByRole('checkbox', { checked: true }))).toHaveLength(3); // de keuze staat er nog
@@ -74,6 +74,37 @@ it('waarschuwt bij een naam in de woorden voor het bord', async () => {
   open('/les/1');
   fireEvent.change(await screen.findByLabelText(/^Lespunt/), { target: { value: 'Kijk hoe Noor begint' } });
   await screen.findByText(/hierin lijkt een leerling te staan/);
+  await click('button', 'Toon op het bord');
+  await screen.findByRole('heading', { name: 'Kijk hoe [naam] begint' });
+});
+
+it('dekt ook namen zonder hoofdletter af, en namen die in de klas ook een gewoon woord zijn', async () => {
+  const text = (id: number, content: string, contentHtml?: string) => db.texts.update(id, { content, contentHtml });
+  await text(1, 'Groetjes noor, noor@voorbeeld.nl', '<p>Groetjes noor, <a href="mailto:noor@voorbeeld.nl">mail</a></p><p><img alt="foto van Sem" src="data:,"></p>');
+  await text(2, 'Ik vind sem leuk. Groeten van Fenna');
+  await text(3, 'een fenna is een vergunning');
+  await text(4, 'Zo is een fenna. Fenna zijn duur. Geschreven door Fenna');
+  const names = boardNames(await db.texts.toArray());
+  const shown = (await db.texts.toArray()).map(t => forBoard(t, names));
+  expect(shown[0].contentHtml).not.toMatch(/noor|Sem|href/i);
+  expect(shown.map(t => t.content)).toEqual([
+    'Groetjes [naam], [naam]@voorbeeld.nl', 'Ik vind [naam] leuk. Groeten van [naam]',
+    'een fenna is een vergunning', 'Zo is een fenna. Fenna zijn duur. Geschreven door [naam]',
+  ]);
+});
+
+it('neemt na een eerder bord het nieuwe lespunt uit het klasbeeld over', async () => {
+  const router = open('/les/1');
+  await click('button', 'Toon op het bord');
+  await click('button', 'Sluit bord');
+  await click('button', 'Terug naar je voorbereiding');
+  await click('button', 'Terug naar klasbeeld');
+  await screen.findByText('Klasbeeld');
+  await db.assignmentMeta.update(1, { lessonPoint: 'Sluit sterk af' });
+  await act(() => router.navigate('/les/1'));
+  expect((await screen.findByLabelText<HTMLInputElement>(/^Lespunt/)).value).toBe('Sluit sterk af');
+  await click('checkbox', /^Noor/);
+  expect(screen.getByLabelText<HTMLInputElement>('Vraag aan de klas').value).toBe('Wat werkt hier, en waarom?');
 });
 
 it('toont zonder keuze een leeg bord, en na het verwijderen van de opdracht geen teksten', async () => {
