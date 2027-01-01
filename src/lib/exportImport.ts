@@ -206,6 +206,8 @@ export async function importDataset(file: File, into?: number): Promise<{
           if (existing) {
             // Gebruik bestaande opdracht
             assignmentId = existing.id!;
+            // Teruggezet uit een back-up van vóór het delen: met de sleutel passen links van collega's weer
+            if (!existing.linkKey && assignment.linkKey) await db.assignments.update(assignmentId, { linkKey: assignment.linkKey });
           } else {
             // Maak nieuwe opdracht aan (zonder id, laat Dexie auto-increment)
             const { id, ...assignmentData } = assignment;

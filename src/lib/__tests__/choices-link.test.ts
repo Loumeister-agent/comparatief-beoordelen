@@ -182,6 +182,13 @@ describe('oordelen als link', () => {
     await wipe();
     const { compareId } = await openDataset(new File([blob], 'x.json'));
     expect((await db.assignments.get(compareId!))!.linkKey).toBe(linkKey);
+    // De eigenaar zette een back-up van vóór het delen terug en opent daarna een bestand met de sleutel
+    await db.assignments.update(compareId!, { linkKey: undefined });
+    await importDataset(new File([blob], 'x.json'));
+    expect((await db.assignments.get(compareId!))!.linkKey).toBe(linkKey);
+    await db.assignments.update(compareId!, { linkKey: 'eigen' });
+    await importDataset(new File([blob], 'x.json'));
+    expect((await db.assignments.get(compareId!))!.linkKey).toBe('eigen');
     await db.assignments.update(compareId!, { linkKey: undefined }); // eerder ontvangen, van vóór de sleutel
     await openDataset(new File([blob], 'x.json'));
     expect((await db.assignments.get(compareId!))!.linkKey).toBe(linkKey);
