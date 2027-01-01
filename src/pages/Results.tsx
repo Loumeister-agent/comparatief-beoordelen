@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ChevronDown, ChevronUp, Database, Download, FileSpreadsheet, FileText, MessageSquare, Presentation } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, Database, Download, FileSpreadsheet, FileText, MessageSquare, Presentation, Scale } from "lucide-react";
 import { HeaderNav } from "@/components/HeaderNav";
 import { StudentDetailsDialog } from "@/components/StudentDetailsDialog";
 import { useResultsData } from "@/hooks/use-results-data";
@@ -21,6 +21,7 @@ import { GRADES_FROM, perTextOf } from "@/lib/per-text";
 import { comparisonsLeft } from "@/lib/reliability-status";
 import { GradeLine } from "@/components/results/GradeLine";
 import { clashKey } from "@/lib/shared-file";
+import { canSetLimit } from "@/lib/grade-limit";
 
 const Results = () => {
   const navigate = useNavigate();
@@ -140,6 +141,15 @@ const Results = () => {
 
         {groups ? <GroupsCard results={results} onSelectStudent={setSelectedStudent} /> : <>
         <GradeLine results={results} onSelectStudent={setSelectedStudent} />
+
+        {canSetLimit(results) && (
+          <div className="px-5 sm:px-8 no-print">
+            <Button variant="outline" onClick={() => navigate(`/grens/${assignment?.id}`)}>
+              <Scale className="w-4 h-4" />
+              Bekijk de grens voldoende/onvoldoende
+            </Button>
+          </div>
+        )}
 
         <AnchorInfoCard anchors={anchors} results={results} onClearAll={clearAllAnchors} />
 

@@ -121,3 +121,7 @@ export function fitAnchors(
 
   return { a, b };
 }
+
+/** Hoeveel cijfer één punt op de schaal is; daarmee wordt een standaardfout een afstand in cijfers */
+export const gradeSlope = (results: { textId?: number; theta: number }[], anchors: Anchor[], grading: { scale: number; sigma: number }) =>
+  Math.abs(fitAnchors(results.map((r) => ({ textId: r.textId!, theta: r.theta })), anchors, grading)?.b ?? grading.scale / grading.sigma);

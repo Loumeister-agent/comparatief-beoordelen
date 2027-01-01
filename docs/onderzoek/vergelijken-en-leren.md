@@ -21,6 +21,10 @@ Bronnenblad bij [`ROADMAP.md`](../../ROADMAP.md) en de plannen in `docs/plannen/
 | [Humphry en Heldsinger 2020](https://www.frontiersin.org/articles/10.3389/feduc.2020.00006/full) | Docenten die teksten naast 17 gekalibreerde voorbeelden legden, kwamen goed overeen (gemiddelde correlatie 0,84 en 0,86). Het ging om verhalen op de basisschool | IJkteksten zijn kansrijk; voor langere teksten in het voortgezet onderwijs is het open | Gelezen |
 | [Verhavert e.a. 2022](https://www.frontiersin.org/articles/10.3389/feduc.2021.785919/full) | Met een vaste set waren ongeveer 4 tot 9 vergelijkingen per nieuwe tekst nodig. Die set telde 140 teksten | Vijf ijkteksten uit één klas zijn een afspraak van de sectie, geen gevalideerde schaal | Gelezen |
 
+## Een grens bepalen
+
+[Novakovic en Suto](https://www.repository.cam.ac.uk/items/d5215a5e-85a3-44fd-9990-d1318f26c15b) (samenvatting) lieten Engelse examinatoren cijfergrenzen bepalen voor Biology en English. Paren vergelijken gaf bijna overal dezelfde grens als de gewone werkwijze; teksten op volgorde leggen niet. De hulp bij de grens in deze app, met één docent en twee teksten tegelijk, is niet onderzocht. De app beslist daarom niets zelf en toont de onzekerheid.
+
 ## Betrouwbaarheid
 
 - Slimme paarkeuze kan de betrouwbaarheid te hoog laten lijken: 0,97 tegenover 0,82 in één studie ([Vitello en Bramley 2017](https://www.cambridgeassessment.org.uk/Images/423984-the-effect-of-adaptivity-on-the-reliability-coefficient-in-comparative-judgement.pdf), samenvatting). Deze app kiest paren ook slim. Het split-half-getal is dus geen bewijs.

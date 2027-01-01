@@ -4,7 +4,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { db, Assignment, Judgement } from "@/lib/db";
+import { db, Assignment, Judgement, type Text } from "@/lib/db";
 import type { Anchor } from "@/lib/db";
 import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
@@ -54,6 +54,7 @@ export function useResultsData() {
   const { toast } = useToast();
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
+  const [texts, setTexts] = useState<Text[]>([]);
   const [results, setResults] = useState<ExportData[]>([]);
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState<boolean | null>(null);
@@ -84,6 +85,7 @@ export function useResultsData() {
       setAssignment(assign);
 
       const texts = await db.texts.where("assignmentId").equals(id).toArray();
+      setTexts(texts);
       const allJudgements = await db.judgements.where("assignmentId").equals(id).toArray();
       const judgements = getEffectiveJudgements(allJudgements);
 
@@ -269,9 +271,9 @@ export function useResultsData() {
     setAnchors(newAnchors);
     // De uitleg staat boven de tabel, bij een lange lijst dus buiten beeld
     if (findAnchorConflict(results.filter(hasResult), newAnchors)) {
-      toast({ title: "Vaste cijfers gaan tegen de rangorde in", description: "Boven de tabel lees je om welke teksten het gaat.", variant: "destructive" });
+      toast({ title: "Vaste cijfers gaan tegen de rangorde in", description: "Bij de resultaten lees je om welke teksten het gaat.", variant: "destructive" });
     } else if (findFlatAnchors(results.filter(hasResult), newAnchors)) {
-      toast({ title: "Iedereen krijgt hetzelfde geijkte cijfer", description: "Boven de tabel lees je hoe dat komt.", variant: "destructive" });
+      toast({ title: "Iedereen krijgt hetzelfde geijkte cijfer", description: "Bij de resultaten lees je hoe dat komt.", variant: "destructive" });
     }
     loadResults();
   }, [assignment, anchors, results, toast, loadResults]);
@@ -358,6 +360,7 @@ export function useResultsData() {
 
   return {
     assignment,
+    texts,
     results,
     loading,
     connected,
