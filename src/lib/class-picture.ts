@@ -1,12 +1,25 @@
 // Klasbeeld: alle opmerkingen per groep, zonder namen, zodat de docent er een lespunt uit kiest.
 import { hasResult, type ExportData } from "./export";
 import { GROUPS, placeInGroups } from "./groups";
-import { coverNames } from "./known-names";
+import { coverStudents, knownNames } from "./known-names";
 
 export interface ClassRemark {
   text: string;
   count: number; // bij zoveel teksten
 }
+
+/** Dezelfde opmerking, ook met een andere hoofdletter of een punt erachter */
+export const remarkKey = (text: string) => text.toLowerCase().replace(/[\s.!]+$/, "");
+
+/** Opmerkingen waarin een andere leerling lijkt te staan: die komen zo op het blad van de leerling */
+export const classmateRemarks = (results: ExportData[], feedback: Map<number, { text: string }[]>, names: Set<string>) =>
+  results.flatMap((r) => {
+    const own = knownNames([{ content: "", originalFilename: r.originalFilename ?? "", anonymizedName: r.anonymizedName }]);
+    const others = new Set([...names].filter((name) => !own.has(name)));
+    return [...new Set((feedback.get(r.textId!) ?? []).map((c) => c.text))]
+      .filter((text) => coverStudents(text, others, r.anonymizedName) !== text)
+      .map((text) => ({ student: r, text }));
+  });
 
 /** Per groep de opmerkingen. results staan van hoog naar laag, of op groep met place gevuld. */
 export function classPicture(results: ExportData[], feedback: Map<number, { text: string }[]>, names: Set<string>): ClassRemark[][] {
@@ -17,9 +30,8 @@ export function classPicture(results: ExportData[], feedback: Map<number, { text
     const group = groups[(r.place ?? computed[i]).group];
     const own = new Set<string>(); // twee keer hetzelfde bij één tekst telt één keer
     for (const { text } of feedback.get(r.textId!) ?? []) {
-      // De app noemt teksten "Tekst 3": ook dat wijst naar een leerling
-      const shown = coverNames(text, names, true).replace(/\btekst \d+\b/gi, "[tekst]");
-      const key = shown.toLowerCase().replace(/[\s.!]+$/, "");
+      const shown = coverStudents(text, names);
+      const key = remarkKey(shown);
       if (own.has(key)) continue;
       own.add(key);
       const same = group.get(key);
