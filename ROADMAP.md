@@ -57,6 +57,11 @@ Een nieuw idee krijgt een eigen bestand in `docs/plannen/` met dezelfde koppen e
 | **Leerlingen echt klassenwerk laten beoordelen** (PLAN-15) | Werk verspreidt zich over telefoons en klasgenoten herkennen elkaar | De klas als jury, met verzonnen teksten |
 | **Accounts, koppeling met de leeromgeving, herinneringen, landelijke normen** | Vragen een server | Delen per bestand of link |
 
+**Gestopt of niet gekozen door de eigenaar** (1 januari 2027). Niet opnieuw voorstellen zonder nieuwe aanleiding:
+
+- **Het vorige lespunt terug bij een nieuwe opdracht, en op het bord eerst kijken en dan pas het lespunt:** gebouwd in PR 88 en dezelfde dag teruggedraaid. De klas als jury en het lesbord blijven zoals ze zijn.
+- **Een korte ronde zonder uitslag** en **een automatische back-up naar een eigen map.**
+
 **Uitgesteld, zonder besluit van de eigenaar.** Geen plan, omdat er geen vraag naar bleek:
 
 - **Geluid en video beoordelen** (rest van PLAN-18): grote bestanden passen slecht in de opslag van de browser. Foto's en pdf werken al.
