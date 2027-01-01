@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { TextCard } from '@/components/compare/TextCard';
-import { coverNames, coverNamesInHtml, knownNames } from '../known-names';
+import { coverNames, coverNamesInHtml, knownNames, mentions } from '../known-names';
 
 afterEach(cleanup);
 
@@ -49,6 +49,8 @@ it('vindt namen die aan elkaar staan en in een accountnaam, maar geen gewone woo
     expect(coverNames(plain, names, anyCase)).toBe(plain);
   }
   expect(coverNames('insta: noorvink', names, true)).toBe('insta: [naam]');
+  // Zo gaan beide namen mee naar een collega, en geen andere
+  expect([...names].filter(n => mentions('Groeten, Noorvink', n, names))).toEqual(['noor', 'vink']);
 });
 
 it('laat op het blad de namen terugzien zonder de tekst te wijzigen', () => {

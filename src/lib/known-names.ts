@@ -98,10 +98,18 @@ export const coverStudents = (text: string, names: Set<string>, own = '', words?
     (found, before = '', ref: string) => ref.toLowerCase() === own.toLowerCase() || (before && !/\d/.test(ref)) ? found : `${before}[tekst]`,
   );
 
+/** Staat deze naam in de tekst? Ook in "noorvink", dat alleen met de andere namen erbij te herkennen is. */
+export function mentions(text: string, name: string, names: Set<string>, anyCase = false): boolean {
+  const cover = (known: Set<string>) => coverNames(text, known, anyCase);
+  if (cover(new Set([name])) !== text) return true;
+  return fold(text).includes(name) && cover(names) !== cover(new Set([...names].filter((n) => n !== name)));
+}
+
 /** Namen die na het verwijderen van een leerling niet meer bekend zijn, maar nog wel in een opmerking of tekst staan */
 export function namesLeftBehind(before: Text[], after: Text[], shared: string[] | undefined, remaining: (string | undefined)[]): string[] {
   const known = knownNames(after, shared);
-  return [...knownNames(before, shared)].filter(n => !known.has(n) && remaining.some(t => t && coverNames(t, new Set([n]), true) !== t));
+  const all = knownNames(before, shared);
+  return [...all].filter(n => !known.has(n) && remaining.some(t => t && mentions(t, n, all, true)));
 }
 
 // Wat in TextBody een nieuwe regel, cel of plaatje geeft. Al het andere is opmaak midden in een zin.
