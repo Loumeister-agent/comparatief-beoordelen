@@ -102,7 +102,7 @@ export function TextCard({ text, chosen, names, className, children }: TextCardP
       {/* Blijft in beeld, ook als je de tekst al tot het eind las */}
       {chosen && (
         <div className="sticky top-0 sm:top-44 z-[5] h-0 pointer-events-none">
-          <Krul draw className="absolute right-10 sm:right-14 top-0.5 h-12 lg:h-14" />
+          <Krul draw className="absolute right-10 sm:right-14 top-0.5 h-12" />
         </div>
       )}
       <div className="flex items-center justify-between gap-2 min-h-14 lg:pt-4 max-sm:sticky max-sm:top-0 max-sm:bg-card">
