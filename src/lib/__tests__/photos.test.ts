@@ -118,7 +118,7 @@ describe('foto\'s bewaren en delen', () => {
     expect(await Promise.all(pages!.map(bytes))).toEqual([[7]]);
   });
 
-  it('laat een bestaande database op dezelfde versie en ongewijzigd', async () => {
+  it('laat een bestaande database ongewijzigd en zet er alleen de voorbeeldmap bij', async () => {
     await db.delete();
     const live = new Dexie('AssessmentDB'); // zoals hij nu bij docenten staat
     live.version(9).stores({
@@ -130,7 +130,8 @@ describe('foto\'s bewaren en delen', () => {
     await live.table('texts').add(row);
     live.close();
     await db.open();
-    expect(db.verno).toBe(9);
+    expect(db.verno).toBe(10);
+    expect(await db.examples.count()).toBe(0);
     expect(await db.texts.get(1)).toEqual(row);
   });
 });

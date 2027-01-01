@@ -8,6 +8,7 @@ import Results from "./pages/Results";
 import Discuss from "./pages/Discuss";
 import ClassPicture from "./pages/ClassPicture";
 import Lesson from "./pages/Lesson";
+import Examples from "./pages/Examples";
 import Board from "./pages/Board";
 import ReadMe from "./pages/ReadMe";
 import NotFound from "./pages/NotFound";
@@ -27,6 +28,8 @@ const App = () => (
         <Route path="/results/:assignmentId" element={<Results />} />
         <Route path="/discuss/:assignmentId" element={<Discuss />} />
         <Route path="/klasbeeld/:assignmentId" element={<ClassPicture />} />
+        <Route path="/voorbeelden" element={<Examples />} />
+        <Route path="/les" element={<Lesson />} />
         <Route path="/les/:assignmentId" element={<Lesson />} />
         <Route path="/bord" element={<Board />} />
         <Route path="/bord/leeg" element={<Board key="leeg" blank />} />

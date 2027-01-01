@@ -81,7 +81,7 @@ it('toont zonder keuze een leeg bord, en na het verwijderen van de opdracht geen
   await click('button', 'Terug naar het startscherm');
   await screen.findByText('Startscherm');
   cleanup();
-  sessionStorage.setItem('bord', JSON.stringify({ from: '/les/9', question: 'Wat werkt hier?', assignmentId: 9, textIds: [1] }));
+  sessionStorage.setItem('bord', JSON.stringify({ from: '/les/9', question: 'Wat werkt hier?', assignmentId: 9, texts: ['tekst:1'] }));
   open('/bord');
   await screen.findByText('Wat werkt hier?');
   await waitFor(() => expect(screen.queryByRole('region')).toBeNull());

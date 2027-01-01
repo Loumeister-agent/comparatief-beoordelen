@@ -1,42 +1,74 @@
 // Voorbereiding van het bord: de docent kiest een lespunt, een vraag en twee of drie teksten. Alles mag leeg blijven.
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Presentation } from "lucide-react";
+import { ArrowLeft, BookmarkPlus, Presentation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ExampleDialog } from "@/components/ExampleDialog";
 import { HeaderNav } from "@/components/HeaderNav";
 import { hasBody, TextBody } from "@/components/compare/TextCard";
 import { useAssignmentData, type AssignmentData } from "@/hooks/use-assignment-data";
-import { forBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, shuffle } from "@/lib/board";
+import { useToast } from "@/hooks/use-toast";
+import { forBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, refTo, shuffle, type BoardText } from "@/lib/board";
+import type { Example } from "@/lib/db";
+import { getExamples } from "@/lib/examples";
 import { coverStudents, knownNames } from "@/lib/known-names";
 import { byName } from "@/lib/utils";
 
+const Loading = () => (
+  <div className="min-h-screen flex items-center justify-center">
+    <p className="text-muted-foreground">Laden...</p>
+  </div>
+);
+
+/** /les/:assignmentId vanuit het klasbeeld, /les vanuit de voorbeeldmap */
 const Lesson = () => {
   const { assignmentId } = useParams();
-  const { data } = useAssignmentData(assignmentId, { skipEffective: true });
-  return data ? <Prepare data={data} /> : (
-    <div className="min-h-screen flex items-center justify-center">
-      <p className="text-muted-foreground">Laden...</p>
-    </div>
-  );
+  return assignmentId ? <FromAssignment key={assignmentId} id={assignmentId} /> : <Prepare />;
 };
 
-function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }) {
+function FromAssignment({ id }: { id: string }) {
+  const { data } = useAssignmentData(id, { skipEffective: true });
+  return data ? <Prepare data={data} /> : <Loading />;
+}
+
+function Prepare({ data }: { data?: AssignmentData }) {
+  const { toast } = useToast();
+  const [examples, setExamples] = useState<Example[]>();
+  const load = useCallback(() => getExamples().then(setExamples, (error) => {
+    console.error("Examples error:", error);
+    toast({ title: "Je voorbeeldmap is niet te lezen", variant: "destructive" });
+    setExamples([]);
+  }), [toast]);
+  useEffect(() => { void load(); }, [load]);
+  return examples ? <Form data={data} examples={examples} onSaved={load} /> : <Loading />;
+}
+
+interface Item { ref: string; name: string; text: BoardText; student?: BoardText }
+
+function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Example[]; onSaved: () => void }) {
+  const { assignment, meta } = data ?? {};
   const navigate = useNavigate();
   const from = useLocation().pathname;
   const [earlier] = useState(() => { const b = readBoard(); return b?.from === from ? b : null; }); // terug van het bord
-  const names = useMemo(() => knownNames(texts, assignment.names), [texts, assignment.names]);
-  const readable = useMemo(() => byName(texts.filter(hasBody)), [texts]);
+  const names = useMemo(() => knownNames(data?.texts ?? [], data?.assignment.names), [data]);
+  const own = useMemo<Item[]>(() => byName((data?.texts ?? []).filter(hasBody))
+    .map((t) => ({ ref: refTo.text(t.id!), name: t.anonymizedName, text: forBoard(t, names), student: t })), [data, names]);
+  const saved = useMemo<Item[]>(() => examples.map((e) => ({ ref: refTo.example(e.key), name: e.why || "Zonder uitleg", text: e })), [examples]);
+  const items = [...own, ...saved];
+  const [saving, setSaving] = useState<BoardText>();
 
-  const [point, setPoint] = useState(earlier?.point ?? (meta.lessonPointEdited ? meta.lessonPoint! : coverStudents(meta.lessonPoint ?? "", names)));
-  const [chosen, setChosen] = useState<number[]>(() => earlier?.textIds.filter((id) => readable.some((t) => t.id === id)) ?? []);
+  const chosenRemark = coverStudents(meta?.lessonPoint ?? "", names);
+  const [point, setPoint] = useState(earlier?.point ?? (meta?.lessonPointEdited ? meta.lessonPoint! : chosenRemark));
+  const [chosen, setChosen] = useState<string[]>(() => earlier?.texts.filter((ref) => items.some((t) => t.ref === ref)) ?? []);
   const [ownQuestion, setQuestion] = useState(earlier?.question);
   const question = ownQuestion ?? (chosen.length ? "Wat werkt hier, en waarom?" : "Waar zie je dit in je eigen tekst?");
 
   // Niet de volgorde van aanklikken: wie eerst de sterkste kiest, zou die anders als A op het bord zetten
-  const toggle = (id: number) => setChosen(chosen.includes(id) ? chosen.filter((c) => c !== id) : shuffle([...chosen, id]));
+  const toggle = (ref: string) => setChosen(chosen.includes(ref) ? chosen.filter((c) => c !== ref) : shuffle([...chosen, ref]));
+  const back = assignment ? "Terug naar klasbeeld" : "Terug naar je voorbeeldmap";
   const nothing = !point.trim() && chosen.length === 0;
   const named = coverStudents(point, names) !== point || coverStudents(question, names) !== question;
 
@@ -44,11 +76,11 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
     <div className="min-h-screen">
       <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
-          <Button variant="ghost" size="icon" onClick={() => navigate(`/klasbeeld/${assignment.id}`)} aria-label="Terug naar klasbeeld" title="Terug naar klasbeeld">
+          <Button variant="ghost" size="icon" onClick={() => navigate(assignment ? `/klasbeeld/${assignment.id}` : "/voorbeelden")} aria-label={back} title={back}>
             <ArrowLeft className="w-4 h-4" />
           </Button>
           <div className="min-w-0">
-            <h1 className="text-lg font-extrabold leading-tight line-clamp-2 [overflow-wrap:anywhere]">{assignment.title}</h1>
+            <h1 className="text-lg font-extrabold leading-tight line-clamp-2 [overflow-wrap:anywhere]">{assignment?.title ?? "Voorbeeldmap"}</h1>
             <p className="text-sm text-muted-foreground">Laat zien in de klas</p>
           </div>
         </div>
@@ -65,7 +97,7 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
             size="lg"
             className="max-sm:w-full"
             disabled={nothing}
-            onClick={() => openBoard({ from, point: point.trim(), question: question.trim(), assignmentId: assignment.id, textIds: chosen }, navigate)}
+            onClick={() => openBoard({ from, point: point.trim(), question: question.trim(), assignmentId: assignment?.id, texts: chosen }, navigate)}
           >
             <Presentation className="w-5 h-5" />
             Toon op het bord
@@ -77,7 +109,7 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
             <div className="space-y-1.5">
               <Label htmlFor="bord-lespunt">Lespunt (mag leeg blijven)</Label>
               <Input id="bord-lespunt" value={point} onChange={(e) => setPoint(e.target.value)} maxLength={200} placeholder="Bijvoorbeeld: leg elk argument uit" />
-              {point && !meta.lessonPointEdited && point === coverStudents(meta.lessonPoint ?? "", names) && (
+              {point && !meta?.lessonPointEdited && point === chosenRemark && (
                 <p className="text-sm text-muted-foreground">Dit is letterlijk een opmerking bij een tekst. Zeg het liever in je eigen woorden.</p>
               )}
             </div>
@@ -87,27 +119,35 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
             </div>
             {named && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een leerling te staan. Pas dat aan voordat je het laat zien.</p>}
 
-            {readable.length === 0 ? (
-              <p className="text-muted-foreground">Deze teksten staan op papier. Op het bord zet je daarom alleen het lespunt en de vraag.</p>
-            ) : (
+            {data && own.length === 0 && (
+              <p className="text-muted-foreground">De teksten van deze opdracht staan op papier, dus die kun je hier niet kiezen.</p>
+            )}
+            {items.length > 0 && (
               <fieldset className="min-w-0 space-y-2">
                 <legend className="font-semibold">Teksten om samen te lezen: geen, of hooguit drie</legend>
-                <ul className="max-h-80 overflow-y-auto rounded-lg border bg-card divide-y">
-                  {readable.map((t) => {
-                    const on = chosen.includes(t.id!);
-                    return (
-                      <li key={t.id}>
-                        <label className="flex min-h-11 cursor-pointer items-start gap-3 px-3 py-2.5 hover:bg-muted/50 has-[:disabled]:cursor-default has-[:disabled]:opacity-60">
-                          <Checkbox checked={on} disabled={!on && chosen.length >= MAX_ON_BOARD} onCheckedChange={() => toggle(t.id!)} className="mt-1" />
-                          <span className="min-w-0">
-                            <span className="font-medium [overflow-wrap:anywhere]">{t.anonymizedName}</span>
-                            <span className="block truncate text-sm text-muted-foreground">{t.pages?.length ? "Handgeschreven" : t.content}</span>
-                          </span>
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div className="max-h-80 overflow-y-auto rounded-lg border bg-card">
+                  {[{ title: "Uit je voorbeeldmap", list: saved }, { title: "Uit deze opdracht", list: own }].map(({ title, list }) => list.length > 0 && (
+                    <div key={title}>
+                      {own.length > 0 && saved.length > 0 && <p className="bg-muted px-3 py-1 text-sm font-semibold">{title}</p>}
+                      <ul className="divide-y">
+                        {list.map(({ ref, name, text }) => {
+                          const on = chosen.includes(ref);
+                          return (
+                            <li key={ref}>
+                              <label className="flex min-h-11 cursor-pointer items-start gap-3 px-3 py-2.5 hover:bg-muted/50 has-[:disabled]:cursor-default has-[:disabled]:opacity-60">
+                                <Checkbox checked={on} disabled={!on && chosen.length >= MAX_ON_BOARD} onCheckedChange={() => toggle(ref)} className="mt-1" />
+                                <span className="min-w-0">
+                                  <span className="font-medium [overflow-wrap:anywhere]">{name}</span>
+                                  <span className="block truncate text-sm text-muted-foreground">{text.pages?.length ? "Handgeschreven" : text.content}</span>
+                                </span>
+                              </label>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               </fieldset>
             )}
           </div>
@@ -118,13 +158,16 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
                 <strong>Lees ze eerst na.</strong> Namen die de app kent, zijn afgedekt; andere namen en namen op een foto niet.
                 Klasgenoten kunnen werk ook herkennen aan het onderwerp, de stijl of het handschrift. Kies liever werk uit een andere klas, of vraag het de leerling eerst.
               </p>
-              {chosen.map((id, i) => {
-                const text = readable.find((t) => t.id === id)!;
+              {chosen.map((ref, i) => {
+                const item = items.find((t) => t.ref === ref)!;
                 return (
-                  <article key={id} className="rounded-lg border bg-card p-4 sm:px-6">
-                    <h3 className="mb-2 [overflow-wrap:anywhere]"><strong className="text-xl">{LETTERS[i]}</strong> <span className="text-sm text-muted-foreground">({text.anonymizedName}, niet op het bord)</span></h3>
+                  <article key={ref} className="rounded-lg border bg-card p-4 sm:px-6">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3">
+                      <h3 className="min-w-0 [overflow-wrap:anywhere]"><strong className="text-xl">{LETTERS[i]}</strong> <span className="text-sm text-muted-foreground">({item.name}, niet op het bord)</span></h3>
+                      {item.student && <Button variant="ghost" size="sm" className="-mr-3" onClick={() => setSaving(item.student)}><BookmarkPlus />Bewaar als voorbeeld</Button>}
+                    </div>
                     <div className="max-h-72 overflow-y-auto more-below" tabIndex={0} aria-label={`Tekst ${LETTERS[i]}`} role="region">
-                      <TextBody text={{ ...forBoard(text, names), anonymizedName: `Tekst ${LETTERS[i]}` }} />
+                      <TextBody text={{ ...item.text, anonymizedName: `Tekst ${LETTERS[i]}` }} />
                     </div>
                   </article>
                 );
@@ -133,6 +176,15 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
           )}
         </div>
       </main>
+      {saving && (
+        <ExampleDialog
+          text={saving}
+          names={names}
+          invented={assignment?.practice}
+          onClose={() => setSaving(undefined)}
+          onSaved={() => { setSaving(undefined); onSaved(); }}
+        />
+      )}
     </div>
   );
 }

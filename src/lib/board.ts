@@ -10,11 +10,13 @@ export interface BoardChoice {
   point?: string;
   question?: string;
   assignmentId?: number;
-  textIds: number[]; // in de volgorde op het bord
+  texts: string[]; // in de volgorde op het bord: refTo.text of refTo.example
 }
 
 export const MAX_ON_BOARD = 3;
 export const LETTERS = ["A", "B", "C"];
+
+export const refTo = { text: (id: number) => `tekst:${id}`, example: (key: string) => `voorbeeld:${key}` };
 
 const KEY = "bord";
 
@@ -40,11 +42,16 @@ export const forBoard = ({ content, contentHtml, pages }: BoardText, names: Set<
   pages,
 });
 
-export async function loadBoardTexts({ assignmentId, textIds }: BoardChoice): Promise<BoardText[]> {
-  if (!assignmentId || textIds.length === 0) return [];
-  const texts = await db.texts.where("assignmentId").equals(assignmentId).toArray();
-  const names = knownNames(texts, (await db.assignments.get(assignmentId))?.names);
-  return textIds.flatMap((id) => texts.filter((t) => t.id === id)).map((t) => forBoard(t, names));
+export async function loadBoardTexts({ assignmentId, texts: refs }: BoardChoice): Promise<BoardText[]> {
+  const found = new Map<string, BoardText>();
+  if (assignmentId) {
+    const texts = await db.texts.where("assignmentId").equals(assignmentId).toArray();
+    const names = knownNames(texts, (await db.assignments.get(assignmentId))?.names);
+    for (const t of texts) if (refs.includes(refTo.text(t.id!))) found.set(refTo.text(t.id!), forBoard(t, names));
+  }
+  // Bij het bewaren zijn de namen al afgedekt
+  for (const { key, content, contentHtml, pages } of await db.examples.toArray()) found.set(refTo.example(key), { content, contentHtml, pages });
+  return refs.flatMap((ref) => found.get(ref) ?? []);
 }
 
 /** Willekeurig, zodat de volgorde niets over de uitslag zegt */
