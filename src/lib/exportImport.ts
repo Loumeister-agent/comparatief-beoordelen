@@ -134,10 +134,12 @@ function sameClass(own: Text[], file: DatasetExport['texts']) {
 export const judgementKey = (a: number, b: number, j: Pick<Judgement, 'raterId' | 'createdAt'>) =>
   `${pairKey(a, b)}|${j.raterId ?? ''}|${new Date(j.createdAt ?? 0).getTime()}`;
 
+const CHANGED_MEANWHILE = 'De opdracht is intussen gewijzigd of verwijderd. Open de link opnieuw.';
+
 /**
  * Importeer beoordelingsdata uit een JSON-bestand
  * Retourneert stats over toegevoegde data
- * into: alleen in deze opdracht samenvoegen (oordelen uit een link), nooit een nieuwe maken
+ * into: alleen in deze opdracht samenvoegen (oordelen uit een link), nooit een opdracht of tekst toevoegen
  */
 export async function importDataset(file: File, into?: number): Promise<{
   newTexts: number;
@@ -193,7 +195,7 @@ export async function importDataset(file: File, into?: number): Promise<{
             }
           }
 
-          if (into && !existing) throw new Error('De opdracht is intussen gewijzigd of verwijderd. Open de link opnieuw.');
+          if (into && !existing) throw new Error(CHANGED_MEANWHILE);
 
           let assignmentId: number;
 
@@ -246,6 +248,7 @@ export async function importDataset(file: File, into?: number): Promise<{
               if (!known.originalFilename && text.originalFilename) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
               continue;
             }
+            if (into) throw new Error(CHANGED_MEANWHILE);
             // Voeg nieuwe tekst toe
             if (photos && photos.length < pages!.length) photosMissing++;
             const newId = await db.texts.add({

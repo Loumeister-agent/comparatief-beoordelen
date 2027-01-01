@@ -32,10 +32,11 @@ export function ReceiveChoicesDialog({ code, onClose, onAdd }: ReceiveChoicesDia
   if (!found) return null;
 
   const targets = typeof found === "object" ? found.targets : [];
-  const fresh = targets.filter((t) => t.fresh > 0);
+  const fresh = targets.filter((t) => t.fresh.length > 0);
   const [first] = fresh;
-  const known = first ? first.judgements.length - first.fresh : 0;
-  const underOwnName = first?.judgements.some((j) => j.raterId === raterIdFor(currentName(first.assignment.id)));
+  const already = targets.find((t) => t.fresh.length === 0 && t.missing === 0);
+  const known = first ? first.judgements.length - first.fresh.length : 0;
+  const underOwnName = first?.fresh.some((j) => j.raterId === raterIdFor(currentName(first.assignment.id)));
 
   const [title, text] =
     found === "broken" ? ["Deze link klopt niet", "Er is waarschijnlijk een stuk weggevallen. Kopieer de hele link uit het bericht en open hem opnieuw. Lukt dat niet, vraag je collega dan om het bestand."]
@@ -44,8 +45,8 @@ export function ReceiveChoicesDialog({ code, onClose, onAdd }: ReceiveChoicesDia
     : targets.length === 0 ? ["Deze opdracht staat hier niet", `De oordelen van ${found.from} horen bij teksten die niet in deze browser staan.`]
     : !first ? ["Deze oordelen staan er al", `De oordelen van ${found.from} zijn al toegevoegd aan "${targets[0].assignment.title}". Er verandert niets.`]
     : [`Oordelen van ${found.from}`, fresh.length === 1
-        ? `${count(first.fresh)} toevoegen aan "${first.assignment.title}"?`
-        : `${count(first.fresh)} toevoegen? Deze teksten staan in meer opdrachten. Kies er een.`];
+        ? `${count(first.fresh.length)} toevoegen aan "${first.assignment.title}"?`
+        : `Deze teksten staan in meer opdrachten. Aan welke wil je de oordelen toevoegen?`];
 
   const add = async (target: ChoicesTarget) => {
     setAdding(true);
@@ -69,8 +70,9 @@ export function ReceiveChoicesDialog({ code, onClose, onAdd }: ReceiveChoicesDia
         )}
         {first && (
           <div className="space-y-2">
-            {known > 0 && <p>Nog {count(known)} uit deze link {known === 1 ? "staat" : "staan"} er al.</p>}
-            {first.missing > 0 && <p>{count(first.missing)} {first.missing === 1 ? "gaat" : "gaan"} over een tekst die hier niet meer staat. {first.missing === 1 ? "Dat blijft" : "Die blijven"} weg.</p>}
+            {already && <p>Ze staan al in "{already.assignment.title}".</p>}
+            {fresh.length === 1 && known > 0 && <p>Nog {count(known)} uit deze link {known === 1 ? "staat" : "staan"} er al.</p>}
+            {fresh.length === 1 && first.missing > 0 && <p>{count(first.missing)} {first.missing === 1 ? "hoort" : "horen"} bij een tekst die hier niet meer staat of is veranderd. {first.missing === 1 ? "Dat blijft" : "Die blijven"} weg.</p>}
             {underOwnName
               ? <p className="font-medium">Let op: deze oordelen staan onder jouw naam. Van twee oordelen over hetzelfde paar telt dan alleen het nieuwste. Dat klopt alleen als je ze zelf gaf, bijvoorbeeld op een ander apparaat.</p>
               : <p className="text-muted-foreground">Je eigen oordelen blijven staan.</p>}
@@ -80,7 +82,7 @@ export function ReceiveChoicesDialog({ code, onClose, onAdd }: ReceiveChoicesDia
           <Button variant={first ? "outline" : "default"} disabled={adding} onClick={onClose}>{first ? "Niet nu" : "Sluiten"}</Button>
           {fresh.map((target) => (
             <Button key={target.assignment.id} disabled={adding} onClick={() => void add(target)} className="h-auto min-h-10 whitespace-normal [overflow-wrap:anywhere]">
-              {fresh.length === 1 ? "Voeg toe" : target.assignment.title}
+              {fresh.length === 1 ? "Voeg toe" : `${target.assignment.title} (${count(target.fresh.length)})`}
             </Button>
           ))}
         </DialogFooter>

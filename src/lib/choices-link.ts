@@ -1,5 +1,5 @@
 // Oordelen terugsturen als link: alleen wie welke tekst koos en wanneer, achter de # zodat de webserver het niet krijgt.
-// De teksten zelf staan al bij de ontvanger; elke tekst gaat mee als kort kenmerk waar de inhoud niet uit terug te halen is.
+// De teksten zelf staan al bij de ontvanger; elke tekst gaat mee als kort kenmerk, zonder inhoud of naam.
 import { db, type Assignment, type Judgement, type Text } from "@/lib/db";
 import { judgementKey } from "@/lib/exportImport";
 import { pairKey } from "@/lib/utils";
@@ -14,8 +14,18 @@ async function digest(value: string) {
   return [...bytes.slice(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** Gelijk bij afzender en ontvanger. De naam telt alleen mee als er geen getypte tekst is (papier, foto's). */
-const markOf = (t: Text) => digest(JSON.stringify([new Date(t.createdAt).getTime(), t.content || [t.anonymizedName]]));
+/**
+ * Gelijk bij afzender en ontvanger: het uploadmoment met de getypte tekst. Papier en foto's hebben geen tekst; daar telt de
+ * plek op naam binnen hetzelfde uploadmoment. De naam zelf doet niet mee, want die is met een klassenlijst te raden.
+ * De grootte van de groep wel: is er een weg, dan schuift niets stil op, maar past het kenmerk niet meer.
+ */
+const marksOf = (texts: Text[]) => {
+  const time = (t: Text) => new Date(t.createdAt).getTime();
+  return Promise.all(texts.map((t) => {
+    const group = t.content ? [] : texts.filter((x) => !x.content && time(x) === time(t)).map((x) => x.anonymizedName).sort();
+    return digest(JSON.stringify([time(t), t.content || [group.indexOf(t.anonymizedName), group.length]]));
+  }));
+};
 
 const toBase64 = (value: string) =>
   btoa(String.fromCharCode(...new TextEncoder().encode(value))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -26,14 +36,14 @@ const fromBase64 = (value: string) =>
 const widthFor = (texts: number, raters: number) => (texts * texts * raters * WINNERS.length - 1).toString(36).length;
 
 /** null: dit past niet in een link, dan blijft het bestand over */
-export async function makeChoicesLink(assignmentId: number): Promise<string | null> {
+export async function makeChoicesLink(assignmentId: number): Promise<{ link: string; names: string[] } | null> {
   const texts = await db.texts.where("assignmentId").equals(assignmentId).toArray();
   const judgements = (await db.judgements.where("assignmentId").equals(assignmentId).toArray())
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   // Een eindoordeel vervangt keuzes van anderen; dat gaat niet via een link
   if (judgements.length === 0 || judgements.some((j) => j.isFinal)) return null;
 
-  const marks = await Promise.all(texts.map(markOf));
+  const marks = await marksOf(texts);
   if (new Set(marks).size < marks.length) return null; // twee teksten niet uit elkaar te houden
 
   const raterOf = (j: Judgement) => JSON.stringify([j.raterId ?? "", j.raterName ?? ""]);
@@ -54,7 +64,8 @@ export async function makeChoicesLink(assignmentId: number): Promise<string | nu
   const code = `1.${await digest(body)}.${body}`;
   const link = `${location.origin}${import.meta.env.BASE_URL}${PREFIX}${code}`;
   // Wat de ontvanger zou weigeren, geven we niet mee
-  return link.length <= MAX_LENGTH && typeof await readChoices(code) === "object" ? link : null;
+  return link.length <= MAX_LENGTH && typeof await readChoices(code) === "object"
+    ? { link, names: [...new Set(judgements.map((j) => j.raterName!))] } : null;
 }
 
 export const codeFrom = (hash: string) => hash.startsWith(PREFIX) ? hash.slice(PREFIX.length) : null;
@@ -97,17 +108,17 @@ export interface ChoicesTarget {
   texts: Text[];
   judgements: Judgement[];
   /** Oordelen die er nog niet staan */
-  fresh: number;
-  /** Oordelen over een tekst die hier ontbreekt */
+  fresh: Judgement[];
+  /** Aantal oordelen over een tekst die hier ontbreekt */
   missing: number;
 }
 
-/** De opdracht met deze teksten; meer dan een als dezelfde teksten er vaker staan */
+/** De opdrachten met deze teksten, de best passende eerst; meer dan een als dezelfde teksten er vaker staan */
 export async function findTargets(choices: Choice[]): Promise<ChoicesTarget[]> {
   const targets: ChoicesTarget[] = [];
   for (const assignment of await db.assignments.toArray()) {
     const texts = await db.texts.where("assignmentId").equals(assignment.id!).toArray();
-    const marks = await Promise.all(texts.map(markOf));
+    const marks = await marksOf(texts);
     const idOf = (mark: string) => marks.indexOf(mark) === marks.lastIndexOf(mark) ? texts[marks.indexOf(mark)]?.id : undefined;
     const judgements = choices.flatMap(({ a, b, ...choice }): Judgement[] => {
       const [textAId, textBId] = [idOf(a), idOf(b)];
@@ -118,12 +129,11 @@ export async function findTargets(choices: Choice[]): Promise<ChoicesTarget[]> {
     const known = new Set((await db.judgements.where("assignmentId").equals(assignment.id!).toArray()).map((j) => judgementKey(j.textAId, j.textBId, j)));
     targets.push({
       assignment, texts, judgements,
-      fresh: judgements.filter((j) => !known.has(judgementKey(j.textAId, j.textBId, j))).length,
+      fresh: judgements.filter((j) => !known.has(judgementKey(j.textAId, j.textBId, j))),
       missing: choices.length - judgements.length,
     });
   }
-  const most = Math.max(1, ...targets.map((t) => t.judgements.length));
-  return targets.filter((t) => t.judgements.length === most);
+  return targets.filter((t) => t.judgements.length > 0).sort((a, b) => b.judgements.length - a.judgements.length);
 }
 
 /** Als bestand, zodat een link op precies dezelfde manier wordt samengevoegd als een teruggestuurd bestand */

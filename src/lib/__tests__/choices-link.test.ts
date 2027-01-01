@@ -34,10 +34,10 @@ async function setup(offset: number, votes: Vote[], rater = 'Robin', { n = 4, ti
 }
 const VOTES: Vote[] = [[1, 2, 'A'], [3, 2, 'B'], [4, 1, 'EQUAL']];
 const wipe = () => Promise.all(db.tables.map(t => t.clear()));
-const codeOf = (link: string | null) => codeFrom(new URL(link!).hash)!;
+const codeOf = (link: string) => codeFrom(new URL(link).hash)!;
 /** De link van een collega, daarna een lege database voor de ontvanger */
 async function linkFrom(...args: Parameters<typeof setup>) {
-  const code = codeOf(await makeChoicesLink(await setup(...args)));
+  const code = codeOf((await makeChoicesLink(await setup(...args)))!.link);
   await wipe();
   return code;
 }
@@ -74,7 +74,7 @@ describe('oordelen als link', () => {
     await setup(100, [], 'Sam');
     await open(code);
     const once = await db.judgements.toArray();
-    expect((await targetsOf(code))[0].fresh).toBe(0);
+    expect((await targetsOf(code))[0].fresh).toEqual([]);
     expect(await open(code)).toMatchObject({ newJudgements: 0 });
     expect(await db.judgements.toArray()).toEqual(once);
     // Dezelfde docent die iets herzag: geen waarschuwing over twee docenten met dezelfde naam
@@ -85,7 +85,7 @@ describe('oordelen als link', () => {
   it('telt link en bestand samen één keer, en haalt opmerkingen alsnog uit het bestand', async () => {
     const withComment: Vote[] = [[1, 2, 'A', { commentB: 'sterk slot' }], VOTES[1], VOTES[2]];
     const id = await setup(500, withComment);
-    const code = codeOf(await makeChoicesLink(id));
+    const code = codeOf((await makeChoicesLink(id))!.link);
     const file = new File([JSON.stringify({ assignment: await db.assignments.get(id), texts: await db.texts.toArray(), judgements: await db.judgements.toArray() })], 'x.json');
     await wipe();
     await setup(100, [], 'Sam');
@@ -120,7 +120,7 @@ describe('oordelen als link', () => {
     await setup(100, [], 'Sam', { n: 6 });
     await db.texts.delete(104);
     const [target] = await targetsOf(code);
-    expect(target).toMatchObject({ fresh: 2, missing: 1 });
+    expect([target.fresh.length, target.missing]).toEqual([2, 1]);
     expect(await open(code)).toMatchObject({ newJudgements: 2, newTexts: 0 });
     expect(await db.texts.count()).toBe(5);
   });
@@ -144,10 +144,44 @@ describe('oordelen als link', () => {
     expect(await open(code)).toMatchObject({ newJudgements: 3 });
   });
 
+  it('koppelt papier met hetzelfde uploadmoment nooit aan een ander, ook na verwijderen en terugzetten', async () => {
+    const sameMoment = () => db.texts.toCollection().modify(t => { t.createdAt = day(0); });
+    const id = await setup(500, VOTES, 'Robin', { paper: true });
+    await sameMoment();
+    const made = (await makeChoicesLink(id))!;
+    expect(made.names).toEqual(['Robin']);
+    await wipe();
+    await setup(100, [], 'Sam', { paper: true });
+    await sameMoment();
+    const second = (await db.texts.get(102))!;
+    await db.texts.delete(102);
+    expect(await targetsOf(codeOf(made.link))).toEqual([]); // opschuiven zou Fenna 2 de oordelen van Fenna 1 geven
+    await db.texts.add({ ...second, id: 110 }); // teruggezet uit een back-up, nu achteraan
+    await open(codeOf(made.link));
+    expect((await db.judgements.toArray()).map(j => [j.textAId, j.textBId])).toEqual([[101, 110], [103, 110], [104, 101]]);
+  });
+
+  it('noemt ook een opdracht waaruit een tekst weg is, naast een volledige kopie', async () => {
+    const code = await linkFrom(500, VOTES);
+    await setup(100, [], 'Sam');
+    await db.texts.delete(104);
+    await setup(200, [], 'Sam');
+    expect((await targetsOf(code)).map(t => [t.assignment.id, t.fresh.length, t.missing])).toEqual([[200, 3, 0], [100, 2, 1]]);
+  });
+
+  it('zet geen verwijderde tekst terug als de opdracht intussen veranderde', async () => {
+    const code = await linkFrom(500, VOTES);
+    await setup(100, [], 'Sam');
+    const [target] = await targetsOf(code);
+    await db.texts.delete(102);
+    await expect(openDataset(choicesFile(target), 100)).rejects.toThrow('gewijzigd of verwijderd');
+    expect([await db.texts.count(), await db.judgements.count()]).toEqual([3, 0]);
+  });
+
   it('past voor een half deel van 28 teksten, en geeft anders geen link', async () => {
     const pairs = Array.from({ length: 27 }, (_, i) => i + 1).flatMap(gap => Array.from({ length: 28 - gap }, (_, i): Vote => [i + 1, i + 1 + gap, 'A']));
     const half = await setup(500, pairs.slice(0, 98), 'Robin', { n: 28 });
-    expect((await makeChoicesLink(half))!.length).toBeLessThan(1500);
+    expect((await makeChoicesLink(half))!.link.length).toBeLessThan(1500);
     expect(await makeChoicesLink(await setup(1000, pairs.slice(0, 300), 'Robin', { n: 28 }))).toBeNull();
     expect(await makeChoicesLink(await setup(2000, [[1, 2, 'A', { isFinal: true }]]))).toBeNull();
     expect(await makeChoicesLink(await setup(3000, []))).toBeNull();

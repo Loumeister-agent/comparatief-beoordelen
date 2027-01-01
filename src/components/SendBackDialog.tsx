@@ -18,19 +18,19 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
   const { toast } = useToast();
   const input = useRef<HTMLInputElement>(null);
   // Vooraf klaar: Safari kopieert alleen meteen na de klik
-  const [ready, setReady] = useState<{ link: string | null; comments: number } | null>(null);
+  const [ready, setReady] = useState<{ id: number; link: string | null; names: string[]; comments: number } | null>(null);
 
   useEffect(() => {
+    if (assignmentId === null) return; // bij het sluiten blijft de inhoud staan tot het venster weg is
     setReady(null);
-    if (assignmentId === null) return;
     let current = true;
     void (async () => {
       const comments = await db.judgements.where("assignmentId").equals(assignmentId).filter((j) => !!(j.comment || j.commentA || j.commentB)).count();
-      const link = await makeChoicesLink(assignmentId);
-      if (current) setReady({ link, comments });
+      const made = await makeChoicesLink(assignmentId);
+      if (current) setReady({ id: assignmentId, link: made?.link ?? null, names: made?.names ?? [], comments });
     })().catch((error) => {
       console.error("Choices link error:", error);
-      if (current) setReady({ link: null, comments: 0 });
+      if (current) setReady({ id: assignmentId, link: null, names: [], comments: 0 });
     });
     return () => { current = false; };
   }, [assignmentId]);
@@ -49,7 +49,7 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
   const withComments = !!ready?.comments;
   const fileFirst = withComments || !ready?.link;
   const fileButton = (
-    <Button variant={fileFirst ? "default" : "outline"} onClick={() => { onFile(assignmentId!); onClose(); }}>
+    <Button variant={fileFirst ? "default" : "outline"} onClick={() => { onFile(ready!.id); onClose(); }}>
       <Download className="w-4 h-4" />
       Maak bestand
     </Button>
@@ -83,7 +83,7 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
             </div>
             <div className="space-y-2">
               <Input ref={input} readOnly value={ready.link} aria-label="Link met je oordelen" onFocus={(e) => e.target.select()} className="text-sm" />
-              <p className="text-sm text-muted-foreground">In de link staan je keuzes en de naam die je hier invulde. Geen leerlingteksten en geen namen van leerlingen.</p>
+              <p className="text-sm text-muted-foreground">In de link staan alleen de keuzes en de naam van {ready.names.join(" en ")}. Geen leerlingteksten en geen namen van leerlingen.</p>
             </div>
             {!withComments && <p className="text-sm text-muted-foreground">Werkt de link niet? Stuur dan het bestand. Daar staan ook de teksten in.</p>}
           </>
