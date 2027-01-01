@@ -18,5 +18,7 @@ export default defineConfig(() => ({
   test: {
     environment: 'node',
     include: ['src/**/__tests__/**/*.test.ts'],
+    // Node 25+ zet een eigen localStorage voor die van jsdom. Kan weg zodra Vitest dit zelf oplost (vitest#10873).
+    execArgv: ['--no-experimental-webstorage'],
   },
 }));
