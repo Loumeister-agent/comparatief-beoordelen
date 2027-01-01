@@ -8,7 +8,7 @@ export type BoardText = Pick<Text, "content" | "contentHtml" | "pages">;
 /** Blijft in dit tabblad staan, zodat verversen het bord niet wist. Bevat verwijzingen, geen teksten. */
 export interface BoardChoice {
   from: string; // de pagina waar de docent het bord klaarzette
-  point?: string;
+  point?: string; // met teksten erbij pas in beeld na "Toon lespunt"
   question?: string;
   more?: string[]; // vragen die daarna komen
   assignmentId?: number;

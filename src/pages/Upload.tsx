@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, ChevronDown, ChevronRight, Upload as UploadIcon, X } from 'lucide-react';
 import { db, type Text } from '@/lib/db';
+import { boardNames, coverOnBoard } from '@/lib/board';
 import { keepGrades } from '@/lib/keep-grades';
 import { keepReceived } from '@/lib/received';
 import { parseDocument, generateAnonymizedName, parseNames, textNumber, type ParseResult } from '@/lib/document-parser';
@@ -36,7 +37,7 @@ const Upload = () => {
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState('');
   const [leerdoel, setLeerdoel] = useState('');
-  const [last, setLast] = useState<{ title: string; afspraak: string }>(); // de laatste afspraak uit een eerdere opdracht
+  const [last, setLast] = useState<{ title: string; points: { kind: string; text: string }[] }>(); // afspraak en lespunt uit de vorige ronde
   const [items, setItems] = useState<File[][]>([]); // per leerling een of meer bestanden
   const [namesText, setNamesText] = useState('');
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -67,9 +68,16 @@ const Upload = () => {
 
   useEffect(() => {
     if (addingTo) return;
-    // shortcut: "laatste" is de nieuwste opdracht met een afspraak; een tijdstip op de afspraak zelf pas als dat misgaat
-    void db.assignments.orderBy('createdAt').reverse().filter(a => !!a.afspraak && !a.practice).first()
-      .then(a => setLast(a && { title: a.title, afspraak: a.afspraak! }));
+    void (async () => {
+      const points = new Map((await db.assignmentMeta.toArray()).map(m => [m.assignmentId, m.lessonPoint]));
+      // shortcut: "vorige" is de nieuwste opdracht met een afspraak of lespunt; een tijdstip daarop pas als dat misgaat
+      const a = await db.assignments.orderBy('createdAt').reverse().filter(a => !a.practice && !!(a.afspraak || points.get(a.id!))).first();
+      if (!a) return;
+      // Het leerdoel gaat mee naar een collega, dus geen namen uit de vorige klas
+      const names = boardNames(await db.texts.where('assignmentId').equals(a.id!).toArray(), a.names);
+      setLast({ title: a.title, points: [{ kind: 'Afspraak', text: a.afspraak }, { kind: 'Lespunt', text: points.get(a.id!) }]
+        .flatMap(({ kind, text }) => text ? [{ kind, text: coverOnBoard(text, names) }] : []) });
+    })().catch(error => console.error('Last lesson point error:', error)); // zonder kun je gewoon verder
   }, [addingTo]);
 
   const files = items.flat();
@@ -431,13 +439,16 @@ const Upload = () => {
             {!addingTo && textCount >= 2 && <PerTextChoice texts={textCount} value={perText} onChange={setChosenPerText} />}
 
             {!addingTo && last && <div className="rounded-lg border p-3 text-sm space-y-2">
-              <p className="[overflow-wrap:anywhere]">
-                <span className="font-medium">Afspraak bij {last.title}:</span> {last.afspraak}
-              </p>
-              {/* Een leerdoel dat je zelf typte, blijft staan */}
-              {!leerdoel.trim()
-                ? <Button type="button" variant="outline" size="sm" onClick={() => { setLeerdoel(last.afspraak); setDetailsOpen(true); }}>Neem over als leerdoel</Button>
-                : <p className="text-muted-foreground" role="status">{leerdoel.includes(last.afspraak) ? 'Overgenomen als leerdoel. Je kunt het nog aanpassen.' : 'Je hebt al een leerdoel. Dat blijft staan.'}</p>}
+              {last.points.map(({ kind, text }) => (
+                <div key={kind} className="space-y-2">
+                  <p id={`vorige-${kind}`} className="[overflow-wrap:anywhere]">
+                    <span className="font-medium">{kind} bij {last.title}:</span> {text}
+                  </p>
+                  {/* Een leerdoel dat je zelf typte, blijft staan */}
+                  {!leerdoel.trim() && <Button type="button" variant="outline" size="sm" aria-describedby={`vorige-${kind}`} onClick={() => { setLeerdoel(text); setDetailsOpen(true); }}>Neem over als leerdoel</Button>}
+                </div>
+              ))}
+              {leerdoel.trim() && <p className="text-muted-foreground" role="status">{last.points.some(p => leerdoel.includes(p.text)) ? 'Overgenomen als leerdoel. Je kunt het nog aanpassen.' : 'Je hebt al een leerdoel. Dat blijft staan.'}</p>}
             </div>}
 
             {!addingTo && <div>

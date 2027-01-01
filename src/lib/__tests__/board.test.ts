@@ -49,8 +49,13 @@ it('zet hooguit drie teksten zonder naam op het bord en komt via een leeg bord t
   await click('button', 'Toon op het bord');
 
   await screen.findByRole('region', { name: 'Tekst C' });
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Leg elk argument uit');
-  expect(screen.getByText('Wat werkt hier, en waarom?')).toBeTruthy();
+  // Eerst zoekt de klas zelf; het lespunt staat ook nog niet verborgen op de pagina
+  expect(screen.getByText(/^Wat hebben A, B en C gemeen\?/)).toBeTruthy();
+  expect(document.body.innerHTML).not.toContain('Leg elk argument uit');
+  await click('button', 'Toon lespunt');
+  expect(screen.getByRole('status').textContent).toBe('Leg elk argument uit');
+  await click('button', 'Verberg lespunt');
+  expect(screen.queryByText('Leg elk argument uit')).toBeNull();
   for (const i of [1, 2, 4]) expect(document.body.textContent).toContain(`Verzonnen begin ${i}. Groeten van [naam].`);
   expect(document.body.innerHTML).not.toMatch(NAMES);
   expect(sessionStorage.getItem('bord')).not.toMatch(NAMES);
@@ -71,6 +76,22 @@ it('toont ook alleen het lespunt', async () => {
   await click('button', 'Toon op het bord');
   await screen.findByText('Waar zie je dit in je eigen tekst?');
   expect(screen.queryByRole('region', { name: /^Tekst/ })).toBeNull();
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Leg elk argument uit');
+  expect(screen.queryByRole('button', { name: 'Toon lespunt' })).toBeNull();
+});
+
+it('houdt je eigen vraag en bewaart een lespunt in eigen woorden bij de opdracht', async () => {
+  open('/les/1');
+  fireEvent.change(await screen.findByLabelText(/^Lespunt/), { target: { value: 'Sluit sterk af' } });
+  for (const name of [/^Noor/, /^Sem/]) await click('checkbox', name);
+  fireEvent.change(screen.getByLabelText('Vraag aan de klas'), { target: { value: 'Welk slot blijft hangen?' } });
+  await click('button', 'Toon op het bord');
+  await screen.findByText('Welk slot blijft hangen?');
+  await waitFor(async () => expect(await db.assignmentMeta.get(1)).toMatchObject({ lessonPoint: 'Sluit sterk af', lessonPointEdited: true }));
+  await click('button', 'Sluit bord');
+  await click('button', 'Terug naar je voorbereiding');
+  expect((await screen.findByLabelText<HTMLInputElement>('Vraag aan de klas')).value).toBe('Welk slot blijft hangen?');
+  expect(screen.getByLabelText<HTMLInputElement>(/^Lespunt/).value).toBe('Sluit sterk af');
 });
 
 it('waarschuwt bij een naam in de woorden voor het bord', async () => {

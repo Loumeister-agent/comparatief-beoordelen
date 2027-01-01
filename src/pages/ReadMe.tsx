@@ -149,7 +149,7 @@ const ReadMe = () => {
               <h4 className="font-semibold mb-2">Instellingen</h4>
               <ul className="list-disc list-inside space-y-1 text-muted-foreground">
                 <li><strong>Titel</strong> — geef de opdracht een herkenbare naam (bijv. "Betoog 3V").</li>
-                <li><strong>Leerdoel</strong> (optioneel, uitklapbaar) — staat tijdens het vergelijken boven de teksten. Sprak je bij een eerdere opdracht iets af voor de volgende keer, dan zie je dat hier terug met de knop <strong>"Neem over als leerdoel"</strong>.</li>
+                <li><strong>Leerdoel</strong> (optioneel, uitklapbaar) — staat tijdens het vergelijken boven de teksten. Koos je bij je vorige opdracht een lespunt of sprak je iets af met een collega, dan zie je dat hier terug met de knop <strong>"Neem over als leerdoel"</strong>.</li>
                 <li><strong>Genre</strong> (optioneel, uitklapbaar) — bijv. "Betoog", "Verhaal", "Verslag". Puur voor je eigen overzicht.</li>
               </ul>
             </div>
@@ -293,7 +293,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Laat zien in de klas</h4>
               <p className="text-muted-foreground">
-                In het klasbeeld klik je op <strong>Laat zien in de klas</strong>. Je zet dan je lespunt, een vraag en twee of drie teksten op het bord, of alleen het lespunt. De teksten heten A, B en C, in willekeurige volgorde. Namen, cijfers, groepen en plaatsen komen er niet op. Lees de teksten eerst na: namen die de app niet kent en namen op een foto zijn niet afgedekt, en klasgenoten kunnen werk herkennen. Zet de beamer pas aan als het bord in beeld is: in de voorbereiding staan namen. <strong>Sluit bord</strong> brengt je eerst naar een leeg scherm, zodat je de beamer kunt uitzetten.
+                In het klasbeeld klik je op <strong>Laat zien in de klas</strong>. Je zet dan je lespunt, een vraag en twee of drie teksten op het bord, of alleen het lespunt. Kies je teksten, dan kijkt de klas eerst zelf wat ze gemeen hebben. Je lespunt verschijnt pas als je op <strong>Toon lespunt</strong> klikt. Je mag ook een eigen vraag stellen. De teksten heten A, B en C, in willekeurige volgorde. Namen, cijfers, groepen en plaatsen komen er niet op. Lees de teksten eerst na: namen die de app niet kent en namen op een foto zijn niet afgedekt, en klasgenoten kunnen werk herkennen. Zet de beamer pas aan als het bord in beeld is: in de voorbereiding staan namen. <strong>Sluit bord</strong> brengt je eerst naar een leeg scherm, zodat je de beamer kunt uitzetten.
               </p>
             </div>
 
