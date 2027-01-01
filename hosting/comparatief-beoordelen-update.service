@@ -3,6 +3,8 @@ Description=Vergelijkend beoordelen: bijwerken naar origin/main
 
 [Service]
 Type=oneshot
+# npm en node staan hier vaak in ~/.local/bin
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=%h/.local/share/comparatief-beoordelen/checkout/hosting/update
 Nice=10
 IOSchedulingClass=idle
