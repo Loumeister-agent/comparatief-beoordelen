@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FilePlus, Trash2, UserPlus } from 'lucide-react';
 import { ADDED_BY_HAND } from '@/lib/constants';
+import { textNumber } from '@/lib/document-parser';
 import { fileNameOf } from '@/lib/utils';
 import { db, Text } from '@/lib/db';
 import { keepGrades } from '@/lib/keep-grades';
@@ -102,6 +103,9 @@ export function ManageStudentsDialog({
         .equals(student.id!)
         .delete();
 
+      const { lastNumber = 0 } = (await db.assignments.get(student.assignmentId)) ?? {};
+      await db.assignments.update(student.assignmentId, { lastNumber: Math.max(lastNumber, textNumber(student.anonymizedName)) });
+
       // Verwijder de tekst zelf
       await db.texts.delete(student.id!);
 
@@ -128,7 +132,7 @@ export function ManageStudentsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Leerlingbeheer - {assignmentTitle}</DialogTitle>
           <DialogDescription>De uitslag vergelijkt de leerlingen met elkaar. Voeg je iemand toe of verwijder je iemand, dan kan die van de anderen ook verschuiven.</DialogDescription>
@@ -175,7 +179,7 @@ export function ManageStudentsDialog({
           {/* Lijst van leerlingen */}
           <div className="space-y-2">
             <Label>Huidige leerlingen ({students.length})</Label>
-            <ScrollArea className="h-[300px] border rounded-lg p-4">
+            <ScrollArea className="h-[min(300px,25vh)] border rounded-lg p-4">
               {students.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">
                   Nog geen leerlingen

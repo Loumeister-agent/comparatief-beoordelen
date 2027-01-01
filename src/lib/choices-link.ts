@@ -2,6 +2,7 @@
 // De teksten zelf staan al bij de ontvanger; elke tekst gaat mee als kort kenmerk, zonder inhoud of naam.
 import { db, type Assignment, type Judgement, type Text } from "@/lib/db";
 import { judgementKey } from "@/lib/exportImport";
+import { getReceived } from "@/lib/received";
 import { pairKey } from "@/lib/utils";
 
 const PREFIX = "#keuzes=";
@@ -31,8 +32,11 @@ const widthFor = (texts: number, raters: number) => (texts * texts * raters * WI
 
 /** null: dit past niet in een link, dan blijft het bestand over. 'no-key': na opnieuw delen kan het wel */
 export async function makeChoicesLink(assignmentId: number): Promise<{ link: string; names: string[] } | "no-key" | null> {
-  const texts = await db.texts.where("assignmentId").equals(assignmentId).toArray();
+  const received = (await getReceived(assignmentId))?.texts;
+  const sent = (id: number) => !received || received.includes(id);
+  const texts = (await db.texts.where("assignmentId").equals(assignmentId).toArray()).filter((t) => sent(t.id!));
   const judgements = (await db.judgements.where("assignmentId").equals(assignmentId).toArray())
+    .filter((j) => sent(j.textAId) && sent(j.textBId))
     .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   // Een eindoordeel vervangt keuzes van anderen; dat gaat niet via een link
   if (judgements.length === 0 || judgements.some((j) => j.isFinal)) return null;

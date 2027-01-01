@@ -6,8 +6,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
+import { SendBackDialog } from '@/components/SendBackDialog';
 import Upload from '@/pages/Upload';
 import { db } from '../db';
+import { getReceived } from '../received';
 
 const date = new Date(2026, 0, 5);
 const setup = async (content: (i: number) => string) => {
@@ -28,7 +30,7 @@ beforeAll(() => {
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
 });
 beforeEach(() => Promise.all(db.tables.map(t => t.clear())));
-afterEach(cleanup);
+afterEach(() => { cleanup(); localStorage.clear(); });
 
 it('voegt een bestand toe na de laatste tekst en laat de rest staan', async () => {
   await setup(i => `Verzonnen tekst nummer ${i}`);
@@ -67,4 +69,25 @@ it('biedt bij leerlingbeheer een bestand aan, maar niet als alles op papier is',
   show();
   await screen.findByText('Huidige leerlingen (3)');
   expect(screen.queryByRole('button', { name: 'Kies Word, foto of pdf' })).toBeNull();
+});
+
+it('geeft het nummer van een verwijderde tekst niet opnieuw uit, en stuurt een eigen tekst niet terug naar de collega', async () => {
+  await setup(i => `Verzonnen tekst nummer ${i}`);
+  localStorage.setItem('terugsturen-1', 'ja');
+  window.confirm = () => true;
+  render(createElement(ManageStudentsDialog, { assignmentId: 1, assignmentTitle: 'Verzonnen', open: true, onOpenChange() {}, onUpdate() {}, onAddFiles() {} }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Tekst 4 verwijderen' }));
+  await waitFor(async () => expect(await db.texts.count()).toBe(2));
+  cleanup();
+  upload();
+  await screen.findByText('Teksten toevoegen aan Verzonnen');
+  choose('Fenna Verzonnen.txt', 'Ik vind de kantine te duur');
+  await screen.findByText('Tekst 5');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Voeg toe' })).toHaveProperty('disabled', false));
+  fireEvent.click(screen.getByRole('button', { name: 'Voeg toe' }));
+  await screen.findByText('startscherm');
+  cleanup();
+  render(createElement(SendBackDialog, { assignmentId: 1, onClose() {}, onFile() {} }));
+  await screen.findByText(/Tekst 5 kwam niet van de collega die de opdracht deelde\. Die tekst en de oordelen erover gaan niet mee/);
+  expect((await getReceived(1))!.texts).toEqual([1, 2]);
 });

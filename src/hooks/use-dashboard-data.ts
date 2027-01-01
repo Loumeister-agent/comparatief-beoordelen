@@ -12,7 +12,7 @@ import { perTextOf, ratersPlanned } from "@/lib/per-text";
 import { getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { currentName, raterIdFor } from "@/lib/rater-id";
 import { countUniqueRaters } from "@/lib/rater-analysis";
-import { clashKey, isReceived, openDataset, SEND_BACK_TOAST, SHARE_TOAST, withReceivedCheck } from "@/lib/shared-file";
+import { clashKey, isReceived, openDataset, SEND_BACK_TOAST, SHARE_TOAST, beforeImport } from "@/lib/shared-file";
 import { isStorageFull, STORAGE_FULL_TOAST } from "@/lib/photos";
 import { useToast } from "@/hooks/use-toast";
 
@@ -207,10 +207,10 @@ export function useDashboardData() {
       const fileName = file.name.toLowerCase();
 
       if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
-        const result = await withReceivedCheck(() => importResultsFromXLSX(file));
+        const result = await beforeImport(() => importResultsFromXLSX(file));
         toast({ title: 'Excel-bestand geopend', description: `${result.assignmentTitle}: ${result.newTexts} teksten toegevoegd` });
       } else if (fileName.endsWith('.csv')) {
-        const result = await withReceivedCheck(() => importCSV(file));
+        const result = await beforeImport(() => importCSV(file));
         toast({ title: 'Bestand geopend', description: importSummary(result) });
       } else if (fileName.endsWith('.json')) {
         const { result, compareId } = await openDataset(file, into);

@@ -52,6 +52,9 @@ export function generateAnonymizedName(index: number): string {
   return `Tekst ${index + 1}`;
 }
 
+/** 3 voor "Tekst 3", 0 voor een naam */
+export const textNumber = (name: string) => Number(/^Tekst (\d+)$/.exec(name)?.[1] ?? 0);
+
 /** Eén naam per regel, zodat voor- en achternaam bij elkaar blijven. */
 export function parseNames(input: string): string[] {
   return input.split('\n').map(n => n.trim().replace(/\s+/g, ' ')).filter(Boolean);

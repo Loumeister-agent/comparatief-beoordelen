@@ -67,7 +67,7 @@ export function ReceiveChoicesDialog({ code, onClose, onAdd }: ReceiveChoicesDia
             <li>Maakte je de opdracht in een andere browser of op een ander apparaat? Open de link daar.</li>
             <li>Heb je een back-up van de opdracht? Open die eerst en daarna de link.</li>
             <li>Heb je de opdracht opnieuw gemaakt? Dan zijn het voor de app andere teksten, ook met dezelfde titel en bestanden.</li>
-            <li>Lukt het niet? Vraag je collega om het bestand. Dat opent dan als een aparte opdracht.</li>
+            <li>Lukt het niet? Vraag je collega om het bestand. Dat opent dan meestal als een aparte opdracht.</li>
           </ul>
         )}
         {first && (

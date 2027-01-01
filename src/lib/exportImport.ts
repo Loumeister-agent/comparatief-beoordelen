@@ -6,6 +6,7 @@ import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
 import { ADDED_BY_HAND } from './constants';
 import { coverNames, knownNames } from './known-names';
+import { getReceived, ownBrowserId } from './received';
 import { fromDataUrl, toDataUrl } from './photos';
 
 export interface DatasetExport {
@@ -14,6 +15,7 @@ export interface DatasetExport {
   judgements: Judgement[];
   assignmentMeta?: AssignmentMeta; // cijferinstellingen en vaste cijfers; ontbreekt in oudere bestanden
   sharedBy?: string; // alleen in een deelbestand: de naam van de afzender
+  sharedFrom?: string; // en een kenmerk van diens browser (received.ts)
 }
 
 /** True als het bestand een andere cijferberekening heeft dan de opdracht die er al staat. */
@@ -32,15 +34,19 @@ const textsForFile = async (assignmentId: number): Promise<DatasetExport['texts'
 /**
  * Exporteer beoordelingsdata voor een specifieke opdracht als JSON.
  * Een back-up bevat de instellingen; "Stuur terug" niet (settings: false), want de collega stuurt alleen oordelen.
+ * "Stuur terug" laat ook teksten weg die niet van de afzender kwamen. Geeft terug of alles in het bestand staat.
  */
-export async function exportDataset(assignmentId: number, { settings = true } = {}): Promise<void> {
+export async function exportDataset(assignmentId: number, { settings = true } = {}): Promise<boolean> {
   const assignment = await db.assignments.get(assignmentId);
   if (!assignment) {
     throw new Error('Opdracht niet gevonden');
   }
 
-  const texts = await textsForFile(assignmentId);
-  const judgements = await db.judgements.where('assignmentId').equals(assignmentId).toArray();
+  const allTexts = await textsForFile(assignmentId);
+  const received = settings ? undefined : (await getReceived(assignmentId))?.texts;
+  const texts = received ? allTexts.filter(t => received.includes(t.id!)) : allTexts;
+  const judgements = (await db.judgements.where('assignmentId').equals(assignmentId).toArray())
+    .filter(j => !received || (received.includes(j.textAId) && received.includes(j.textBId)));
 
   const data: DatasetExport = {
     assignment,
@@ -60,6 +66,7 @@ export async function exportDataset(assignmentId: number, { settings = true } = 
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+  return texts.length === allTexts.length;
 }
 
 /**
@@ -91,6 +98,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
   };
   const name = currentName(assignmentId);
   if (name && slug(name) !== 'docent') data.sharedBy = name;
+  data.sharedFrom = ownBrowserId();
 
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
@@ -152,6 +160,8 @@ export async function importDataset(file: File, into?: number): Promise<{
   newComments: number;
   assignmentTitle: string;
   assignmentId: number;
+  /** De teksten uit het bestand, met hun id hier. */
+  textIds: number[];
   isNew: boolean;
   /** Nieuw aangemaakt terwijl er al een opdracht met deze titel stond, met andere teksten. */
   sameTitle: boolean;
@@ -382,6 +392,7 @@ export async function importDataset(file: File, into?: number): Promise<{
             newComments,
             assignmentTitle: assignment.title,
             assignmentId,
+            textIds: [...textIdMap.values()],
             isNew: !existing,
             sameTitle: !existing && sameTitled.length > 0,
             isConnected: connected,

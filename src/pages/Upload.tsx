@@ -9,7 +9,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, ChevronDown, ChevronRight, Upload as UploadIcon, X } from 'lucide-react';
 import { db, type Text } from '@/lib/db';
 import { keepGrades } from '@/lib/keep-grades';
-import { parseDocument, generateAnonymizedName, parseNames, type ParseResult } from '@/lib/document-parser';
+import { keepReceived } from '@/lib/received';
+import { parseDocument, generateAnonymizedName, parseNames, textNumber, type ParseResult } from '@/lib/document-parser';
 import { checkTexts, isBlocking, type PreflightIssue } from '@/lib/preflight';
 import { boxesFor, coverPhoto, isStorageFull, rotateBox, rotatePhoto, STORAGE_FULL_TOAST, type Covers } from '@/lib/photos';
 import { PageImage } from '@/components/compare/PhotoPages';
@@ -28,8 +29,9 @@ const Upload = () => {
   // Met een opdracht in het adres: teksten toevoegen aan die opdracht, genummerd na de laatste
   const addingTo = Number(useParams().assignmentId) || undefined;
   const [existing, setExisting] = useState<Text[]>([]);
+  const [lastNumber, setLastNumber] = useState(0);
   const numberOf = (index: number) =>
-    generateAnonymizedName(index + Math.max(0, ...existing.map(t => Number(/^Tekst (\d+)$/.exec(t.anonymizedName)?.[1] ?? 0))));
+    generateAnonymizedName(index + Math.max(lastNumber, ...existing.map(t => textNumber(t.anonymizedName))));
   const [mode, setMode] = useState<'upload' | 'names'>('upload');
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState('');
@@ -57,6 +59,7 @@ const Upload = () => {
       const assignment = await db.assignments.get(addingTo);
       if (!assignment) return navigate('/');
       setExisting(await db.texts.where('assignmentId').equals(addingTo).toArray());
+      setLastNumber(assignment.lastNumber ?? 0);
       setTitle(assignment.title);
     })();
   }, [addingTo, navigate]);
@@ -208,6 +211,7 @@ const Upload = () => {
 
       if (addingTo) {
         await keepGrades(addingTo);
+        await keepReceived(addingTo);
         await db.transaction('rw', db.texts, async () => {
           for (const text of texts) await db.texts.add({ ...text, assignmentId: addingTo, createdAt: new Date() });
         });
