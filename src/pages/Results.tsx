@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ChevronDown, ChevronUp, Database, Download, FileSpreadsheet, FileText, MessageSquare } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, Database, Download, FileSpreadsheet, FileText, MessageSquare, Presentation } from "lucide-react";
 import { HeaderNav } from "@/components/HeaderNav";
 import { StudentDetailsDialog } from "@/components/StudentDetailsDialog";
 import { useResultsData } from "@/hooks/use-results-data";
@@ -163,6 +163,10 @@ const Results = () => {
           <Button variant="outline" onClick={() => setFeedbackDialogOpen(true)}>
             <MessageSquare className="w-4 h-4" />
             Leerlingfeedback
+          </Button>
+          <Button variant="outline" onClick={() => navigate(`/klasbeeld/${assignment?.id}`)}>
+            <Presentation className="w-4 h-4" />
+            Klasbeeld
           </Button>
           <Button variant="ghost" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>
             Meer
