@@ -41,20 +41,54 @@ export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'a
   return new Set([...own, ...(Array.isArray(shared) ? shared : [])]);
 }
 
+/** Een stuk tekst dat weg moet, en wat ervoor in de plaats komt */
+export interface Cut { from: number; to: number; by: string }
+
+/** NoorVink, of noorvink als beide delen namen van minstens drie letters zijn. Eén deel moet echt een naam zijn: GroenLinks blijft staan. */
+function joinedNames(word: string, names: Set<string>, isWord: (name: string) => boolean): boolean {
+  const camel = word.replace(/(\p{Ll}\p{M}*)(\p{Lu})/gu, '$1 $2').split(' ');
+  if (camel.length > 1) return camel.some((part) => { const name = nameIn(fold(part), names); return !!name && !isWord(name); });
+  const w = fold(word);
+  return [...names].some((first) => {
+    const last = first.length > 2 && w.length > first.length + 2 && w.startsWith(first) && nameIn(w.slice(first.length), names);
+    return !!last && !(isWord(first) && isWord(last));
+  });
+}
+
 /** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. Met anyCase ook "kim", voor snel getypte opmerkingen. words (alleen voor het bord): namen die hier ook een
  * gewoon woord zijn. Met een hoofdletter worden die altijd afgedekt, ook vooraan een regel: liever te veel dan een naam voor de klas. */
-export function coverNames(text: string, names: Set<string>, anyCase = false, words?: Set<string>): string {
-  return text
-    .replace(/[\p{L}\p{M}]+/gu, (word, at: number) => {
-      const name = nameIn(fold(word), names);
-      const capital = /^\p{Lu}/u.test(word);
-      if (!name || !(anyCase || capital)) return word;
-      if (words) return !capital && [name, fold(word)].some((w) => words.has(w) || ORDINARY.has(w)) ? word : '[naam]';
-      if (anyCase && ORDINARY.has(name) && (!capital || /(^|[.!?:\n"“‘'(-])\s*$/.test(text.slice(0, at)))) return word;
-      return '[naam]';
-    })
-    .replace(/\[naam\](?:[ -]\[naam\])+/g, '[naam]');
+export function findNames(text: string, names: Set<string>, anyCase = false, words?: Set<string>): Cut[] {
+  const isWord = (w: string) => ORDINARY.has(w) || !!words?.has(w);
+  const hit = (word: string, at: number) => {
+    // @noorvink, @noor_v2008: wie een naam in een accountnaam zet, bedoelt een persoon
+    if (word.startsWith('@')) return fold(word).split(/[^\p{L}]+/u).some((part) => part && (nameIn(part, names) || [...names].some((n) => n.length > 2 && part.includes(n))));
+    const name = nameIn(fold(word), names);
+    const capital = /^\p{Lu}/u.test(word);
+    if (!name) return (anyCase || /\p{Lu}/u.test(word)) && joinedNames(word, names, isWord);
+    if (!(anyCase || capital)) return false;
+    if (words) return capital || ![name, fold(word)].some(isWord);
+    return !(anyCase && ORDINARY.has(name) && (!capital || /(^|[.!?:\n"“‘'(-])\s*$/.test(text.slice(0, at))));
+  };
+  return [...text.matchAll(/@[\p{L}\p{M}\p{N}_]+(?:\.[\p{L}\p{M}\p{N}_]+)*|[\p{L}\p{M}]+/gu)]
+    .filter(({ 0: word, index }) => hit(word, index))
+    .map(({ 0: word, index }) => ({ from: word.startsWith('@') ? index + 1 : index, to: index + word.length, by: '[naam]' }));
 }
+
+/** Op volgorde, met overlap samengevoegd en "[naam] [naam]" als één naam */
+function merge(cuts: Cut[], text: string): Cut[] {
+  const merged: Cut[] = [];
+  for (const cut of [...cuts].sort((a, b) => a.from - b.from || b.to - a.to)) {
+    const last = merged.at(-1);
+    if (last && (cut.from < last.to || (cut.by === last.by && /^[ -]$/.test(text.slice(last.to, cut.from))))) last.to = Math.max(last.to, cut.to);
+    else merged.push({ ...cut });
+  }
+  return merged;
+}
+
+export const cutText = (text: string, cuts: Cut[]) =>
+  merge(cuts, text).reduceRight((t, { from, to, by }) => t.slice(0, from) + by + t.slice(to), text).replace(/\[naam\](?:[ -]\[naam\])+/g, '[naam]');
+
+export const coverNames = (text: string, names: Set<string>, anyCase = false, words?: Set<string>) => cutText(text, findNames(text, names, anyCase, words));
 
 /** Voor opmerkingen: dekt ook "tekst 4" af, want zo noemt de app een leerling. own is de naam van de tekst waar de opmerking bij hoort. */
 export const coverStudents = (text: string, names: Set<string>, own = '', words?: Set<string>) =>
@@ -70,18 +104,44 @@ export function namesLeftBehind(before: Text[], after: Text[], shared: string[] 
   return [...knownNames(before, shared)].filter(n => !known.has(n) && remaining.some(t => t && coverNames(t, new Set([n]), true) !== t));
 }
 
-/** Als coverNames, maar alleen in de tekst van een Word-bestand en niet in de opmaak. */
-export function coverNamesInHtml(html: string, names: Set<string>): string {
-  const { body } = new DOMParser().parseFromString(html, 'text/html');
-  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-  let changed = false;
+// Wat in TextBody een nieuwe regel, cel of plaatje geeft. Al het andere is opmaak midden in een zin.
+const BREAKS = "p, h1, h2, h3, h4, h5, h6, br, img, ul, ol, li, dl, dt, dd, table, thead, tbody, tr, th, td, input";
+
+/** Knipt in de tekst van een Word-bestand, niet in de opmaak. Zoekt per regel, want "No" kan vet zijn en "or" niet. Geeft terug of er iets is geknipt. */
+export function cutHtml(body: HTMLElement, find: (text: string) => Cut[]): boolean {
+  const lines: Node[][] = [[]];
+  const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let block: Element | null = null;
   while (walker.nextNode()) {
-    const node = walker.currentNode as CharacterData;
-    const covered = coverNames(node.data, names);
-    if (covered !== node.data) {
-      node.data = covered;
-      changed = true;
+    const node = walker.currentNode;
+    if (node instanceof Element) {
+      if (node.matches(BREAKS)) lines.push([]);
+      continue;
+    }
+    const within = node.parentElement!.closest(BREAKS);
+    if (within !== block) lines.push([]);
+    block = within;
+    lines.at(-1)!.push(node);
+  }
+  let changed = false;
+  for (const nodes of lines) {
+    const line = nodes.map((n) => n.nodeValue).join("");
+    let at = 0;
+    const parts = nodes.map((node) => ({ node, from: at, to: (at += node.nodeValue!.length) }));
+    // Ook per stukje: in "<b>Noor</b>en" is de naam alleen zo te vinden
+    const cuts = merge([...find(line), ...parts.flatMap(({ node, from }) => find(node.nodeValue!).map((c) => ({ ...c, from: c.from + from, to: c.to + from })))], line);
+    changed ||= cuts.length > 0;
+    for (const { node, from, to } of parts) {
+      const here = cuts.filter((c) => c.from < to && c.to > from);
+      // Wat ervoor in de plaats komt, staat in het eerste stukje
+      if (here.length) node.nodeValue = here.reduceRight((t, c) => t.slice(0, Math.max(0, c.from - from)) + (c.from >= from ? c.by : "") + t.slice(c.to - from), node.nodeValue!);
     }
   }
-  return changed ? body.innerHTML : html;
+  return changed;
+}
+
+/** Als coverNames, voor een Word-bestand */
+export function coverNamesInHtml(html: string, names: Set<string>): string {
+  const { body } = new DOMParser().parseFromString(html, 'text/html');
+  return cutHtml(body, (text) => findNames(text, names)) ? body.innerHTML : html;
 }

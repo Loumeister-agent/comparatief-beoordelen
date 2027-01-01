@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Alle namen en opmerkingen zijn verzonnen.
 import { createElement, useState } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CommentField } from '@/components/compare/CommentField';
 import type { Judgement, Text } from '../db';
@@ -76,5 +76,26 @@ it('voegt met een dubbelklik op een keuze er een in, en schuift pas daarna naar 
   fireEvent.click(screen.getByRole('button'), { detail: 1 });
   fireEvent.click(screen.getByRole('button'), { detail: 2 });
   expect(onChange).toHaveBeenCalledOnce();
+  vi.useRealTimers();
+});
+
+it('houdt een gekozen opmerking even op haar plek, zodat de tweede klik van een dubbelklik niet ernaast landt', () => {
+  vi.useFakeTimers();
+  const Field = () => {
+    const [value, onChange] = useState('');
+    return createElement(CommentField, { text: { id: 1, anonymizedName: 'Tekst 1' } as Text, value, onChange, readOnly: false, remarks: ['Geef een voorbeeld'] });
+  };
+  render(createElement(Field));
+  const field = screen.getByRole('textbox') as HTMLTextAreaElement;
+  act(() => field.focus());
+  const button = screen.getByRole('button');
+  fireEvent.click(button, { detail: 1 });
+  expect(screen.getByRole('button')).toBe(button);
+  expect(fireEvent.mouseDown(button)).toBe(false); // het veld houdt de aandacht
+  fireEvent.click(button, { detail: 2 });
+  expect(field.value).toBe('Geef een voorbeeld');
+  expect(document.activeElement).toBe(field);
+  act(() => { vi.advanceTimersByTime(600); });
+  expect(screen.queryByRole('button')).toBeNull();
   vi.useRealTimers();
 });

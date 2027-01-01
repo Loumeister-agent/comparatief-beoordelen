@@ -76,7 +76,7 @@ npm run preview      # preview production build
 | `document-parser.ts` | Reads a chosen file: .docx via Mammoth, .txt, photo or pdf |
 | `photos.ts` | Page images: downscale to JPEG, rotate, cover boxes, data URLs for JSON, full-storage message |
 | `pdf.ts` | PDF pages to images with the bundled pdf.js (`pdfjs-dist`), loaded only when a pdf is chosen |
-| `known-names.ts` | Shows known names in typed text as [naam] while comparing; stored text never changes |
+| `known-names.ts` | Shows known names in typed text as [naam] while comparing; stored text never changes. `findNames` finds them, `cutText` and `cutHtml` cut them out; in Word text always per line (`cutHtml`), because a name can be half bold |
 | `remarks.ts` | Comments per text, and which own comments are offered again: never one about a text on screen or with a known name |
 | `rater-analysis.ts` | Per-rater agreement stats, disagreement detection, tie rate, judge infit |
 | `split-half.ts` | Monte Carlo split-half reliability coefficient with Spearman-Brown correction |

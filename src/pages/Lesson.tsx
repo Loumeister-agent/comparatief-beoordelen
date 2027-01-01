@@ -94,7 +94,7 @@ function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Ex
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-prose space-y-1">
             <h2 className="text-3xl font-extrabold leading-tight">Wat komt er op het bord?</h2>
-            <p className="text-muted-foreground">Alleen wat je hier kiest, zonder namen, cijfers of groepen.</p>
+            <p className="text-muted-foreground">Alleen wat je hier kiest, zonder namen, cijfers of groepen. <strong className="text-foreground">Zet de beamer pas aan als het bord in beeld is.</strong></p>
           </div>
           <Button
             size="lg"

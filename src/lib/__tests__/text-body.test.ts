@@ -22,3 +22,9 @@ it('laadt niets van buiten en houdt plaatjes en opmaak uit Word', () => {
   expect(container.firstElementChild!.innerHTML.startsWith(word)).toBe(true);
   expect(container.innerHTML.replace(word, '')).not.toMatch(/voorbeeld\.invalid|<form|<style/i);
 });
+
+it('laat van invoervelden alleen de aankruisvakjes uit Word staan', () => {
+  const contentHtml = '<p><input type="checkbox" checked="checked"> gedaan <input type="CHECKBOX"> niet</p><p><input type="password"><input type="text"><input><input type="file"><input type="submit"><input type="radio"></p>';
+  const { container } = render(createElement(TextBody, { text: { content: '', contentHtml } }));
+  expect([...container.querySelectorAll('input')].map(i => [i.type, i.checked])).toEqual([['checkbox', true], ['checkbox', false]]);
+});

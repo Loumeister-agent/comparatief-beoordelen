@@ -24,10 +24,12 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
   const [opened, setOpened] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const clickedAt = useRef(-Infinity); // laatste klik of tik op een keuze
-  const offered = remarks.filter((r) => !typed.has(remarkKey(r)));
+  const [justChosen, setJustChosen] = useState<string>(); // blijft even staan, zodat een tweede klik niet ernaast landt en je in de sneltoetsen typt
+  const offered = remarks.filter((r) => r === justChosen || !typed.has(remarkKey(r)));
 
   return (
-    <div className="mt-6 scroll-mb-6 border-t pt-4">
+    // Druk je opnieuw, bijvoorbeeld om te selecteren of op een keuze, dan blijft het blad liggen tot je loslaat
+    <div className="mt-6 scroll-mb-6 border-t pt-4" onPointerDown={() => clearTimeout(scrollTimer.current)}>
       <label htmlFor={`comment-${text.id}`} className="text-sm font-medium">
         Opmerking bij {text.anonymizedName} <span className="font-normal text-muted-foreground">(optioneel)</span>
       </label>
@@ -40,8 +42,6 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
         onFocus={() => setOpened(true)}
         // Op een telefoon vallen de keuzes anders onder de rand van het blad. Pas na een dubbelklik: schuift het blad
         // eerder, dan landt de tweede klik ergens anders en typ je in de sneltoetsen
-        // Druk je opnieuw in het veld, bijvoorbeeld om te selecteren, dan blijft het blad liggen tot je loslaat
-        onPointerDown={() => clearTimeout(scrollTimer.current)}
         onClick={(e) => {
           const area = e.currentTarget;
           scrollTimer.current = window.setTimeout(() => {
@@ -69,6 +69,8 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
                       const double = e.timeStamp - clickedAt.current < DOUBLE_CLICK_MS;
                       clickedAt.current = e.timeStamp;
                       if (double) return;
+                      setJustChosen(remark);
+                      setTimeout(() => setJustChosen(undefined), DOUBLE_CLICK_MS);
                     }
                     onChange(value.trim() ? `${value.trimEnd()}\n${remark}` : remark);
                     // Deze knop verdwijnt; zonder dit gaat wat je daarna typt naar de sneltoetsen

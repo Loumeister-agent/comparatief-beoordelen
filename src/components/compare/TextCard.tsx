@@ -36,6 +36,11 @@ DOMPurify.addHook("uponSanitizeAttribute", (_node, attribute) => {
   if (attribute.attrName === "src" && !attribute.attrValue.startsWith("data:")) attribute.keepAttr = false;
 });
 
+// Mammoth maakt alleen aankruisvakjes; een ander invoerveld komt uit een aangepast bestand
+DOMPurify.addHook("uponSanitizeElement", (node, { tagName }) => {
+  if (tagName === "input" && (node as Element).getAttribute("type")?.toLowerCase() !== "checkbox") node.parentNode?.removeChild(node);
+});
+
 export function TextBody({ text, scale = 1 }: { text: Pick<Text, "content" | "contentHtml" | "pages"> & { anonymizedName?: string }; scale?: number }) {
   if (text.pages?.length) return <PhotoPages name={text.anonymizedName ?? "Tekst"} pages={text.pages} zoom={scale} />;
   const style = scale === 1 ? undefined : { fontSize: `${1.03 * scale}rem` };
