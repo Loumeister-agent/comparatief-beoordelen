@@ -3,6 +3,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { remarkKey } from "@/lib/class-picture";
 import type { Text } from "@/lib/db";
 
+const DOUBLE_CLICK_MS = 400;
+
 interface CommentFieldProps {
   text: Text;
   value: string;
@@ -20,6 +22,7 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
   const typed = new Set(value.split("\n").map(remarkKey));
   const [opened, setOpened] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const clickedAt = useRef(-Infinity); // laatste klik of tik op het veld of een keuze
   const offered = remarks.filter((r) => !typed.has(remarkKey(r)));
 
   return (
@@ -35,7 +38,10 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
         readOnly={readOnly}
         onFocus={() => setOpened(true)}
         // Op een telefoon vallen de keuzes anders onder de rand van het blad. Pas na de klik, anders schuift het veld onder je muis weg
-        onClick={(e) => e.currentTarget.parentElement!.scrollIntoView?.({ block: "nearest" })}
+        onClick={(e) => {
+          clickedAt.current = e.timeStamp;
+          e.currentTarget.parentElement!.scrollIntoView?.({ block: "nearest" });
+        }}
         placeholder="Wat is de eerste verbetering?"
         rows={2}
         className="mt-2 min-h-0"
@@ -51,7 +57,14 @@ export function CommentField({ text, value, onChange, readOnly, leerdoel, remark
                   type="button"
                   // Het veld houdt de aandacht, ook het toetsenbord van een telefoon blijft zo open
                   onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
+                  onClick={(e) => {
+                    // De tweede klik van een dubbelklik of dubbele tik kan hier landen, nadat het blad is opgeschoven.
+                    // detail is 0 bij het toetsenbord
+                    if (e.detail) {
+                      const double = e.timeStamp - clickedAt.current < DOUBLE_CLICK_MS;
+                      clickedAt.current = e.timeStamp;
+                      if (double) return;
+                    }
                     onChange(value.trim() ? `${value.trimEnd()}\n${remark}` : remark);
                     // Deze knop verdwijnt; zonder dit gaat wat je daarna typt naar de sneltoetsen
                     field.current?.focus();

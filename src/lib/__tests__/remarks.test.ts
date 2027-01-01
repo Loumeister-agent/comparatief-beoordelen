@@ -2,7 +2,7 @@
 // Alle namen en opmerkingen zijn verzonnen.
 import { createElement, useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { CommentField } from '@/components/compare/CommentField';
 import type { Judgement, Text } from '../db';
 import { reusableRemarks } from '../remarks';
@@ -53,4 +53,15 @@ it('klapt niet in als je het veld verlaat, anders verschuift de pagina onder je 
   fireEvent.focus(field);
   fireEvent.blur(field);
   expect(screen.getByRole('button', { name: 'Geef een voorbeeld' }).closest('.hidden')).toBeNull();
+});
+
+it('voegt niets in met de tweede klik van een dubbelklik op het veld', () => {
+  const onChange = vi.fn();
+  render(createElement(CommentField, { text: { id: 1, anonymizedName: 'Tekst 1' } as Text, value: '', onChange, readOnly: false, remarks: ['Geef een voorbeeld'] }));
+  fireEvent.focus(screen.getByRole('textbox'));
+  fireEvent.click(screen.getByRole('textbox'), { detail: 1 });
+  fireEvent.click(screen.getByRole('button'), { detail: 1 });
+  expect(onChange).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button')); // toetsenbord
+  expect(onChange).toHaveBeenCalledWith('Geef een voorbeeld');
 });
