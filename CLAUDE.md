@@ -70,6 +70,7 @@ npm run preview      # preview production build
 | `photos.ts` | Page images: downscale to JPEG, rotate, cover boxes, data URLs for JSON, full-storage message |
 | `pdf.ts` | PDF pages to images with the bundled pdf.js (`pdfjs-dist`), loaded only when a pdf is chosen |
 | `known-names.ts` | Shows known names in typed text as [naam] while comparing; stored text never changes |
+| `remarks.ts` | Comments per text, and which own comments are offered again: never one about a text on screen or with a known name |
 | `rater-analysis.ts` | Per-rater agreement stats, disagreement detection, tie rate, judge infit |
 | `split-half.ts` | Monte Carlo split-half reliability coefficient with Spearman-Brown correction |
 | `anchor-grading.ts` | Anchor-based grading: refit linear transform through teacher-set anchor points |
@@ -111,6 +112,7 @@ npm run preview      # preview production build
 - `upload/CoverCheck.tsx` — check all photographed sheets and cover names before comparing starts
 - `Krul.tsx` — the red approval mark ("krul"): logo, choice made, result reliable
 - `compare/TextPair.tsx` — the two sheets side by side, on a phone as swipeable sheets; shared by Compare and Discuss
+- `compare/CommentField.tsx` — comment under a sheet; learning goal and earlier comments show only while the field has focus (no room taken from the text)
 - `compare/PhotoPages.tsx` — the pages of a handwritten text, with rotate per page
 - `compare/PhoneLine.tsx` — on a phone one line (learning goal, tip, practice note) that opens on tap. On a phone the first screen of Compare is exactly one viewport high and the sheets take what is left: keep new notices in a `PhoneLine`, secondary actions under "Meer"
 - `compare/TextCard.tsx` — one sheet (plain text, HTML, paper-only; fullscreen dialog)

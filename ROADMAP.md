@@ -37,7 +37,7 @@ Maps features from professional CJ platforms to identify what we have, what we l
 | Undo / review previous judgements | -- | -- | -- | -- | **yes** | -- |
 | **Time per judgement tracking** | yes | yes | yes | -- | **no** | PLAN-14 (deferred) |
 | **Student-as-judge** (peer assessment) | -- | yes | yes | yes | **no** | PLAN-15 |
-| **Feedback questions on submission** | -- | -- | yes | -- | **no** | PLAN-16 |
+| **Feedback questions on submission** | -- | -- | yes | -- | **partly** | PLAN-16 |
 | Images (photos and PDF of handwritten work) | -- | yes | yes | yes | **yes** | -- |
 | **Audio and video** | -- | yes | yes | yes | **no** | PLAN-18 |
 | **AI judges** (LLM-assisted) | yes | -- | -- | -- | **no** | PLAN-20 |
@@ -237,6 +237,8 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 ---
 
 ### PLAN-16: Feedback Questions on Submission
+
+**Status**: gebouwd in kleine vorm, zonder eigen veld: het opmerkingveld vraagt naar de eerste verbetering en toont het leerdoel (`compare/CommentField.tsx`).
 
 **Effort**: Small
 
