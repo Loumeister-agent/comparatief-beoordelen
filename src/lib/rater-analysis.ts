@@ -22,7 +22,8 @@ export interface Disagreement {
   textBId: number;
   textAName: string;
   textBName: string;
-  raterVotes: { raterName: string; winner: 'A' | 'B' | 'EQUAL' }[];
+  /** comments: waarom, per tekst; een oude algemene opmerking heeft geen tekst */
+  raterVotes: { raterName: string; winner: 'A' | 'B' | 'EQUAL'; comments: { textName?: string; text: string }[] }[];
   disagreementCount: number; // number of conflicting decisive votes
   finalWinner?: 'A' | 'B' | 'EQUAL'; // eindoordeel; ontbreekt zolang het paar niet besproken is
 }
@@ -30,6 +31,15 @@ export interface Disagreement {
 /** Naam van de gekozen tekst, of "Gelijkwaardig" */
 export const choiceName = (d: Disagreement, winner: 'A' | 'B' | 'EQUAL') =>
   winner === 'A' ? d.textAName : winner === 'B' ? d.textBName : 'Gelijkwaardig';
+
+// A en B zijn hier die van het oordeel zelf, dus vóór het omdraaien naar de volgorde van het eerste oordeel
+function commentsOf(j: Judgement, names: Map<number, string>) {
+  const { commentA, commentB, comment } = j;
+  if (!commentA && !commentB) return comment ? [{ text: comment }] : [];
+  return [[j.textAId, commentA], [j.textBId, commentB]]
+    .flatMap(([id, text]) => text ? [{ textName: names.get(id as number) || 'Onbekend', text: text as string }] : [])
+    .sort((a, b) => a.textName.localeCompare(b.textName, 'nl', { numeric: true }));
+}
 
 /** Full rater analysis result */
 export interface RaterAnalysis {
@@ -74,6 +84,7 @@ export function findDisagreements(all: Judgement[], texts: Text[]): Disagreement
       const raterVotes = votes.map(j => ({
         raterName: j.raterName || j.raterId || 'unknown',
         winner: j.winner,
+        comments: commentsOf(j, textNameMap),
       }));
 
       // Count the number of conflicting decisive votes
