@@ -40,6 +40,7 @@ npm run preview      # preview production build
 | `/upload/:assignmentId` | Upload | Add files to an existing assignment, numbered after the last text (from "Leerlingbeheer") |
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
+| `/discuss/:assignmentId` | Discuss | Disagreements between raters, one pair at a time |
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
 | `/les/:assignmentId`, `/les` | Lesson | The teacher prepares the board: lesson point, question, up to three texts from the assignment and the example folder |
 | `/voorbeelden` | Examples | Example folder: texts kept for later lessons |
@@ -237,7 +238,7 @@ White sheets on a desk, marked with a red pen. Tokens live in `src/index.css`.
 
 ## Implemented Features
 
-All of the following are live in the current codebase. See `ROADMAP.md` for pending plans and competitive analysis.
+All of the following are live in the current codebase. `ROADMAP.md` is the index of what is not: read it before you build, propose or reject a feature. It links one plan per feature in `docs/plannen/` (code locations, pitfalls, done-when) and lists what is deliberately not built. Evidence behind it: `docs/onderzoek/`.
 
 | Plan | Feature | Key files |
 |------|---------|-----------|
@@ -252,6 +253,9 @@ All of the following are live in the current codebase. See `ROADMAP.md` for pend
 | PLAN-12 | Judge infit per rater (requires ≥10 judgements; flags >1.2 / >1.5) | `rater-analysis.ts`, `RaterOverviewCard.tsx` |
 | PLAN-13 | Split-half reliability: 20 Monte Carlo splits, Spearman-Brown correction | `split-half.ts`, `ResultsTable.tsx` |
 | PLAN-19 | Undo/review judgements: undo line under the question until the next choice, revise-in-place dialog, `supersedesJudgementId` | `MyJudgementsDialog.tsx`, `use-compare-data.ts` |
+| PLAN-24 | Left/right order per pair and rater, stable when a judgement is revised; the stored winner does not depend on it | `display-order.ts` |
+| PLAN-25 | Discuss disagreements one pair at a time: earlier choices stay hidden until the moderator has chosen; the outcome is an `isFinal` judgement and the originals are kept | `Discuss.tsx`, `rater-analysis.ts` |
+| PLAN-26 | Check of new texts before comparing starts: empty, very short, duplicates | `preflight.ts`, `Upload.tsx` |
 | UI-1 | Grade line: texts as sheets at their grade (replaces the histogram) | `GradeLine.tsx`, `grade-line.ts` |
 | UI-2 | Student name search/filter in Results table | `ResultsTable.tsx` |
 | UI-3 | Grade rounding toggle (0.1 / 0.5 / 1) stored on `assignmentMeta.gradeRounding` | `GradingSettingsDialog.tsx`, `use-results-data.ts` |
