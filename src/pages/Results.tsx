@@ -132,7 +132,7 @@ const Results = () => {
                 </>
               ) : (
                 <>
-                  <li>De teksten staan op volgorde, met een cijfer: {gradeMeaning(gradingConfig)}.</li>
+                  <li>De teksten staan op volgorde, met een cijfer{anchors.length > 0 ? "" : `: ${gradeMeaning(gradingConfig)}`}.</li>
                   <li>De veeg om de stip laat zien hoeveel een cijfer nog kan verschuiven.</li>
                   <li>Klopt een cijfer niet met je eigen oordeel? Zet het vast met het potlood.</li>
                 </>

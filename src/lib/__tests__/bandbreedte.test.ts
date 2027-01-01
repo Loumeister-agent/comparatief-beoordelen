@@ -109,3 +109,28 @@ it('houdt 5,5 als grens, ook als alle cijfers erboven liggen', async () => {
   fireEvent.change(screen.getByLabelText('Grens'), { target: { value: '5,5' } });
   await screen.findByText(/Alle teksten staan op of boven 5,5/);
 });
+
+it('zet het net getypte cijfer ook in een download waar je meteen op klikt', async () => {
+  let blob: Blob | undefined;
+  URL.createObjectURL = vi.fn(b => { blob = b as Blob; return 'blob:x'; });
+  URL.revokeObjectURL = vi.fn();
+  await setup();
+  fireEvent.click(screen.getByText('Meer'));
+  fill('Hoogste', '9,7');
+  fireEvent.click(screen.getByText('Download CSV'));
+  await waitFor(() => expect(blob).toBeTruthy());
+  const csv = await new Promise<string>(ok => { const r = new FileReader(); r.onload = () => ok(r.result as string); r.readAsText(blob!); });
+  expect(csv).toContain('"9,7"');
+});
+
+it('bewaart bij snel achter elkaar aanpassen de laatste keuze', async () => {
+  await setup({ gradeBand: { low: 4, high: 9 } });
+  fill('Hoogste', '8');
+  fill('Hoogste', '9');
+  fireEvent.click(screen.getByRole('button', { name: '0,5' }));
+  fireEvent.click(screen.getByRole('button', { name: '0,1' }));
+  await waitFor(() => expect(ends()).toEqual([4, 9]));
+  await new Promise(ok => setTimeout(ok, 300)); // ook na alle herladingen
+  expect(await db.assignmentMeta.get(1)).toMatchObject({ gradeBand: { low: 4, high: 9 }, gradeRounding: 0.1 });
+  expect([field('Hoogste').value, ...ends()]).toEqual(['9,0', 4, 9]);
+});

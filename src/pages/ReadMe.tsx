@@ -423,7 +423,7 @@ const ReadMe = () => {
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>De zwakste tekst krijgt het laagste cijfer, de sterkste het hoogste. De rest komt ertussen, naar verhouding. Springt één tekst er ver uit, dan komen de andere dus dichter bij elkaar te liggen.</li>
                 <li>Heb je ook een cijfer vastgezet, dan gaat dat voor. De cijfers lopen dan soms niet helemaal tot het laagste of hoogste cijfer, maar komen er nooit buiten. Teksten die erbuiten zouden vallen, krijgen het laagste of hoogste cijfer.</li>
-                <li>Met <strong>"Terug naar automatisch"</strong> krijg je de oude cijfers terug.</li>
+                <li>Met <strong>"Terug naar automatisch"</strong> krijg je de oude cijfers terug. De gekozen afronding blijft staan.</li>
               </ul>
             </div>
 

@@ -355,13 +355,16 @@ export function useResultsData() {
 
   const saveGrading = useCallback(async (settings: Pick<AssignmentMeta, "gradeBand" | "gradeRounding">) => {
     if (!assignment?.id) return;
-    try {
-      await saveAssignmentMeta(assignment.id, settings);
-      await loadResults();
-    } catch (error) {
-      console.error("Save grading error:", error);
-      toast({ title: "Fout bij opslaan", variant: "destructive" });
-    }
+    const save = async () => {
+      try {
+        await saveAssignmentMeta(assignment.id!, settings);
+        await loadResults();
+      } catch (error) {
+        console.error("Save grading error:", error);
+        toast({ title: "Fout bij opslaan", variant: "destructive" });
+      }
+    };
+    await (savingGrades.current = savingGrades.current.then(save)); // na elkaar, zodat de laatste keuze blijft staan
   }, [assignment, toast, loadResults]);
 
   const saveLessonPoint = useCallback(async (point?: { text: string; edited?: boolean }) => {
@@ -377,8 +380,15 @@ export function useResultsData() {
 
   // --- Export helpers ---
 
+  // Wie een cijfer typt en meteen op downloaden klikt, slaat met die klik pas op: eerst dat afwachten, dan de nieuwste cijfers nemen
+  const savingGrades = useRef<Promise<void>>(Promise.resolve());
+  const latest = useRef({ results, gradingConfig });
+  latest.current = { results, gradingConfig };
+
   const handleExport = useCallback(async (format: "csv" | "xlsx" | "pdf") => {
     if (!assignment) return;
+    await savingGrades.current;
+    const { results, gradingConfig } = latest.current;
     try {
       if (format === "csv") {
         exportToCSV(results, assignment.title);
@@ -392,11 +402,12 @@ export function useResultsData() {
       console.error("Export error:", error);
       toast({ title: "Bestand maken mislukt", description: "Controleer je internet, ververs de pagina en probeer het opnieuw.", variant: "destructive" });
     }
-  }, [assignment, results, gradingConfig, toast]);
+  }, [assignment, toast]);
 
   const handleExportDataset = useCallback(async () => {
     if (!assignment?.id) return;
     try {
+      await savingGrades.current;
       await flushRemarks();
       await saveToFile(assignment.id);
       toast(BACKUP_TOAST);

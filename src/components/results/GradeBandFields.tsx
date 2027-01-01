@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,11 +30,20 @@ export function GradeBandFields({ results, anchors, grading, onSave }: GradeBand
   useEffect(() => setLowInput(formatGrade(low)), [low]);
   useEffect(() => setHighInput(formatGrade(high)), [high]);
 
+  // Wat het laatst is bewaard: bij een snelle tweede aanpassing zijn de cijfers op het scherm nog die van ervoor
+  const saved = useRef({ low, high, band: !!band, rounding });
+  useEffect(() => { saved.current = { low, high, band: !!band, rounding }; }, [low, high, band, rounding]);
+
   if (grades.length === 0) return null;
 
+  const save = (next: typeof actual, keepBand: boolean, step: typeof rounding) => {
+    saved.current = { ...next, band: keepBand, rounding: step };
+    onSave({ gradeBand: keepBand ? next : undefined, gradeRounding: step });
+  };
+
   const showCurrent = () => {
-    setLowInput(formatGrade(low));
-    setHighInput(formatGrade(high));
+    setLowInput(formatGrade(saved.current.low));
+    setHighInput(formatGrade(saved.current.high));
     setError("");
   };
 
@@ -47,15 +56,16 @@ export function GradeBandFields({ results, anchors, grading, onSave }: GradeBand
     return outside ? `Je hebt een tekst vastgezet op ${formatGrade(outside.grade)}. Dat cijfer moet ertussen passen.` : "";
   };
 
-  const apply = (step = rounding) => {
+  const apply = (step = saved.current.rounding) => {
+    const last = saved.current;
     let next = { low: parseDecimal(lowInput), high: parseDecimal(highInput) };
-    const changed = next.low !== low || next.high !== high;
-    if (step === rounding && !changed) return showCurrent();
-    if (step !== rounding) next = { low: roundTo(next.low, step), high: roundTo(next.high, step) };
-    const keepBand = !!band || changed;
+    const changed = next.low !== last.low || next.high !== last.high;
+    if (step === last.rounding && !changed) return showCurrent();
+    if (step !== last.rounding) next = { low: roundTo(next.low, step), high: roundTo(next.high, step) };
+    const keepBand = last.band || changed;
     const wrong = keepBand ? problem(next, step) : "";
     setError(wrong);
-    if (!wrong) onSave({ gradeBand: keepBand ? next : undefined, gradeRounding: step });
+    if (!wrong) save(next, keepBand, step);
   };
 
   const field = (id: string, label: string, value: string, setValue: (value: string) => void) => (
@@ -100,7 +110,7 @@ export function GradeBandFields({ results, anchors, grading, onSave }: GradeBand
           </div>
         </div>
         {band && (
-          <Button variant="ghost" size="sm" className="-ml-3" onClick={() => { showCurrent(); onSave({ gradeBand: undefined, gradeRounding: rounding }); }}>
+          <Button variant="ghost" size="sm" className="-ml-3" onClick={() => { showCurrent(); save(saved.current, false, saved.current.rounding); }}>
             Terug naar automatisch
           </Button>
         )}
