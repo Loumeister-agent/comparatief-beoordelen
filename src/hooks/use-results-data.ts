@@ -23,6 +23,7 @@ import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, ex
 import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
 import { currentName, raterIdFor } from "@/lib/rater-id";
 import { isReceived } from "@/lib/shared-file";
+import { byName } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
 export interface GradingConfig {
@@ -316,13 +317,13 @@ export function useResultsData() {
 
   const handleExportFeedback = useCallback((showGrades: boolean) => {
     if (!assignment) return;
-    const students: StudentFeedback[] = results.map(r => ({
+    // Op naam: ook de volgorde van de bladen mag de rangorde niet verraden
+    const students: StudentFeedback[] = byName(results).map(r => ({
       anonymizedName: r.anonymizedName,
       originalFilename: r.originalFilename,
       grade: r.grade,
       anchoredGrade: r.anchoredGrade,
       label: r.label,
-      rank: r.rank,
       comments: r.textId != null ? (feedbackData.get(r.textId) ?? []) : [],
     }));
     const hasMultipleRaters = (raterAnalysis?.uniqueRaterCount ?? 0) > 1;
