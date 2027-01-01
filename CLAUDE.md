@@ -39,6 +39,7 @@ npm run preview      # preview production build
 | `/upload` | Upload | Create assignment, add texts |
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
+| `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
 | `/readme` | ReadMe | In-app documentation |
 
 ### Core Library (src/lib/)
@@ -51,10 +52,12 @@ npm run preview      # preview production build
 | `constants.ts` | Thresholds for pair choice and labels |
 | `per-text.ts` | The teacher's choice per assignment (`comparisonsPerText`): default, workload, time and what to expect, and from which average grades are shown (`GRADES_FROM`) |
 | `backup.ts` | Which judgements are in no file yet (last judgement id per assignment in localStorage); every back-up and "Stuur terug" goes through `saveToFile` |
+| `choices-link.ts` | "Stuur terug" as a link: choices only, behind `#keuzes=`; strict reading of untrusted links, and finding the assignment they belong to |
 | `practice.ts` | Practice assignment (`Assignment.practice`): twelve invented texts and 36 example judgements by "Voorbeeld"; `PracticeNote.tsx` explains the normal screens |
 | `keep-grades.ts` | Marks an assignment once it shows grades (`Assignment.gradesShown`), so they never disappear when the average drops |
 | `enough-for-grade.ts` | Which texts have enough comparisons for a grade or group, and how many the others still need |
 | `groups.ts` | First round: three groups with doubtful texts instead of grades |
+| `class-picture.ts` | Comments per group for the class picture: always three groups, known names covered, same comment counted once per text |
 | `effective-judgements.ts` | Filters raw judgements: moderation overrides, per-rater dedup |
 | `db.ts` | Dexie schema v9 (6 tables: assignments, texts, judgements, scores, previousFits, assignmentMeta) |
 | `graph.ts` | DFS connectivity check |
@@ -86,6 +89,8 @@ npm run preview      # preview production build
 
 - `HeaderNav.tsx` — dark mode toggle (accepts optional `className`)
 - `BackupNote.tsx` — suggests a back-up on the dashboard card and the end card
+- `SendBackDialog.tsx` — "Stuur terug": copy a link, or make the file
+- `dashboard/ReceiveChoicesDialog.tsx` — opened by a link from a colleague; adds nothing until the teacher confirms
 - `PerTextChoice.tsx` / `PerTextDialog.tsx` — choose how often each text is compared, with work and expectation up front (Upload, dashboard, results)
 - `GradingSettingsDialog.tsx` — configure base grade, scale, min/max, rounding
 - `ManageStudentsDialog.tsx` — edit student list for an assignment
@@ -115,7 +120,7 @@ npm run preview      # preview production build
 
 ```
 assignments:   ++id, title, createdAt
-                 fields: title, genre, createdAt, updatedAt, comparisonsPerText?, gradesShown?, together?, numComparisons? (old, not used), names? (from a shared file)
+                 fields: title, genre, createdAt, updatedAt, comparisonsPerText?, gradesShown?, together?, afspraak?, numComparisons? (old, not used), names? (from a shared file)
 texts:         ++id, assignmentId, anonymizedName
                  fields: content, contentHtml?, pages? (JPEG blobs), originalFilename, anonymizedName, createdAt
 judgements:    ++id, assignmentId, pairKey, textAId, textBId, raterId, supersedesJudgementId, createdAt
@@ -125,7 +130,7 @@ scores:        ++id, assignmentId, textId, rank
 previousFits:  ++id, assignmentId, calculatedAt
 assignmentMeta: assignmentId
                  fields: judgementMode?, seRepeatThreshold?, gradeBase?, gradeScale?,
-                         gradeMin?, gradeMax?, gradeRounding?, anchors?
+                         gradeMin?, gradeMax?, gradeRounding?, anchors?, lessonPoint?
 ```
 
 **Schema history**: v4 (pairKey backfill) → v5 (grading defaults) → v6 (commentA/B) → v7 (raterName for team mode) → v8 (contentHtml for Word formatting) → v9 (anchors for anchor-based grading)
@@ -159,6 +164,9 @@ Below an average of `GRADES_FROM` (10) an assignment with a choice that never sh
 
 ### Photos live on the text row
 `Text.pages` holds JPEG blobs (max 2000 px); no table or index changed, so the schema stays v9 and deleting a text deletes its photos. In JSON files each page is a `data:image/jpeg` URL. Covers are painted into the image before it is stored, so a covered name is in no back-up or shared file. "Deel met collega" leaves out `originalFilename` and sends `assignment.names` (only words already in the texts, to cover on screen); merging treats a missing file name as a match. The UI never promises anonymity.
+
+### Sending choices back as a link
+The link holds raters (id and name), times and choices, plus a 32-bit hash per text (upload time and typed text; for paper and photos the name on screen with `Assignment.linkKey`, a secret made by "Deel met collega" that is in the shared file and back-ups but never in the link, so a class list does not reveal who is who; hashes are sorted for the same reason). No texts, titles, student names, comments or final judgements. Texts are matched by hash, so texts added or removed later do no harm. The receiver turns the link into the same data as a returned file and merges it with `importDataset(file, into)`: one merge path, and times are exact to the millisecond, so link and file never count twice. A file opened after the link still adds the comments. If a link cannot hold it (too long, final judgements, identical texts, photos or paper shared before `linkKey` existed), only the file is offered. When the format changes, raise the leading version number.
 
 ### Grading is norm-referenced
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.

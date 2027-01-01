@@ -140,7 +140,7 @@ export function whatHelps(texts: Text[], all: Judgement[], raterId: string, rece
         : "Vraag je collega's om verder te vergelijken: zij hebben nog paren over.",
     };
   }
-  if (together && others.length === 0) return { text: "Open het bestand van je collega zodra je het terug hebt.", button: "Bestand openen" };
+  if (together && others.length === 0) return { text: "Open de link of het bestand van je collega zodra je die terug hebt." };
   return { text: `Laat ${others.length > 0 ? "nog" : "ook"} een collega meebeoordelen.`, button: "Deel met collega" };
 }
 

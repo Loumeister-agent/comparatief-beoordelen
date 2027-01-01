@@ -72,6 +72,10 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
     throw new Error('Opdracht niet gevonden');
   }
 
+  // Blijft gelijk bij opnieuw delen, zodat links van eerdere collega's blijven werken
+  const linkKey = assignment.linkKey ?? crypto.randomUUID();
+  if (!assignment.linkKey) await db.assignments.update(assignmentId, { linkKey });
+
   const texts = await textsForFile(assignmentId);
 
   // De bestandsnaam zegt vaak wie de tekst schreef. De collega krijgt alleen de namen die toch al in de teksten staan,
@@ -80,7 +84,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
     .filter(n => texts.some(t => coverNames(t.content, new Set([n])) !== t.content)).sort();
 
   const data: DatasetExport = {
-    assignment: { ...assignment, names, practice: undefined, gradesShown: undefined, together: true }, // de voorbeeldkeuzes van de oefening gaan niet mee
+    assignment: { ...assignment, names, afspraak: undefined, practice: undefined, gradesShown: undefined, together: true, linkKey }, // de voorbeeldkeuzes van de oefening gaan niet mee
     // Op papier is de bestandsnaam gelijk aan de naam op het scherm; die blijft nodig om te koppelen
     texts: texts.map(t => t.originalFilename === t.anonymizedName || t.originalFilename === ADDED_BY_HAND ? t : { ...t, originalFilename: '' }),
     judgements: [], // geen oordelen — collega start blanco
@@ -128,12 +132,24 @@ function sameClass(own: Text[], file: DatasetExport['texts']) {
 }
 
 /**
+ * Dubbel is alleen hetzelfde paar, dezelfde beoordelaar en hetzelfde moment.
+ * createdAt is tekst in het bestand en een Date in de database; ontbreekt het, dan geldt 0.
+ */
+export const judgementKey = (a: number, b: number, j: Pick<Judgement, 'raterId' | 'createdAt'>) =>
+  `${pairKey(a, b)}|${j.raterId ?? ''}|${new Date(j.createdAt ?? 0).getTime()}`;
+
+const CHANGED_MEANWHILE = 'De opdracht is intussen gewijzigd of verwijderd. Open de link opnieuw.';
+
+/**
  * Importeer beoordelingsdata uit een JSON-bestand
  * Retourneert stats over toegevoegde data
+ * into: alleen in deze opdracht samenvoegen (oordelen uit een link), nooit een opdracht of tekst toevoegen
  */
-export async function importDataset(file: File): Promise<{
+export async function importDataset(file: File, into?: number): Promise<{
   newTexts: number;
   newJudgements: number;
+  /** Oordelen die er al stonden zonder opmerking (uit een link) en die nu hun opmerking krijgen. */
+  newComments: number;
   assignmentTitle: string;
   assignmentId: number;
   isNew: boolean;
@@ -173,7 +189,7 @@ export async function importDataset(file: File): Promise<{
           const sameTitled = await db.assignments
             .where('title')
             .equals(assignment.title)
-            .filter(a => a.genre === assignment.genre)
+            .filter(a => into ? a.id === into : a.genre === assignment.genre)
             .toArray();
           let existing: Assignment | undefined;
           for (const candidate of sameTitled) {
@@ -183,11 +199,17 @@ export async function importDataset(file: File): Promise<{
             }
           }
 
+          if (into && !existing) throw new Error(CHANGED_MEANWHILE);
+
           let assignmentId: number;
 
           if (existing) {
             // Gebruik bestaande opdracht
             assignmentId = existing.id!;
+            // Teruggezet uit een back-up van vóór het delen: met de sleutel passen links van collega's weer
+            if (!existing.linkKey && assignment.linkKey) await db.assignments.update(assignmentId, { linkKey: assignment.linkKey });
+            // Een eigen afspraak gaat voor; ontbreekt die, dan komt die uit het bestand
+            if (!existing.afspraak && assignment.afspraak) await db.assignments.update(assignmentId, { afspraak: assignment.afspraak });
           } else {
             // Maak nieuwe opdracht aan (zonder id, laat Dexie auto-increment)
             const { id, ...assignmentData } = assignment;
@@ -234,6 +256,7 @@ export async function importDataset(file: File): Promise<{
               if (!known.originalFilename && text.originalFilename) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
               continue;
             }
+            if (into) throw new Error(CHANGED_MEANWHILE);
             // Voeg nieuwe tekst toe
             if (photos && photos.length < pages!.length) photosMissing++;
             const newId = await db.texts.add({
@@ -260,11 +283,9 @@ export async function importDataset(file: File): Promise<{
             else await saveAssignmentMeta(assignmentId, meta);
           }
 
-          // Import judgements - dubbel is alleen hetzelfde paar, dezelfde beoordelaar en hetzelfde moment.
-          // createdAt is tekst in het bestand en een Date in de database; ontbreekt het, dan geldt 0.
-          const judgementKey = (a: number, b: number, j: Judgement) =>
-            `${pairKey(a, b)}|${j.raterId ?? ''}|${new Date(j.createdAt ?? 0).getTime()}`;
+          // Import judgements
           let newJudgementsCount = 0;
+          let newComments = 0;
           const judgedPairs = new Set<string>();
 
           // Haal bestaande oordelen op voor deze opdracht
@@ -275,11 +296,11 @@ export async function importDataset(file: File): Promise<{
 
           // Per paar en naam telt alleen het nieuwste oordeel (getEffectiveJudgements); eindoordelen vallen daarbuiten.
           const raterPair = (a: number, b: number, j: Judgement) => `${pairKey(a, b)}|${j.raterId ?? ''}`;
-          const before = new Set<string>();
+          const before = new Map<string, Judgement>();
           const raterPairsBefore = new Set<string>();
           existingJudgements.forEach(j => {
             judgedPairs.add(judgementKey(j.textAId, j.textBId, j));
-            before.add(judgementKey(j.textAId, j.textBId, j));
+            before.set(judgementKey(j.textAId, j.textBId, j), j);
             if (!j.isFinal) raterPairsBefore.add(raterPair(j.textAId, j.textBId, j));
           });
           // Bevat het bestand een oordeel dat er al stond, dan is het dezelfde docent die iets herzag.
@@ -305,6 +326,15 @@ export async function importDataset(file: File): Promise<{
             if (before.has(key)) sameHistory.add(group);
             else if (!judgement.isFinal && raterPairsBefore.has(group)) added.set(group, judgement.raterName || 'onbekend');
             if (judgedPairs.has(key)) {
+              // Eerst een link geopend en nu het bestand: alleen daarin staan de opmerkingen. Wat er al staat, blijft.
+              const known = before.get(key);
+              const { comment, commentA, commentB } = judgement;
+              if (known && (comment || commentA || commentB) && !known.comment && !known.commentA && !known.commentB
+                && known.textAId === newTextAId && known.winner === judgement.winner) {
+                await db.judgements.update(known.id!, { comment, commentA, commentB });
+                before.delete(key);
+                newComments++;
+              }
               continue; // Skip duplicaat
             }
 
@@ -341,6 +371,7 @@ export async function importDataset(file: File): Promise<{
             sameName: { pairs: clashes.length, names: [...new Set(clashes.map(([, name]) => name))] },
             newTexts: newTextsCount,
             newJudgements: newJudgementsCount,
+            newComments,
             assignmentTitle: assignment.title,
             assignmentId,
             isNew: !existing,

@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { PracticeNote } from "@/components/PracticeNote";
 import { EXAMPLES } from "@/lib/practice";
 import { BackupNote } from "@/components/BackupNote";
+import { SendBackDialog } from "@/components/SendBackDialog";
 import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
 import { knownNames } from "@/lib/known-names";
@@ -84,6 +85,8 @@ const Compare = () => {
   // Herzien heeft eigen velden, zodat wat je bij een ander paar al typte blijft staan; elke beoordelaar ook
   const commentKey = useCallback((textId: number | undefined, supersedes: number | undefined) => `${raterId}:${supersedes ?? ""}:${textId}`, [raterId]);
   const [isFinal, setIsFinal] = useState(false);
+
+  const [sendBackOpen, setSendBackOpen] = useState(false);
 
   // Manual pair selection state
   const [manualOpen, setManualOpen] = useState(false);
@@ -264,7 +267,7 @@ const Compare = () => {
                 Start met vergelijken
               </Button>
               <p className="text-xs text-muted-foreground">
-                Je naam blijft op dit apparaat. Hij gaat alleen mee in bestanden die je zelf deelt.
+                Je naam blijft op dit apparaat. Hij gaat alleen mee in links en bestanden die je zelf deelt.
               </p>
             </form>
           </CardContent>
@@ -369,8 +372,9 @@ const Compare = () => {
       toast({ title: "Bestand maken mislukt", variant: "destructive" });
     }
   };
+  const sendBackDialog = <SendBackDialog assignmentId={sendBackOpen ? assignment!.id! : null} onClose={() => setSendBackOpen(false)} onFile={() => saveFile(true)} />;
   const sendBackButton = received && myJudgements.length > 0 && (
-    <Button variant="outline" onClick={() => saveFile(true)} title="Maak een bestand met je oordelen voor je collega">
+    <Button variant="outline" onClick={() => setSendBackOpen(true)} title="Stuur je oordelen naar je collega">
       <Send className="w-4 h-4" />
       <span className="sr-only sm:not-sr-only">Stuur terug</span>
     </Button>
@@ -463,7 +467,7 @@ const Compare = () => {
               </h2>
               <p className="text-muted-foreground">
                 {received
-                  ? "Maak nu het bestand met je oordelen en stuur het naar je collega."
+                  ? "Stuur nu je oordelen terug naar je collega."
                   : reliabilityAdvice?.isReliable
                     ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken. Je krijgt: ${expected.result.charAt(0).toLowerCase()}${expected.result.slice(1)}${firstRound && !canReachGrades(allTexts.length, raterCount) ? ` Met ${allTexts.length} teksten krijg je cijfers alleen als er een collega bij komt.` : ""}`
                     : `${shareDone ? "Bij samen beoordelen doet ieder een deel." : "Er is nog niet genoeg vergeleken."} ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
@@ -472,7 +476,7 @@ const Compare = () => {
               {assignment?.practice && <p>Zo eindigt een ronde ook met je eigen teksten. Bekijk nu de uitslag van de oefening.</p>}
               <div className="flex flex-wrap gap-2">
                 {received && (
-                  <Button onClick={() => saveFile(true)}>
+                  <Button onClick={() => setSendBackOpen(true)}>
                     <Send className="w-4 h-4" />
                     Stuur terug
                   </Button>
@@ -485,6 +489,8 @@ const Compare = () => {
             </CardContent>
           </Card>
         </div>
+
+        {sendBackDialog}
 
         {/* My Judgements dialog (PLAN-19) */}
         <MyJudgementsDialog
@@ -624,6 +630,8 @@ const Compare = () => {
           </div>
         )}
       </div>
+
+      {sendBackDialog}
 
       {/* My Judgements dialog (PLAN-19) */}
       <MyJudgementsDialog

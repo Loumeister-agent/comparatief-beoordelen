@@ -6,10 +6,12 @@ export interface Assignment {
   title: string;
   genre: string;
   leerdoel?: string; // Optioneel leidraad voor beoordelaars
+  afspraak?: string; // wat docenten na het bespreken voor een volgende keer afspraken
   names?: string[]; // uit een deelbestand zonder bestandsnamen: woorden om in getypte tekst af te dekken
   comparisonsPerText?: number; // keuze van de docent; ontbreekt bij oudere opdrachten, lees via perTextOf (per-text.ts)
   gradesShown?: boolean; // heeft cijfers laten zien; die verdwijnen daarna niet meer (keep-grades.ts)
   together?: boolean; // gedeeld met een collega: ieder doet een deel; false: toch alleen verder (ratersPlanned in per-text.ts)
+  linkKey?: string; // geheim van wie de opdracht deelt en wie hem krijgt, voor "Stuur terug" als link (choices-link.ts)
   practice?: boolean; // oefening met verzonnen teksten (practice.ts)
   numComparisons?: number; // staat nog in oude opdrachten en wordt niet gebruikt
   createdAt: Date;
@@ -82,6 +84,7 @@ export interface AssignmentMeta {
   gradeMax?: number;    // default 10
   gradeRounding?: 0.1 | 0.5 | 1; // default 0.1 (round to 1 decimal)
   anchors?: Anchor[];   // ijkpunten: tekst X → vast cijfer Y
+  lessonPoint?: string; // opmerking die de docent in het klasbeeld koos, namen al afgedekt
 }
 
 export class AssessmentDB extends Dexie {

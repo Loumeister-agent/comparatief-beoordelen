@@ -22,6 +22,7 @@ import { comparisonLabel, countRaters, getProgress, getReliabilityStatus, whatHe
 import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, exportFeedbackPDF, hasResult } from "@/lib/export";
 import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
 import { currentName, raterIdFor } from "@/lib/rater-id";
+import { knownNames } from "@/lib/known-names";
 import { isReceived } from "@/lib/shared-file";
 import { byName } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -65,6 +66,9 @@ export function useResultsData() {
   const [btResults, setBtResults] = useState<{ textId: number; theta: number }[]>([]);
   const [gradingConfig, setGradingConfig] = useState<GradingConfig>({ base: 7, scale: 1.2, sigma: 1, min: 1, max: 10 });
   const [feedbackData, setFeedbackData] = useState<Map<number, { text: string; raterName?: string }[]>>(new Map());
+
+  const [names, setNames] = useState<Set<string>>(new Set());
+  const [lessonPoint, setLessonPoint] = useState<string>();
 
   const loadResults = useCallback(async () => {
     try {
@@ -111,6 +115,8 @@ export function useResultsData() {
       const roundGrade = (g: number) => Math.round(g * (1 / roundingStep)) / (1 / roundingStep);
       const loadedAnchors = meta?.anchors ?? [];
       setAnchors(loadedAnchors);
+      setLessonPoint(meta?.lessonPoint);
+      setNames(knownNames(texts, assign.names));
 
       // BT fit
       const raterId = raterIdFor(currentName(id));
@@ -285,6 +291,17 @@ export function useResultsData() {
     loadResults();
   }, [assignment, loadResults]);
 
+  const saveLessonPoint = useCallback(async (point: string | undefined) => {
+    if (!assignment?.id) return;
+    try {
+      await saveAssignmentMeta(assignment.id, { lessonPoint: point });
+      setLessonPoint(point);
+    } catch (error) {
+      console.error("Save lesson point error:", error);
+      toast({ title: "Fout bij opslaan", variant: "destructive" });
+    }
+  }, [assignment, toast]);
+
   // --- Export helpers ---
 
   const handleExport = useCallback(async (format: "csv" | "xlsx" | "pdf") => {
@@ -349,6 +366,9 @@ export function useResultsData() {
     btResults,
     gradingConfig,
     feedbackData,
+    names,
+    lessonPoint,
+    saveLessonPoint,
     // Anchor management
     saveAnchor,
     removeAnchor,

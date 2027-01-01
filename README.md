@@ -41,7 +41,9 @@ Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 ke
 5. Klik op **"Resultaten"** om de groepen of de rangorde met cijfers te bekijken
 6. Download de resultaten als Excel of PDF
 
-**Leerlingfeedback** maakt per leerling een blad met de opmerkingen en schrijfregels voor "Mijn volgende stap". Vooraf zie je bij wie nog een opmerking ontbreekt. Cijfer en label staan er alleen op als je dat aanvinkt. De plaats in de rangorde komt er nooit op.
+**Leerlingfeedback** maakt per leerling een blad met de opmerkingen en schrijflijnen voor "Mijn volgende stap". Vooraf zie je bij wie nog een opmerking ontbreekt. Cijfer en label staan er alleen op als je dat aanvinkt. De plaats in de rangorde komt er nooit op.
+
+**Klasbeeld** zet alle opmerkingen per groep op één pagina, zonder namen die de app kent. Je kiest er een lespunt uit. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
 
 **Hoeveel vergelijkingen?** Dat kies je per opdracht, en je ziet vooraf het aantal keuzes, de geschatte tijd en wat je ervan mag verwachten. Elke vergelijking telt voor twee teksten. Voor 28 teksten:
 
@@ -73,17 +75,17 @@ Klik op het startscherm bij de opdracht op **"Deel met collega"**. Je downloadt 
 Je collega opent de app, klikt op **"Bestand openen"** en kiest het ontvangen bestand. Bij het starten van de vergelijking vraagt de app om een naam — dit is belangrijk zodat later zichtbaar is wie wat beoordeeld heeft. Je collega beoordeelt de teksten op eigen apparaat.
 
 **Stap 3 — Collega stuurt terug**
-Als je collega klaar is, klikt die bovenaan het vergelijkscherm op **"Stuur terug"**. Het gedownloade bestand stuurt je collega naar jou terug.
+Als je collega klaar is, klikt die bovenaan het vergelijkscherm op **"Stuur terug"** en dan op **"Kopieer link"**. Je collega plakt de link in een bericht aan jou. In de link staan alleen de keuzes en de naam van je collega, geen leerlingteksten en geen namen van leerlingen. Opmerkingen en eindoordelen passen niet in de link, en bij veel vergelijkingen wordt hij te lang. Dan is er **"Maak bestand"**.
 
 **Stap 4 — Samenvoegen**
-Jij klikt op **"Bestand openen"** en opent het bestand van je collega. De oordelen worden automatisch samengevoegd. Op de resultatenpagina zie je:
+Jij klikt op de link en dan op **"Voeg toe"**, in de browser waarin je de opdracht maakte. Kreeg je een bestand, kies dan **"Bestand openen"**. Je eigen oordelen blijven staan, en wat je twee keer opent, telt één keer. Op de resultatenpagina zie je:
 - Een **beoordelaarsoverzicht**: wie heeft hoeveel beoordeeld, en hoe goed komen de oordelen overeen?
 - Een **meningsverschillen-overzicht**: welke paren hebben jullie anders beoordeeld? Precies de teksten om samen te bespreken.
 
 **Stap 5 — Meningsverschillen bespreken**
 Klik op de resultatenpagina op **"Bespreek meningsverschillen"**. Je ziet één paar tegelijk en kiest eerst zelf. Pas daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie **eindoordeel**. Voor de rangorde telt dat in plaats van de eerdere keuzes. Die blijven wel bewaard en je kunt het eindoordeel later wijzigen.
 
-> **Tip voor niet-techneuten:** vertel je collega simpelweg: "Open de link, klik op 'Bestand openen', kies het bestand dat ik gestuurd heb, vul je naam in en ga beoordelen. Als je klaar bent, klik op 'Stuur terug' en stuur dat bestand naar mij." Meer hoeft je collega niet te weten.
+> **Tip voor niet-techneuten:** vertel je collega simpelweg: "Open de link, klik op 'Bestand openen', kies het bestand dat ik gestuurd heb, vul je naam in en ga beoordelen. Als je klaar bent, klik op 'Stuur terug' en 'Kopieer link' en plak die in een bericht aan mij." Meer hoeft je collega niet te weten.
 
 ---
 

@@ -199,7 +199,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Wanneer stoppen?</h4>
               <p className="text-muted-foreground">
-                Bovenaan zie je een voortgangsbalk. Is het gekozen aantal gehaald, dan krijg je geen nieuwe paren meer en zie je een rode krul met <strong>"Klaar"</strong>. Na een eerste ronde kun je echt stoppen, of bij de resultaten kiezen voor "Doorgaan voor cijfers". Je krijgt elk paar maar één keer. Bij een kleine groep kunnen de paren op zijn voordat het gekozen aantal is gehaald; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Kies je "Deel met collega", dan doet ieder een deel: met twee beoordelaars ongeveer de helft. Is jouw deel klaar, dan stopt de app en wacht je op het bestand van je collega. Met "Toch alleen verder" ga je zelf door. Bij opdrachten van voor deze keuze stopt de app niet bij een deel. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
+                Bovenaan zie je een voortgangsbalk. Is het gekozen aantal gehaald, dan krijg je geen nieuwe paren meer en zie je een rode krul met <strong>"Klaar"</strong>. Na een eerste ronde kun je echt stoppen, of bij de resultaten kiezen voor "Doorgaan voor cijfers". Je krijgt elk paar maar één keer. Bij een kleine groep kunnen de paren op zijn voordat het gekozen aantal is gehaald; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Kies je "Deel met collega", dan doet ieder een deel: met twee beoordelaars ongeveer de helft. Is jouw deel klaar, dan stopt de app en wacht je op de link of het bestand van je collega. Met "Toch alleen verder" ga je zelf door. Bij opdrachten van voor deze keuze stopt de app niet bij een deel. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
               </p>
               <p className="mt-2 text-muted-foreground">
                 Ben je klaar en wil je een keuze herzien? Dat kan met "Mijn oordelen" bij de opdracht op het startscherm.
@@ -278,7 +278,14 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Downloaden</h4>
               <p className="text-muted-foreground">
-                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of via "Meer" als <strong>CSV</strong> (voor eigen verwerking). <strong>Leerlingfeedback</strong> geeft een PDF met per leerling een blad: de opmerkingen en schrijfregels voor "Mijn volgende stap". Je ziet vooraf bij wie nog een opmerking ontbreekt. Cijfer en label staan er alleen op als je dat aanvinkt, de plaats in de rangorde nooit. In elk bestand staat bij "Tekst 1" ook de bestandsnaam, zodat je weet van wie de tekst is.
+                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of via "Meer" als <strong>CSV</strong> (voor eigen verwerking). <strong>Leerlingfeedback</strong> geeft een PDF met per leerling een blad: de opmerkingen en schrijflijnen voor "Mijn volgende stap". Je ziet vooraf bij wie nog een opmerking ontbreekt. Cijfer en label staan er alleen op als je dat aanvinkt, de plaats in de rangorde nooit. In elk bestand staat bij "Tekst 1" ook de bestandsnaam, zodat je weet van wie de tekst is.
+              </p>
+            </div>
+
+            <div>
+              <h4 className="font-semibold mb-2">Klasbeeld</h4>
+              <p className="text-muted-foreground">
+                Klik op <strong>Klasbeeld</strong> om alle opmerkingen per groep bij elkaar te zien, zonder namen. Klik op de opmerking die een les waard is: dat is je lespunt. De app bewaart het bij de opdracht. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
               </p>
             </div>
           </CardContent>
@@ -322,13 +329,13 @@ const ReadMe = () => {
                 <li className="flex gap-3">
                   <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">4</span>
                   <div>
-                    <p className="text-muted-foreground"><strong>Collega:</strong> de app begint meteen met vergelijken. Klik als je klaar bent bovenaan op <strong>"Stuur terug"</strong> en stuur het gedownloade bestand naar je collega.</p>
+                    <p className="text-muted-foreground"><strong>Collega:</strong> de app begint meteen met vergelijken. Klik als je klaar bent bovenaan op <strong>"Stuur terug"</strong>. Kopieer de link en plak hem in een bericht aan je collega. In de link staan alleen je keuzes en je naam, geen leerlingteksten en geen namen van leerlingen. Schreef je opmerkingen, kies dan <strong>"Maak bestand"</strong> en stuur dat: in de link passen ze niet.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
                   <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">5</span>
                   <div>
-                    <p className="text-muted-foreground"><strong>Jij:</strong> importeer het bestand van je collega via <strong>"Bestand openen"</strong> op het startscherm. De oordelen worden automatisch samengevoegd — je hoeft niets handmatig te doen.</p>
+                    <p className="text-muted-foreground"><strong>Jij:</strong> klik op de link van je collega en daarna op <strong>"Voeg toe"</strong>. Doe dat in de browser waarin je de opdracht maakte. Kreeg je een bestand, open het dan via <strong>"Bestand openen"</strong> op het startscherm. Je eigen oordelen blijven staan. Open je een link of bestand twee keer, dan telt alles toch één keer.</p>
                   </div>
                 </li>
               </ol>
@@ -337,7 +344,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Naam invullen is belangrijk</h4>
               <p className="text-muted-foreground">
-                Wanneer een beoordelaar voor het eerst op de vergelijkpagina komt, vraagt de app: <em>"Wat is je naam?"</em> Werk je alleen, dan kun je dit leeg laten. Werk je samen, gebruik dan per collega een eigen naam. Zo kan de app later tonen wie welk oordeel gaf. Je naam blijft op je eigen apparaat en gaat alleen mee in bestanden die je zelf deelt.
+                Wanneer een beoordelaar voor het eerst op de vergelijkpagina komt, vraagt de app: <em>"Wat is je naam?"</em> Werk je alleen, dan kun je dit leeg laten. Werk je samen, gebruik dan per collega een eigen naam. Zo kan de app later tonen wie welk oordeel gaf. Je naam blijft op je eigen apparaat en gaat alleen mee in links en bestanden die je zelf deelt.
               </p>
             </div>
 
@@ -351,7 +358,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Meningsverschillen</h4>
               <p className="text-muted-foreground">
-                Als collega's het bij bepaalde paren oneens zijn, verschijnt het overzicht <strong>"Meningsverschillen"</strong>. Klik op <strong>"Bespreek meningsverschillen"</strong> om ze één voor één langs te lopen. Je kiest eerst zelf; daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie eindoordeel. Voor de rangorde telt dat in plaats van de eerdere keuzes. Die blijven wel bewaard, en je kunt het eindoordeel later wijzigen.
+                Als collega's het bij bepaalde paren oneens zijn, verschijnt het overzicht <strong>"Meningsverschillen"</strong>. Klik op <strong>"Bespreek meningsverschillen"</strong> om ze één voor één langs te lopen. Je kiest eerst zelf; daarna zie je wat iedereen koos en welke opmerkingen daarbij zijn geschreven. Spreek samen in één zin af waar je de volgende keer op let, als je wilt; die zin staat bij de resultaten. Bespreek het verschil en bewaar jullie eindoordeel. Voor de rangorde telt dat in plaats van de eerdere keuzes. Die blijven wel bewaard, en je kunt het eindoordeel later wijzigen.
               </p>
             </div>
           </CardContent>
@@ -437,8 +444,12 @@ const ReadMe = () => {
               <p className="text-sm text-muted-foreground">Controleer of je collega het juiste bestand heeft (het eindigt op <code>.json</code>). Klik op "Bestand openen" op het startscherm en selecteer het bestand. Werkt het nog niet? Stuur het bestand eventueel als bijlage in een e-mail — soms blokkeert Teams bepaalde bestandstypen.</p>
             </div>
             <div>
+              <p className="font-semibold">De link van mijn collega werkt niet — wat nu?</p>
+              <p className="text-sm text-muted-foreground">Staat er dat de opdracht hier niet staat? Open de link dan in de browser waarin je de opdracht maakte, of open eerst je back-up. Klopt de link niet, dan viel er waarschijnlijk een stuk weg: kopieer hem opnieuw uit het bericht. Lukt het nog niet, vraag je collega dan om "Stuur terug" en "Maak bestand" te kiezen.</p>
+            </div>
+            <div>
               <p className="font-semibold">Mijn collega is niet zo handig met computers. Hoe leg ik het uit?</p>
-              <p className="text-sm text-muted-foreground">Zeg gewoon: "Open de link die ik je stuur, klik op 'Bestand openen', kies het bestand dat ik je gestuurd heb, vul je naam in en ga dan vergelijken. Als je klaar bent, klik je op 'Stuur terug' en stuur dat bestand naar mij terug." Meer hoeft je collega niet te weten.</p>
+              <p className="text-sm text-muted-foreground">Zeg gewoon: "Open de link die ik je stuur, klik op 'Bestand openen', kies het bestand dat ik je gestuurd heb, vul je naam in en ga dan vergelijken. Als je klaar bent, klik je op 'Stuur terug' en 'Kopieer link' en plak je die in een bericht aan mij." Meer hoeft je collega niet te weten.</p>
             </div>
           </CardContent>
         </Card>
