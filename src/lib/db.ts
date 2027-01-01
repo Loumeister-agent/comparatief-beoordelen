@@ -110,6 +110,15 @@ export interface GradeBand {
   high: number;
 }
 
+/** Keuze tussen een tekst uit deze klas en een uit een andere klas (class-link.ts); telt in geen enkele uitslag mee */
+export interface BetweenChoice {
+  a: string; // kenmerk van de tekst (marksOf): id's veranderen bij het terugzetten van een back-up
+  b: string;
+  winner: 'A' | 'B' | 'EQUAL';
+  raterId: string;
+  at: number;
+}
+
 export interface AssignmentMeta {
   assignmentId: number;
   judgementMode?: 'accumulate' | 'replace' | 'moderate';
@@ -121,6 +130,7 @@ export interface AssignmentMeta {
   gradeBand?: GradeBand; // gaat voor gradeBase en gradeScale; ontbreekt zolang de docent niets kiest
   gradeRounding?: 0.1 | 0.5 | 1; // default 0.1 (round to 1 decimal)
   anchors?: Anchor[];   // ijkpunten: tekst X → vast cijfer Y
+  between?: BetweenChoice[]; // staat bij allebei de klassen, zodat elke back-up compleet is
   lessonPoint?: string; // opmerking die de docent in het klasbeeld koos, namen al afgedekt
   lessonPointEdited?: boolean; // de docent paste de woorden zelf aan
 }

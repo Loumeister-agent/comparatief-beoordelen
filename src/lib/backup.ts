@@ -7,12 +7,14 @@ const key = (assignmentId: number) => `back-up-${assignmentId}`;
 
 const remarksKey = (assignmentId: number) => `back-up-opmerkingen-${assignmentId}`;
 
-/** Losse opmerkingen en nieuwe versies met hun keuzes hebben geen oplopend nummer: onthoud elke versie die in een bestand staat */
+const BETWEEN = "klassen ";
+
+/** Losse opmerkingen, nieuwe versies met hun keuzes en keuzes tussen twee klassen hebben geen oplopend nummer: onthoud elke versie die in een bestand staat */
 const remarksOf = async (assignmentId: number) =>
-  (await db.texts.where("assignmentId").equals(assignmentId).toArray()).flatMap((t) => [
+  [...(await db.texts.where("assignmentId").equals(assignmentId).toArray()).flatMap((t) => [
     ...(t.remarks ?? []).map((r) => `${r.id}|${r.at}`),
     ...(t.revision ? [`nieuw ${t.id}|${t.revision.at}`, ...t.revision.choices.map((c) => `nieuw ${t.id}|${c.raterId}|${c.at}`)] : []),
-  ]);
+  ]), ...((await db.assignmentMeta.get(assignmentId))?.between ?? []).map((c) => `${BETWEEN}${c.a}-${c.b}|${c.raterId}|${c.at}`)];
 
 const idsOf = async (assignmentId: number) =>
   (await db.judgements.where("assignmentId").equals(assignmentId).primaryKeys()) as number[];
@@ -38,6 +40,8 @@ export const BACKUP_TOAST = {
 /** Maakt het bestand. "Stuur terug" (settings: false) is ook een back-up, tenzij er teksten van anderen uit wegbleven */
 export async function saveToFile(assignmentId: number, options?: { settings: boolean }) {
   const ids = await idsOf(assignmentId); // vooraf: een keuze uit een ander tabblad kan het bestand net missen
-  const remarks = await remarksOf(assignmentId);
+  const known: string[] = JSON.parse(localStorage.getItem(remarksKey(assignmentId)) ?? "[]");
+  // Keuzes tussen twee klassen staan bij de instellingen, en die gaan niet mee met "Stuur terug"
+  const remarks = (await remarksOf(assignmentId)).filter((r) => options?.settings !== false || !r.startsWith(BETWEEN) || known.includes(r));
   if (await exportDataset(assignmentId, options)) await markBackedUp(assignmentId, ids, remarks);
 }

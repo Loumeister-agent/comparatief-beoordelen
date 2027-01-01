@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ChevronDown, ChevronUp, Columns2, Database, Download, FileSpreadsheet, FileText, MessageSquare, Presentation, Scale } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, Columns2, Database, Download, FileSpreadsheet, FileText, MessageSquare, Presentation, Scale, Users } from "lucide-react";
 import { HeaderNav } from "@/components/HeaderNav";
 import { StudentDetailsDialog } from "@/components/StudentDetailsDialog";
 import { useResultsData } from "@/hooks/use-results-data";
@@ -197,6 +197,12 @@ const Results = () => {
             <Button variant="outline" onClick={() => navigate(`/oud-nieuw/${assignment?.id}`)}>
               <Columns2 className="w-4 h-4" />
               Oud en nieuw
+            </Button>
+          )}
+          {!assignment?.practice && (
+            <Button variant="outline" onClick={() => navigate(`/klassen/${assignment?.id}`)}>
+              <Users className="w-4 h-4" />
+              Andere klas
             </Button>
           )}
           <Button variant="ghost" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>

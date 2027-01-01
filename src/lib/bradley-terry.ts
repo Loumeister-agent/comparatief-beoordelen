@@ -271,7 +271,7 @@ function invertForCenteredVariances(H: number[][]): { variances: number[]; ok: b
   return { variances, ok: true };
 }
 
-function choleskyDecompose(A: number[][]): number[][] | null {
+export function choleskyDecompose(A: number[][]): number[][] | null {
   const n = A.length;
   const L: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
   for (let i = 0; i < n; i++) {
@@ -289,7 +289,7 @@ function choleskyDecompose(A: number[][]): number[][] | null {
   return L;
 }
 
-function forwardSubstitution(L: number[][], b: number[]): number[] {
+export function forwardSubstitution(L: number[][], b: number[]): number[] {
   const n = L.length;
   const y = new Array(n).fill(0);
   for (let i = 0; i < n; i++) {
@@ -300,7 +300,7 @@ function forwardSubstitution(L: number[][], b: number[]): number[] {
   return y;
 }
 
-function backSubstitutionTranspose(L: number[][], y: number[]): number[] {
+export function backSubstitutionTranspose(L: number[][], y: number[]): number[] {
   const n = L.length;
   const x = new Array(n).fill(0);
   for (let i = n - 1; i >= 0; i--) {

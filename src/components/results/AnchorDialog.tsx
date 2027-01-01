@@ -8,7 +8,7 @@ import { previewAnchor, sameGradeNote } from "@/lib/anchor-grading";
 import { hasResult, type ExportData } from "@/lib/export";
 import { useToast } from "@/hooks/use-toast";
 import type { Anchor } from "@/lib/db";
-import type { GradingConfig } from "@/hooks/use-results-data";
+import type { GradingConfig } from "@/lib/class-results";
 
 interface AnchorDialogProps {
   open: boolean;

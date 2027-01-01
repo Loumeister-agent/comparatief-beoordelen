@@ -33,7 +33,7 @@ export interface AssignmentStats {
   notBackedUp: number; // keuzes die nog in geen bestand staan
 }
 
-function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; newRemarks?: number; newRevisions?: number; isNew?: boolean; comparisons?: number; agreement?: 'added' | 'skipped'; isConnected: boolean }) {
+function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; newRemarks?: number; newRevisions?: number; newBetween?: number; isNew?: boolean; comparisons?: number; agreement?: 'added' | 'skipped'; isConnected: boolean }) {
   const { newTexts, newJudgements, newComments, comparisons } = result;
   const texts = `${newTexts} ${newTexts === 1 ? 'tekst' : 'teksten'}`;
   // Een teruggezette opdracht: hetzelfde getal als op de kaart, zonder de keuzes die later zijn herzien
@@ -42,6 +42,7 @@ function importSummary(result: { assignmentTitle: string; newTexts: number; newJ
     newTexts ? `${texts} en ${judgements} toegevoegd.` : newJudgements ? `${judgements} toegevoegd.` : '',
     newComments ? `Opmerkingen toegevoegd bij ${newComments} ${newComments === 1 ? 'oordeel' : 'oordelen'}.` : '',
     result.newRemarks ? `Bij ${result.newRemarks} ${result.newRemarks === 1 ? 'tekst' : 'teksten'} een losse opmerking toegevoegd.` : '',
+    result.newBetween ? `${result.newBetween} ${result.newBetween === 1 ? 'keuze' : 'keuzes'} tussen twee klassen toegevoegd.` : '',
     result.newRevisions ? `Oud en nieuw bijgewerkt bij ${result.newRevisions} ${result.newRevisions === 1 ? 'tekst' : 'teksten'}.` : '',
     result.agreement === 'added' ? 'De afspraak uit het bestand is overgenomen.' : '',
   ].filter(Boolean);

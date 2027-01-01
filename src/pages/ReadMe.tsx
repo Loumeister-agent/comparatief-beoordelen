@@ -303,6 +303,13 @@ const ReadMe = () => {
             </div>
 
             <div>
+              <h4 className="font-semibold mb-2">Andere klas</h4>
+              <p className="text-muted-foreground">
+                Houden de cijfers stand naast die van een andere klas? Klik bij de resultaten op <strong>Andere klas</strong>. Maakten beide klassen dezelfde schrijfopdracht, dan kies je 20 keer tussen een tekst uit elke klas. Welke uit welke komt, zie je niet. Daarna lees je of gelijk werk waarschijnlijk een ander cijfer kreeg en hoe zeker dat is. Een verschil van een paar tienden is zo niet te zien. Je kunt ook twee leerlingen uit verschillende klassen naast elkaar leggen; die keuze bewaart de app niet. Is de andere klas van een collega, vraag dan om de back-up en open die op het startscherm. De app verandert geen cijfer.
+              </p>
+            </div>
+
+            <div>
               <h4 className="font-semibold mb-2">Klasbeeld</h4>
               <p className="text-muted-foreground">
                 Klik op <strong>Klasbeeld</strong> om alle opmerkingen per groep bij elkaar te zien. Dat zijn altijd drie groepen. Namen die de app kent, staan er als [naam]; initialen en andere namen blijven staan. Klik op de opmerking die een les waard is: dat is je lespunt. Je kunt de woorden nog aanpassen. De app bewaart het bij de opdracht. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.

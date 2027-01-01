@@ -10,6 +10,8 @@
 
 **Afhankelijk van.** De voorbeeldmap, als bron van de teksten. De map bewaart bewust geen cijfer. Het afgesproken cijfer hoort bij de set ijkteksten, samen met de herkomst: naam van de set, opdracht, genre en datum.
 
+**Al gebouwd.** Twee bestaande klassen naast elkaar leggen ("Andere klas"). In die [simulatie](../onderzoek/klassen-vergelijken.md) waren vijf of acht vaste teksten per klas duidelijk minder nauwkeurig dan alle teksten; twaalf kwam in de buurt. Simuleer een kleine set ijkteksten dus eerst.
+
 **Valkuilen**
 - IJkteksten tellen niet mee in het klasgemiddelde, aantallen, groepen, labels, leerlingbladen en exports. Loop elke plek na die over alle teksten telt.
 - Ze kosten extra keuzes. Toon dat vooraf in `PerTextChoice.tsx`.

@@ -6,18 +6,19 @@ import { sheetKey } from '@/lib/class-picture';
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { db, Assignment, type Text, TextRemark } from "@/lib/db";
-import type { Anchor, AssignmentMeta, GradeBand } from "@/lib/db";
+import type { Anchor, AssignmentMeta } from "@/lib/db";
 import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
-import { bandGrading, gradeMeaning } from "@/lib/grade-band";
+import { type GradingConfig, gradeClass } from "@/lib/class-results";
+import { gradeMeaning } from "@/lib/grade-band";
 import { gradeLabels } from "@/lib/grade-label";
-import { calculateAnchoredGrades, findAnchorConflict, findFlatAnchors } from "@/lib/anchor-grading";
+import { findAnchorConflict, findFlatAnchors } from "@/lib/anchor-grading";
 import { getEffectiveJudgements, getOwnJudgements } from "@/lib/effective-judgements";
 import { analyzeRaters, RaterAnalysis } from "@/lib/rater-analysis";
 import { calculateSplitHalfReliability, SplitHalfResult } from "@/lib/split-half";
 import { isConnected } from "@/lib/graph";
 import { byGroup, FIVE_GROUPS, GROUPS, placeInGroups } from "@/lib/groups";
-import { enoughForGrade, neededLabel } from "@/lib/enough-for-grade";
+import { neededLabel } from "@/lib/enough-for-grade";
 import { keepGrades } from "@/lib/keep-grades";
 import { average, fiveGroups, groupsOnly, perTextOf, ratersPlanned } from "@/lib/per-text";
 import { comparisonLabel, countRaters, getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
@@ -28,19 +29,8 @@ import { knownNames } from "@/lib/known-names";
 import { commentsOf, mayReadOf, ownRoundDone } from "@/lib/remarks";
 import { isReceived } from "@/lib/shared-file";
 import { mergeRemarks, saveRemark } from "@/lib/text-remarks";
-import { byName, roundTo } from "@/lib/utils";
+import { byName } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-
-export interface GradingConfig {
-  base: number;
-  scale: number;
-  sigma: number;
-  min: number;
-  max: number;
-  rounding: 0.1 | 0.5 | 1;
-  band?: GradeBand; // zoals hij telt: afgerond
-  chosenBand?: GradeBand; // zoals gekozen, zodat anders afronden hem niet verandert
-}
 
 /** id: een losse opmerking, zie Text.remarks */
 export type Feedback = Map<number, { text: string; raterName?: string; raterId?: string; id?: string }[]>;
@@ -182,30 +172,16 @@ export function useResultsData() {
 
       // Meta + grading config
       const meta = await db.assignmentMeta.get(id);
-      const grading = {
-        base: meta?.gradeBase ?? 7,
-        scale: meta?.gradeScale ?? 1.2,
-        min: meta?.gradeMin ?? 1,
-        max: meta?.gradeMax ?? 10,
-      };
-      const rounding = meta?.gradeRounding ?? 0.1;
-      const roundGrade = (g: number) => roundTo(g, rounding);
-      const chosenBand = meta?.gradeBand;
-      const band = chosenBand && { low: roundGrade(chosenBand.low), high: roundGrade(chosenBand.high) };
-      const loadedAnchors = (meta?.anchors ?? []).filter(a => texts.some(t => t.id === a.textId)); // niet van een verwijderde leerling
+      const raterId = raterIdFor(currentName(id));
+      const perText = perTextOf(assign, texts.length);
+      const graded = gradeClass(assign, texts, allJudgements, meta);
+      const { placed, left: leftForGrade, between, bt, anchors: loadedAnchors, grading: anchorGradingCfg, anchoredMap, roundGrade, shown } = graded;
+      const placedIds = new Set(placed.map(t => t.id!));
       setAnchors(loadedAnchors);
       setLessonPoint(meta?.lessonPoint ? { text: meta.lessonPoint, edited: meta.lessonPointEdited } : undefined);
       setNames(knownNames(texts, assign.names));
 
-      // BT fit
-      const raterId = raterIdFor(currentName(id));
-      const perText = perTextOf(assign, texts.length);
       const { counted, counts, open, expected, shareDone } = getProgress(texts, allJudgements, raterId, perText, ratersPlanned(assign, texts.length));
-      // Een tekst die nog te weinig is vergeleken telt niet mee: die zou een cijfer uit het niets krijgen en dat van anderen verschuiven
-      const { placed, left: leftForGrade } = enoughForGrade(texts, counted, perText);
-      const placedIds = new Set(placed.map(t => t.id!));
-      const between = judgements.filter(j => placedIds.has(j.textAId) && placedIds.has(j.textBId));
-      let bt = calculateBradleyTerry(placed, between, 0.1, grading);
 
       // Rater analysis
       const ownAndFinal = [...getOwnJudgements(allJudgements), ...judgements.filter(j => j.isFinal)];
@@ -240,29 +216,8 @@ export function useResultsData() {
       setJudgedFeedback(feedbackMap);
       setRemarks(new Map(texts.map(t => [t.id!, t.remarks ?? []])));
 
-      // Store BT results + sigma for anchor recalculation
-      const thetas = bt.map(r => r.theta);
-      const meanTheta = thetas.reduce((a, b) => a + b, 0) / thetas.length;
-      const variance = thetas.reduce((s, t) => s + (t - meanTheta) ** 2, 0) / Math.max(thetas.length, 1);
-      const sigma = Math.sqrt(Math.max(variance, 1e-12));
-      const anchorGradingCfg: GradingConfig = { ...grading, ...(band && bandGrading(thetas, sigma, band)), sigma, rounding, band, chosenBand };
-      if (band) {
-        const { base, scale, min, max } = anchorGradingCfg;
-        bt = bt.map(r => ({ ...r, grade: Math.max(min, Math.min(max, roundTo(base + (scale / sigma) * r.theta, 0.1))) }));
-      }
       setBtResults(bt.map(r => ({ textId: r.textId, theta: r.theta })));
       setGradingConfig(anchorGradingCfg);
-
-      // Compute anchored grades
-      const anchoredResults = calculateAnchoredGrades(
-        bt.map(r => ({ textId: r.textId, theta: r.theta })),
-        loadedAnchors,
-        anchorGradingCfg,
-      );
-      const anchoredMap = new Map(anchoredResults?.map(r => [r.textId, r.anchoredGrade]) ?? []);
-
-      // Het label hoort bij het cijfer dat telt: geijkt als er vaste cijfers zijn
-      const shown = bt.map(r => roundGrade(anchoredMap.get(r.textId) ?? r.grade));
       const labels = gradeLabels(shown);
 
       // Eerste ronde: groepen in plaats van cijfers, op het scherm en in elke download

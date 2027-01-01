@@ -2,6 +2,7 @@ import { db, Assignment, AssignmentMeta, Text, Judgement } from './db';
 import { isConnected } from './graph';
 import { pairKey } from './utils';
 import { saveAssignmentMeta } from './assignment-meta';
+import { mergeBetween, readBetween } from './class-link';
 import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
 import { getCountedJudgements } from './reliability-status';
@@ -183,6 +184,8 @@ export async function importDataset(file: File, into?: number): Promise<{
   newRemarks: number;
   /** Teksten die er al stonden en waar een nieuwe versie of een keuze tussen oud en nieuw bij komt. */
   newRevisions: number;
+  /** Keuzes tussen een tekst uit deze en een uit een andere klas die erbij komen. */
+  newBetween: number;
   /** Teksten waar een latere nieuwe versie uit het bestand de versie met keuzes hier vervangt. */
   revisionsReplaced: number;
   /** Teksten waar de versie uit het bestand hier is weggehaald; die komt niet terug. */
@@ -344,10 +347,12 @@ export async function importDataset(file: File, into?: number): Promise<{
           // Instellingen alleen bij een nieuwe opdracht; een bestaande houdt de eigen cijferberekening.
           let settingsSkipped = false;
           let lessonPointSkipped = false;
+          let newBetween = 0;
           if (data.assignmentMeta) {
             const meta = {
               ...data.assignmentMeta,
               assignmentId,
+              between: readBetween(data.assignmentMeta.between),
               anchors: (data.assignmentMeta.anchors ?? [])
                 .filter(a => textIdMap.has(a.textId))
                 .map(a => ({ ...a, textId: textIdMap.get(a.textId)! })),
@@ -356,6 +361,10 @@ export async function importDataset(file: File, into?: number): Promise<{
               const own = await db.assignmentMeta.get(assignmentId);
               settingsSkipped = gradingDiffers(meta, own);
               lessonPointSkipped = !!meta.lessonPoint && meta.lessonPoint !== own?.lessonPoint;
+              const between = mergeBetween(own?.between ?? [], meta.between);
+              const known = new Set((own?.between ?? []).map(c => JSON.stringify(c)));
+              newBetween = between.filter(c => !known.has(JSON.stringify(c))).length;
+              if (newBetween) await saveAssignmentMeta(assignmentId, { between });
             } else await saveAssignmentMeta(assignmentId, meta);
           }
 
@@ -451,6 +460,7 @@ export async function importDataset(file: File, into?: number): Promise<{
             newComments,
             newRemarks,
             newRevisions,
+            newBetween,
             revisionsSkipped,
             revisionsReplaced,
             revisionsRemoved,
