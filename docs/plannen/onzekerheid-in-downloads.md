@@ -20,4 +20,4 @@
 **Klaar als**
 - CSV, Excel en pdf bij dezelfde opdracht dezelfde waarschuwing geven, met een test.
 - De docent op het scherm ziet welke buren niet van elkaar te onderscheiden zijn, zonder dat de tabel voller wordt.
-- Een opdracht met genoeg vergelijkingen geen waarschuwing krijgt.
+- Een opdracht met genoeg vergelijkingen de zin uit `gradeCaution` niet krijgt.
