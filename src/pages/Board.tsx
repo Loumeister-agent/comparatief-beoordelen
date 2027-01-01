@@ -5,7 +5,7 @@ import { AArrowDown, AArrowUp, Maximize, Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TextBody } from "@/components/compare/TextCard";
 import { useToast } from "@/hooks/use-toast";
-import { LETTERS, loadBoardTexts, readBoard, type BoardText } from "@/lib/board";
+import { LETTERS, loadBoardTexts, readBoard, setBoardOpen, type BoardText } from "@/lib/board";
 import { cn } from "@/lib/utils";
 
 const SIZES = [0.8, 1, 1.25, 1.55, 1.9, 2.4];
@@ -37,7 +37,7 @@ const Board = () => {
 
   // Eén keer, want dismiss is bij elke render nieuw. In een melding kan een naam of een titel staan.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => dismiss(), []);
+  useEffect(() => { dismiss(); setBoardOpen(true); }, []);
   useEffect(() => {
     if (!choice) return;
     loadBoardTexts(choice).then(setTexts, (error) => {
@@ -69,7 +69,11 @@ const Board = () => {
               key={letter}
               aria-label={`Tekst ${letter}`}
               tabIndex={0}
-              className="sheet more-below min-w-0 rounded-lg bg-card px-5 pb-6 shadow-[var(--shadow-paper)] sm:px-8 overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:mb-6 print:overflow-visible print:bg-none"
+              className={cn(
+                "sheet more-below min-w-0 rounded-lg bg-card px-5 pb-6 shadow-[var(--shadow-paper)] sm:px-8 lg:overflow-auto",
+                text.pages?.length && "overflow-auto", // ingezoomd; anders scrolt op een klein scherm de pagina en blijft de letter staan
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring print:mb-6 print:overflow-visible print:bg-none",
+              )}
             >
               <h2 className="sticky left-0 top-0 z-[1] -mx-2 bg-card py-3 print:static">
                 {texts.length === 1 ? <span className="px-2 text-3xl font-extrabold leading-none">{letter}</span> : (

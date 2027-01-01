@@ -88,9 +88,26 @@ it('dekt ook namen zonder hoofdletter af, en namen die in de klas ook een gewoon
   const shown = (await db.texts.toArray()).map(t => forBoard(t, names));
   expect(shown[0].contentHtml).not.toMatch(/noor|Sem|href/i);
   expect(shown.map(t => t.content)).toEqual([
-    'Groetjes [naam], [naam]@voorbeeld.nl', 'Ik vind [naam] leuk. Groeten van [naam]',
-    'een fenna is een vergunning', 'Zo is een fenna. Fenna zijn duur. Geschreven door [naam]',
+    'Groetjes [naam], [mailadres]', 'Ik vind [naam] leuk. Groeten van [naam]',
+    'een fenna is een vergunning', 'Zo is een fenna. [naam] zijn duur. Geschreven door [naam]',
   ]);
+});
+
+it('laat een woord staan dat de halve klas gebruikt, maar geen naam vooraan een regel', () => {
+  const row = (i: number, originalFilename: string, content: string) => ({ id: i, assignmentId: 1, content, originalFilename, anonymizedName: `Tekst ${i}`, createdAt: date });
+  const rows = [row(1, 'waarom ik Bo.docx', 'Ik vind ik het bos mooi. noor ook.\nNoor'), row(2, 'Noor.docx', 'Ik denk dat ik noor ken'), row(3, 'Sem.docx', 'Nu ik dit weet'), row(4, 'Ali.docx', 'Als ik mag')];
+  expect(forBoard(rows[0], boardNames(rows)).content).toBe('Ik vind ik het bos mooi. noor ook.\n[naam]');
+});
+
+it('begint ook na de knop Volgende van de browser weer met een leeg scherm', async () => {
+  const router = open('/les/1');
+  await click('button', 'Toon op het bord');
+  await click('button', 'Sluit bord');
+  await click('button', 'Terug naar je voorbereiding');
+  await screen.findByLabelText(/^Lespunt/);
+  await act(() => router.navigate(1));
+  await click('button', 'Sluit bord');
+  await screen.findByText(/Zet eerst de beamer uit/);
 });
 
 it('neemt na een eerder bord het nieuwe lespunt uit het klasbeeld over', async () => {

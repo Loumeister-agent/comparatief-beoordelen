@@ -41,14 +41,16 @@ export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'a
   return new Set([...own, ...(Array.isArray(shared) ? shared : [])]);
 }
 
-/** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. Met anyCase ook "kim", voor snel getypte opmerkingen. words: namen die in deze klas ook een gewoon woord zijn. */
+/** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. Met anyCase ook "kim", voor snel getypte opmerkingen. words (alleen voor het bord): namen die hier ook een
+ * gewoon woord zijn. Met een hoofdletter worden die altijd afgedekt, ook vooraan een regel: liever te veel dan een naam voor de klas. */
 export function coverNames(text: string, names: Set<string>, anyCase = false, words?: Set<string>): string {
   return text
     .replace(/[\p{L}\p{M}]+/gu, (word, at: number) => {
       const name = nameIn(fold(word), names);
       const capital = /^\p{Lu}/u.test(word);
       if (!name || !(anyCase || capital)) return word;
-      if (anyCase && (ORDINARY.has(name) || words?.has(name)) && (!capital || /(^|[.!?:\n"“‘'(-])\s*$/.test(text.slice(0, at)))) return word;
+      if (words) return !capital && [name, fold(word)].some((w) => words.has(w) || ORDINARY.has(w)) ? word : '[naam]';
+      if (anyCase && ORDINARY.has(name) && (!capital || /(^|[.!?:\n"“‘'(-])\s*$/.test(text.slice(0, at)))) return word;
       return '[naam]';
     })
     .replace(/\[naam\](?:[ -]\[naam\])+/g, '[naam]');

@@ -11,6 +11,7 @@ export interface BoardChoice {
   question?: string;
   assignmentId?: number;
   textIds: number[]; // in de volgorde op het bord
+  saved?: string; // het lespunt bij de opdracht op dat moment; is dat intussen anders, dan geldt het nieuwe
   open?: boolean; // het bord stond net aan: de voorbereiding begint dan met een leeg scherm
 }
 
@@ -22,14 +23,14 @@ const KEY = "bord";
 const save = (choice: BoardChoice) => sessionStorage.setItem(KEY, JSON.stringify(choice));
 
 export function openBoard(choice: BoardChoice, navigate: (path: string) => void) {
-  save({ ...choice, open: true });
+  save(choice);
   navigate("/bord");
 }
 
-/** De docent heeft de beamer uitgezet */
-export function leaveBoard() {
+/** Aan zodra het bord in beeld is, ook met "volgende" van de browser; uit als de docent de beamer heeft uitgezet */
+export function setBoardOpen(open: boolean) {
   const choice = readBoard();
-  if (choice) save({ ...choice, open: false });
+  if (choice) save({ ...choice, open });
 }
 
 export function readBoard(): BoardChoice | null {
@@ -40,13 +41,18 @@ export function readBoard(): BoardChoice | null {
   }
 }
 
-/** all: elk woord uit de bestandsnamen en de namenlijst; words: wat in de teksten ook een gewoon woord is, zoals noor of school */
+/** all: woorden uit de bestandsnamen en de namenlijst; words: welke daarvan in de teksten ook een gewoon woord zijn */
 export interface BoardNames { all: Set<string>; words: Set<string> }
 
 export function boardNames(texts: Text[], shared?: string[]): BoardNames {
   const sure = knownNames(texts, shared);
-  const all = knownNames(texts.map((t) => ({ ...t, content: "" })), shared);
-  return { all, words: new Set([...all].filter((name) => !sure.has(name))) };
+  const all = [...knownNames(texts.map((t) => ({ ...t, content: "" })), shared)];
+  // Een woord dat in de halve klas zonder hoofdletter staat, zoals "ik" uit een titel, is zeker geen naam
+  const lower = texts.map((t) => new Set(t.content.match(/(?<![\p{L}\p{M}])\p{Ll}[\p{L}\p{M}]*/gu)));
+  const common = (word: string) => lower.filter((found) => found.has(word)).length >= Math.max(3, texts.length / 2);
+  const words = all.filter((name) => !sure.has(name));
+  const noName = new Set(words.filter(common));
+  return { all: new Set(all.filter((name) => !noName.has(name))), words: new Set(words) };
 }
 
 /** Voor het lespunt en de vraag */
@@ -57,7 +63,7 @@ export const coverOnBoard = (text: string, { all, words }: BoardNames) => coverS
  * Zonder links en omschrijvingen: daar kan een mailadres in staan, en een klik zou het bord verlaten.
  */
 export function forBoard({ content, contentHtml, pages }: BoardText, { all, words }: BoardNames): BoardText {
-  const cover = (text: string) => coverNames(text, all, true, words);
+  const cover = (text: string) => coverNames(text.replace(/\S+@\S+\.\p{L}+/gu, "[mailadres]"), all, true, words);
   if (!contentHtml) return { content: cover(content), pages };
   const { body } = new DOMParser().parseFromString(contentHtml, "text/html");
   for (const el of body.querySelectorAll("*")) for (const name of ["href", "alt", "title"]) el.removeAttribute(name);

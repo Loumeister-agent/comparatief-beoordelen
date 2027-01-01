@@ -10,7 +10,7 @@ import { HeaderNav } from "@/components/HeaderNav";
 import { hasBody, TextBody } from "@/components/compare/TextCard";
 import { useAssignmentData, type AssignmentData } from "@/hooks/use-assignment-data";
 import { EmptyBoard } from "@/pages/Board";
-import { boardNames, coverOnBoard, forBoard, leaveBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, shuffle } from "@/lib/board";
+import { boardNames, coverOnBoard, forBoard, LETTERS, MAX_ON_BOARD, openBoard, readBoard, setBoardOpen, shuffle } from "@/lib/board";
 import { byName } from "@/lib/utils";
 
 const defaultQuestion = (texts: number) => texts ? "Wat werkt hier, en waarom?" : "Waar zie je dit in je eigen tekst?";
@@ -23,7 +23,7 @@ const Lesson = () => {
     <EmptyBoard
       text="Zet eerst de beamer uit of op pauze: op de volgende pagina kunnen namen staan."
       action="Terug naar je voorbereiding"
-      onLeave={() => { leaveBoard(); setFromBoard(false); }}
+      onLeave={() => { setBoardOpen(false); setFromBoard(false); }}
     />
   ) : <FromAssignment assignmentId={assignmentId} />;
 };
@@ -45,7 +45,7 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
   const names = useMemo(() => boardNames(texts, assignment.names), [texts, assignment.names]);
   const readable = useMemo(() => byName(texts.filter(hasBody)), [texts]);
 
-  const [point, setPoint] = useState(earlier?.point ?? (meta.lessonPointEdited ? meta.lessonPoint! : coverOnBoard(meta.lessonPoint ?? "", names)));
+  const [point, setPoint] = useState((earlier?.saved === meta.lessonPoint ? earlier?.point : undefined) ?? (meta.lessonPointEdited ? meta.lessonPoint! : coverOnBoard(meta.lessonPoint ?? "", names)));
   const [chosen, setChosen] = useState<number[]>(() => earlier?.textIds.filter((id) => readable.some((t) => t.id === id)) ?? []);
   const [ownQuestion, setQuestion] = useState(earlier?.question === defaultQuestion(earlier?.textIds.length ?? 0) ? undefined : earlier?.question);
   const question = ownQuestion ?? defaultQuestion(chosen.length);
@@ -80,7 +80,7 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
             size="lg"
             className="max-sm:w-full"
             disabled={nothing}
-            onClick={() => openBoard({ from, point: coverOnBoard(point.trim(), names), question: coverOnBoard(question.trim(), names), assignmentId: assignment.id, textIds: chosen }, navigate)}
+            onClick={() => openBoard({ from, saved: meta.lessonPoint, point: coverOnBoard(point.trim(), names), question: coverOnBoard(question.trim(), names), assignmentId: assignment.id, textIds: chosen }, navigate)}
           >
             <Presentation className="w-5 h-5" />
             Toon op het bord
@@ -130,7 +130,7 @@ function Prepare({ data: { assignment, texts, meta } }: { data: AssignmentData }
           {chosen.length > 0 && (
             <section aria-label="Voorbeeld van het bord" className="min-w-0 space-y-3">
               <p className="max-w-prose">
-                <strong>Lees ze eerst na.</strong> Namen die de app kent, zijn afgedekt; andere namen en namen op een foto niet.
+                <strong>Lees ze eerst na.</strong> Namen die de app kent, zijn afgedekt. Andere namen, namen op een foto en een naam zonder hoofdletter die ook een gewoon woord is, kunnen blijven staan.
                 Klasgenoten kunnen werk ook herkennen aan het onderwerp, de stijl of het handschrift. Kies liever werk uit een andere klas, of vraag het de leerling eerst.
               </p>
               {chosen.map((id, i) => {
