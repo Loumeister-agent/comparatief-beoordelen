@@ -49,6 +49,7 @@ it('legt uit wat er mis is bij een andere opdracht en een afgebroken link', asyn
   await db.texts.clear();
   openLink(link);
   await screen.findByText('Deze teksten staan hier niet');
+  screen.getByText(/op een ander webadres van deze app\?.*"Maak bestand"/);
   cleanup();
   openLink(link.slice(0, -2));
   await screen.findByText('Deze link klopt niet');

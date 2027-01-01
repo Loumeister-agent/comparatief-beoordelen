@@ -1,0 +1,12 @@
+[Unit]
+Description=Vergelijkend beoordelen (statische site op 127.0.0.1:3002)
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/.local/share/comparatief-beoordelen/checkout/hosting/serve.py %h/.local/share/comparatief-beoordelen/live 3002
+Restart=always
+RestartSec=5
+MemoryMax=256M
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
