@@ -346,3 +346,20 @@ it('toont bij terugkomst hoeveel keuzes en tijd er nog zijn, en stelt een back-u
   await screen.findByText('1 keuze staat nog niet in een back-up.');
   vi.restoreAllMocks();
 });
+
+it('toont vooraf wie nog geen opmerking heeft en zet cijfer en label standaard uit', async () => {
+  await setup(11, allPairs(11).map(([a, b], i) => ({ ...vote('rater-sam', a, b, 'A', i), commentA: a < 10 ? 'goede opbouw' : undefined })));
+  const open = async () => {
+    render(at('/results/1', '/results/:assignmentId', createElement(Results)));
+    fireEvent.click(await screen.findByRole('button', { name: 'Leerlingfeedback' }));
+    return screen.findByRole('dialog');
+  };
+  const dialog = await open();
+  expect(dialog.textContent).toContain('Nog geen opmerking bij 2 leerlingen.');
+  expect(screen.getByRole('list', { name: 'Leerlingen zonder opmerking' }).textContent).toMatch(/^Tekst 10.*Tekst 11/);
+  expect(screen.getByRole('checkbox', { name: 'Zet cijfer en label erbij' }).getAttribute('aria-checked')).toBe('false');
+  cleanup();
+  await db.judgements.toCollection().modify({ commentA: undefined });
+  expect((await open()).textContent).toContain('Er zijn nog geen opmerkingen.');
+  expect([...document.querySelectorAll('[role=dialog] button')].find(b => b.textContent?.includes('Download PDF'))).toHaveProperty('disabled', true);
+});

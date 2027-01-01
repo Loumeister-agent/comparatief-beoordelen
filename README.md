@@ -41,6 +41,8 @@ Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 ke
 5. Klik op **"Resultaten"** om de groepen of de rangorde met cijfers te bekijken
 6. Download de resultaten als Excel of PDF
 
+**Leerlingfeedback** maakt per leerling een blad met de opmerkingen en schrijfregels voor "Mijn volgende stap". Vooraf zie je bij wie nog een opmerking ontbreekt. Cijfer en label staan er alleen op als je dat aanvinkt. De plaats in de rangorde komt er nooit op.
+
 **Hoeveel vergelijkingen?** Dat kies je per opdracht, en je ziet vooraf het aantal keuzes, de geschatte tijd en wat je ervan mag verwachten. Elke vergelijking telt voor twee teksten. Voor 28 teksten:
 
 | Gemiddeld per tekst | Keuzes | Geschatte tijd | Wat je krijgt | Teksten in het goede derde deel* |
