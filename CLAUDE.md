@@ -14,7 +14,7 @@ All data is stored **locally in the browser** (IndexedDB via Dexie). There is no
 - **Tailwind CSS 3** + **shadcn-ui** (Radix primitives)
 - **Dexie 4** (IndexedDB wrapper, schema version 10)
 - **ExcelJS**, **jsPDF**, **Mammoth**, **pdf.js** (export/import/doc parsing)
-- Deployed to **GitHub Pages** (base path `/comparatief-beoordelen/`)
+- Deployed to **GitHub Pages** (base path `/comparatief-beoordelen/`); `hosting/` runs the same build on an own server
 
 ## Commands
 
@@ -126,7 +126,7 @@ npm run preview      # preview production build
   - `AnchorDialog.tsx` — set/edit/remove anchor grade for a text
   - `FeedbackDialog.tsx` — per-student feedback PDF: who has no comment yet with a field to type it, a comment naming a classmate stays off the sheet unless ticked, grade off by default, never a label, rank or group; sheets in name order
 - `upload/CoverCheck.tsx` — check all photographed sheets and cover names before comparing starts
-- `Krul.tsx` — the red approval mark ("krul"): logo, choice made, result reliable
+- `Krul.tsx` — the red approval mark ("krul"): choice made, result reliable. The logo is `public/favicon.svg` (two sheets, the krul on the chosen one), used by the browser tab and `AppHeader.tsx`
 - `compare/TextPair.tsx` — the two sheets side by side, on a phone as swipeable sheets; shared by Compare and Discuss
 - `compare/CommentField.tsx` — comment under a sheet; learning goal and earlier comments appear on focus and stay until the next pair (collapsing on blur moves the page under the click)
 - `compare/PhotoPages.tsx` — the pages of a handwritten text, with rotate per page

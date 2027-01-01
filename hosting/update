@@ -1,0 +1,21 @@
+#!/bin/sh
+# Brengt de versie op de eigen server naar origin/main. Mislukt de build, dan blijft de oude staan.
+# Draait vanuit een aparte clone (<map>/checkout); de site staat in <map>/live. Installeren: README.md hiernaast.
+set -eu
+main() {
+    repo=$(cd "$(dirname "$0")/.." && pwd); home=$(dirname "$repo")
+    cd "$repo"
+    git pull --quiet --ff-only origin main
+    sha=$(git rev-parse HEAD)
+    [ "$(cat "$home/live/versie.txt" 2>/dev/null)" = "$sha" ] && { echo "al bij: $sha"; return; }
+    npm ci --ignore-scripts --no-audit --no-fund
+    npm run build -- --outDir "$home/next" --emptyOutDir
+    echo "$sha" > "$home/next/versie.txt"
+    rm -rf "$home/previous"
+    if [ -d "$home/live" ]; then mv "$home/live" "$home/previous"; fi
+    mv "$home/next" "$home/live"
+    systemctl --user restart comparatief-beoordelen.service
+    [ "$(curl -fsS --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:3002/comparatief-beoordelen/versie.txt)" = "$sha" ]
+    echo "bijgewerkt: $sha"
+}
+main; exit
