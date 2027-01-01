@@ -36,7 +36,9 @@ export function enoughForGrade(texts: Text[], counted: Judgement[], perText: num
   // klas. Met twee extra is één vergelijking met wie meedoet genoeg; anders komt een grote groep nieuwe teksten er nooit bij, want die wordt
   // vooral onderling vergeleken.
   const all = new Set(texts);
-  const grown = settle(settle(new Set(first), supported), (group) =>
+  const core = settle(new Set(first), supported);
+  // Een begin met twee of drie teksten haalt de eis onderling nooit; dan is de hele opdracht de klas
+  const grown = settle(core.size ? core : settle(all, supported), (group) =>
     texts.filter((t) => group.has(t) || within(t, group) >= needed || (within(t, group) > 0 && within(t, all) >= needed + 2)));
   const placed = settle(grown, supported);
   return {

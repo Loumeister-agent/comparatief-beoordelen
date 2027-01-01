@@ -266,6 +266,17 @@ describe('paarkeuze', () => {
     }
   });
 
+  it('houdt een uitslag als de opdracht met een paar teksten begon en de rest later kwam', () => {
+    for (const [n, done, added, perText] of [[2, 1, 3, 7], [2, 1, 22, 10], [3, 3, 4, 7], [3, 2, 22, 10], [3, 3, 9, 20], [5, 4, 12, 7], [12, 1, 13, 10]]) {
+      const start = judge(n, ['sam'], [], done, perText).judgements;
+      const { judgements } = judge(n + added, ['sam'], start, Infinity, perText);
+      const texts = mkTexts(n + added).map(t => ({ ...t, createdAt: new Date(t.id! > n ? 2e12 : 0) }));
+      const all = steps(texts, judgements, start.length, perText);
+      for (const { placed } of all) expect(placed.length, `${n} + ${added}`).toBeGreaterThan(1);
+      expect(all.at(-1)!.placed, `${n} + ${added}`).toHaveLength(n + added);
+    }
+  });
+
   it('neemt een nieuwe leerling het cijfer niet weer af als je het aantal ophoogt of er nog een bij komt', () => {
     for (let run = 0; run < 5; run++) {
       const first = judge(12, ['sam'], [], Infinity, 7).judgements;
