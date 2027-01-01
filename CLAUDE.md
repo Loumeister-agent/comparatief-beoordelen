@@ -41,6 +41,7 @@ npm run preview      # preview production build
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
 | `/discuss/:assignmentId` | Discuss | Disagreements between raters, one pair at a time |
+| `/grens/:assignmentId` | GradeLimit | Two texts around the pass mark side by side, to fix a grade on content |
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
 | `/les/:assignmentId`, `/les` | Lesson | The teacher prepares the board: lesson point, question, up to three texts from the assignment and the example folder |
 | `/voorbeelden` | Examples | Example folder: texts kept for later lessons |
@@ -82,6 +83,7 @@ npm run preview      # preview production build
 | `rater-analysis.ts` | Per-rater agreement stats, disagreement detection, tie rate, judge infit |
 | `split-half.ts` | Monte Carlo split-half reliability coefficient with Spearman-Brown correction |
 | `anchor-grading.ts` | Anchor-based grading: refit linear transform through teacher-set anchor points |
+| `grade-limit.ts` | Which two texts around the pass mark to read next, and when that is offered (`canSetLimit`) |
 | `grade-label.ts` | Label (Topgroep, Bovengemiddeld, ...) from the shown grade and its distance to the average |
 | `assignment-meta.ts` | Save per-assignment settings, also when the row does not exist yet |
 | `reliability-status.ts` | The one norm for "enough comparisons" on all screens: the chosen average per text, none below about 70% of it, connected graph; also number left, per-person advice, which pairs still help (`helpfulPairs`) and what helps when they run out (`whatHelps`) |
@@ -115,6 +117,7 @@ npm run preview      # preview production build
   - `DisagreementsCard.tsx` — collapsible list of contested pairs
   - `AnchorInfoCard.tsx` — anchor status banner with clear-all button
   - `ResultsTable.tsx` — sortable results table with search, fixed grades ("Cijfer vastzetten"), "Toon achtergrondscores" (theta, SE, infit, split-half)
+  - `GradeSmear.tsx` — dot at the grade with a smear of one standard error, shared by the table and the pass mark screen
   - `GradeLine.tsx` — every text as a sheet at its grade, shows gaps and clusters (`lib/grade-line.ts`)
   - `AnchorDialog.tsx` — set/edit/remove anchor grade for a text
   - `FeedbackDialog.tsx` — per-student feedback PDF: who has no comment yet with a field to type it, grade off by default, never a label, rank or group; sheets in name order
@@ -191,6 +194,9 @@ The link holds raters (id and name), times and choices, plus a 32-bit hash per t
 ### Grading is norm-referenced
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.
 
+### The pass mark is set on content, by the teacher
+`GradeLimit.tsx` shows the nearest text on each side of 5.5 (or another limit; not stored), then only texts whose smear reaches the limit. It shows the calibrated, rounded grade but measures the distance before rounding, and never changes a grade itself: the teacher fixes one with the normal anchor dialog, which shows the new lowest and highest grade first (`previewAnchor`), because two fixed texts close together stretch all grades. A pair stays on screen when a fixed grade shifts the others. Only offered when grades are shown and the average is at least `GRADES_FROM`, also for older assignments. Never call a text "voldoende" or "onvoldoende": around the limit that is exactly what is uncertain.
+
 ### A text with too few comparisons has no result
 `enoughForGrade()` (`enough-for-grade.ts`). The class is every text from the first judgement, plus what was added before half of them had reached the bar; who starts with three texts and then adds the rest has no late texts. This is measured at the moment of adding, so it does not shift later. A late text needs 3 comparisons with texts that take part themselves (half the chosen number if that is lower). The bar follows from the teacher's choice only, so "nog 2" never becomes more; raising the choice from 5 lifts it from 2 to 3. Four comparisons (at most `leastPerText`) with one text that takes part also lets a text in, if the others it was compared with get in too: late texts are mostly compared with each other. Because `leastPerText` is also the floor of the norm, nobody is left without a result once the round is done; keep those two coupled. Texts of the class need half their median count, at most the same bar: a fixed 3 would take grades away from interim results where everyone has few. Texts below it are left out of the fit in `use-results-data.ts`, together with their judgements, so they do not shift anyone else's grade. They stay in `results` without rank, label, grade or score; check `hasResult()` (`export.ts`) before using those fields. Screen and exports say how many comparisons are still needed.
 
@@ -263,6 +269,7 @@ All of the following are live in the current codebase. `ROADMAP.md` is the index
 | PLAN-24 | Left/right order per pair and rater, stable when a judgement is revised; the stored winner does not depend on it | `display-order.ts` |
 | PLAN-25 | Discuss disagreements one pair at a time: earlier choices stay hidden until the moderator has chosen; the outcome is an `isFinal` judgement and the originals are kept | `Discuss.tsx`, `rater-analysis.ts` |
 | PLAN-26 | Check of new texts before comparing starts: empty, very short, duplicates | `preflight.ts`, `Upload.tsx` |
+| PLAN-30 | Pass mark help: two texts around 5.5 side by side, with the uncertainty, to fix a grade on content | `GradeLimit.tsx`, `grade-limit.ts` |
 | UI-1 | Grade line: texts as sheets at their grade (replaces the histogram) | `GradeLine.tsx`, `grade-line.ts` |
 | UI-2 | Student name search/filter in Results table | `ResultsTable.tsx` |
 | UI-3 | Grade rounding toggle (0.1 / 0.5 / 1) stored on `assignmentMeta.gradeRounding` | `GradingSettingsDialog.tsx`, `use-results-data.ts` |
