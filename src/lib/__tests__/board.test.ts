@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import App from '@/App';
+import { toast } from '@/hooks/use-toast';
 import { db } from '../db';
 import { boardNames, forBoard, shuffle } from '../board';
 
@@ -216,6 +217,8 @@ it('houdt na het lesbord elke pagina met namen achter het lege scherm, ook bij t
 it('kijkt opnieuw als de browser een bewaarde pagina terugzet, en laat die tot dan verborgen', async () => {
   open('/les/1');
   await screen.findByRole('checkbox', { name: /^Noor/ });
+  act(() => { toast({ title: 'Overgeslagen: Noor.xyz' }); });
+  await screen.findByText('Overgeslagen: Noor.xyz');
   act(() => { window.dispatchEvent(new Event('pagehide')); });
   expect(document.documentElement.style.visibility).toBe('hidden');
   sessionStorage.setItem('bord', JSON.stringify({ from: '/jury', texts: [], open: true })); // intussen stond het bord aan

@@ -32,10 +32,10 @@ const ScrollToTop = () => {
 
 const App = () => (
   <TooltipProvider>
-    <Toaster />
     <BrowserRouter basename={basename}>
       <ScrollToTop />
       <AfterBoard>
+        <Toaster />{/* hierbinnen: in een melding kan een naam staan */}
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/upload" element={<Upload />} />
