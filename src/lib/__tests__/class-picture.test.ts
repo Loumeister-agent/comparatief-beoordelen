@@ -100,6 +100,8 @@ it('laat gewone woorden staan en dekt namen in andere vormen af', () => {
   expect(cover('Goed idee. Slot ontbreekt')).toBe('Goed idee. Slot ontbreekt');
   expect(cover('beter dan Kort')).toBe('beter dan [naam]');
   expect(cover('zoals Annemarie, Roosje, noortje, Kimmie en Sams zus')).toBe('zoals [naam], [naam], [naam], [naam] en [naam] zus');
+  for (const text of ['Noem in je tekst drie argumenten', 'in de tekst twee keer', '- Goed gedaan', '"Goed" is te vaag']) expect(cover(text)).toBe(text);
+  expect(cover('sterker dan tekst drie. Mooi')).toBe('sterker dan [tekst]. Mooi');
   expect(cover('net als tekst drie en Tekst 12')).toBe('net als [tekst] en [tekst]');
 });
 
@@ -147,6 +149,7 @@ it('dekt een later bekende naam ook in het lespunt af, en laat de docent het les
   };
   edit('Onderbouw je standpunt');
   await screen.findByRole('heading', { name: 'Lespunt: Onderbouw je standpunt' });
+  expect(document.activeElement?.textContent).toBe('Pas aan');
   screen.getByText(/Bewaard bij deze opdracht/);
   await waitFor(async () => expect(await db.assignmentMeta.get(1)).toMatchObject({ lessonPoint: 'Onderbouw je standpunt', lessonPointEdited: true }));
   edit('Schrijf zoals Hanna');

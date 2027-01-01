@@ -317,7 +317,7 @@ export function useResultsData() {
       toast({ title: "Bestand staat bij je downloads" });
     } catch (error) {
       console.error("Export error:", error);
-      toast({ title: "Bestand maken mislukt", variant: "destructive" });
+      toast({ title: "Bestand maken mislukt", description: "Controleer je internet, ververs de pagina en probeer het opnieuw.", variant: "destructive" });
     }
   }, [assignment, results, gradingConfig, toast]);
 
@@ -353,7 +353,7 @@ export function useResultsData() {
       }
     } catch (error) {
       console.error("Export feedback error:", error);
-      toast({ title: "Bestand maken mislukt", variant: "destructive" });
+      toast({ title: "Bestand maken mislukt", description: "Controleer je internet, ververs de pagina en probeer het opnieuw.", variant: "destructive" });
     }
   }, [assignment, results, feedbackData, raterAnalysis, toast]);
 

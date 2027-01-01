@@ -40,7 +40,9 @@ export async function newPdf(): Promise<jsPDF> {
     context.font = font; // een andere maat wist de instellingen
     context.fillStyle = doc.getTextColor();
     context.fillText(line, 0, size * sharp * 1.2);
-    const toUnit = (pixels: number) => pixels / sharp / doc.internal.scaleFactor;
+    // Brede tekens zoals Chinees zijn bij het afbreken te smal gemeten: krimp tot het op de bladzijde past
+    const fit = Math.min(1, (doc.internal.pageSize.getWidth() - 14 - x) / (canvas.width / sharp / doc.internal.scaleFactor));
+    const toUnit = (pixels: number) => (pixels / sharp / doc.internal.scaleFactor) * fit;
     doc.addImage(canvas.toDataURL('image/png'), 'PNG', x, y - toUnit(size * sharp * 1.2), toUnit(canvas.width), toUnit(canvas.height));
   };
 

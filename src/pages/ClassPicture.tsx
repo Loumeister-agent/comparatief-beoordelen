@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Pencil, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ const ClassPicture = () => {
   const { assignment, results, loading, feedbackData, names, lessonPoint, saveLessonPoint } = useResultsData();
   const groups = useMemo(() => classPicture(results, feedbackData, names), [results, feedbackData, names]);
   const [draft, setDraft] = useState<string>(); // gevuld zolang de docent het lespunt aanpast
+  const wasEditing = useRef(false); // na het aanpassen gaat de focus terug naar de knop
 
   if (loading) {
     return (
@@ -88,7 +89,7 @@ const ClassPicture = () => {
               <div className="flex flex-wrap gap-2 no-print">
                 {point && draft === undefined && <>
                   <Button variant="ghost" onClick={() => choose()}>Wis lespunt</Button>
-                  <Button variant="outline" onClick={() => setDraft(point)}>
+                  <Button variant="outline" autoFocus={wasEditing.current} onClick={() => { wasEditing.current = true; setDraft(point); }}>
                     <Pencil className="w-4 h-4" />
                     Pas aan
                   </Button>
@@ -113,7 +114,7 @@ const ClassPicture = () => {
                           <button
                             type="button"
                             aria-pressed={chosen}
-                            onClick={() => choose(chosen ? undefined : { text })}
+                            onClick={() => { wasEditing.current = false; choose(chosen ? undefined : { text }); }}
                             className={cn(
                               "relative -mx-2 w-[calc(100%+1rem)] min-h-11 rounded-md py-2 pl-2 pr-12 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                               chosen && "font-bold",

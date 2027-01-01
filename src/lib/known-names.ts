@@ -48,7 +48,7 @@ export function coverNames(text: string, names: Set<string>, anyCase = false): s
       const name = nameIn(fold(word), names);
       const capital = /^\p{Lu}/u.test(word);
       if (!name || !(anyCase || capital)) return word;
-      if (anyCase && ORDINARY.has(name) && (!capital || /(^|[.!?:\n])\s*$/.test(text.slice(0, at)))) return word;
+      if (anyCase && ORDINARY.has(name) && (!capital || /(^|[.!?:\n"“‘'(-])\s*$/.test(text.slice(0, at)))) return word;
       return '[naam]';
     })
     .replace(/\[naam\](?:[ -]\[naam\])+/g, '[naam]');
@@ -56,7 +56,8 @@ export function coverNames(text: string, names: Set<string>, anyCase = false): s
 
 /** Voor opmerkingen: dekt ook "tekst 4" af, want zo noemt de app een leerling. own is de naam van de tekst waar de opmerking bij hoort. */
 export const coverStudents = (text: string, names: Set<string>, own = '') =>
-  coverNames(text, names, true).replace(/\btekst (\d+|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf)\b/gi, (found) => found.toLowerCase() === own.toLowerCase() ? found : '[tekst]');
+  // Voluit alleen als er geen zelfstandig naamwoord op volgt: "noem in je tekst drie argumenten" blijft staan
+  coverNames(text, names, true).replace(/\btekst (\d+\b|(?:twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf)\b(?! (?!(?:is|en|of|was|heeft)\b)\p{L}))/giu, (found) => found.toLowerCase() === own.toLowerCase() ? found : '[tekst]');
 
 /** Namen die na het verwijderen van een leerling niet meer bekend zijn, maar nog wel in een opmerking of tekst staan */
 export function namesLeftBehind(before: Text[], after: Text[], shared: string[] | undefined, remaining: (string | undefined)[]): string[] {
