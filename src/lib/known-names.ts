@@ -28,12 +28,12 @@ export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'a
   return new Set([...own, ...(Array.isArray(shared) ? shared : [])]);
 }
 
-/** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. */
-export function coverNames(text: string, names: Set<string>): string {
+/** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. Met anyCase ook "kim", voor snel getypte opmerkingen. */
+export function coverNames(text: string, names: Set<string>, anyCase = false): string {
   return text
     .replace(/[\p{L}\p{M}]+/gu, (word) => {
       const w = fold(word);
-      return /^\p{Lu}/u.test(word) && (names.has(w) || (w.endsWith('s') && names.has(w.slice(0, -1)))) ? '[naam]' : word;
+      return (anyCase || /^\p{Lu}/u.test(word)) && (names.has(w) || (w.endsWith('s') && names.has(w.slice(0, -1)))) ? '[naam]' : word;
     })
     .replace(/\[naam\](?:[ -]\[naam\])+/g, '[naam]');
 }

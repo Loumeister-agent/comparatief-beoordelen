@@ -18,7 +18,7 @@ export function classPicture(results: ExportData[], feedback: Map<number, { text
     const own = new Set<string>(); // twee keer hetzelfde bij één tekst telt één keer
     for (const { text } of feedback.get(r.textId!) ?? []) {
       // De app noemt teksten "Tekst 3": ook dat wijst naar een leerling
-      const shown = coverNames(text, names).replace(/\btekst \d+\b/gi, "[tekst]");
+      const shown = coverNames(text, names, true).replace(/\btekst \d+\b/gi, "[tekst]");
       const key = shown.toLowerCase().replace(/[\s.!]+$/, "");
       if (own.has(key)) continue;
       own.add(key);

@@ -26,11 +26,11 @@ it('verdeelt over drie groepen, dekt namen af en telt per tekst', () => {
   const feedback = new Map([
     [1, say('sterk begin', 'Beter dan Kim en tekst 4')],
     [5, say('Mist een slot', 'mist een slot.')],
-    [6, say('mist een slot', 'Argument zonder bewijs')],
+    [6, say('mist een slot', 'kims argument zonder bewijs')],
   ]);
   const top = [{ text: 'Beter dan [naam] en [tekst]', count: 1 }, { text: 'sterk begin', count: 1 }];
   expect(classPicture(results, feedback, new Set(['kim']))).toEqual([
-    top, [], [{ text: 'Mist een slot', count: 2 }, { text: 'Argument zonder bewijs', count: 1 }],
+    top, [], [{ text: 'Mist een slot', count: 2 }, { text: '[naam] argument zonder bewijs', count: 1 }],
   ]);
   // In de eerste ronde staan de teksten niet op volgorde en geldt de groep van het scherm
   const placed = results.slice(0, 6).reverse().map(r => ({ ...r, place: { group: r.textId === 1 ? 0 : 1, doubt: [] } }));
