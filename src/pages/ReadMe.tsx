@@ -329,7 +329,7 @@ const ReadMe = () => {
                 <li className="flex gap-3">
                   <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">4</span>
                   <div>
-                    <p className="text-muted-foreground"><strong>Collega:</strong> de app begint meteen met vergelijken. Klik als je klaar bent bovenaan op <strong>"Stuur terug"</strong>. Kopieer de link en plak hem in een bericht aan je collega. In de link staan alleen je keuzes en je naam, geen leerlingteksten en geen namen van leerlingen. Schreef je opmerkingen, kies dan <strong>"Maak bestand"</strong> en stuur dat: in de link passen ze niet.</p>
+                    <p className="text-muted-foreground"><strong>Collega:</strong> de app begint meteen met vergelijken. Klik als je klaar bent op <strong>"Stuur terug"</strong>. Kopieer de link en plak hem in een bericht aan je collega. In de link staan alleen je keuzes en je naam, geen leerlingteksten en geen namen van leerlingen. Schreef je opmerkingen, kies dan <strong>"Maak bestand"</strong> en stuur dat: in de link passen ze niet.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
@@ -425,7 +425,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Kan ik de app op mijn telefoon gebruiken?</p>
-              <p className="text-sm text-muted-foreground">Ja, maar een laptop of tablet werkt prettiger omdat je de twee teksten dan naast elkaar ziet.</p>
+              <p className="text-sm text-muted-foreground">Ja, maar een laptop of tablet werkt prettiger omdat je de twee teksten dan naast elkaar ziet. Op een telefoon schuif je opzij voor de andere tekst. Resultaten, "Mijn oordelen", "Stuur terug" en uitleg staan tijdens het vergelijken onder "Meer".</p>
             </div>
             <div>
               <p className="font-semibold">Kan ik later nog leerlingen toevoegen?</p>

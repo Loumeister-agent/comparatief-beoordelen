@@ -363,3 +363,30 @@ it('toont vooraf wie nog geen opmerking heeft en zet cijfer en label standaard u
   expect((await open()).textContent).toContain('Er zijn nog geen opmerkingen.');
   expect([...document.querySelectorAll('[role=dialog] button')].find(b => b.textContent?.includes('Download PDF'))).toHaveProperty('disabled', true);
 });
+
+it('houdt leerdoel, uitleg en menu op een telefoon achter één knop, met naam en toestand voor een schermlezer', async () => {
+  await setup(4, [vote('rater-sam', 1, 2, 'A', 1)]);
+  await db.assignments.update(1, { leerdoel: 'Een standpunt onderbouwen' });
+  openCompare();
+  const goal = await screen.findByRole('button', { name: 'Leerdoel: Een standpunt onderbouwen' });
+  expect(goal.getAttribute('aria-expanded')).toBe('false');
+  fireEvent.click(goal);
+  expect(goal.getAttribute('aria-expanded')).toBe('true');
+
+  const more = screen.getByRole('button', { name: 'Meer' });
+  fireEvent.click(more);
+  expect(more.getAttribute('aria-expanded')).toBe('true');
+  fireEvent.click(screen.getByRole('button', { name: 'Uitleg' }));
+  expect(more.getAttribute('aria-expanded')).toBe('false');
+  await screen.findByRole('dialog', { name: 'Zo vergelijk je' });
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  await waitFor(() => expect(document.activeElement).toBe(more));
+});
+
+it('toont op het lege startscherm de belofte meteen en de tijd op verzoek', async () => {
+  render(at('/', '/', createElement(Dashboard)));
+  const promise = await screen.findByText(/Gratis en zonder account\. De teksten blijven in je browser/);
+  expect(promise.closest('details')).toBeNull();
+  const details = screen.getByText(/Het is wel werk/).closest('details')!;
+  expect(details.open).toBe(false);
+});

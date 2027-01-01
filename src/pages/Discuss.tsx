@@ -204,7 +204,7 @@ const Discuss = () => {
             </div>
           </div>
 
-          <TextPair left={order.left} right={order.right} chosen={side} names={names} />
+          <TextPair left={order.left} right={order.right} chosen={side} names={names} className="max-sm:h-[calc(100svh-20rem)]" />
         </div>
       )}
     </div>
