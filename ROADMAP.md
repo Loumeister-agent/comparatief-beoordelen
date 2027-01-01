@@ -2,7 +2,7 @@
 
 ## Competitive Landscape
 
-Maps features from professional CJ platforms to identify what we have, what we lack, and what's worth building. Goal is **not** to replicate enterprise SaaS — we stay local-first and simple.
+Maps features from professional CJ platforms to identify what we have, what we lack, and what's worth building. "Us" reflects the code on `main` on 1 January 2027; the other columns are not re-checked platform by platform. Goal is **not** to replicate enterprise SaaS — we stay local-first and simple.
 
 ### Platforms Analyzed
 
@@ -22,8 +22,14 @@ Maps features from professional CJ platforms to identify what we have, what we l
 | Adaptive pairing | yes | yes | partial | yes | **yes** | -- |
 | Multi-rater collaboration | yes | yes | yes | yes | **yes** | -- |
 | Per-rater agreement/misfit | yes | yes | yes | yes | **yes** | -- |
-| Anchor/benchmark grading | -- | -- | yes | -- | **yes** | -- |
+| Anchor/benchmark grading | yes | yes | yes | -- | **yes** | -- |
 | Per-student feedback PDF | yes | -- | -- | -- | **yes** | -- |
+| Choose comparisons per text, with expected work up front | -- | -- | -- | -- | **yes** | -- |
+| First round: three groups instead of grades | -- | -- | -- | -- | **yes** | -- |
+| Guided discussion of disagreements | -- | -- | -- | -- | **yes** | -- |
+| Check of texts before upload | -- | -- | -- | -- | **yes** | -- |
+| Practice assignment with invented texts | -- | -- | -- | -- | **yes** | -- |
+| Back-up reminder | -- | -- | -- | -- | **yes** | -- |
 | Tie handling & guidance | -- | -- | -- | -- | **yes** | -- |
 | Item infit/misfit flags | yes | yes | -- | yes | **yes** | -- |
 | Judge infit (per-rater misfit) | yes | yes | yes | yes | **yes** | -- |
@@ -32,9 +38,10 @@ Maps features from professional CJ platforms to identify what we have, what we l
 | **Time per judgement tracking** | yes | yes | yes | -- | **no** | PLAN-14 (deferred) |
 | **Student-as-judge** (peer assessment) | -- | yes | yes | yes | **no** | PLAN-15 |
 | **Feedback questions on submission** | -- | -- | yes | -- | **no** | PLAN-16 |
-| **Multi-media support** (images, video, audio) | -- | yes | yes | yes | **no** | PLAN-18 |
+| Images (photos and PDF of handwritten work) | -- | yes | yes | yes | **yes** | -- |
+| **Audio and video** | -- | yes | yes | yes | **no** | PLAN-18 |
 | **AI judges** (LLM-assisted) | yes | -- | -- | -- | **no** | PLAN-20 |
-| **Exemplar / training round** | yes | -- | -- | -- | **no** | PLAN-21 |
+| **Exemplar / training round** | yes | -- | -- | -- | **partly** | PLAN-21 |
 | Decision trail (why this score?) | yes | yes | -- | -- | **no** | PLAN-22 (nice-to-have) |
 | National / cross-school benchmarking | yes | yes | -- | -- | **no** | out of scope (requires server) |
 | LMS integration (LTI) | -- | -- | yes | -- | **no** | out of scope (requires server) |
@@ -43,11 +50,20 @@ Maps features from professional CJ platforms to identify what we have, what we l
 ### Strategic Takeaways
 
 1. **Our strongest differentiator**: Local-first, zero-config, free, Dutch-language. No account, no server, no subscription.
-2. **Psychometric parity achieved**: Item infit, judge infit, and split-half reliability match professional tools on statistical quality metrics.
-3. **Deepen the core workflow before expanding the scope**: The highest-value next steps are stronger moderation, safer comparison presentation, reusable local calibration, and clearer uncertainty/reporting.
+2. **Same kind of quality measures**: item infit, judge infit and split-half reliability are available. That says nothing about how reliable a given result is; we do not promise that.
+3. **Deepen the core workflow before expanding the scope**: The highest-value next steps are reusable local calibration and clearer uncertainty and reporting.
 4. **Make local-first a workflow advantage**: Portable assignments, local benchmark sets, and file-based moderation can become a genuine alternative to platform-based CJ rather than merely a cheaper version of it.
 5. **Expansion comes later**: Peer assessment, multi-media, and AI judging are meaningful extensions, but should not outrank improvements to the teacher/department assessment workflow.
 6. **Out of scope**: National benchmarking and LMS integration require a server and conflict with the current local-first architecture.
+
+---
+
+## Also built (not planned above)
+
+- Teacher chooses the number of comparisons per text (5 to 20), with workload, time and what to expect up front
+- First round: three groups and doubtful texts instead of grades
+- Practice assignment with invented texts, and a try-out on the empty start screen
+- Back-up reminder for judgements that are in no file yet
 
 ---
 
@@ -57,11 +73,12 @@ Maps features from professional CJ platforms to identify what we have, what we l
 
 ### Recommended sequence
 
-1. **Methodological hardening + moderation**: PLAN-24 → PLAN-25 → PLAN-26
-2. **Core differentiation + defensible reporting**: PLAN-27 → PLAN-28 → PLAN-29
-3. **Pedagogical depth**: PLAN-21 → PLAN-16
-4. **Scope expansion**: PLAN-15 → PLAN-18 → PLAN-20
-5. **Deferred / nice-to-have**: PLAN-22, PLAN-14
+PLAN-24, PLAN-25 and PLAN-26 are built.
+
+1. **Core differentiation + defensible reporting**: PLAN-27 → rest of PLAN-28 → PLAN-29
+2. **Pedagogical depth**: rest of PLAN-21 → PLAN-16
+3. **Scope expansion**: PLAN-15 → rest of PLAN-18 (audio, video) → PLAN-20
+4. **Deferred / nice-to-have**: PLAN-22, PLAN-14
 
 The principle is: improve the reliability, moderation, calibration, and explainability of the existing teacher workflow before adding new media types, new user roles, or AI.
 
@@ -163,6 +180,8 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 
 ### PLAN-28: Uncertainty-Aware Grades and Result Status
 
+**Status**: grotendeels gebouwd. Wel: geen cijfers onder gemiddeld 10 vergelijkingen per tekst (drie groepen met twijfelgevallen), "Voorlopige uitslag", de veeg om de stip die toont hoeveel een cijfer nog kan schuiven, en een waarschuwing in Excel en PDF. Niet: een waarschuwing bij twee cijfers die te dicht bij elkaar liggen, en een onzekerheid in cijferpunten in de downloads.
+
 **Priority**: High — scientific credibility
 
 **Complexity**: Medium
@@ -207,6 +226,8 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 
 ### PLAN-21: Exemplar / Training Round
 
+**Status**: deels gebouwd. Er is een oefenopdracht met twaalf verzonnen betogen (`src/lib/practice.ts`) om de werkwijze te leren kennen. Niet: eigen voorbeeldteksten van de docent, voorbeeldcijfers en terugkoppeling om beoordelaars op elkaar af te stemmen.
+
 **Complexity**: Medium (new assignment setup step, training flow, localStorage tracking)
 
 **What**: Before real judging, show a brief training round with pre-scored exemplar texts to calibrate judgement.
@@ -240,11 +261,13 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 
 ### PLAN-18: Multi-Media Support (Images, Audio, Video)
 
+**Status**: foto's en pdf gebouwd (`Text.pages`, `src/lib/photos.ts`, `src/lib/pdf.ts`). Geluid en video niet.
+
 **Complexity**: High (IndexedDB storage limits, big UX overhaul, media playback)
 
-**What**: Support comparing non-text artefacts: images, audio files, and video.
+**What**: Support comparing audio files and video (images are built).
 
-**How**: Extend `texts` table with `mediaType` field. Side-by-side display with `<img>`, `<audio>`, `<video>`. Watch for IndexedDB storage limits (~50-100MB per origin).
+**How**: Extend `texts` table with `mediaType` field. Side-by-side display with `<audio>`, `<video>`. Watch for IndexedDB storage limits (~50-100MB per origin).
 
 ---
 
