@@ -9,6 +9,7 @@ import { textNumber } from '@/lib/document-parser';
 import { fileNameOf } from '@/lib/utils';
 import { db, Text } from '@/lib/db';
 import { keepGrades } from '@/lib/keep-grades';
+import { keepReceived } from '@/lib/received';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -57,6 +58,7 @@ export function ManageStudentsDialog({
     setLoading(true);
     try {
       await keepGrades(assignmentId);
+      await keepReceived(assignmentId);
       await db.texts.add({
         assignmentId,
         anonymizedName: newStudentName.trim(),

@@ -279,7 +279,7 @@ describe('Stuur terug bij een ontvangen opdracht', () => {
     ws.addRow(['Tekst 8', 1, 'Gemiddeld', 7, 0, 1, 'Resultaat betrouwbaar']);
     await beforeImport(async () => importResultsFromXLSX(new File([await wb.xlsx.writeBuffer()], 'Via CSV_resultaten.xlsx')));
     await expect(beforeImport(async () => {
-      await db.texts.add({ ...texts[0], id: undefined, anonymizedName: 'Tekst 7', assignmentId: id });
+      await db.texts.add({ ...texts[0], id: undefined, anonymizedName: 'Tekst 7', assignmentId: id, createdAt: new Date(2025, 0, 4) });
       throw new Error('mislukt');
     })).rejects.toThrow('mislukt');
     expect(await db.texts.where('assignmentId').equals(id).count()).toBe(7);
@@ -313,9 +313,37 @@ describe('Stuur terug bij een ontvangen opdracht', () => {
     // Anja deelt opnieuw met haar eigen extra leerling: die gaat wel mee, ook als ze haar naam pas later invulde
     data.texts.at(-1).content = 'Leerling van Anja';
     data.texts.at(-1).anonymizedName = 'Tekst 10';
+    data.texts.at(-1).createdAt = new Date(2025, 0, 4);
     Object.assign(data, { sharedBy: undefined, sharedFrom: 'anja-laptop' });
     expect(await open()).toBe(id);
     expect(await names(id)).toEqual([...first, 'Tekst 10']);
+  });
+
+  it.each([
+    ['oude versie, zonder naam', undefined, true],
+    ['nieuwe versie, zonder naam', 'anja-laptop', false],
+  ])('behandelt een onbekende afzender als een ander, ook bij nog eens openen (%s)', async (title, sharedFrom, legacy) => {
+    const data = { ...JSON.parse(await shared(title).text()), sharedFrom };
+    const open = async () => (await openDataset(new File([JSON.stringify(data)], 'x.json'))).compareId!;
+    const id = await open();
+    if (legacy) store.set(`terugsturen-${id}`, 'ja');
+    Object.assign(data, { sharedBy: 'Carla', sharedFrom: 'carla-laptop' });
+    data.assignment.names = ['fenna'];
+    data.texts.push({ ...texts[0], id: 9, content: 'Volgens Fenna klopt dat', originalFilename: '', anonymizedName: 'Tekst 9', createdAt: new Date(2025, 0, 3) });
+    expect(await open()).toBe(id);
+    expect(await open()).toBe(id);
+    expect((await db.assignments.get(id))!.names).toEqual(['fenna']); // hier wel afdekken
+    const back = await sentBack(id);
+    expect(back.texts.map(t => t.anonymizedName)).toEqual(first);
+    expect(JSON.stringify(back)).not.toMatch(/fenna/i);
+  });
+
+  it('stuurt een tekst die je weghaalde en uit je back-up terugzette gewoon mee', async () => {
+    const id = await receive('Teruggezette tekst');
+    const backup = { assignment: await db.assignments.get(id), texts: await db.texts.where('assignmentId').equals(id).toArray(), judgements: [], assignmentMeta: { assignmentId: id } };
+    await db.texts.delete(backup.texts[2].id!);
+    await beforeImport(() => importDataset(new File([JSON.stringify(backup)], 'back-up.json')));
+    expect((await names(id)).sort()).toEqual(first);
   });
 });
 

@@ -6,7 +6,7 @@ import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
 import { ADDED_BY_HAND } from './constants';
 import { coverNames, knownNames } from './known-names';
-import { getReceived, ownBrowserId } from './received';
+import { ownBrowserId, toSendBack } from './received';
 import { fromDataUrl, toDataUrl } from './photos';
 
 export interface DatasetExport {
@@ -31,6 +31,10 @@ const textsForFile = async (assignmentId: number): Promise<DatasetExport['texts'
   (await db.texts.where('assignmentId').equals(assignmentId).toArray())
     .map(async ({ pages, ...text }) => pages ? { ...text, pages: await Promise.all(pages.map(toDataUrl)) } : text));
 
+/** Alleen namen die toch al in deze teksten staan */
+const namesIn = (texts: Pick<Text, 'content'>[], names: Iterable<string>) =>
+  [...names].filter(n => texts.some(t => coverNames(t.content, new Set([n])) !== t.content)).sort();
+
 /**
  * Exporteer beoordelingsdata voor een specifieke opdracht als JSON.
  * Een back-up bevat de instellingen; "Stuur terug" niet (settings: false), want de collega stuurt alleen oordelen.
@@ -43,13 +47,12 @@ export async function exportDataset(assignmentId: number, { settings = true } = 
   }
 
   const allTexts = await textsForFile(assignmentId);
-  const received = settings ? undefined : (await getReceived(assignmentId))?.texts;
-  const texts = received ? allTexts.filter(t => received.includes(t.id!)) : allTexts;
-  const judgements = (await db.judgements.where('assignmentId').equals(assignmentId).toArray())
-    .filter(j => !received || (received.includes(j.textAId) && received.includes(j.textBId)));
+  const back = settings ? undefined : await toSendBack(assignmentId);
+  const texts = back ? allTexts.filter(t => back.texts.some(b => b.id === t.id)) : allTexts;
+  const judgements = back?.judgements ?? await db.judgements.where('assignmentId').equals(assignmentId).toArray();
 
   const data: DatasetExport = {
-    assignment,
+    assignment: back && assignment.names ? { ...assignment, names: namesIn(texts, assignment.names) } : assignment,
     texts,
     judgements,
     // Een back-up heeft het veld altijd; ontbreekt het, dan komt het bestand van een oudere versie (of is het "Stuur terug").
@@ -87,8 +90,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
 
   // De bestandsnaam zegt vaak wie de tekst schreef. De collega krijgt alleen de namen die toch al in de teksten staan,
   // om ze op het scherm af te dekken, en niet bij welke tekst ze horen.
-  const names = [...knownNames(texts, assignment.names)]
-    .filter(n => texts.some(t => coverNames(t.content, new Set([n])) !== t.content)).sort();
+  const names = namesIn(texts, knownNames(texts, assignment.names));
 
   const data: DatasetExport = {
     assignment: { ...assignment, names, afspraak: undefined, practice: undefined, gradesShown: undefined, together: true, linkKey }, // de voorbeeldkeuzes van de oefening gaan niet mee

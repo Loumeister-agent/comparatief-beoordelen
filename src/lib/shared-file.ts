@@ -5,7 +5,7 @@ import { type DatasetExport, importDataset } from "@/lib/exportImport";
 import { keepGrades } from "@/lib/keep-grades";
 import { perTextOf } from "@/lib/per-text";
 import { senderKey } from "@/lib/rater-id";
-import { getReceived, isReceived, keepReceived, sameSender, setReceived } from "@/lib/received";
+import { getReceived, isReceived, keepReceived, sameSender, setReceived, uploadTimes } from "@/lib/received";
 
 export { isReceived };
 
@@ -29,12 +29,13 @@ export async function openDataset(file: File, into?: number) {
   if (result.isNew && assignmentMeta) await markBackedUp(id);
   // Een eerdere versie van de app haalde "Stuur terug" weg bij opnieuw delen; de naam van de afzender staat er dan nog
   const lostFrom = localStorage.getItem(senderKey(id));
-  const old = await getReceived(id) ?? (lostFrom !== null && lostFrom === sharedBy ? { texts: [], name: lostFrom } : undefined);
+  const old = await getReceived(id) ?? (lostFrom !== null && lostFrom === sharedBy ? { times: [], name: lostFrom } : undefined);
   if (judgements?.length !== 0 || (!result.isNew && !old)) return { result };
   const sender = { from: sharedFrom, name: sharedBy };
-  const again = !!old && sameSender({ ...old, name: old.name ?? lostFrom ?? undefined }, sender);
+  const again = !!old && sameSender({ from: old.from, name: old.name ?? (old.from ? undefined : lostFrom ?? undefined) }, sender);
   if (!old || again) {
-    setReceived(id, { texts: [...new Set([...old?.texts ?? [], ...result.textIds])], from: sharedFrom ?? old?.from, name: sharedBy ?? old?.name });
+    const fromFile = (await db.texts.bulkGet(result.textIds)).filter((t) => t !== undefined);
+    setReceived(id, { times: [...new Set([...old?.times ?? [], ...uploadTimes(fromFile)])], from: sharedFrom ?? old?.from, name: sharedBy ?? old?.name });
     if (assignment?.linkKey) await db.assignments.update(id, { linkKey: assignment.linkKey });
   }
   // Wie de opdracht deelt, bepaalt het aantal: zonder dit blijft een collega bij opnieuw delen op het oude aantal steken
@@ -47,7 +48,7 @@ export async function openDataset(file: File, into?: number) {
   if (!result.isNew && Array.isArray(assignment?.names)) await db.assignments.update(id, { names: [...new Set([...own?.names ?? [], ...assignment.names])] });
   if (assignment?.together) await db.assignments.update(id, { together: true });
   // Alleen zolang je nog niets koos: daarna zou een andere naam je eigen oordelen dubbel laten tellen
-  if (sharedBy && await db.judgements.where("assignmentId").equals(id).count() === 0) {
+  if ((!old || again) && sharedBy && await db.judgements.where("assignmentId").equals(id).count() === 0) {
     localStorage.setItem(senderKey(id), sharedBy);
   }
   return { result, compareId: id };

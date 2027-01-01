@@ -9,7 +9,7 @@ import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
 import { SendBackDialog } from '@/components/SendBackDialog';
 import Upload from '@/pages/Upload';
 import { db } from '../db';
-import { getReceived } from '../received';
+import { toSendBack } from '../received';
 
 const date = new Date(2026, 0, 5);
 const setup = async (content: (i: number) => string) => {
@@ -88,6 +88,19 @@ it('geeft het nummer van een verwijderde tekst niet opnieuw uit, en stuurt een e
   await screen.findByText('startscherm');
   cleanup();
   render(createElement(SendBackDialog, { assignmentId: 1, onClose() {}, onFile() {} }));
-  await screen.findByText(/Tekst 5 kwam niet van de collega die de opdracht deelde\. Die tekst en de oordelen erover gaan niet mee/);
-  expect((await getReceived(1))!.texts).toEqual([1, 2]);
+  await screen.findByText(/Tekst 5 gaat niet mee, en de oordelen erover ook niet\. De app stuurt alleen teksten terug die zeker van je collega kwamen/);
+  // Nog niets te sturen: dan ook geen leeg bestand
+  screen.getByText('Er zijn nog geen oordelen om terug te sturen.');
+  expect(screen.queryByRole('button', { name: 'Maak bestand' })).toBeNull();
+  expect((await toSendBack(1)).texts.map(t => t.id)).toEqual([1, 2]);
+});
+
+it('stuurt een getypte late leerling van jezelf niet terug, ook niet bij een opdracht van voor deze versie', async () => {
+  await setup(() => '');
+  localStorage.setItem('terugsturen-1', 'ja');
+  render(createElement(ManageStudentsDialog, { assignmentId: 1, assignmentTitle: 'Verzonnen', open: true, onOpenChange() {}, onUpdate() {}, onAddFiles() {} }));
+  fireEvent.change(await screen.findByPlaceholderText('Naam van leerling'), { target: { value: 'Daan Verzonnen' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Toevoegen' }));
+  await waitFor(async () => expect(await db.texts.count()).toBe(4));
+  expect((await toSendBack(1)).left.map(t => t.anonymizedName)).toEqual(['Daan Verzonnen']);
 });

@@ -1,8 +1,8 @@
 // Welke opdrachten je van een collega kreeg, van wie, en welke teksten. Alleen die teksten gaan met "Stuur terug" mee.
-import { db } from "@/lib/db";
+import { db, type Text } from "@/lib/db";
 
 interface Received {
-  texts: number[];
+  times: number[]; // uploadtijden: die blijven gelijk als je een tekst weghaalt en uit een back-up terugzet
   from?: string; // kenmerk van de browser die deelde
   name?: string;
 }
@@ -12,12 +12,24 @@ const key = (assignmentId: number) => `terugsturen-${assignmentId}`;
 export const isReceived = (assignmentId: number) => localStorage.getItem(key(assignmentId)) !== null;
 export const setReceived = (assignmentId: number, received: Received) => localStorage.setItem(key(assignmentId), JSON.stringify(received));
 
+export const uploadTimes = (texts: Pick<Text, "createdAt">[]) => texts.map((t) => new Date(t.createdAt).getTime());
+const textsOf = (assignmentId: number) => db.texts.where("assignmentId").equals(assignmentId).toArray();
+
 /** undefined: niet ontvangen. Eerder stond er alleen "ja": toen verviel de knop bij een vreemde tekst, dus alles is ontvangen. */
 export async function getReceived(assignmentId: number): Promise<Received | undefined> {
   const stored = localStorage.getItem(key(assignmentId));
   if (stored === null) return undefined;
-  if (stored !== "ja") return JSON.parse(stored);
-  return { texts: await db.texts.where("assignmentId").equals(assignmentId).primaryKeys() as number[] };
+  return stored === "ja" ? { times: uploadTimes(await textsOf(assignmentId)) } : JSON.parse(stored);
+}
+
+/** Wat "Stuur terug" meestuurt, als bestand en als link, en welke teksten achterblijven */
+export async function toSendBack(assignmentId: number) {
+  const received = await getReceived(assignmentId);
+  const all = await textsOf(assignmentId);
+  const texts = all.filter((t) => !received || received.times.includes(t.createdAt.getTime()));
+  const ids = new Set(texts.map((t) => t.id));
+  const judgements = (await db.judgements.where("assignmentId").equals(assignmentId).toArray()).filter((j) => ids.has(j.textAId) && ids.has(j.textBId));
+  return { texts, judgements, left: all.filter((t) => !ids.has(t.id)), name: received?.name };
 }
 
 /** Roep aan vóór er teksten bij komen, zodat die niet als ontvangen gelden */
@@ -33,6 +45,6 @@ export function ownBrowserId() {
   return id;
 }
 
-/** Een naam kan later zijn ingevuld en een bestand kan van vóór het kenmerk zijn; alleen een echt verschil is een ander */
-export const sameSender = (a: Omit<Received, "texts">, b: Omit<Received, "texts">) =>
-  a.from && b.from ? a.from === b.from || (!!a.name && a.name === b.name) : !a.name || !b.name || a.name === b.name;
+/** Bij twijfel een ander: zo komt een leerlingtekst nooit bij een docent die hem niet had */
+export const sameSender = (a: Omit<Received, "times">, b: Omit<Received, "times">) =>
+  (!!a.from && a.from === b.from) || (!!a.name && a.name === b.name);
