@@ -15,22 +15,22 @@ Ten eerste slapen jongeren anders dan volwassenen. In de puberteit word je 's av
 Ten tweede leer je weinig als je moe bent. Bij ons in de klas zegt in het eerste uur bijna niemand iets. In het derde uur steekt de halve klas zijn hand op.
 
 Ouders zeggen dat de dag dan te laat eindigt. Dat klopt, maar een uur les waarin je oplet is meer waard dan een uur waarin je slaapt.` },
-  { quality: 3, content: `Ik ga het hebben over of school later moet beginnen. Ik vind van wel. School begint nu te vroeg en dat is niet fijn.
+  { quality: 3, content: `Ik ga het hebben over of school later moet beginnen. Ik vind van wel. School begint nu te vroeg en dat is niet fijn. Daarom wil ik in dit betoog vertellen waarom ik dat vind.
 
-Je bent dan moe en als je moe bent is dat niet fijn. Ook moet je vroeg opstaan en dat is vervelend. In de winter is het ook nog donker en koud als je op de fiets zit.
+Je bent dan moe en als je moe bent is dat niet fijn. Ook moet je vroeg opstaan en dat is vervelend. In de winter is het ook nog donker en koud als je op de fiets zit, en dat is ook niet fijn. Soms regent het ook nog en dan kom je nat aan.
 
-Verder is het zo dat je dan langer kan slapen. Slapen is belangrijk want anders ben je moe.
+Verder is het zo dat je dan langer kan slapen. Slapen is belangrijk want anders ben je moe. Als je genoeg slaapt ben je niet moe en dat is fijner dan wel moe zijn. Daarom is slapen belangrijk voor iedereen, ook voor volwassenen en kinderen.
 
-Er zijn ook mensen die vinden dat school niet later moet beginnen. Dat is hun mening. Maar ik vind dus van wel.
+Daarnaast kun je dan rustiger aan doen in de ochtend. Je hoeft niet zo te haasten en haasten is niet leuk.
 
-Dit was mijn betoog over later beginnen met school.` },
-  { quality: 11, content: `Stel je voor dat je baas je elke dag om vijf uur 's ochtends laat vergaderen. Je zou protesteren, en terecht. Toch vragen we van pubers iets wat daarop lijkt: presteren op een moment dat hun lichaam nog nacht heeft. School hoort daarom een uur later te beginnen.
+Er zijn ook mensen die vinden dat school niet later moet beginnen. Dat is hun mening en dat mag. Maar ik vind dus van wel, om de redenen die ik net heb genoemd.
 
-Het belangrijkste argument is de biologische klok. Die verschuift in de puberteit, waardoor je later slaperig wordt en later wakker. Vroeg naar bed gaan helpt dus maar een beetje.
+Dit was mijn betoog over later beginnen met school. Ik hoop dat u het er mee eens bent.` },
+  { quality: 11, content: `Laat je baas je elke dag om vijf uur 's ochtends vergaderen en je protesteert. Toch vragen we pubers iets wat daarop lijkt: presteren terwijl hun lichaam nog nacht heeft. School hoort een uur later te beginnen.
 
-Tegenstanders wijzen op ouders die om acht uur naar hun werk moeten. Dat is een echt probleem in de onderbouw. Maar een school kan de kantine om acht uur openen voor wie dat nodig heeft. Dan lossen we het op voor een kleine groep, in plaats van iedereen moe te laten zijn.
+In de puberteit verschuift de biologische klok. Je wordt later slaperig en later wakker, dus vroeg naar bed gaan helpt maar een beetje.
 
-Een uur later beginnen kost bijna niets. Slaperige leerlingen kosten elke dag iets.` },
+Tegenstanders wijzen op ouders die om acht uur werken. In de onderbouw is dat een echt probleem. Open dan de kantine om acht uur voor wie dat nodig heeft. Zo los je het op voor een kleine groep, in plaats van iedereen moe te laten zijn.` },
   { quality: 8, content: `School moet later beginen, want nu slaapt de halve klas. Vorige week viel er bij wiskunde echt iemand in slaap, de docent merkte het pas toen hij begon te snurken.
 
 Dat is grappig maar eigenlijk ook erg. Want hij mist dan de uitleg en moet het thuis zelf uitzoeken. Dan is hij weer laat klaar en gaat hij weer te laat naar bed. Zo kom je in een cirkel waar je niet meer uitkomt.
@@ -38,45 +38,45 @@ Dat is grappig maar eigenlijk ook erg. Want hij mist dan de uitleg en moet het t
 Sommige docenten zeggen: ga dan eerder naar bed. Maar wij hebben tot vijf uur les, daarna sport en dan nog huiswerk. Voor elf uur lukt dat gewoon niet.
 
 Als school een uur later begint word die cirkel doorbroken. Je begint uitgerust, je snapt de uitleg en je bent sneller klaar met je huiswerk. Dus eigenlijk win je dat uur gewoon terug.` },
-  { quality: 5, content: `Naar mijn mening dient de school op een later tijdstip aan te vangen. Hiervoor zijn diverse argumenten aan te dragen.
+  { quality: 5, content: `Naar mijn mening dient de school op een later tijdstip aan te vangen. Hiervoor zijn diverse argumenten aan te dragen, die in het onderstaande betoog achtereenvolgens aan de orde zullen komen.
 
-Ten eerste is een goede nachtrust van groot belang voor de ontwikkeling van jongeren. Ten tweede zorgt een later tijdstip voor betere prestaties. Ten derde is het beter voor de motivatie van de leerlingen.
+Ten eerste is een goede nachtrust van groot belang voor de ontwikkeling van jongeren. Dit is een aspect dat in de huidige maatschappij niet onderschat dient te worden en dat dan ook de nodige aandacht verdient.
 
-Daarentegen zijn er ook nadelen te benoemen. Zo zal de schooldag later eindigen. Dit nadeel weegt echter niet op tegen de voordelen.
+Ten tweede zorgt een later tijdstip voor betere prestaties. Goede prestaties zijn immers van essentieel belang, zowel voor de leerling zelf als voor de onderwijsinstelling in haar geheel.
 
-Concluderend kan gesteld worden dat een later aanvangstijdstip vele voordelen met zich meebrengt. Het is derhalve aan te bevelen dat scholen dit gaan invoeren.` },
-  { quality: 9, content: `Ik ben tegen. Dat verwacht je misschien niet van iemand van vijftien, maar laat me het uitleggen.
+Ten derde is het beter voor de motivatie van de leerlingen. Motivatie vormt namelijk een belangrijke factor binnen het leerproces en draagt in aanzienlijke mate bij aan het welbevinden.
 
-Natuurlijk is een uur extra slaap fijn. Alleen: dat uur verdwijnt niet, het schuift. Wie nu om half vier vrij is, is dat straks om half vijf. Mijn voetbaltraining begint om vijf uur en ik moet er twintig minuten voor fietsen. Mijn broer werkt na school in de supermarkt en zou gewoon minder verdienen.
+Daarentegen zijn er ook nadelen te benoemen. Zo zal de schooldag op een later moment eindigen. Dit nadeel weegt echter niet op tegen de bovengenoemde voordelen.
 
-En gaan we echt langer slapen? Ik ken mezelf. Als ik weet dat ik een uur later mag opstaan, kijk ik een uur langer filmpjes.
+Concluderend kan gesteld worden dat een later aanvangstijdstip vele voordelen met zich meebrengt. Het is derhalve aan te bevelen dat scholen hiertoe overgaan.` },
+  { quality: 9, content: `Ik ben tegen, ook al ben ik vijftien. Dat uur les verdwijnt niet, het schuift. Wie nu om half vier vrij is, is straks om half vijf vrij. Dan mis ik mijn training en verdient mijn broer minder bij de supermarkt.
 
-Een betere oplossing is om geen toetsen meer in het eerste uur te geven. Dan heeft niemand last van een slaperig hoofd op het moment dat het telt, en houden we onze middag.` },
+En slapen we dan echt langer? Wie later op mag, kijkt 's avonds gewoon langer filmpjes.
+
+Geef liever geen toetsen in het eerste uur. Dan telt een slaperig hoofd niet mee en houden we onze middag.` },
   { quality: 1, content: `school moet later beginnen want ik ben altijd moe en iedereen is moe. en de lessen zijn dan saai. ik vind dat ze gewoon om 10 uur moeten beginnen dat is veel beter.
 
-en als je te laat komt krijg je ook nog straf terwijl je er niks aan kan doen want de bus is soms te laat. dat vind ik oneerlijk
+en als je te laat komt krijg je ook nog straf terwijl je er niks aan kan doen want de bus is soms te laat. dat vind ik oneerlijk. laatst moest ik ook melden om half 8 en toen was de conciërge er zelf nog niet dus dat slaat nergens op
 
-ook is het eten in de kantine duur
+ook is het eten in de kantine duur. een broodje kaas is gewoon heel duur en er is bijna nooit iets lekkers. en de automaat doet het niet altijd en dan ben je je geld kwijt
+
+en mijn broertje moet ook vroeg op maar die zit op de basisschool dus dat is anders
 
 dus school moet later` },
-  { quality: 10, content: `Wie om kwart voor acht op de fiets zit, ziet ze rijden: rijen leerlingen met hun capuchon op en hun ogen half dicht. We zijn er zo aan gewend dat niemand het meer raar vindt. Ik wel. School moet een uur later beginnen.
+  { quality: 10, content: `Wie om kwart voor acht fietst, ziet ze rijden: leerlingen met capuchons op en ogen half dicht. We vinden dat niet meer raar. Ik wel. School moet een uur later beginnen.
 
-Vooral de veiligheid wordt vergeten. In de winter fietsen wij in het donker, tussen de vrachtwagens, terwijl we nog niet wakker zijn. Een uur later is het licht.
+Wij gaan niet expres laat slapen: in de puberteit word je later moe. En de veiligheid wordt vergeten. In de winter fietsen wij in het donker tussen de vrachtwagens, terwijl we nog niet wakker zijn. Een uur later is het een stuk lichter.
 
-Daarnaast begint ook een docent liever met een klas die antwoord geeft. Nu gaat het eerste uur op aan stil krijgen en wakker worden.
-
-Het rooster wordt lastiger, zegt de schoolleiding. Dat geloof ik. Maar een rooster is door mensen gemaakt en kan door mensen worden veranderd. Mijn slaap niet.` },
+Het rooster wordt lastiger, zegt de schoolleiding. Maar een rooster is door mensen gemaakt en kan door mensen worden veranderd. Mijn slaap niet.` },
   { quality: 4, content: `Ik vind dat school een uur later moet beginnen. Daar heb ik drie argumenten voor.
 
 Mijn eerste argument is dat je dan beter uitgerust bent. Als je beter uitgerust bent, kun je beter leren.
 
 Mijn tweede argument is dat het gezonder is. Veel jongeren slapen te weinig en dat is ongezond.
 
-Mijn derde argument is dat je dan rustig kunt ontbijten. Veel leerlingen slaan het ontbijt over omdat ze geen tijd hebben.
+Mijn derde argument is dat je dan kunt ontbijten.
 
-Een tegenargument is dat je later thuis bent. Maar dat is niet zo erg.
-
-Daarom vind ik dat school een uur later moet beginnen.` },
+Daarom vind ik dat school later moet beginnen.` },
   { quality: 6, content: `Weet je wat raar is? Volwassenen klagen dat jongeren zo sloom zijn, maar ze zetten ons wel om half 9 in een lokaal. Mijn vader begint pas om 9 uur en die heeft eerst twee koppen koffie nodig!!
 
 Ik vind dus dat school later moet beginnen. Puberhersens werken nou eenmaal anders, dat hebben we bij biologie gehad. Je lichaam maakt het slaapstofje later aan. Dan is het toch logisch dat je daar rekening mee houd?
@@ -84,18 +84,16 @@ Ik vind dus dat school later moet beginnen. Puberhersens werken nou eenmaal ande
 En bedenk eens hoeveel mensen er minder te laat zouden komen. Dat scheelt ook werk voor de conciërge die nu elke ochtend briefjes staat uit te delen.
 
 Oke, je bent dan later thuis. Maar eerlijk, wat doe je nou helemaal tussen 3 en 4? Precies.` },
-  { quality: 12, content: `"Morgenstond heeft goud in de mond", zegt mijn oma als ik weer eens met kleine ogen aan tafel zit. Voor haar klopt dat. Voor een gemiddelde vijftienjarige niet, en daarom moet de school een uur later beginnen.
+  { quality: 12, content: `'Morgenstond heeft goud in de mond', zegt mijn oma als ik met kleine ogen aan tafel zit. Voor haar klopt dat. Voor een vijftienjarige meestal niet. Daarom moet de school een uur later beginnen.
 
-Dat pubers laat in slaap vallen is geen slechte gewoonte, maar een fase van het lichaam. Wie ze om zeven uur wekt, haalt ze uit het deel van de nacht waarin ze het geleerde van gisteren verwerken. We geven dus les, en halen daarna zelf een deel weer weg.
+Dat pubers laat in slaap vallen, is geen slechte gewoonte maar een fase van het lichaam. Wek je ze om zeven uur, dan haal je ze vaak uit de slaap waarin ze het geleerde van gisteren verwerken. We geven les en halen daarna zelf een deel weer weg.
 
-Het sterkste bezwaar is dat de middag korter wordt. Sportclubs en bijbaantjes komen in de knel. Dat is waar, en daarom stel ik voor om de pauzes en tussenuren in te korten. Nu zit ik drie keer per week een uur te wachten in de aula. Met die uren is het verlies al bijna goedgemaakt.
+Het sterkste bezwaar is dat sport en bijbaantjes in de knel komen. Schrap daarom tussenuren: ik zit drie keer per week een uur te wachten in de aula. Dan is een groot deel van het verlies goedgemaakt.
 
-Mijn oma mag haar gouden ochtend houden. Gun ons de onze, een uurtje later.` },
-  { quality: 2, content: `Mensen willen dat school later begint maar ik vind van niet. Want dan ben je later uit en dat wil niemand. Als je later uit bent heb je minder tijd om te gamen of met vrienden af te spreken.
+Gun ons ook een gouden ochtend, een uurtje later.` },
+  { quality: 2, content: `Mensen willen dat school later begint maar ik vind van niet. Dan ben je later uit en heb je minder tijd om te gamen.
 
-Ook is het zo dat je dan je huiswerk pas later kan maken. En dan ga je later slapen en ben je alsnog moe. Dus het heeft geen zin.
-
-Aan de andere kant is uitslapen wel lekker. Daarom zou het misschien wel goed zijn als het later begint, in de winter bijvoorbeeld. Of op maandag.
+Aan de andere kant is uitslapen wel lekker. Misschien dus toch later, op maandag.
 
 Dus ik vind dat het zo moet blijven maar soms ook niet.` },
 ];
