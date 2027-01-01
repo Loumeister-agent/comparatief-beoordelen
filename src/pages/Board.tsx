@@ -1,5 +1,6 @@
 // Het bord voor de klas: wat de docent in Lesson.tsx of Jury.tsx klaarzette.
 import { useEffect, useReducer, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AArrowDown, AArrowUp, ArrowLeft, ArrowRight, Maximize, Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,16 @@ const NO_NAMES = ["/bord", "/jury", "/readme"];
 export function AfterBoard({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const [, refresh] = useReducer((n: number) => n + 1, 0);
+  // Bij terug kan de browser een pagina tonen zoals je die verliet, zonder iets opnieuw te tekenen. Verborgen verlaten en
+  // eerst opnieuw kijken, zodat er geen naam langsflitst.
+  useEffect(() => {
+    const root = document.documentElement;
+    const hide = () => { root.style.visibility = "hidden"; };
+    const show = () => { flushSync(refresh); root.style.visibility = ""; };
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", show);
+    return () => { window.removeEventListener("pagehide", hide); window.removeEventListener("pageshow", show); };
+  }, []);
   const choice = readBoard();
   if (!choice?.open || NO_NAMES.includes(pathname)) return children;
   return (

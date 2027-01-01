@@ -213,6 +213,18 @@ it('houdt na het lesbord elke pagina met namen achter het lege scherm, ook bij t
   expect(document.body.textContent).not.toMatch(NAMES);
 });
 
+it('kijkt opnieuw als de browser een bewaarde pagina terugzet, en laat die tot dan verborgen', async () => {
+  open('/les/1');
+  await screen.findByRole('checkbox', { name: /^Noor/ });
+  act(() => { window.dispatchEvent(new Event('pagehide')); });
+  expect(document.documentElement.style.visibility).toBe('hidden');
+  sessionStorage.setItem('bord', JSON.stringify({ from: '/jury', texts: [], open: true })); // intussen stond het bord aan
+  act(() => { window.dispatchEvent(new Event('pageshow')); });
+  expect(document.documentElement.style.visibility).toBe('');
+  expect(document.body.textContent).toMatch(/Zet eerst de beamer uit/);
+  expect(document.body.textContent).not.toMatch(NAMES);
+});
+
 it('zet elke tekst even vaak op elke plek', () => {
   const first = Array.from({ length: 3000 }, () => shuffle(['a', 'b', 'c'])[0]);
   for (const x of ['a', 'b', 'c']) expect(first.filter(f => f === x).length / 3000).toBeCloseTo(1 / 3, 1);
