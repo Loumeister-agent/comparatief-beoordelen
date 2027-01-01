@@ -7,11 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { db, type Assignment } from "@/lib/db";
 
-interface ItemProps { to: string; state?: unknown; icon: LucideIcon; title: string; children: string }
+const KEY = "les-opdracht";
 
-const Item = ({ to, state, icon: Icon, title, children }: ItemProps) => (
+interface ItemProps { to: string; icon: LucideIcon; title: string; children: string }
+
+const Item = ({ to, icon: Icon, title, children }: ItemProps) => (
   <li>
-    <Link to={to} state={state} className="flex h-full items-start gap-4 rounded-lg border bg-card p-5 shadow-sm transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Link to={to} className="flex h-full items-start gap-4 rounded-lg border bg-card p-5 shadow-sm transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <Icon className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
       <span>
         <span className="block text-xl font-extrabold leading-tight">{title}</span>
@@ -38,7 +40,11 @@ const LessonMenu = () => {
     });
   }, [toast]);
 
-  const chosen = data?.assignments.find((a) => String(a.id) === params.get("opdracht")) ?? data?.assignments[0];
+  // Ook via de tab, de jury of de voorbeeldmap terug bij dezelfde klas, niet ongemerkt bij de nieuwste
+  const wanted = params.get("opdracht") ?? sessionStorage.getItem(KEY);
+  const chosen = data?.assignments.find((a) => String(a.id) === wanted) ?? data?.assignments[0];
+  const chosenId = chosen?.id;
+  useEffect(() => { if (chosenId) sessionStorage.setItem(KEY, String(chosenId)); }, [chosenId]);
 
   return (
     <div className="min-h-screen">
@@ -50,7 +56,7 @@ const LessonMenu = () => {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <h2 id="uit-opdracht" className="text-xl font-semibold">Uit je opdracht</h2>
               {data.assignments.length > 1 ? (
-                // In het adres, zodat je na een bord of klasbeeld bij dezelfde opdracht terugkomt
+                // In het adres, zodat ook verversen en teruggaan dezelfde opdracht tonen
                 <Select value={String(chosen!.id)} onValueChange={(id) => setParams({ opdracht: id }, { replace: true })}>
                   <SelectTrigger aria-label="Opdracht" className="w-full bg-card text-base sm:w-80"><SelectValue /></SelectTrigger>
                   <SelectContent>{data.assignments.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.title}</SelectItem>)}</SelectContent>
@@ -60,7 +66,7 @@ const LessonMenu = () => {
             {chosen ? (
               <ul className="grid gap-4 md:grid-cols-2">
                 <Item to={`/klasbeeld/${chosen.id}`} icon={MessagesSquare} title="Klasbeeld">Kies een lespunt uit je opmerkingen.</Item>
-                <Item to={`/les/${chosen.id}`} state={{ menu: true }} icon={Presentation} title="Laat zien in de klas">Zet je lespunt en een paar teksten op het bord, zonder namen.</Item>
+                <Item to={`/les/${chosen.id}?menu`} icon={Presentation} title="Laat zien in de klas">Zet je lespunt en een paar teksten op het bord, zonder namen.</Item>
               </ul>
             ) : <p className="text-muted-foreground">Vergelijk eerst een paar teksten. Dan maak je hier een les van je opdracht.</p>}
           </section>

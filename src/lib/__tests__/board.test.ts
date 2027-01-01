@@ -258,6 +258,12 @@ it('heeft een eigen tab voor de les, met je opdracht en weer terug, en oude adre
   await click('button', 'Terug naar je voorbereiding');
   await click('button', 'Terug naar In de les');
   await waitFor(() => expect(window.location.search).toBe('?opdracht=1'));
+  await click('link', /^Voorbeeldmap/); // de keuze blijft, ook zonder ?opdracht in het adres
+  await click('button', 'Terug naar In de les');
+  expect((await screen.findByRole('link', { name: /^Klasbeeld/ })).getAttribute('href')).toBe('/klasbeeld/1');
+  cleanup();
+  open('/les/1?menu'); // ververst
+  await screen.findByRole('button', { name: 'Terug naar In de les' });
   cleanup();
   open('/klasbeeld/1');
   await click('button', 'Terug naar In de les');

@@ -25,7 +25,7 @@ const Loading = () => (
   </div>
 );
 
-/** /les/:assignmentId vanuit het klasbeeld, /les vanuit de voorbeeldmap */
+/** /les/:assignmentId vanuit het klasbeeld (met ?menu vanuit In de les), /les vanuit de voorbeeldmap */
 const Lesson = () => {
   const { assignmentId } = useParams();
   return assignmentId ? <FromAssignment key={assignmentId} id={assignmentId} /> : <Prepare />;
@@ -53,9 +53,9 @@ interface Item { ref: string; name: string; text: BoardText; student?: BoardText
 function Form({ data, examples, onSaved }: { data?: AssignmentData; examples: Example[]; onSaved: () => void }) {
   const { assignment, meta } = data ?? {};
   const navigate = useNavigate();
-  const { pathname: from, state } = useLocation();
-  const fromMenu = !!assignment && !!state?.menu; // anders uit het klasbeeld
-  const returning = useNavigationType() === "POP"; // van het bord of na verversen; wie uit het klasbeeld komt, begint opnieuw
+  const { pathname: from, search } = useLocation();
+  const fromMenu = !!assignment && new URLSearchParams(search).has("menu"); // anders uit het klasbeeld; in het adres, want verversen wist de state
+  const returning = useNavigationType() === "POP"; // van het bord of na verversen; wie uit het klasbeeld of menu komt, begint opnieuw
   const [earlier] = useState(() => { const b = readBoard(); return returning && b?.from === from ? b : null; });
   const names = useMemo(() => boardNames(data?.texts ?? [], data?.assignment.names), [data]);
   const own = useMemo<Item[]>(() => byName((data?.texts ?? []).filter(hasBody))

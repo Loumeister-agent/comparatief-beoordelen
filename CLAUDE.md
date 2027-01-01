@@ -41,7 +41,7 @@ npm run preview      # preview production build
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
 | `/discuss/:assignmentId` | Discuss | Disagreements between raters, one pair at a time |
-| `/in-de-les` | LessonMenu | Second tab next to `/` (`AppHeader.tsx`): menu of everything for the class. `?opdracht=` keeps the chosen assignment |
+| `/in-de-les` | LessonMenu | Second tab next to `/` (`AppHeader.tsx`): menu of everything for the class. `?opdracht=` sets the chosen assignment, sessionStorage remembers it |
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
 | `/les/:assignmentId`, `/les` | Lesson | The teacher prepares the board: lesson point, question, up to three texts from the assignment and the example folder |
 | `/voorbeelden` | Examples | Example folder: texts kept for later lessons |
