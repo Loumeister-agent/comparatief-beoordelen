@@ -18,7 +18,7 @@ interface DisagreementsCardProps {
 export function DisagreementsCard({ disagreements, agreement, onDiscuss }: DisagreementsCardProps) {
   const [expanded, setExpanded] = useState(false);
 
-  if (disagreements.length === 0) return null;
+  if (disagreements.length === 0 && !agreement) return null;
 
   const open = disagreements.filter(d => !d.finalWinner);
   const settled = disagreements.filter(d => d.finalWinner);

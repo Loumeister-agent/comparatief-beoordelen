@@ -76,11 +76,11 @@ const Discuss = () => {
     else toResults();
   };
 
-  // Bij het verlaten van het veld, zodat ook "Sla over" en de terugknop niets kwijtraken
-  const saveAgreement = async () => {
-    if (agreement === undefined) return;
+  // Bij elke aanslag: terug via de browser geeft geen blur
+  const saveAgreement = async (value: string) => {
+    setAgreement(value);
     try {
-      await db.assignments.update(data.assignment.id!, { afspraak: agreement.trim() || undefined });
+      await db.assignments.update(data.assignment.id!, { afspraak: value.trim() || undefined });
     } catch (error) {
       console.error("Save agreement error:", error);
       toast({ title: "Fout bij opslaan", variant: "destructive" });
@@ -190,9 +190,7 @@ const Discuss = () => {
                       <Input
                         id="afspraak"
                         value={agreement ?? data.assignment.afspraak ?? ""}
-                        onChange={(e) => setAgreement(e.target.value)}
-                        onBlur={saveAgreement}
-                        onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                        onChange={(e) => saveAgreement(e.target.value)}
                         placeholder="Bijvoorbeeld: eerst de onderbouwing"
                         maxLength={200}
                       />

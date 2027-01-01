@@ -151,7 +151,6 @@ it('bewaart de afspraak, toont die bij de resultaten en neemt die mee uit een ba
   await click(/^Tekst 2 is beter/);
   const field = screen.getByLabelText(/Afspraak voor de volgende keer/);
   fireEvent.change(field, { target: { value: ' Eerst de onderbouwing ' } });
-  fireEvent.blur(field);
   await click('Bewaar eindoordeel');
   await waitFor(() => expect(document.body.textContent).toContain('Afspraak voor de volgende keer: Eerst de onderbouwing'));
   const backup = { assignment: await db.assignments.get(1), texts, judgements: await db.judgements.toArray() };
