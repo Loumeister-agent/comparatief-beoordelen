@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -56,6 +56,9 @@ const Upload = () => {
   const textCount = mode === 'upload' ? items.length : names.length;
   const perText = Math.max(minPerText(textCount), chosenPerText ?? suggestedPerText(textCount));
   const [uploading, setUploading] = useState(false);
+  // Wat er mis was bij het starten. Weg zodra de docent iets verandert of verdergaat: anders staat de melding nog over de teksten.
+  const problem = useRef<ReturnType<typeof toast>>();
+  useEffect(() => () => problem.current?.dismiss(), [title, namesText, items, linked, mode]);
   // Gelezen inhoud per bestand; null = niet te lezen
   const [parsed, setParsed] = useState(new Map<File, ParseResult | null>());
 
@@ -186,7 +189,7 @@ const Upload = () => {
     e.preventDefault();
     
     if (!title.trim()) {
-      toast({
+      problem.current = toast({
         title: 'Geef de opdracht een titel',
         variant: 'destructive'
       });
@@ -194,7 +197,7 @@ const Upload = () => {
     }
 
     if (addingTo ? items.length < 1 : mode === 'upload' ? items.length < 2 : names.length < 2) {
-      toast({
+      problem.current = toast({
         title: addingTo ? 'Kies eerst een bestand' : mode === 'upload' ? 'Kies minstens twee teksten' : 'Typ minstens twee namen',
         description: mode === 'upload' ? undefined : 'Zet elke naam op een eigen regel.',
         variant: 'destructive'
@@ -203,7 +206,7 @@ const Upload = () => {
     }
 
     if (linkedTwice || links.includes(undefined)) {
-      toast({
+      problem.current = toast({
         title: linkedTwice ? `${linkedTwice.anonymizedName} is twee keer gekozen` : 'Kies bij elk bestand de leerling',
         description: linkedTwice ? "Kies per leerling één versie. Meer foto's van één leerling voeg je samen." : undefined,
         variant: 'destructive'
@@ -212,7 +215,7 @@ const Upload = () => {
     }
 
     if (mode === 'upload' && issues.some(isBlocking)) {
-      toast({
+      problem.current = toast({
         title: 'Nog niet alle teksten zijn te gebruiken',
         description: 'Haal de rood gemarkeerde bestanden weg of vervang ze.',
         variant: 'destructive'
