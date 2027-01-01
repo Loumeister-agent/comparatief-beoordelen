@@ -15,18 +15,18 @@ export interface PreflightIssue {
 /** Deze teksten kun je niet vergelijken; de rest is alleen een waarschuwing. */
 export const isBlocking = (issue: PreflightIssue) => issue.kind === 'unreadable' || issue.kind === 'empty';
 
-const toWords = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+export const toWords = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
-const shingles = (words: string[]) =>
+export const shingles = (words: string[]) =>
   new Set(words.slice(4).map((_, i) => words.slice(i, i + 5).join(' ')));
 
-function overlap(a: Set<string>, b: Set<string>): number {
+export function overlap(a: Set<string>, b: Set<string>): number {
   let shared = 0;
   a.forEach(s => { if (b.has(s)) shared++; });
   return shared / (a.size + b.size - shared || 1);
 }
 
-const nameKey = (name: string) => name.replace(FILE_EXTENSIONS, '').trim().toLowerCase();
+export const nameKey = (name: string) => name.replace(FILE_EXTENSIONS, '').trim().toLowerCase();
 
 /** `parsed: null` betekent dat het bestand niet te lezen was. */
 export function checkTexts(items: { name: string; parsed: ParseResult | null }[]): PreflightIssue[] {

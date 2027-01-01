@@ -296,6 +296,13 @@ const ReadMe = () => {
             </p>
 
             <div>
+              <h4 className="font-semibold mb-2">Oud en nieuw</h4>
+              <p className="text-muted-foreground">
+                Heeft een leerling de tekst herschreven? Klik op <strong>Oud en nieuw</strong> en kies de nieuwe versies. De app stelt voor bij welke leerling elk bestand hoort; kijk dat na. Je krijgt per leerling twee versies naast elkaar en kiest de betere. Pas na de laatste keuze zie je welke versie nieuw was. Het is een voorkeur, geen bewijs van vooruitgang: er komt geen cijfer bij en de uitslag van de opdracht verandert niet. Deel je de opdracht, dan krijgt je collega de nieuwe versies zonder jouw keuzes. Stuurt je collega keuzes terug, dan gaan die alleen mee met het bestand en niet met de link.
+              </p>
+            </div>
+
+            <div>
               <h4 className="font-semibold mb-2">Klasbeeld</h4>
               <p className="text-muted-foreground">
                 Klik op <strong>Klasbeeld</strong> om alle opmerkingen per groep bij elkaar te zien. Dat zijn altijd drie groepen. Namen die de app kent, staan er als [naam]; initialen en andere namen blijven staan. Klik op de opmerking die een les waard is: dat is je lespunt. Je kunt de woorden nog aanpassen. De app bewaart het bij de opdracht. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.

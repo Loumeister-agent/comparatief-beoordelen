@@ -7,9 +7,12 @@ const key = (assignmentId: number) => `back-up-${assignmentId}`;
 
 const remarksKey = (assignmentId: number) => `back-up-opmerkingen-${assignmentId}`;
 
-/** Losse opmerkingen hebben geen oplopend nummer: onthoud elke versie die in een bestand staat */
+/** Losse opmerkingen en nieuwe versies met hun keuzes hebben geen oplopend nummer: onthoud elke versie die in een bestand staat */
 const remarksOf = async (assignmentId: number) =>
-  (await db.texts.where("assignmentId").equals(assignmentId).toArray()).flatMap((t) => (t.remarks ?? []).map((r) => `${r.id}|${r.at}`));
+  (await db.texts.where("assignmentId").equals(assignmentId).toArray()).flatMap((t) => [
+    ...(t.remarks ?? []).map((r) => `${r.id}|${r.at}`),
+    ...(t.revision ? [`nieuw ${t.id}|${t.revision.at}`, ...t.revision.choices.map((c) => `nieuw ${t.id}|${c.raterId}|${c.at}`)] : []),
+  ]);
 
 const idsOf = async (assignmentId: number) =>
   (await db.judgements.where("assignmentId").equals(assignmentId).primaryKeys()) as number[];
