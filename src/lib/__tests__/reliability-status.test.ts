@@ -256,8 +256,23 @@ describe('paarkeuze', () => {
         expect(Math.min(...countPerText(placed, inside))).toBeGreaterThanOrEqual(needed);
         expect(isConnected(placed, inside)).toBe(true);
         for (const l of left.values()) expect(l).toBeLessThanOrEqual(needed);
+        // Nieuwe teksten houden niet alleen elkaar overeind: een van hen heeft genoeg aan de klas, of is ruim vergeleken
+        const part = judgements.slice(0, start.length + i);
+        const withClass = (id: number) => part.filter(j => (j.textAId === id && j.textBId <= n) || (j.textBId === id && j.textAId <= n)).length;
+        const added = placed.filter(t => t.id! > n);
+        if (added.length) expect(added.some(t => withClass(t.id!) >= needed || countPerText([t], part)[0] >= needed + 2)).toBe(true);
       }
       expect(all.at(-1)!.placed).toHaveLength(n + added); // en iedereen komt erbij
+    }
+  });
+
+  it('neemt een nieuwe leerling het cijfer niet weer af als je het aantal ophoogt of er nog een bij komt', () => {
+    for (let run = 0; run < 5; run++) {
+      const first = judge(12, ['sam'], [], Infinity, 7).judgements;
+      const late = judge(16, ['sam'], first, Infinity, 7).judgements;
+      const more = judge(17, ['sam'], late, Infinity, 10).judgements;
+      const texts = mkTexts(17).map(t => ({ ...t, createdAt: new Date(t.id! > 12 ? 2e12 : 0) }));
+      for (const { placed } of steps(texts, more, late.length, 10)) expect(placed.filter(t => t.id! <= 16)).toHaveLength(16);
     }
   });
 
