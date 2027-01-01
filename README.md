@@ -87,7 +87,7 @@ Met meer beoordelaars hangt de uitslag minder af van de smaak van één docent. 
 Klik op het startscherm bij de opdracht op **"Deel met collega"**. Je downloadt een bestand met alleen de teksten (zonder jouw oordelen). Stuur dit bestand per e-mail of Teams naar je collega. Daarna doet ieder een deel, met twee beoordelaars ongeveer de helft. Is jouw deel klaar, dan stopt de app. Met "Toch alleen verder" ga je zelf door.
 
 **Stap 2 — Collega beoordeelt zelfstandig**
-Je collega opent de app, klikt op **"Bestand openen"** en kiest het ontvangen bestand. Bij het starten van de vergelijking vraagt de app om een naam — dit is belangrijk zodat later zichtbaar is wie wat beoordeeld heeft. Je collega beoordeelt de teksten op eigen apparaat.
+Je collega opent de app, klikt op **"Bestand openen"** en kiest het ontvangen bestand. Bij het starten van de vergelijking vraagt de app om een naam — dit is belangrijk zodat later zichtbaar is wie wat beoordeeld heeft. Je collega beoordeelt de teksten op eigen apparaat. Opmerkingen van een ander zie je pas als je eigen ronde klaar is, zodat ze je keuzes niet sturen.
 
 **Stap 3 — Collega stuurt terug**
 Als je collega klaar is, klikt die in het vergelijkscherm op **"Stuur terug"** (op een telefoon onder "Meer") en dan op **"Kopieer link"**. Je collega plakt de link in een bericht aan jou. In de link staan alleen de keuzes en de naam van je collega, geen leerlingteksten en geen namen van leerlingen. Opmerkingen en eindoordelen passen niet in de link, en bij veel vergelijkingen wordt hij te lang. Dan is er **"Maak bestand"**.

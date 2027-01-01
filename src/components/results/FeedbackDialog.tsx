@@ -11,6 +11,7 @@ import type { Feedback } from "@/hooks/use-results-data";
 import { classmateRemarks } from "@/lib/class-picture";
 import { db, type Text, type TextRemark } from "@/lib/db";
 import type { ExportData } from "@/lib/export";
+import { OTHERS_HIDDEN } from "@/lib/remarks";
 import { byName, fileNameOf } from "@/lib/utils";
 
 interface FeedbackDialogProps {
@@ -20,6 +21,7 @@ interface FeedbackDialogProps {
   withGrades: boolean; // na een eerste ronde zijn er nog geen cijfers
   results: ExportData[];
   feedback: Feedback;
+  othersHidden: boolean;
   ownRemarks: (textId: number) => TextRemark[];
   onRemark: (textId: number, id: string, text: string) => void;
   names: Set<string>; // bekende namen van leerlingen
@@ -39,14 +41,17 @@ export function FeedbackDialog({ open, onOpenChange, ...rest }: FeedbackDialogPr
 
 type ContentProps = Omit<FeedbackDialogProps, "open"> & { showGrades: boolean; setShowGrades: (show: boolean) => void };
 
-function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRemarks, onRemark, names, onOwnJudgements, showGrades, setShowGrades }: ContentProps) {
+function Content({ onOpenChange, onExport, withGrades, results, feedback, othersHidden, ownRemarks, onRemark, names, onOwnJudgements, showGrades, setShowGrades }: ContentProps) {
   const students = byName(results);
   // Vast zolang het venster open is: een rij waarin je typt, mag niet verspringen
   const [without] = useState(() => new Set(students.filter((r) => !r.comments).map((r) => r.textId)));
   const allMentions = () => classmateRemarks(students, feedback, names);
   const [atOpen] = useState(() => new Set(allMentions().map((m) => `${m.student.textId} ${m.text}`)));
   const mentions = allMentions().filter((m) => atOpen.has(`${m.student.textId} ${m.text}`));
-  const [othersOpen, setOthersOpen] = useState(false);
+  // Een losse opmerking pas je in de lijst zelf aan, een van tijdens het vergelijken bij Mijn oordelen
+  const typedAs = (loose: boolean) => mentions.some((m) => feedback.get(m.student.textId!)?.some((c) => c.text === m.text && !!c.id === loose));
+  const [othersOpen, setOthersOpen] = useState(() => typedAs(true));
+  const hintAbove = typedAs(false);
   const [texts, setTexts] = useState<Map<number, Text>>(new Map());
   useEffect(() => {
     db.texts.bulkGet(results.map((r) => r.textId!))
@@ -80,6 +85,7 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRem
         <DialogDescription>
           Eén PDF met per leerling een blad: jouw opmerkingen en schrijflijnen voor "Mijn volgende stap".
         </DialogDescription>
+        {othersHidden && <p className="text-sm">{OTHERS_HIDDEN}</p>}
         {mentions.length > 0 && (
           <div className="rounded-lg border border-destructive p-3 text-sm space-y-2">
             <p className="flex items-start gap-2">
@@ -95,7 +101,7 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRem
                 </li>
               ))}
             </ul>
-            {hint}
+            {hintAbove && hint}
           </div>
         )}
         {without.size > 0 && (
@@ -113,7 +119,7 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRem
               {othersOpen ? <ChevronDown className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
               {others.length} {others.length === 1 ? "leerling heeft" : "leerlingen hebben"} al een opmerking
             </button>
-            {othersOpen && <>{mentions.length === 0 && hint}{rows(others)}</>}
+            {othersOpen && <>{!hintAbove && hint}{rows(others)}</>}
           </section>
         )}
         {/* Bij een hele klas is de lijst lang: de download blijft in beeld */}

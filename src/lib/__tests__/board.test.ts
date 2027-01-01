@@ -262,6 +262,13 @@ it('heeft een eigen tab voor de les, met je opdracht en weer terug, en oude adre
   await click('button', 'Terug naar In de les');
   expect((await screen.findByRole('link', { name: /^Klasbeeld/ })).getAttribute('href')).toBe('/klasbeeld/1');
   cleanup();
+  open('/in-de-les'); // nog steeds de gekozen opdracht, tot een nieuwere de eerste keuze krijgt
+  expect((await screen.findByRole('link', { name: 'Resultaten' })).getAttribute('href')).toBe('/results/1');
+  cleanup();
+  await db.judgements.add({ assignmentId: 3, textAId: 1, textBId: 2, winner: 'A', raterId: 'sam', createdAt: date });
+  open('/in-de-les');
+  expect((await screen.findByRole('link', { name: 'Resultaten' })).getAttribute('href')).toBe('/results/3');
+  cleanup();
   open('/les/1?menu'); // ververst
   await screen.findByRole('button', { name: 'Terug naar In de les' });
   cleanup();

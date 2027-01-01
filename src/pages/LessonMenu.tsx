@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FolderHeart, Hand, type LucideIcon, MessagesSquare, Presentation } from "lucide-react";
 import { AppHeader } from "@/components/AppHeader";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { db, type Assignment } from "@/lib/db";
@@ -42,9 +43,12 @@ const LessonMenu = () => {
 
   // Ook via de tab, de jury of de voorbeeldmap terug bij dezelfde klas, niet ongemerkt bij de nieuwste
   const picked = params.get("opdracht");
-  const wanted = picked ?? sessionStorage.getItem(KEY);
+  // tot er een nieuwere opdracht met oordelen is
+  const newest = data?.assignments[0]?.createdAt.getTime();
+  const [kept, keptNewest] = (sessionStorage.getItem(KEY) ?? "").split("|");
+  const wanted = picked ?? (newest !== undefined && newest <= Number(keptNewest) ? kept : null);
   const chosen = data?.assignments.find((a) => String(a.id) === wanted) ?? data?.assignments[0];
-  useEffect(() => { if (picked) sessionStorage.setItem(KEY, picked); }, [picked]);
+  useEffect(() => { if (picked && newest !== undefined) sessionStorage.setItem(KEY, `${picked}|${newest}`); }, [picked, newest]);
 
   return (
     <div className="min-h-screen">
@@ -62,6 +66,7 @@ const LessonMenu = () => {
                   <SelectContent>{data.assignments.map((a) => <SelectItem key={a.id} value={String(a.id)}>{a.title}</SelectItem>)}</SelectContent>
                 </Select>
               ) : chosen && <p className="text-lg [overflow-wrap:anywhere]">{chosen.title}</p>}
+              {chosen && <Button asChild variant="link" className="px-0 text-foreground underline"><Link to={`/results/${chosen.id}`}>Resultaten</Link></Button>}
             </div>
             {chosen ? (
               <ul className="grid gap-4 md:grid-cols-2">

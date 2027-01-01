@@ -22,6 +22,7 @@ import { comparisonsLeft } from "@/lib/reliability-status";
 import { GradeLine } from "@/components/results/GradeLine";
 import { clashKey } from "@/lib/shared-file";
 import { canSetLimit } from "@/lib/grade-limit";
+import { OTHERS_HIDDEN } from "@/lib/remarks";
 
 const Results = () => {
   const navigate = useNavigate();
@@ -47,6 +48,8 @@ const Results = () => {
     handleExportDataset,
     handleExportFeedback,
     feedbackData,
+    mayRead,
+    othersHidden,
     ownRemarks,
     typeRemark,
     names,
@@ -198,6 +201,7 @@ const Results = () => {
               </Button>
             </>
           )}
+          {othersHidden && <p className="w-full text-sm text-muted-foreground">{OTHERS_HIDDEN} Ze staan ook nog niet in je downloads.</p>}
         </div>
 
         {raterAnalysis && (
@@ -216,6 +220,7 @@ const Results = () => {
         studentName={selectedStudent?.anonymizedName ?? ''}
         assignmentId={assignment?.id || 0}
         practice={assignment?.practice}
+        mayRead={mayRead}
         open={!!selectedStudent}
         onOpenChange={(open) => !open && setSelectedStudent(null)}
       />
@@ -236,6 +241,7 @@ const Results = () => {
         withGrades={!groups}
         results={results}
         feedback={feedbackData}
+        othersHidden={othersHidden}
         ownRemarks={ownRemarks}
         onRemark={typeRemark}
         names={names}

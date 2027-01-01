@@ -378,7 +378,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Naam invullen is belangrijk</h4>
               <p className="text-muted-foreground">
-                Wanneer een beoordelaar voor het eerst op de vergelijkpagina komt, vraagt de app: <em>"Wat is je naam?"</em> Werk je alleen, dan kun je dit leeg laten. Werk je samen, gebruik dan per collega een eigen naam. Zo kan de app later tonen wie welk oordeel gaf. Je naam blijft op je eigen apparaat en gaat alleen mee in links en bestanden die je zelf deelt.
+                Wanneer een beoordelaar voor het eerst op de vergelijkpagina komt, vraagt de app: <em>"Wat is je naam?"</em> Werk je alleen, dan kun je dit leeg laten. Werk je samen, gebruik dan per collega een eigen naam. Zo kan de app later tonen wie welk oordeel gaf. Opmerkingen van een collega zie je pas als je eigen ronde klaar is, zodat ze je keuzes niet sturen. Je naam blijft op je eigen apparaat en gaat alleen mee in links en bestanden die je zelf deelt.
               </p>
             </div>
 

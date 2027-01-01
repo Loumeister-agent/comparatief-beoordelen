@@ -109,7 +109,7 @@ it('houdt opmerkingen en laat zien welke keuzes een eindoordeel vervangt', async
   open('/results/1');
   await screen.findByText('Beoordelaars (2)');
   cleanup();
-  render(createElement(StudentDetailsDialog, { textId: 1, studentName: 'Tekst 1', assignmentId: 1, open: true, onOpenChange() {} }));
+  render(createElement(StudentDetailsDialog, { mayRead: () => true, textId: 1, studentName: 'Tekst 1', assignmentId: 1, open: true, onOpenChange() {} }));
   await screen.findByText('Vergelijkingen (4)'); // de keuzes van beide docenten blijven vergelijkingen
   expect(screen.getByText('Sterke opbouw')).toBeTruthy();
   expect(screen.getAllByText(/Voor de rangorde telt het eindoordeel/)).toHaveLength(2);

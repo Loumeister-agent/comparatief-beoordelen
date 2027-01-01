@@ -1,7 +1,30 @@
 // Opmerkingen bij het vergelijken: van wie ze zijn, en welke je kunt hergebruiken.
 import { remarkKey } from "./class-picture";
-import type { Judgement } from "./db";
+import type { Assignment, Judgement, Text } from "./db";
+import { getOwnJudgements } from "./effective-judgements";
 import { coverStudents } from "./known-names";
+import { hasNoChoice, perTextOf, ratersPlanned, workload } from "./per-text";
+import { getProgress } from "./reliability-status";
+
+export const OTHERS_HIDDEN = "Opmerkingen van een collega zie je zodra jouw ronde klaar is.";
+
+/**
+ * Pas na de eigen ronde zijn opmerkingen van een ander te zien, want die kunnen de volgende keuzes sturen. Klaar is wie geen
+ * paren meer krijgt. Wie zelf de opdracht maakte, is ook klaar met het eigen deel (een collega kan minder doen dan beloofd) of als
+ * die zelf niets vergelijkt. De oefening en opdrachten van vóór de keuze per tekst kennen geen ronde.
+ */
+export function ownRoundDone(assignment: Assignment, texts: Text[], all: Judgement[], raterId: string, received: boolean): boolean {
+  if (assignment.practice || hasNoChoice(assignment)) return true;
+  const perText = perTextOf(assignment, texts.length);
+  const planned = ratersPlanned(assignment, texts.length);
+  const { open, shareDone } = getProgress(texts, all, raterId, perText, planned);
+  if (open.length === 0 || shareDone) return true;
+  if (received) return false;
+  const votes = getOwnJudgements(all);
+  const own = votes.filter((j) => j.raterId === raterId).length;
+  const raters = new Set([raterId, ...votes.map((j) => j.raterId)]).size;
+  return own === 0 || own >= Math.ceil(workload(texts.length, perText).total / Math.max(planned, raters));
+}
 
 /** Opmerkingen per tekst; oude oordelen hebben er één voor het hele paar */
 export const commentsOf = (j: Judgement): [number, string][] => {

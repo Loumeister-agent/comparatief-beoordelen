@@ -12,6 +12,7 @@ interface StudentDetailsDialogProps {
   studentName: string;
   assignmentId: number;
   practice?: boolean; // voorbeeldkeuzes zijn geen eindoordeel van een overleg
+  mayRead: (raterId?: string) => boolean; // opmerkingen van een ander pas na de eigen ronde
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
@@ -24,6 +25,7 @@ interface JudgementDetail {
   comment?: string;
   commentStudent?: string;
   commentOpponent?: string;
+  raterId?: string;
   raterName?: string;
   isFinal?: boolean;
   overruled: boolean; // vervangen door een eindoordeel
@@ -34,6 +36,7 @@ export function StudentDetailsDialog({
   studentName,
   assignmentId,
   practice,
+  mayRead,
   open,
   onOpenChange
 }: StudentDetailsDialogProps) {
@@ -108,6 +111,7 @@ export function StudentDetailsDialog({
           comment: j.comment, // Oude algemene comment (backwards compatibility)
           commentStudent,
           commentOpponent,
+          raterId: j.raterId,
           raterName: j.raterName || undefined,
           isFinal: j.isFinal,
           overruled,
@@ -146,7 +150,7 @@ export function StudentDetailsDialog({
               </div>
             )}
 
-            {text?.remarks?.filter(r => r.text.trim()).map(r => (
+            {text?.remarks?.filter(r => r.text.trim() && mayRead(r.raterId)).map(r => (
               <div key={r.id} className="p-3 bg-secondary/10 rounded-lg text-sm">
                 <div className="font-medium text-xs text-muted-foreground mb-1">Opmerking{r.raterName && hasMultipleRaters ? ` van ${r.raterName}` : ''}:</div>
                 <div className="whitespace-pre-line [overflow-wrap:anywhere]">{r.text}</div>
@@ -194,7 +198,7 @@ export function StudentDetailsDialog({
                           {j.winner === 'tie' && 'Gelijkwaardig'}
                         </Badge>
                       </div>
-                      {(j.commentStudent || j.commentOpponent || j.comment) && (
+                      {mayRead(j.raterId) && (j.commentStudent || j.commentOpponent || j.comment) && (
                         <div className="ml-11 space-y-2">
                           {j.commentStudent && (
                             <div className="p-3 bg-secondary/10 rounded-lg text-sm">
