@@ -36,12 +36,13 @@ DOMPurify.addHook("uponSanitizeAttribute", (_node, attribute) => {
   if (attribute.attrName === "src" && !attribute.attrValue.startsWith("data:")) attribute.keepAttr = false;
 });
 
-export function TextBody({ text }: { text: Pick<Text, "content" | "contentHtml" | "pages"> & { anonymizedName?: string } }) {
-  if (text.pages?.length) return <PhotoPages name={text.anonymizedName ?? "Tekst"} pages={text.pages} />;
+export function TextBody({ text, scale = 1 }: { text: Pick<Text, "content" | "contentHtml" | "pages"> & { anonymizedName?: string }; scale?: number }) {
+  if (text.pages?.length) return <PhotoPages name={text.anonymizedName ?? "Tekst"} pages={text.pages} zoom={scale} />;
+  const style = scale === 1 ? undefined : { fontSize: `${1.03 * scale}rem` };
   return text.contentHtml ? (
-    <div className={`docx-content ${BODY}`} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(text.contentHtml, WORD_HTML) }} />
+    <div className={`docx-content ${BODY}`} style={style} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(text.contentHtml, WORD_HTML) }} />
   ) : (
-    <div className={`whitespace-pre-wrap ${BODY}`}>{text.content}</div>
+    <div className={`whitespace-pre-wrap ${BODY}`} style={style}>{text.content}</div>
   );
 }
 

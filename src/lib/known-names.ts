@@ -8,7 +8,7 @@ const NO_NAME = new Set(`tekst text leerling betoog essay opdracht verslag verha
   van de der den het een ten ter te el al la le du von da di dos bin ibn en of in op over voor met aan bij uit mijn`.split(/\s+/));
 
 // Achternamen die ook gewone woorden zijn in een opmerking. Met een kleine letter of vooraan de zin is het het woord.
-const ORDINARY = new Set(`baan beeld berg best boer bol bos brand breed bron bruin deel dekker dik dun echt eind fijn goed groen groot half hand
+export const ORDINARY = new Set(`baan beeld berg best boer bol bos brand breed bron bruin deel dekker dik dun echt eind fijn goed groen groot half hand
   held hoek hoofd hoog jong kant kern klein kop kort kroon lang licht man meer mens mooi nieuw oud post punt recht rood rust
   scherp schoon slot snel stam stark steen sterk stil stof vlot vol vrij waard wit zin zwaar zwak zwart`.split(/\s+/));
 
@@ -41,13 +41,15 @@ export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'a
   return new Set([...own, ...(Array.isArray(shared) ? shared : [])]);
 }
 
-/** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. Met anyCase ook "kim", voor snel getypte opmerkingen. */
-export function coverNames(text: string, names: Set<string>, anyCase = false): string {
+/** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. Met anyCase ook "kim", voor snel getypte opmerkingen. words (alleen voor het bord): namen die hier ook een
+ * gewoon woord zijn. Met een hoofdletter worden die altijd afgedekt, ook vooraan een regel: liever te veel dan een naam voor de klas. */
+export function coverNames(text: string, names: Set<string>, anyCase = false, words?: Set<string>): string {
   return text
     .replace(/[\p{L}\p{M}]+/gu, (word, at: number) => {
       const name = nameIn(fold(word), names);
       const capital = /^\p{Lu}/u.test(word);
       if (!name || !(anyCase || capital)) return word;
+      if (words) return !capital && [name, fold(word)].some((w) => words.has(w) || ORDINARY.has(w)) ? word : '[naam]';
       if (anyCase && ORDINARY.has(name) && (!capital || /(^|[.!?:\n"“‘'(-])\s*$/.test(text.slice(0, at)))) return word;
       return '[naam]';
     })
@@ -55,8 +57,8 @@ export function coverNames(text: string, names: Set<string>, anyCase = false): s
 }
 
 /** Voor opmerkingen: dekt ook "tekst 4" af, want zo noemt de app een leerling. own is de naam van de tekst waar de opmerking bij hoort. */
-export const coverStudents = (text: string, names: Set<string>, own = '') =>
-  coverNames(text, names, true).replace(
+export const coverStudents = (text: string, names: Set<string>, own = '', words?: Set<string>) =>
+  coverNames(text, names, true, words).replace(
     /(\b(?:de|deze|die|een|elke|per|je|jouw|zijn|haar|hun|mijn) )?\b(tekst (?:\d+|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf))\b/gi,
     // "noem in je tekst drie argumenten" gaat over het aantal, "beter dan tekst drie" over een leerling
     (found, before = '', ref: string) => ref.toLowerCase() === own.toLowerCase() || (before && !/\d/.test(ref)) ? found : `${before}[tekst]`,

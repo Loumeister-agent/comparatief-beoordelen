@@ -17,11 +17,10 @@ Wat de app al kan, staat in [`README.md`](README.md) (voor docenten) en [`CLAUDE
 
 ## Nu in aanbouw: de eerste vijf
 
-De eigenaar gaf hiervoor akkoord. Is een onderdeel live, haal het dan hier weg en beschrijf het in `CLAUDE.md`. Nummer 1 (de afspraak komt terug) en 2 (kijkvraag en eigen opmerkingen hergebruiken) zijn al live.
+De eigenaar gaf hiervoor akkoord. Is een onderdeel live, haal het dan hier weg en beschrijf het in `CLAUDE.md`. Nummer 1 (de afspraak komt terug), 2 (kijkvraag en eigen opmerkingen hergebruiken) en 3 (voorbeelden voor in de les) zijn al live.
 
 | # | Onderdeel | Wat de docent merkt | Grens |
 |---|---|---|---|
-| 3 | **Voorbeelden voor in de les** | Een rustig bordscherm met je lespunt, of met twee of drie teksten als A, B en C | Willekeurige volgorde, namen afgedekt, geen cijfer, rang of groep; waarschuwing dat klasgenoten werk kunnen herkennen |
 | 4 | **Voorbeeldmap** | Je bewaart een leerzame tekst met een zin waarom, en haalt hem later terug | Een kopie met afgedekte namen, alleen met toestemming; eigen bestand voor back-up en delen |
 | 5 | **De klas als jury** | Op hetzelfde bordscherm twee verzonnen teksten; de klas stemt met handopsteken en legt een verschil uit | Geen codes, telefoons of telling |
 

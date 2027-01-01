@@ -289,6 +289,13 @@ const ReadMe = () => {
                 Klik op <strong>Klasbeeld</strong> om alle opmerkingen per groep bij elkaar te zien. Dat zijn altijd drie groepen. Namen die de app kent, staan er als [naam]; initialen en andere namen blijven staan. Klik op de opmerking die een les waard is: dat is je lespunt. Je kunt de woorden nog aanpassen. De app bewaart het bij de opdracht. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
               </p>
             </div>
+
+            <div>
+              <h4 className="font-semibold mb-2">Laat zien in de klas</h4>
+              <p className="text-muted-foreground">
+                In het klasbeeld klik je op <strong>Laat zien in de klas</strong>. Je zet dan je lespunt, een vraag en twee of drie teksten op het bord, of alleen het lespunt. De teksten heten A, B en C, in willekeurige volgorde. Namen, cijfers, groepen en plaatsen komen er niet op. Lees de teksten eerst na: namen die de app niet kent en namen op een foto zijn niet afgedekt, en klasgenoten kunnen werk herkennen. <strong>Sluit bord</strong> brengt je eerst naar een leeg scherm, zodat je de beamer kunt uitzetten.
+              </p>
+            </div>
           </CardContent>
         </Card>
 
