@@ -347,7 +347,7 @@ it('toont bij terugkomst hoeveel keuzes en tijd er nog zijn, en stelt een back-u
   vi.restoreAllMocks();
 });
 
-it('toont vooraf wie nog geen opmerking heeft en zet cijfer en label standaard uit', async () => {
+it('toont vooraf wie nog geen opmerking heeft en zet het cijfer standaard uit, zonder keuze voor een label', async () => {
   await setup(11, allPairs(11).map(([a, b], i) => ({ ...vote('rater-sam', a, b, 'A', i), commentA: a < 10 ? 'goede opbouw' : undefined })));
   const open = async () => {
     render(at('/results/1', '/results/:assignmentId', createElement(Results)));
@@ -357,7 +357,8 @@ it('toont vooraf wie nog geen opmerking heeft en zet cijfer en label standaard u
   const dialog = await open();
   expect(dialog.textContent).toContain('Nog geen opmerking bij 2 leerlingen.');
   expect(screen.getByRole('list', { name: 'Leerlingen zonder opmerking' }).textContent).toMatch(/^Tekst 10.*Tekst 11/);
-  expect(screen.getByRole('checkbox', { name: 'Zet cijfer en label erbij' }).getAttribute('aria-checked')).toBe('false');
+  expect(screen.getAllByRole('checkbox')).toEqual([screen.getByRole('checkbox', { name: 'Zet cijfer erbij' })]);
+  expect(screen.getByRole('checkbox').getAttribute('aria-checked')).toBe('false');
   cleanup();
   await db.judgements.toCollection().modify({ commentA: undefined });
   expect((await open()).textContent).toContain('Er zijn nog geen opmerkingen.');

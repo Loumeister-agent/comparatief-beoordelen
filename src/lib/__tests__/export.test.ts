@@ -2,6 +2,9 @@
 // Alle gegevens zijn verzonnen.
 import 'fake-indexeddb/auto';
 import ExcelJS from 'exceljs';
+import { createElement, type ReactNode } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 // save schrijft in Node een bestand in de werkmap
 const table = vi.hoisted(() => vi.fn());
@@ -15,7 +18,8 @@ import { readFile } from 'node:fs/promises';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { db } from '../db';
 import { exportFeedbackPDF, exportToCSV, exportToPDF, exportToXLSX, type ExportData } from '../export';
-import { importResultsFromXLSX } from '../exportImport';
+import { importDataset, importResultsFromXLSX } from '../exportImport';
+import { useResultsData } from '@/hooks/use-results-data';
 
 const row = (n: number, originalFilename: string, grade: number): ExportData => ({
   textId: n, anonymizedName: `Tekst ${n}`, originalFilename, rank: n, label: 'Gemiddeld', grade,
@@ -120,7 +124,7 @@ it('geeft een tekst met te weinig vergelijkingen in geen enkel bestand een cijfe
   expect(table.mock.calls[0][1].body[1]).toEqual(['Tekst 9', '–', '–', '–', 'Nog 3 vergelijkingen nodig voor een cijfer', '']);
 });
 
-it('geeft leerlingen opmerkingen en schrijflijnen, en nooit een rang', async () => {
+it('geeft leerlingen opmerkingen en schrijflijnen, hoogstens een cijfer, en nooit een label of rang', async () => {
   const student = (n: number, comments: string[]) => ({ anonymizedName: `Tekst ${n}`, grade: 7.5, label: 'Gemiddeld', comments: comments.map(text => ({ text })) });
   const students = [student(1, ['goede opbouw']), student(2, []), student(3, ['veel spelfouten'])];
   await exportFeedbackPDF(students, 'Verzonnen', false, false);
@@ -131,13 +135,37 @@ it('geeft leerlingen opmerkingen en schrijflijnen, en nooit een rang', async () 
   expect(plain).not.toMatch(/Cijfer|Gemiddeld|rang /);
 
   await exportFeedbackPDF(students, 'Verzonnen', false, true);
-  expect(await pdfText()).toMatch(/Cijfer: 7,5\s+Gemiddeld/);
-  expect(await pdfText()).not.toContain('rang ');
+  expect((await pdfLines()).filter(l => l.text.startsWith('Cijfer')).map(l => l.text)).toEqual(['Cijfer: 7,5', 'Cijfer: 7,5']);
+  expect(await pdfText()).not.toMatch(/Gemiddeld|rang /);
 
   // Past het schrijfblok niet meer, dan staat de naam ook op het vervolgblad
   await exportFeedbackPDF([student(4, Array.from({ length: 27 }, (_, i) => `opmerking ${i}`))], 'Verzonnen', false, false);
   expect(saved.pages).toBe(2);
   expect((await pdfLines()).filter(l => l.text === 'Tekst 4')).toHaveLength(1);
+});
+
+it('zet uit een back-up hoogstens het cijfer op het blad, ook als daarin het label aanstond', async () => {
+  const createdAt = '2025-01-01T12:00:00.000Z', ids = [1, 2, 3, 4, 5, 6];
+  const leftovers = { showLabel: true, showLabels: true, feedbackLabel: true, showRank: true }; // verzonnen: de keuze is nooit bewaard
+  const { assignmentId } = await importDataset(new File([JSON.stringify({
+    assignment: { id: 1, title: 'Verzonnen', genre: 'Betoog', createdAt, updatedAt: createdAt, ...leftovers },
+    texts: ids.map(id => ({ id, assignmentId: 1, content: `Verzonnen ${id}`, originalFilename: `v${id}.txt`, anonymizedName: `Tekst ${id}`, createdAt })),
+    judgements: ids.flatMap(a => ids.filter(b => b > a).map(b => ({ assignmentId: 1, textAId: a, textBId: b, winner: 'A', raterId: 'rater-sam', commentA: 'goede opbouw', commentB: 'let op het slot', createdAt }))),
+    assignmentMeta: { assignmentId: 1, ...leftovers },
+  })], 'back-up.json'));
+  const { result } = renderHook(() => useResultsData(), {
+    wrapper: ({ children }: { children: ReactNode }) => createElement(MemoryRouter, { initialEntries: [`/results/${assignmentId}`] },
+      createElement(Routes, null, createElement(Route, { path: '/results/:assignmentId', element: children }))),
+  });
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.results[0]).toMatchObject({ rank: 1, label: 'Topgroep' }); // de docent houdt ze
+  await result.current.handleExportFeedback(true);
+  const lines = (await pdfLines()).map(l => l.text);
+  expect(lines.filter(t => /^Cijfer: \d+(,\d)?$/.test(t))).toHaveLength(6);
+  expect(lines.join('\n')).not.toMatch(/Topgroep|gemiddeld|label|rang |groep|%/i);
+
+  await result.current.handleExportFeedback(false);
+  expect(await pdfText()).not.toContain('Cijfer');
 });
 
 it('zet Turkse en Poolse namen goed op het blad, een lange naam binnen de bladzijde en geen "Handmatig toegevoegd"', async () => {
