@@ -111,7 +111,7 @@ const ReadMe = () => {
               <p className="text-muted-foreground mb-2">Er zijn twee manieren:</p>
               <ul className="list-disc list-inside space-y-2 text-muted-foreground">
                 <li>
-                  <strong>Foto, pdf of Word</strong> — kies of sleep foto's (.jpg of .png), pdf's, Word-bestanden (.docx) of tekstbestanden (.txt). Elk bestand wordt een aparte leerlingtekst, ook een pdf met meer bladen. Heb je meer foto's van één leerling, klik dan bij de volgende foto op "Hoort bij Tekst 1".
+                  <strong>Foto, pdf of Word</strong> — kies of sleep foto's van handgeschreven teksten (.jpg of .png), pdf's, Word-bestanden (.docx) of tekstbestanden (.txt). Elk bestand wordt een aparte leerlingtekst, ook een pdf met meer bladen. Heb je meer foto's van één leerling, klik dan bij de volgende foto op "Hoort bij Tekst 1".
                 </li>
                 <li>
                   <strong>Teksten op papier</strong> — typ de namen van de leerlingen, één per regel (of anonieme codes zoals "Tekst 1", "Tekst 2"). Tijdens het vergelijken zie je dan een kaartje met de naam in plaats van de volledige tekst.
