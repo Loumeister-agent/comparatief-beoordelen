@@ -116,7 +116,7 @@ npm run preview      # preview production build
 
 ```
 assignments:   ++id, title, createdAt
-                 fields: title, genre, createdAt, updatedAt, comparisonsPerText?, gradesShown?, together?, numComparisons? (old, not used), names? (from a shared file)
+                 fields: title, genre, createdAt, updatedAt, comparisonsPerText?, gradesShown?, together?, afspraak?, numComparisons? (old, not used), names? (from a shared file)
 texts:         ++id, assignmentId, anonymizedName
                  fields: content, contentHtml?, pages? (JPEG blobs), originalFilename, anonymizedName, createdAt
 judgements:    ++id, assignmentId, pairKey, textAId, textBId, raterId, supersedesJudgementId, createdAt
