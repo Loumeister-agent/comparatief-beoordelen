@@ -30,7 +30,7 @@ Dit was mijn betoog over later beginnen met school. Ik hoop dat u het er mee een
 
 In de puberteit verschuift de biologische klok. Je wordt later slaperig en later wakker, dus vroeg naar bed gaan helpt maar een beetje.
 
-Ouders die om acht uur werken, zijn een echt probleem in de onderbouw. Open dan de kantine om acht uur voor wie dat nodig heeft. Zo los je het op voor een kleine groep, in plaats van iedereen moe te laten zijn.` },
+Tegenstanders wijzen op ouders die om acht uur werken. In de onderbouw is dat een echt probleem. Open dan de kantine om acht uur voor wie dat nodig heeft. Zo los je het op voor een kleine groep, in plaats van iedereen moe te laten zijn.` },
   { quality: 8, content: `School moet later beginen, want nu slaapt de halve klas. Vorige week viel er bij wiskunde echt iemand in slaap, de docent merkte het pas toen hij begon te snurken.
 
 Dat is grappig maar eigenlijk ook erg. Want hij mist dan de uitleg en moet het thuis zelf uitzoeken. Dan is hij weer laat klaar en gaat hij weer te laat naar bed. Zo kom je in een cirkel waar je niet meer uitkomt.
@@ -84,7 +84,7 @@ Ik vind dus dat school later moet beginnen. Puberhersens werken nou eenmaal ande
 En bedenk eens hoeveel mensen er minder te laat zouden komen. Dat scheelt ook werk voor de conciërge die nu elke ochtend briefjes staat uit te delen.
 
 Oke, je bent dan later thuis. Maar eerlijk, wat doe je nou helemaal tussen 3 en 4? Precies.` },
-  { quality: 12, content: `'Morgenstond heeft goud in de mond', zegt mijn oma als ik met kleine ogen aan tafel zit. Voor haar klopt dat. Voor een vijftienjarige meestal niet.
+  { quality: 12, content: `'Morgenstond heeft goud in de mond', zegt mijn oma als ik met kleine ogen aan tafel zit. Voor haar klopt dat. Voor een vijftienjarige meestal niet. Daarom moet de school een uur later beginnen.
 
 Dat pubers laat in slaap vallen, is geen slechte gewoonte maar een fase van het lichaam. Wek je ze om zeven uur, dan haal je ze vaak uit de slaap waarin ze het geleerde van gisteren verwerken. We geven les en halen daarna zelf een deel weer weg.
 

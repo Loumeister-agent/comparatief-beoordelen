@@ -2,7 +2,7 @@
 
 ## Competitive Landscape
 
-Maps features from professional CJ platforms to identify what we have, what we lack, and what's worth building. "Us" reflects the code on `main` on 1 January 2027; the other columns are not re-checked platform by platform. Goal is **not** to replicate enterprise SaaS — we stay local-first and simple.
+Maps features from professional CJ platforms to identify what we have, what we lack, and what's worth building. "Us" reflects the code on `main` on 1 January 2027; the other columns are not re-checked platform by platform ("?" means not looked into). Goal is **not** to replicate enterprise SaaS — we stay local-first and simple.
 
 ### Platforms Analyzed
 
@@ -24,12 +24,12 @@ Maps features from professional CJ platforms to identify what we have, what we l
 | Per-rater agreement/misfit | yes | yes | yes | yes | **yes** | -- |
 | Anchor/benchmark grading | yes | yes | yes | -- | **yes** | -- |
 | Per-student feedback PDF | yes | -- | -- | -- | **yes** | -- |
-| Choose comparisons per text, with expected work up front | -- | -- | -- | -- | **yes** | -- |
-| First round: three groups instead of grades | -- | -- | -- | -- | **yes** | -- |
-| Guided discussion of disagreements | -- | -- | -- | -- | **yes** | -- |
-| Check of texts before upload | -- | -- | -- | -- | **yes** | -- |
-| Practice assignment with invented texts | -- | -- | -- | -- | **yes** | -- |
-| Back-up reminder | -- | -- | -- | -- | **yes** | -- |
+| Choose comparisons per text, with expected work up front | ? | ? | ? | ? | **yes** | -- |
+| First round: three groups instead of grades | ? | ? | ? | ? | **yes** | -- |
+| Guided discussion of disagreements | ? | ? | ? | ? | **yes** | -- |
+| Check of texts before upload | ? | ? | ? | ? | **yes** | -- |
+| Practice assignment with invented texts | ? | ? | ? | ? | **yes** | -- |
+| Back-up reminder | ? | ? | ? | ? | **yes** | -- |
 | Tie handling & guidance | -- | -- | -- | -- | **yes** | -- |
 | Item infit/misfit flags | yes | yes | -- | yes | **yes** | -- |
 | Judge infit (per-rater misfit) | yes | yes | yes | yes | **yes** | -- |
@@ -53,7 +53,7 @@ Maps features from professional CJ platforms to identify what we have, what we l
 2. **Same kind of quality measures**: item infit, judge infit and split-half reliability are available. That says nothing about how reliable a given result is; we do not promise that.
 3. **Deepen the core workflow before expanding the scope**: The highest-value next steps are reusable local calibration and clearer uncertainty and reporting.
 4. **Make local-first a workflow advantage**: Portable assignments, local benchmark sets, and file-based moderation can become a genuine alternative to platform-based CJ rather than merely a cheaper version of it.
-5. **Expansion comes later**: Peer assessment, multi-media, and AI judging are meaningful extensions, but should not outrank improvements to the teacher/department assessment workflow.
+5. **Expansion comes later**: Peer assessment, audio and video, and AI judging are meaningful extensions, but should not outrank improvements to the teacher/department assessment workflow.
 6. **Out of scope**: National benchmarking and LMS integration require a server and conflict with the current local-first architecture.
 
 ---
@@ -94,7 +94,7 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 
 **What**: Stop presenting each pair in a fixed alphabetical left/right order. Randomize which text appears on the left and right while keeping the orientation stable when the same judgement is reviewed or revised.
 
-**Why**: `Compare.tsx` currently sorts the two texts alphabetically before display. Any systematic left/right response bias can therefore leak into the ranking. This is avoidable.
+**Why**: `Compare.tsx` sorted the two texts alphabetically before display. Any systematic left/right response bias can therefore leak into the ranking. This is avoidable.
 
 **How**:
 - Use a deterministic pseudo-random orientation derived from the pair plus rater/session, so the display is balanced but stable on review
@@ -180,7 +180,7 @@ The principle is: improve the reliability, moderation, calibration, and explaina
 
 ### PLAN-28: Uncertainty-Aware Grades and Result Status
 
-**Status**: grotendeels gebouwd. Wel: geen cijfers onder gemiddeld 10 vergelijkingen per tekst (drie groepen met twijfelgevallen), "Voorlopige uitslag", de veeg om de stip die toont hoeveel een cijfer nog kan schuiven, en een waarschuwing in Excel en PDF. Niet: een waarschuwing bij twee cijfers die te dicht bij elkaar liggen, en een onzekerheid in cijferpunten in de downloads.
+**Status**: grotendeels gebouwd. Wel: bij opdrachten met een gekozen aantal geen cijfers onder gemiddeld 10 vergelijkingen per tekst, tenzij ze al cijfers toonden (drie groepen met twijfelgevallen), "Voorlopige uitslag", de veeg om de stip die toont hoeveel een cijfer nog kan schuiven, en onder gemiddeld 14 een waarschuwing in Excel en de uitslag-pdf. Niet: die waarschuwing in CSV en leerlingfeedback, een waarschuwing bij twee cijfers die te dicht bij elkaar liggen, en een onzekerheid in cijferpunten in de downloads.
 
 **Priority**: High — scientific credibility
 
