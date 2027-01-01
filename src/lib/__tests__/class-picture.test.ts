@@ -14,6 +14,7 @@ import type { ExportData } from '../export';
 import { exportDataset, importDataset } from '../exportImport';
 
 beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn(); // kent jsdom niet
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
 });
 beforeEach(() => Promise.all(db.tables.map(t => t.clear())));

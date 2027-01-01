@@ -27,6 +27,7 @@ const choose = (name: string, content: string) => {
 beforeAll(() => {
   window.scrollTo = vi.fn();
   File.prototype.text ??= function (this: File) { return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result as string); f.readAsText(this); }); };
+  Element.prototype.scrollIntoView = vi.fn(); // kent jsdom niet
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
 });
 beforeEach(() => Promise.all(db.tables.map(t => t.clear())));

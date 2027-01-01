@@ -50,7 +50,7 @@ it('gaat van het startscherm in zes keuzes naar drie groepen, met uitleg en zond
     await waitFor(async () => expect(await db.judgements.count()).toBe(EXAMPLES + i));
   }
   await screen.findByText('Klaar: de eerste ronde zit erop');
-  expect(screen.queryByText(/nog niet in een back-up/)).toBeNull();
+  expect(screen.queryByText(/Nog niet alle keuzes/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Bekijk resultaten' }));
   await screen.findByText('Zo lees je deze uitslag');
   screen.getByText('Bovenste groep');
@@ -63,5 +63,5 @@ it('gaat van het startscherm in zes keuzes naar drie groepen, met uitleg en zond
   await screen.findByText(/^Nog ca\. 18 keuzes, naar/);
   expect(screen.queryByText(/beoordelaars/)).toBeNull();
   expect(screen.queryByRole('button', { name: /12 verzonnen teksten/ })).toBeNull();
-  expect(screen.queryByText(/nog niet in een back-up/)).toBeNull();
+  expect(screen.queryByText(/Nog niet alle keuzes/)).toBeNull();
 }, 15_000);

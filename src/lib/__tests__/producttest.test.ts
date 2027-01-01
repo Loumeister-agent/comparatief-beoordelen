@@ -37,6 +37,7 @@ const manage = () => render(createElement(ManageStudentsDialog, { assignmentId: 
 beforeAll(() => {
   window.scrollTo = vi.fn();
   window.confirm = () => true;
+  Element.prototype.scrollIntoView = vi.fn(); // kent jsdom niet
   URL.createObjectURL = vi.fn(() => 'blob:x');
   URL.revokeObjectURL = vi.fn();
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} });
@@ -67,6 +68,9 @@ it('houdt cijfers na het toevoegen van een leerling', async () => {
   fireEvent.change(await screen.findByLabelText('Nieuwe leerling toevoegen'), { target: { value: 'Nieuw' } });
   fireEvent.click(screen.getByRole('button', { name: 'Toevoegen' }));
   await waitFor(async () => expect(await db.texts.count()).toBe(12));
+  // In het venster zelf: een losse melding lag over de knop Sluiten, en de nieuwe leerling stond buiten beeld
+  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Nieuw is toegevoegd.'));
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.at(-1)).toHaveProperty('textContent', expect.stringContaining('Nieuw'));
   cleanup();
   results();
   await screen.findByRole('table');

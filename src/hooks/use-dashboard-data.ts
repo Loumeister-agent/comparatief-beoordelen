@@ -31,10 +31,11 @@ export interface AssignmentStats {
   notBackedUp: number; // keuzes die nog in geen bestand staan
 }
 
-function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; agreement?: 'added' | 'skipped'; isConnected: boolean }) {
-  const { newTexts, newJudgements, newComments } = result;
+function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; isNew?: boolean; comparisons?: number; agreement?: 'added' | 'skipped'; isConnected: boolean }) {
+  const { newTexts, newJudgements, newComments, comparisons } = result;
   const texts = `${newTexts} ${newTexts === 1 ? 'tekst' : 'teksten'}`;
-  const judgements = `${newJudgements} ${newJudgements === 1 ? 'oordeel' : 'oordelen'}`;
+  // Een teruggezette opdracht: hetzelfde getal als op de kaart, zonder de keuzes die later zijn herzien
+  const judgements = result.isNew ? `${comparisons} ${comparisons === 1 ? 'vergelijking' : 'vergelijkingen'}` : `${newJudgements} ${newJudgements === 1 ? 'oordeel' : 'oordelen'}`;
   const parts = [
     newTexts ? `${texts} en ${judgements} toegevoegd.` : newJudgements ? `${judgements} toegevoegd.` : '',
     newComments ? `Opmerkingen toegevoegd bij ${newComments} ${newComments === 1 ? 'oordeel' : 'oordelen'}.` : '',
@@ -231,7 +232,7 @@ export function useDashboardData() {
           + (result.settingsSkipped ? ' De cijferberekening die deze opdracht al had, blijft gelden; die uit het bestand is niet overgenomen. Wil je die uit het bestand? Maak eerst een back-up, verwijder dan de opdracht, open dit bestand opnieuw en daarna je back-up.'
           : result.settingsMissing ? ' Dit bestand bevat geen cijferinstellingen, dus de standaardcijfers gelden. Had je eigen instellingen of vaste cijfers, stel die dan opnieuw in.' : '');
         const { notCounted, replacedFinals } = result;
-        const merged = (notCounted ? ` Van de toegevoegde oordelen ${notCounted === 1 ? 'telt er 1' : `tellen er ${notCounted}`} niet mee voor de rangorde: over dat paar is er een eindoordeel of een nieuwer oordeel van dezelfde docent.` : '')
+        const merged = (notCounted && !result.isNew ? ` Van de toegevoegde oordelen ${notCounted === 1 ? 'telt er 1' : `tellen er ${notCounted}`} niet mee voor de rangorde: over dat paar is er een eindoordeel of een nieuwer oordeel van dezelfde docent.` : '')
           + (replacedFinals ? ` Let op: bij ${replacedFinals} ${replacedFinals === 1 ? 'paar' : 'paren'} vervangt een later eindoordeel uit dit bestand het eindoordeel dat er stond. Je wijzigt het bij de resultaten, onder Bespreek meningsverschillen.` : '');
         const { pairs, names } = result.sameName;
         if (pairs > 0) {

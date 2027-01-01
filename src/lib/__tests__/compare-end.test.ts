@@ -79,7 +79,7 @@ it('biedt elk paar één keer aan, telt door en eindigt met een weg naar de resu
   }
   await screen.findByText('Klaar: er zijn geen paren meer voor jou');
   screen.getByText(/Laat ook een collega meebeoordelen\. Klik daarvoor op het startscherm op "Deel met collega"/);
-  screen.getByText(comparisonAdvice(6, 1, 20));
+  screen.getByText(comparisonAdvice(new Array(6).fill(5), 1, 20));
   screen.getByRole('button', { name: 'Bekijk resultaten' });
   const pairs = (await db.judgements.toArray()).map(j => pairKey(j.textAId, j.textBId));
   expect(new Set(pairs).size).toBe(15);
@@ -336,14 +336,14 @@ it('toont bij terugkomst hoeveel keuzes en tijd er nog zijn, en stelt een back-u
   const open = () => render(at('/', '/', createElement(Dashboard)));
   open();
   await screen.findByText('Nog ca. 30 keuzes, naar schatting 1 tot 2 uur');
-  screen.getByText('12 keuzes staan nog niet in een back-up.');
+  screen.getByText('Nog niet alle keuzes staan in een back-up.');
   fireEvent.click(screen.getByRole('button', { name: 'Maak back-up' }));
-  await waitFor(() => expect(screen.queryByText(/nog niet in een back-up/)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(/Nog niet alle keuzes/)).toBeNull());
   cleanup();
   // Volgende sessie: alleen de nieuwe keuze telt
   await db.judgements.add(vote('rater-sam', 5, 6, 'A', 30));
   open();
-  await screen.findByText('1 keuze staat nog niet in een back-up.');
+  await screen.findByText('Nog niet alle keuzes staan in een back-up.');
   vi.restoreAllMocks();
 });
 

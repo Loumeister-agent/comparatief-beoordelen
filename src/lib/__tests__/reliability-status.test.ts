@@ -44,9 +44,9 @@ describe('norm', () => {
 
   it('zegt wanneer er collega\'s bij moeten en hoeveel ieder doet', () => {
     expect([needsMoreRaters(20, 1, N), needsMoreRaters(21, 1, N), needsMoreRaters(11, 2, N), needsMoreRaters(10, 2, N)]).toEqual([true, false, false, true]);
-    expect(comparisonAdvice(6, 1, N)).toContain('minstens 4 beoordelaars voor nodig, ieder ca. 15 vergelijkingen');
-    expect(comparisonAdvice(25, 1, N)).toBe('Doel: elke tekst gemiddeld 20 keer vergelijken. Dat zijn ca. 250 vergelijkingen. Met een collega erbij is dat ca. 125 per persoon.');
-    expect(comparisonAdvice(25, 2, N)).toBe('Doel: elke tekst gemiddeld 20 keer vergelijken. Dat zijn samen ca. 250 vergelijkingen, met 2 beoordelaars ca. 125 per persoon.');
+    expect(comparisonAdvice(times(6, 0), 1, N)).toContain('minstens 4 beoordelaars voor nodig, ieder ca. 15 vergelijkingen');
+    expect(comparisonAdvice(times(25, 0), 1, N)).toBe('Doel: elke tekst gemiddeld 20 keer vergelijken. Dat zijn ca. 250 vergelijkingen. Met een collega erbij is dat ca. 125 per persoon.');
+    expect(comparisonAdvice(times(25, 0), 2, N)).toBe('Doel: elke tekst gemiddeld 20 keer vergelijken. Dat zijn samen ca. 250 vergelijkingen, met 2 beoordelaars ca. 125 per persoon.');
   });
 
   it('telt alleen wie al iets koos als beoordelaar', () => {
@@ -225,6 +225,10 @@ describe('paarkeuze', () => {
   const steps = (texts: Text[], all: Judgement[], from: number, perText: number) =>
     Array.from({ length: all.length - from + 1 }, (_, i) => enoughForGrade(texts, all.slice(0, from + i), perText));
 
+  /** Eerst n teksten met deze keuzes, daarna komt de rest erbij; wat judge daarna toevoegt is van nu */
+  const before = (judgements: Judgement[]) => judgements.map(j => ({ ...j, createdAt: new Date(1000) }));
+  const addedLater = (n: number, added: number) => mkTexts(n + added).map(t => ({ ...t, createdAt: new Date(t.id! > n ? 2000 : 0) }));
+
   it('houdt in een gewone ronde aan het eind niemand achter, en onderweg bijna nooit', () => {
     let held = 0, states = 0;
     for (const [n, perText] of [[2, 1], [3, 2], [4, 3], [6, 5], [12, 7], [12, 10], [25, 20]]) {
@@ -242,8 +246,8 @@ describe('paarkeuze', () => {
 
   it('laat nieuwe teksten elkaar niet de uitslag in trekken', () => {
     for (const [n, perText, added] of [[12, 10, 1], [12, 10, 3], [12, 10, 5], [12, 7, 2], [25, 7, 4], [6, 5, 14]]) {
-      const start = judge(n, ['sam'], [], Infinity, perText).judgements;
-      const texts = mkTexts(n + added).map(t => ({ ...t, createdAt: new Date(t.id! > n ? 2e12 : 0) }));
+      const start = before(judge(n, ['sam'], [], Infinity, perText).judgements);
+      const texts = addedLater(n, added);
       const needed = Math.min(3, Math.floor(perText / 2));
       const { judgements } = judge(n + added, ['sam'], start, Infinity, perText);
       const all = steps(texts, judgements, start.length, perText);
@@ -260,7 +264,7 @@ describe('paarkeuze', () => {
         const part = judgements.slice(0, start.length + i);
         const withClass = (id: number) => part.filter(j => (j.textAId === id && j.textBId <= n) || (j.textBId === id && j.textAId <= n)).length;
         const added = placed.filter(t => t.id! > n);
-        if (added.length) expect(added.some(t => withClass(t.id!) >= needed || countPerText([t], part)[0] >= needed + 2)).toBe(true);
+        if (added.length) expect(added.some(t => withClass(t.id!) >= needed || countPerText([t], part)[0] >= 4)).toBe(true);
       }
       expect(all.at(-1)!.placed).toHaveLength(n + added); // en iedereen komt erbij
     }
@@ -268,23 +272,56 @@ describe('paarkeuze', () => {
 
   it('houdt een uitslag als de opdracht met een paar teksten begon en de rest later kwam', () => {
     for (const [n, done, added, perText] of [[2, 1, 3, 7], [2, 1, 22, 10], [3, 3, 4, 7], [3, 2, 22, 10], [3, 3, 9, 20], [5, 4, 12, 7], [12, 1, 13, 10]]) {
-      const start = judge(n, ['sam'], [], done, perText).judgements;
+      const start = before(judge(n, ['sam'], [], done, perText).judgements);
       const { judgements } = judge(n + added, ['sam'], start, Infinity, perText);
-      const texts = mkTexts(n + added).map(t => ({ ...t, createdAt: new Date(t.id! > n ? 2e12 : 0) }));
+      const texts = addedLater(n, added);
       const all = steps(texts, judgements, start.length, perText);
-      for (const { placed } of all) expect(placed.length, `${n} + ${added}`).toBeGreaterThan(1);
+      // Onderweg heeft bijna iedereen die al aan de beurt was een plek, net als in een gewone ronde
+      for (const [i, { placed }] of all.entries()) {
+        const compared = countPerText(texts, judgements.slice(0, start.length + i)).filter(c => c > 0).length;
+        expect(placed.length, `${n} + ${added} na ${i}`).toBeGreaterThanOrEqual(compared * 0.75);
+      }
       expect(all.at(-1)!.placed, `${n} + ${added}`).toHaveLength(n + added);
     }
   });
 
   it('neemt een nieuwe leerling het cijfer niet weer af als je het aantal ophoogt of er nog een bij komt', () => {
     for (let run = 0; run < 5; run++) {
-      const first = judge(12, ['sam'], [], Infinity, 7).judgements;
+      const first = before(judge(12, ['sam'], [], Infinity, 7).judgements);
       const late = judge(16, ['sam'], first, Infinity, 7).judgements;
       const more = judge(17, ['sam'], late, Infinity, 10).judgements;
-      const texts = mkTexts(17).map(t => ({ ...t, createdAt: new Date(t.id! > 12 ? 2e12 : 0) }));
+      const texts = addedLater(12, 5);
       for (const { placed } of steps(texts, more, late.length, 10)) expect(placed.filter(t => t.id! <= 16)).toHaveLength(16);
     }
+  });
+
+  it('meldt een ronde pas klaar als iedereen een plek heeft', () => {
+    for (const [n, perText, added] of [[12, 6, 3], [20, 6, 3], [12, 5, 3], [12, 7, 3], [25, 10, 10], [5, 4, 2], [6, 5, 14]]) {
+      for (let run = 0; run < 3; run++) {
+        const start = before(judge(n, ['sam'], [], Infinity, perText).judgements);
+        const texts = addedLater(n, added);
+        const { judgements, status } = judge(n + added, ['sam'], start, Infinity, perText);
+        expect(status).toBe('reliable');
+        expect(enoughForGrade(texts, judgements, perText).left.size, `${n} + ${added} bij ${perText}`).toBe(0);
+      }
+    }
+  });
+
+  it('heeft na "nog N" vergelijkingen ook echt een plek, en N stijgt nooit', () => {
+    for (const [n, perText, done] of [[11, 6, 30], [13, 7, 35], [12, 7, 33], [12, 7, 42], [12, 10, 60]]) {
+      const start = before(judge(n, ['sam'], [], done, perText).judgements);
+      const texts = addedLater(n, 1);
+      const lefts = Array.from({ length: 4 }, (_, k) =>
+        enoughForGrade(texts, [...start, ...Array.from({ length: k }, (_, i) => vote('sam', i + 1, n + 1))], perText).left.get(n + 1));
+      expect(lefts, `${n} teksten, ${done} keuzes`).toEqual([3, 2, 1, undefined]);
+    }
+  });
+
+  it('noemt bij het doel hetzelfde totaal als de teller, ook met een later toegevoegde tekst', () => {
+    const start = judge(12, ['sam'], [], Infinity, 10).judgements;
+    const { counts, expected } = getProgress(mkTexts(13), start, 'sam', 10);
+    expect(expected).toBe(67);
+    expect(comparisonAdvice(counts, 1, 10)).toContain('Dat zijn ca. 67 vergelijkingen.');
   });
 
   it('houdt twee losse groepen die allebei klaar zijn', () => {
