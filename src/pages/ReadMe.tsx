@@ -493,7 +493,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">De link van mijn collega werkt niet — wat nu?</p>
-              <p className="text-sm text-muted-foreground">Staat er dat de teksten hier niet staan? Open de link dan in de browser waarin je de opdracht maakte, of open eerst je back-up. Klopt de link niet, dan viel er waarschijnlijk een stuk weg: kopieer hem opnieuw uit het bericht. Lukt het nog niet, vraag je collega dan om "Stuur terug" en "Maak bestand" te kiezen.</p>
+              <p className="text-sm text-muted-foreground">Staat er dat de teksten hier niet staan? Open de link dan in de browser waarin je de opdracht maakte, of open eerst je back-up. Maakte je de opdracht op een ander webadres van de app, dan werkt alleen het bestand: open dat op dat adres. Klopt de link niet, dan viel er waarschijnlijk een stuk weg: kopieer hem opnieuw uit het bericht. Lukt het nog niet, vraag je collega dan om "Stuur terug" en "Maak bestand" te kiezen.</p>
             </div>
             <div>
               <p className="font-semibold">Mijn collega is niet zo handig met computers. Hoe leg ik het uit?</p>
