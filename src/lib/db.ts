@@ -30,6 +30,7 @@ export interface Text {
   anonymizedName: string;
   remarks?: TextRemark[]; // getypt in Leerlingfeedback (text-remarks.ts); ook zonder nieuwe schemaversie
   revision?: Revision; // herschreven versie, om oud en nieuw te vergelijken (revision.ts); ook zonder nieuwe schemaversie
+  revisionRemoved?: number; // Revision.at van een weggehaalde versie: een ouder bestand zet die niet terug
   createdAt: Date;
 }
 

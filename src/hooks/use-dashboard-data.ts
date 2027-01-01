@@ -27,6 +27,7 @@ export interface AssignmentStats {
   canContinue: boolean; // deze beoordelaar heeft nog paren die helpen
   shareDone: boolean; // bij samen beoordelen: het eigen deel is klaar
   hasOwn: boolean; // en gaf zelf al oordelen
+  choseRevision: boolean; // en koos tussen oud en nieuw: ook dat kan terug naar een collega
   help: string; // wat nog helpt als je klaar bent
   raterCount: number;
   notBackedUp: number; // keuzes die nog in geen bestand staan
@@ -79,6 +80,7 @@ export function useDashboardData() {
         canContinue: open.length > 0 && !shareDone,
         shareDone,
         hasOwn: allJudgements.some(j => j.raterId === raterId && !j.isFinal),
+        choseRevision: textsData.some(t => t.revision?.choices.some(c => c.raterId === raterId)),
         help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!), perText, assign.together).text,
         reliableTexts: isDone ? counts.length : counts.filter(c => c >= perText).length,
         isDone,
@@ -239,7 +241,9 @@ export function useDashboardData() {
           navigate(result.newRevisions ? `/oud-nieuw/${compareId}` : `/compare/${compareId}`);
           return;
         }
-        const kept = (result.revisionsSkipped ? ` Bij ${result.revisionsSkipped} ${result.revisionsSkipped === 1 ? 'tekst' : 'teksten'} staat hier al een latere nieuwe versie. Die blijft staan.` : '') + (result.agreement === 'skipped' ? ' In het bestand staat een andere afspraak. Die is niet overgenomen; jouw afspraak blijft staan.' : '')
+        const kept = (result.revisionsSkipped ? ` Bij ${result.revisionsSkipped} ${result.revisionsSkipped === 1 ? 'tekst' : 'teksten'} staat hier al een latere nieuwe versie. Die blijft staan.` : '')
+          + (result.revisionsReplaced ? ` Bij ${result.revisionsReplaced} ${result.revisionsReplaced === 1 ? 'tekst' : 'teksten'} stond in het bestand een latere nieuwe versie. De keuzes bij de vorige zijn vervallen.` : '')
+          + (result.agreement === 'skipped' ? ' In het bestand staat een andere afspraak. Die is niet overgenomen; jouw afspraak blijft staan.' : '')
           + (result.lessonPointSkipped ? ' Het lespunt uit het bestand is niet overgenomen. Je kiest het zelf in het klasbeeld.' : '')
           + (result.settingsSkipped ? ' De cijferberekening die deze opdracht al had, blijft gelden; die uit het bestand is niet overgenomen. Wil je die uit het bestand? Maak eerst een back-up, verwijder dan de opdracht, open dit bestand opnieuw en daarna je back-up.'
           : result.settingsMissing ? ' Dit bestand bevat geen cijferinstellingen, dus de standaardcijfers gelden. Had je eigen instellingen of vaste cijfers, stel die dan opnieuw in.' : '');

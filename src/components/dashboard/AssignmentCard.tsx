@@ -45,7 +45,7 @@ export function AssignmentCard({
   const started = stats.judgements > 0;
   const canCompare = stats.canContinue || !started;
   const left = stats.canContinue ? stats.expected - stats.judgements : 0;
-  const sendBack = started && isReceived(assignment.id!);
+  const sendBack = (started || stats.choseRevision) && isReceived(assignment.id!);
 
   return (
     <Card className="relative">

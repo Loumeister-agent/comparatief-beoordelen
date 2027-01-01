@@ -16,7 +16,7 @@ import { boxesFor, coverPhoto, isStorageFull, rotateBox, rotatePhoto, STORAGE_FU
 import { PageImage } from '@/components/compare/PhotoPages';
 import { hasBody } from '@/components/compare/TextCard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { suggestText } from '@/lib/revision';
+import { namesInNew, suggestText } from '@/lib/revision';
 import { CoverCheck, type Sheet } from '@/components/upload/CoverCheck';
 import { useToast } from '@/hooks/use-toast';
 import { PerTextChoice } from '@/components/PerTextChoice';
@@ -83,7 +83,7 @@ const Upload = () => {
   }, [addingTo]);
 
   const open = useMemo(() => byName(stored.filter(t => hasBody(t) && !t.revision)), [stored]);
-  const suggested = useMemo(() => new Map(revising ? items.map(([file]) => [file, suggestText(file.name, parsed.get(file)?.text ?? '', open)]) : []), [revising, items, parsed, open]);
+  const suggested = useMemo(() => new Map(revising ? items.map(([file]) => [file, suggestText(file.name, parsed.get(file)?.text ?? '', stored)]) : []), [revising, items, parsed, stored]);
   const linkOf = (index: number) => {
     const id = linked.get(items[index][0]) ?? suggested.get(items[index][0]);
     return open.find(t => t.id === id);
@@ -247,7 +247,9 @@ const Upload = () => {
 
       if (revising) {
         const at = Date.now();
-        await db.transaction('rw', db.texts, async () => {
+        const found = namesInNew(stored, texts.map((text, i) => ({ ...text, text: links[i]! })));
+        await db.transaction('rw', db.assignments, db.texts, async () => {
+          if (found.length) await db.assignments.where('id').equals(addingTo!).modify(a => { a.names = [...new Set([...a.names ?? [], ...found])]; });
           for (const [i, { content, contentHtml, pages }] of texts.entries()) await db.texts.update(links[i]!.id!, { revision: { content, contentHtml, pages, at, choices: [] } });
         });
         navigate(`/oud-nieuw/${addingTo}`, { replace: true });

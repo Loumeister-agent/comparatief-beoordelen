@@ -2,6 +2,7 @@
 // bij verwijderen, back-up en delen.
 import { db, type Revision, type RevisionChoice, type Text } from "./db";
 import { displayOrder } from "./display-order";
+import { knownNames } from "./known-names";
 import { fromDataUrl, toDataUrl } from "./photos";
 import { nameKey, overlap, shingles, toWords } from "./preflight";
 
@@ -14,8 +15,10 @@ export function blindPair(text: Text, raterId: string) {
   const { content, contentHtml, pages } = text.revision!;
   // Opmaak bij maar één versie zou verraden welke het is
   const styled = !!text.contentHtml && !!contentHtml;
-  const old = { ...text, contentHtml: styled ? text.contentHtml : undefined };
-  const fresh = { ...text, id: -text.id!, content, contentHtml: styled ? contentHtml : undefined, pages };
+  // Een geplakte foto staat alleen in de opmaak; zonder zou het blad leeg zijn
+  const html = (h?: string) => styled || h?.includes("<img") ? h : undefined;
+  const old = { ...text, contentHtml: html(text.contentHtml) };
+  const fresh = { ...text, id: -text.id!, content, contentHtml: html(contentHtml), pages };
   const { left, right, leftIsA: leftIsOld } = displayOrder(old, fresh, raterId);
   // Zonder id: draaien en bewaren hoort bij de gewone tekst
   const sheet = (t: Text, name: string) => ({ ...t, id: undefined, anonymizedName: name });
@@ -30,11 +33,12 @@ export function readRevision(value: unknown): Revision | undefined {
   const r = value as Partial<RevisionFile> | null | undefined;
   if (!r || typeof r.content !== "string" || !Number.isSafeInteger(r.at)) return undefined;
   const pages = Array.isArray(r.pages) ? r.pages.map(fromDataUrl).filter((p) => p !== null) : [];
-  if (!r.content && !pages.length) return undefined;
+  const contentHtml = typeof r.contentHtml === "string" ? r.contentHtml : undefined;
+  if (!r.content && !contentHtml && !pages.length) return undefined;
   const choices = (Array.isArray(r.choices) ? r.choices : []).flatMap((c: Partial<RevisionChoice> | null): RevisionChoice[] =>
     c && typeof c.raterId === "string" && ["old", "new", "equal"].includes(c.better!) && Number.isSafeInteger(c.at)
       ? [{ raterId: c.raterId, raterName: typeof c.raterName === "string" ? c.raterName : undefined, better: c.better!, at: c.at! }] : []);
-  return { content: r.content, contentHtml: typeof r.contentHtml === "string" ? r.contentHtml : undefined, ...(pages.length && { pages }), at: r.at!, choices };
+  return { content: r.content, contentHtml, ...(pages.length && { pages }), at: r.at!, choices };
 }
 
 /** Per beoordelaar telt de nieuwste keuze */
@@ -47,10 +51,13 @@ export const addChoices = (own: RevisionChoice[], other: RevisionChoice[]) => {
 /** Wat er na het openen van een bestand staat: de versie die het laatst is toegevoegd. 'older': het bestand heeft een eerdere versie, die vervalt */
 export function mergeRevision(own: Revision | undefined, file: Revision | undefined): Revision | "same" | "older" {
   if (!file) return "same";
-  if (!own || file.at > own.at) return file;
-  if (own.at !== file.at || own.content !== file.content) return "older";
+  if (!own) return file;
+  // Twee docenten kunnen dezelfde tekst elk zelf toevoegen: dan tellen de keuzes van allebei
+  if (own.content !== file.content || (!own.content && own.at !== file.at)) return file.at > own.at ? file : "older";
   const choices = addChoices(own.choices, file.choices);
-  return JSON.stringify(choices) === JSON.stringify(own.choices) ? "same" : { ...own, choices };
+  const morePages = (file.pages?.length ?? 0) > (own.pages?.length ?? 0); // foto's die eerder ontbraken
+  if (!morePages && JSON.stringify(choices) === JSON.stringify(own.choices)) return "same";
+  return { ...own, ...(morePages && { pages: file.pages }), at: Math.max(own.at, file.at), choices };
 }
 
 export const saveRevisionChoice = (textId: number, choice: RevisionChoice) => db.transaction("rw", db.texts, async () => {
@@ -58,6 +65,17 @@ export const saveRevisionChoice = (textId: number, choice: RevisionChoice) => db
   if (!revision) throw new Error("Nieuwe versie niet gevonden");
   await db.texts.update(textId, { revision: { ...revision, choices: addChoices(revision.choices, [choice]) } });
 });
+
+/** Namen die alleen in de bestandsnamen van de nieuwe versies staan. Die bestandsnamen worden niet bewaard, de namen moeten wel afgedekt. */
+export function namesInNew(stored: Text[], added: { text: Text; content: string; originalFilename: string }[]): string[] {
+  const before = knownNames(stored);
+  // Samen met de eerste bestandsnamen blijkt wat een titel is en geen naam
+  const both = knownNames(stored.map((t) => {
+    const fresh = added.find((a) => a.text.id === t.id);
+    return fresh ? { ...t, content: `${t.content}\n${fresh.content}`, originalFilename: `${t.originalFilename} ${fresh.originalFilename}` } : t;
+  }));
+  return [...knownNames(added.map((a) => ({ ...a, anonymizedName: "" })))].filter((n) => both.has(n) && !before.has(n));
+}
 
 /** Voorstel bij welke leerling een bestand hoort; de docent kijkt het na. Bij twijfel geen voorstel. */
 export function suggestText(fileName: string, content: string, texts: Text[]): number | undefined {

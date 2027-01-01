@@ -5,12 +5,13 @@ import { createElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { SendBackDialog } from '@/components/SendBackDialog';
 import Revisions from '@/pages/Revisions';
 import { countNotBackedUp, markBackedUp } from '../backup';
 import { calculateBradleyTerry } from '../bradley-terry';
 import { db, type Revision, type Text } from '../db';
 import { exportDataset, exportTextsOnly, importDataset } from '../exportImport';
-import { blindPair, mergeRevision, readRevision, suggestText } from '../revision';
+import { blindPair, mergeRevision, namesInNew, readRevision, suggestText } from '../revision';
 
 const createdAt = new Date(2025, 0, 1);
 const revision = (n: number, extra: Partial<Revision> = {}): Revision => ({ content: `Herschreven ${n}`, at: 1000, choices: [], ...extra });
@@ -119,11 +120,50 @@ it('leest een bestand streng, en de laatst toegevoegde versie blijft', () => {
   expect(readRevision({ content: 'x' })).toBeUndefined();
   expect(readRevision({ content: '', at: 1, choices: [], pages: ['https://fout.example/x.jpg'] })).toBeUndefined();
   expect(readRevision({ content: 'x', at: 1, choices: [null, { raterId: 'r', better: 'top', at: 1 }] })).toEqual({ content: 'x', contentHtml: undefined, at: 1, choices: [] });
+  expect(readRevision({ content: '', contentHtml: '<img src="data:x">', at: 1, choices: [] })).toBeDefined();
   const old = revision(1), newer = revision(2, { at: 2000 });
   expect(mergeRevision(old, newer)).toBe(newer);
   expect(mergeRevision(newer, old)).toBe('older');
   expect(mergeRevision(old, undefined)).toBe('same');
   expect(mergeRevision(old, { ...old })).toBe('same');
+  // Allebei dezelfde tekst toegevoegd: geen keuze gaat verloren, wie ook de laatste was
+  const by = (raterId: string, at: number) => revision(1, { at, choices: [{ raterId, better: 'new', at }] });
+  for (const [a, b] of [[1000, 2000], [2000, 1000]]) expect(mergeRevision(by('sam', a), by('robin', b))).toMatchObject({ at: 2000, choices: [{ raterId: 'sam' }, { raterId: 'robin' }] });
+  // Foto's die eerder ontbraken komen er alsnog bij
+  const photo = (n: number) => revision(1, { content: '', pages: Array.from({ length: n }, () => new Blob(['x'])) });
+  expect(mergeRevision(photo(1), photo(2))).toMatchObject({ pages: { length: 2 } });
+  expect(mergeRevision(photo(2), photo(1))).toBe('same');
+});
+
+it('zet een weggehaalde versie niet terug, en meldt het als eigen keuzes vervallen', async () => {
+  const file = async (change: (data: { texts: { revision: Revision }[] }) => void) => {
+    const data = JSON.parse(await fileOf(() => exportDataset(1)));
+    change(data);
+    return new File([JSON.stringify(data)], 'terug.json');
+  };
+  const before = await file(() => {});
+  const newer = await file(d => { d.texts[1].revision = revision(9, { at: 5000 }); });
+  await db.texts.update(2, { revision: revision(2, { choices: [{ raterId: 'rater-sam', better: 'new', at: 2000 }] }) });
+  open();
+  await click('Hoort niet bij elkaar'); // de eerste: Tekst 1
+  await waitFor(async () => expect((await db.texts.get(1))?.revision).toBeUndefined());
+  expect(await importDataset(before)).toMatchObject({ newRevisions: 0, revisionsReplaced: 0 });
+  expect((await db.texts.get(1))?.revision).toBeUndefined();
+  expect(await importDataset(newer)).toMatchObject({ newRevisions: 1, revisionsReplaced: 1 });
+});
+
+it('laat een collega ook alleen keuzes tussen oud en nieuw terugsturen, als bestand', async () => {
+  await db.judgements.clear();
+  await db.texts.update(1, { revision: revision(1, { choices: [{ raterId: 'rater-sam', better: 'new', at: 2000 }] }) });
+  render(createElement(SendBackDialog, { assignmentId: 1, onClose() {}, onFile() {} }));
+  await screen.findByRole('button', { name: 'Maak bestand' });
+  expect(screen.queryByRole('button', { name: 'Kopieer link' })).toBeNull();
+});
+
+it('onthoudt namen uit de nieuwe bestandsnamen om af te dekken, geen titels', () => {
+  const stored = [1, 2, 3, 4, 5].map((id): Text => ({ id, assignmentId: 1, content: 'Eerste', originalFilename: `Kantine scan0${id}.docx`, anonymizedName: `Tekst ${id}`, createdAt }));
+  const added = [{ text: stored[0], content: 'Groet, Noor Vink', originalFilename: 'Kantine Noor Vink herschreven.docx' }];
+  expect(namesInNew(stored, added).sort()).toEqual(['noor', 'vink']);
 });
 
 it('stelt de goede leerling voor op inhoud of bestandsnaam, en bij twijfel niemand', () => {
@@ -133,5 +173,6 @@ it('stelt de goede leerling voor op inhoud of bestandsnaam, en bij twijfel niema
   expect(suggestText('scan0012.docx', `${first} Daarom begint de eerste les voortaan om half tien.`, texts)).toBe(1);
   expect(suggestText('betoog Yara versie twee.jpg', '', texts)).toBe(3);
   expect(suggestText('betoog Sem Bakker.docx', '', texts)).toBe(2);
+  expect(suggestText('betoog Sem Visser.docx', '', [...texts, text(4, 'betoog Sem Visser.docx')])).toBe(4);
   expect(suggestText('betoog.docx', 'Iets heel anders.', texts)).toBeUndefined();
 });

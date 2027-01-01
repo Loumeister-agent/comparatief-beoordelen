@@ -90,7 +90,7 @@ const Revisions = () => {
   const remove = async (text: Text, question: string) => {
     if (!confirm(question)) return;
     try {
-      await db.texts.update(text.id!, { revision: undefined });
+      await db.texts.update(text.id!, { revision: undefined, revisionRemoved: text.revision!.at });
       setQueue(queue.filter((id) => id !== text.id));
       await reload();
     } catch (error) {

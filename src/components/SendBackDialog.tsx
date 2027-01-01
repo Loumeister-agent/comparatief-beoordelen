@@ -33,7 +33,7 @@ export function SendBackDialog({ assignmentId, onClose, onFile }: SendBackDialog
       const own = raterIdFor(currentName(assignmentId));
       const comments = judgements.filter((j) => j.comment || j.commentA || j.commentB).length
         + texts.filter((t) => t.remarks?.some((r) => r.raterId === own && r.text.trim())).length;
-      const none = judgements.length === 0;
+      const none = judgements.length === 0 && !texts.some((t) => t.revision?.choices.length);
       const made = await makeChoicesLink(assignmentId);
       if (!current) return;
       if (made === "no-key") setReady({ id: assignmentId, link: null, names: [], comments, noKey: true, others, none });

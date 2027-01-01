@@ -183,6 +183,8 @@ export async function importDataset(file: File, into?: number): Promise<{
   newRemarks: number;
   /** Teksten die er al stonden en waar een nieuwe versie of een keuze tussen oud en nieuw bij komt. */
   newRevisions: number;
+  /** Teksten waar een latere nieuwe versie uit het bestand de versie met keuzes hier vervangt. */
+  revisionsReplaced: number;
   /** Teksten waar al een latere nieuwe versie stond; die blijft. */
   revisionsSkipped: number;
   assignmentTitle: string;
@@ -269,6 +271,7 @@ export async function importDataset(file: File, into?: number): Promise<{
           let newRemarks = 0;
           let newRevisions = 0;
           let revisionsSkipped = 0;
+          let revisionsReplaced = 0;
           const textIdMap = new Map<number, number>(); // oude id -> nieuwe id
           const ownTexts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
           const claimed = new Set<number>();
@@ -306,13 +309,16 @@ export async function importDataset(file: File, into?: number): Promise<{
                 await db.texts.update(known.id!, { remarks: merged });
                 newRemarks++;
               }
-              const together = mergeRevision(known.revision, revision);
+              const removed = !!fileRevision && fileRevision.at <= (known.revisionRemoved ?? 0);
+              const together = mergeRevision(known.revision, removed ? undefined : revision);
               if (together === 'older') revisionsSkipped++;
               else if (together !== 'same') {
                 await db.texts.update(known.id!, { revision: together });
                 newRevisions++;
-                if (revisionPagesMissing) photosMissing++;
+                if (known.revision?.choices.some(c => !together.choices.some(o => o.raterId === c.raterId))) revisionsReplaced++;
               }
+              const kept = typeof together === 'string' ? known.revision : together;
+              if (revisionPagesMissing && !removed && together !== 'older' && (kept?.pages?.length ?? 0) < fileRevision!.pages!.length) photosMissing++;
               continue;
             }
             if (into) throw new Error(CHANGED_MEANWHILE);
@@ -441,6 +447,7 @@ export async function importDataset(file: File, into?: number): Promise<{
             newRemarks,
             newRevisions,
             revisionsSkipped,
+            revisionsReplaced,
             assignmentTitle: assignment.title,
             assignmentId,
             textIds: [...textIdMap.values()],
