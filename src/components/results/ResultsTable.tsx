@@ -233,7 +233,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                       >
                         {r.anonymizedName}
                       </button>
-                      {r.comments && <MessageSquare className="w-4 h-4 text-muted-foreground" aria-label="Met opmerkingen" />}
+                      {r.comments && <MessageSquare className="w-4 h-4 shrink-0 text-muted-foreground" aria-label="Met opmerkingen" />}
                     </div>
                     {fileNameOf(r) && (
                       <div className="text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</div>

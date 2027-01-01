@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { PerTextChoice } from "@/components/PerTextChoice";
 import { useToast } from "@/hooks/use-toast";
 import { db } from "@/lib/db";
-import { GRADES_FROM, groupsOnly, hasNoChoice, perTextOf, workload } from "@/lib/per-text";
+import { average, GRADES_FROM, groupsOnly, hasNoChoice, perTextOf, workload } from "@/lib/per-text";
 import { comparisonsLeft, countPerText, getCountedJudgements } from "@/lib/reliability-status";
 
 interface PerTextDialogProps {
@@ -63,7 +63,7 @@ export function PerTextDialog({ assignmentId, open, onOpenChange, onSaved, forGr
           <DialogDescription>De keuzes die al gemaakt zijn, blijven meetellen. Het aantal hieronder is het totaal voor de hele opdracht.</DialogDescription>
         </DialogHeader>
         {texts >= 2
-          ? <PerTextChoice texts={texts} value={perText} onChange={setPerText} graded={graded} />
+          ? <PerTextChoice texts={texts} value={perText} onChange={setPerText} graded={graded} reached={average(counts)} />
           : <p>Voeg eerst minstens twee teksten toe.</p>}
         {done > 0 && (
           <p role="status">
