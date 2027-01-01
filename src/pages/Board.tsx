@@ -63,7 +63,7 @@ const Board = () => {
         {point && (
           <h1 className={cn("font-extrabold leading-tight [overflow-wrap:anywhere]", texts.length ? "text-3xl lg:text-4xl" : "text-4xl sm:text-6xl")}>{point}</h1>
         )}
-        {question && <p role={questions.length > 1 ? "status" : undefined} className={cn("mt-1 leading-snug [overflow-wrap:anywhere]", texts.length ? "text-xl lg:text-2xl" : "text-2xl sm:text-3xl")}>{question}</p>}
+        {question && <p role={questions.length > 1 ? "status" : undefined} className={cn("mt-1 leading-snug [overflow-wrap:anywhere]", !point ? "text-2xl font-bold lg:text-3xl" : texts.length ? "text-xl lg:text-2xl" : "text-2xl sm:text-3xl")}>{question}</p>}
       </div>
 
       {texts.length > 0 && (
