@@ -14,7 +14,7 @@ interface BTResult {
 }
 
 /** Theta's die minder verschillen zijn gelijk; de berekening zelf stopt bij stappen onder 1e-6 */
-const TIE_TOLERANCE = 1e-5;
+export const TIE_TOLERANCE = 1e-5;
 
 /**
  * Bradley-Terry with ridge regularization and full-Hessian standard errors.

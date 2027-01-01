@@ -422,7 +422,7 @@ const ReadMe = () => {
               </p>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>De zwakste tekst krijgt het laagste cijfer, de sterkste het hoogste. De rest komt ertussen, naar verhouding. Springt één tekst er ver uit, dan komen de andere dus dichter bij elkaar te liggen.</li>
-                <li>Heb je ook een cijfer vastgezet, dan gaat dat voor. De cijfers lopen dan soms niet helemaal tot het laagste of hoogste cijfer, maar komen er nooit buiten. Teksten die erbuiten zouden vallen, krijgen het laagste of hoogste cijfer.</li>
+                <li>Heb je ook cijfers vastgezet, dan gaan die voor. De andere cijfers verdeelt de app tussen het laagste cijfer, je vaste cijfers en het hoogste cijfer. Een vast cijfer mag ook lager of hoger zijn dan die grenzen; dan schuift de grens mee.</li>
                 <li>Met <strong>"Terug naar automatisch"</strong> krijg je de oude cijfers terug. De gekozen afronding blijft staan.</li>
               </ul>
             </div>
@@ -437,8 +437,8 @@ const ReadMe = () => {
                 Wil je dat een specifieke tekst een bepaald cijfer krijgt? Klik op het <strong>potlood</strong> naast het cijfer in de resultatentabel en typ het vaste cijfer. De app past de andere cijfers daarop aan.
               </p>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                <li><strong>Eén ijkpunt</strong> — het hele cijferbereik verschuift, de onderlinge verhoudingen blijven gelijk.</li>
-                <li><strong>Meerdere ijkpunten</strong> — de app zoekt cijfers die zo goed mogelijk bij alle vaste cijfers passen. Ook een vastgezet cijfer kan daardoor iets anders uitvallen.</li>
+                <li><strong>Eén ijkpunt</strong> — het hele cijferbereik verschuift, de onderlinge verhoudingen blijven gelijk, zolang je geen laagste en hoogste cijfer hebt gekozen.</li>
+                <li><strong>Meerdere ijkpunten</strong> — de app zoekt cijfers die zo goed mogelijk bij alle vaste cijfers passen. Ook een vastgezet cijfer kan daardoor iets anders uitvallen. Koos je een laagste en hoogste cijfer, dan krijgt elke vastgezette tekst precies jouw cijfer, behalve als vaste cijfers tegen de rangorde ingaan of als twee teksten op dezelfde plek staan; dan telt het midden.</li>
               </ul>
               <p className="text-muted-foreground mt-2">
                 Heb je een cijfer vastgezet, dan zie je twee kolommen: het <strong>berekende cijfer</strong> en het <strong>geijkte cijfer</strong>. Gebruik dan het geijkte cijfer. Ijkpunten kun je altijd weer verwijderen.

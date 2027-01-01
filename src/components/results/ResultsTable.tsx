@@ -9,7 +9,7 @@ import { Eye, EyeOff, ArrowUpDown, ArrowUp, ArrowDown, Lock, MessageSquare, Help
 import { type ExportData, hasResult } from "@/lib/export";
 import type { Anchor as AnchorType } from "@/lib/db";
 import type { SplitHalfResult } from "@/lib/split-half";
-import { gradeSlope } from "@/lib/anchor-grading";
+import { gradeCurve, gradeError } from "@/lib/anchor-grading";
 import type { GradingConfig } from "@/hooks/use-results-data";
 import { GradeSmear } from "@/components/results/GradeSmear";
 import { gradeMeaning } from "@/lib/grade-band";
@@ -87,9 +87,9 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
   // Dezelfde lijn als boven de tabel; de veeg is één standaardfout naar elke kant, omgerekend naar cijfers
   const compared = results.filter(hasResult);
   const range = gradeRange(compared.map(r => r.anchoredGrade ?? r.grade));
-  const slope = gradeSlope(compared, anchors, gradingConfig);
+  const curve = gradeCurve(compared, anchors, gradingConfig);
   const place = (r: ExportData) => hasResult(r)
-    ? <GradeSmear grade={r.anchoredGrade ?? r.grade} error={slope * r.standardError} range={range} />
+    ? <GradeSmear grade={r.anchoredGrade ?? r.grade} error={gradeError(curve, r, compared)} range={range} />
     : <span className="text-sm text-muted-foreground">{r.reliability}</span>;
 
   return (
