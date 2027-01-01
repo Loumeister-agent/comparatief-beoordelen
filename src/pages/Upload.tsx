@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -6,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, ChevronDown, ChevronRight, Upload as UploadIcon, X } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronDown, ChevronRight, FileText, X } from 'lucide-react';
 import { db, type Text } from '@/lib/db';
 import { keepGrades } from '@/lib/keep-grades';
 import { keepReceived } from '@/lib/received';
@@ -172,6 +173,14 @@ const Upload = () => {
       });
       setParsed(prev => new Map(prev).set(file, result));
     }
+  };
+
+  // Vanaf "Teksten op papier": het andere tabblad moet er al staan, anders is er geen bestandsveld
+  const choosePhotos = () => {
+    flushSync(() => setMode('upload'));
+    const input = document.getElementById('file-upload');
+    input?.focus();
+    input?.click();
   };
 
   const removeItem = (index: number) => setItems(prev => prev.filter((_, i) => i !== index));
@@ -373,9 +382,12 @@ const Upload = () => {
                   onDrop={(e) => { e.preventDefault(); setDragOver(false); void addFiles(e.dataTransfer.files); }}
                   className={`block border-2 border-dashed border-input rounded-md p-6 sm:p-9 text-center cursor-pointer transition-colors hover:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 ${dragOver ? 'border-primary bg-primary/5' : ''}`}
                 >
-                  <UploadIcon className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
-                  <span className="block font-medium">{revising ? 'Kies de nieuwe versies of sleep ze hierheen' : 'Kies de teksten of sleep ze hierheen'}</span>
-                  <span className="block text-sm text-muted-foreground">Eén bestand per leerling{addingTo ? '' : ', minstens twee'}. Meer foto's van één leerling voeg je daarna samen.</span>
+                  <span className="mb-2 flex justify-center gap-3 text-muted-foreground">
+                    <Camera className="w-8 h-8" />
+                    <FileText className="w-8 h-8" />
+                  </span>
+                  <span className="block font-medium">{revising ? 'Kies de nieuwe versies: foto\'s, pdf\'s of Word-bestanden' : 'Kies foto\'s, pdf\'s of Word-bestanden'}</span>
+                  <span className="block text-sm text-muted-foreground">Of sleep ze hierheen. Eén bestand per leerling{addingTo ? '' : ', minstens twee'}. Meer foto's van één leerling voeg je daarna samen.</span>
                 </label>
 
                 {items.length > 0 && (
@@ -491,6 +503,10 @@ const Upload = () => {
                 />
                 <p className="text-sm text-muted-foreground" aria-live="polite">
                   {names.length} {names.length === 1 ? 'naam' : 'namen'}. Je leest de teksten op papier en kiest hier welke beter is.
+                </p>
+                <p className="text-sm">
+                  Handgeschreven teksten liever op het scherm lezen?{' '}
+                  <button type="button" className="font-medium underline underline-offset-4" onClick={choosePhotos}>Kies foto's of een pdf</button>
                 </p>
                 {sameNames.length > 0 && (
                   <p className="text-sm font-medium" role="status">
