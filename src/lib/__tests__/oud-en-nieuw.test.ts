@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { isReceived, openDataset } from '../shared-file';
 import { SendBackDialog } from '@/components/SendBackDialog';
 import Revisions from '@/pages/Revisions';
 import { countNotBackedUp, markBackedUp } from '../backup';
@@ -129,6 +130,9 @@ it('leest een bestand streng, en de laatst toegevoegde versie blijft', () => {
   // Allebei dezelfde tekst toegevoegd: geen keuze gaat verloren, wie ook de laatste was
   const by = (raterId: string, at: number) => revision(1, { at, choices: [{ raterId, better: 'new', at }] });
   for (const [a, b] of [[1000, 2000], [2000, 1000]]) expect(mergeRevision(by('sam', a), by('robin', b))).toMatchObject({ at: 2000, choices: [{ raterId: 'sam' }, { raterId: 'robin' }] });
+  // Twee Word-bestanden met alleen een foto zijn niet dezelfde tekst
+  expect(mergeRevision(revision(1, { content: '\n\n' }), revision(1, { content: '\n\n', at: 2000 }))).toMatchObject({ at: 2000 });
+  expect(mergeRevision(revision(1, { content: '\n\n', at: 2000 }), revision(1, { content: '\n\n' }))).toBe('older');
   // Foto's die eerder ontbraken komen er alsnog bij
   const photo = (n: number) => revision(1, { content: '', pages: Array.from({ length: n }, () => new Blob(['x'])) });
   expect(mergeRevision(photo(1), photo(2))).toMatchObject({ pages: { length: 2 } });
@@ -147,9 +151,15 @@ it('zet een weggehaalde versie niet terug, en meldt het als eigen keuzes vervall
   open();
   await click('Hoort niet bij elkaar'); // de eerste: Tekst 1
   await waitFor(async () => expect((await db.texts.get(1))?.revision).toBeUndefined());
-  expect(await importDataset(before)).toMatchObject({ newRevisions: 0, revisionsReplaced: 0 });
+  expect(await importDataset(before)).toMatchObject({ newRevisions: 0, revisionsReplaced: 0, revisionsRemoved: 1 });
   expect((await db.texts.get(1))?.revision).toBeUndefined();
   expect(await importDataset(newer)).toMatchObject({ newRevisions: 1, revisionsReplaced: 1 });
+
+  // Per ongeluk weggehaald en opnieuw toegevoegd: de keuze van de collega telt gewoon mee
+  await db.texts.update(1, { revision: revision(1, { at: 9000 }) });
+  const returned = await file(d => { d.texts[0].revision = revision(1, { choices: [{ raterId: 'rater-robin', better: 'old', at: 3000 }] }); });
+  expect(await importDataset(returned)).toMatchObject({ newRevisions: 1, revisionsRemoved: 0 });
+  expect((await db.texts.get(1))?.revision).toMatchObject({ at: 9000, choices: [{ raterId: 'rater-robin' }] });
 });
 
 it('laat een collega ook alleen keuzes tussen oud en nieuw terugsturen, als bestand', async () => {
@@ -158,6 +168,13 @@ it('laat een collega ook alleen keuzes tussen oud en nieuw terugsturen, als best
   render(createElement(SendBackDialog, { assignmentId: 1, onClose() {}, onFile() {} }));
   await screen.findByRole('button', { name: 'Maak bestand' });
   expect(screen.queryByRole('button', { name: 'Kopieer link' })).toBeNull();
+
+  // Ook op een ander apparaat blijft het een teruggestuurd bestand en geen gedeelde opdracht
+  const json = await fileOf(() => exportDataset(1, { settings: false }));
+  await Promise.all(db.tables.map(t => t.clear()));
+  const { result, compareId } = await openDataset(Object.assign(new File([json], 'terug.json'), { text: async () => json }));
+  expect(compareId).toBeUndefined();
+  expect(isReceived(result.assignmentId)).toBe(false);
 });
 
 it('onthoudt namen uit de nieuwe bestandsnamen om af te dekken, geen titels', () => {

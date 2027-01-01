@@ -234,13 +234,15 @@ export function useDashboardData() {
         const { result, compareId } = await openDataset(file, into);
         const separate = result.sameTitle ? ' Er stond al een opdracht met deze titel, maar met andere teksten. Dit is een aparte opdracht geworden.' : '';
         const photos = result.photosMissing ? ` Let op: bij ${result.photosMissing} ${result.photosMissing === 1 ? 'tekst' : 'teksten'} ontbreken foto's, want die waren in dit bestand niet te lezen. Vraag om een nieuw bestand.` : '';
+        const replaced = result.revisionsReplaced ? ` Bij ${result.revisionsReplaced} ${result.revisionsReplaced === 1 ? 'tekst' : 'teksten'} stond in het bestand een latere nieuwe versie. De keuzes bij de vorige zijn vervallen.` : '';
         if (compareId) {
-          if (separate || photos) toast({ title: photos ? "Niet alle foto's zijn geopend" : 'Aparte opdracht gemaakt', description: (separate + photos).trim(), duration: 15000 });
+          if (separate || photos || replaced) toast({ title: photos ? "Niet alle foto's zijn geopend" : separate ? 'Aparte opdracht gemaakt' : 'Er is een latere nieuwe versie', description: (separate + photos + replaced).trim(), duration: 15000 });
           navigate(result.newRevisions ? `/oud-nieuw/${compareId}` : `/compare/${compareId}`);
           return;
         }
         const kept = (result.revisionsSkipped ? ` Bij ${result.revisionsSkipped} ${result.revisionsSkipped === 1 ? 'tekst' : 'teksten'} staat hier al een latere nieuwe versie. Die blijft staan.` : '')
-          + (result.revisionsReplaced ? ` Bij ${result.revisionsReplaced} ${result.revisionsReplaced === 1 ? 'tekst' : 'teksten'} stond in het bestand een latere nieuwe versie. De keuzes bij de vorige zijn vervallen.` : '')
+          + replaced
+          + (result.revisionsRemoved ? ` Bij ${result.revisionsRemoved} ${result.revisionsRemoved === 1 ? 'tekst' : 'teksten'} haalde je de nieuwe versie weg. Die is niet teruggezet.` : '')
           + (result.agreement === 'skipped' ? ' In het bestand staat een andere afspraak. Die is niet overgenomen; jouw afspraak blijft staan.' : '')
           + (result.lessonPointSkipped ? ' Het lespunt uit het bestand is niet overgenomen. Je kiest het zelf in het klasbeeld.' : '')
           + (result.settingsSkipped ? ' De cijferberekening die deze opdracht al had, blijft gelden; die uit het bestand is niet overgenomen. Wil je die uit het bestand? Maak eerst een back-up, verwijder dan de opdracht, open dit bestand opnieuw en daarna je back-up.'

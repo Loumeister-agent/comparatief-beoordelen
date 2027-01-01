@@ -185,6 +185,8 @@ export async function importDataset(file: File, into?: number): Promise<{
   newRevisions: number;
   /** Teksten waar een latere nieuwe versie uit het bestand de versie met keuzes hier vervangt. */
   revisionsReplaced: number;
+  /** Teksten waar de versie uit het bestand hier is weggehaald; die komt niet terug. */
+  revisionsRemoved: number;
   /** Teksten waar al een latere nieuwe versie stond; die blijft. */
   revisionsSkipped: number;
   assignmentTitle: string;
@@ -272,6 +274,7 @@ export async function importDataset(file: File, into?: number): Promise<{
           let newRevisions = 0;
           let revisionsSkipped = 0;
           let revisionsReplaced = 0;
+          let revisionsRemoved = 0;
           const textIdMap = new Map<number, number>(); // oude id -> nieuwe id
           const ownTexts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
           const claimed = new Set<number>();
@@ -309,7 +312,9 @@ export async function importDataset(file: File, into?: number): Promise<{
                 await db.texts.update(known.id!, { remarks: merged });
                 newRemarks++;
               }
-              const removed = !!fileRevision && fileRevision.at <= (known.revisionRemoved ?? 0);
+              // Alleen als er nu geen versie is: wie dezelfde tekst opnieuw toevoegde, krijgt de keuzes van de collega wel
+              const removed = !known.revision && !!fileRevision && fileRevision.at <= (known.revisionRemoved ?? 0);
+              if (removed) revisionsRemoved++;
               const together = mergeRevision(known.revision, removed ? undefined : revision);
               if (together === 'older') revisionsSkipped++;
               else if (together !== 'same') {
@@ -448,6 +453,7 @@ export async function importDataset(file: File, into?: number): Promise<{
             newRevisions,
             revisionsSkipped,
             revisionsReplaced,
+            revisionsRemoved,
             assignmentTitle: assignment.title,
             assignmentId,
             textIds: [...textIdMap.values()],

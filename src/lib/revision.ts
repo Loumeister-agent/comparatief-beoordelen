@@ -53,7 +53,7 @@ export function mergeRevision(own: Revision | undefined, file: Revision | undefi
   if (!file) return "same";
   if (!own) return file;
   // Twee docenten kunnen dezelfde tekst elk zelf toevoegen: dan tellen de keuzes van allebei
-  if (own.content !== file.content || (!own.content && own.at !== file.at)) return file.at > own.at ? file : "older";
+  if (own.content !== file.content || (!own.content.trim() && own.at !== file.at)) return file.at > own.at ? file : "older";
   const choices = addChoices(own.choices, file.choices);
   const morePages = (file.pages?.length ?? 0) > (own.pages?.length ?? 0); // foto's die eerder ontbraken
   if (!morePages && JSON.stringify(choices) === JSON.stringify(own.choices)) return "same";
