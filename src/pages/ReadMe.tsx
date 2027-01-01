@@ -425,7 +425,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Kan ik de app op mijn telefoon gebruiken?</p>
-              <p className="text-sm text-muted-foreground">Ja, maar een laptop of tablet werkt prettiger omdat je de twee teksten dan naast elkaar ziet.</p>
+              <p className="text-sm text-muted-foreground">Ja, maar een laptop of tablet werkt prettiger omdat je de twee teksten dan naast elkaar ziet. Op een telefoon schuif je opzij voor de andere tekst. Resultaten, je eerdere oordelen en uitleg staan tijdens het vergelijken onder "Meer".</p>
             </div>
             <div>
               <p className="font-semibold">Kan ik later nog leerlingen toevoegen?</p>

@@ -41,7 +41,7 @@ export function TryOut() {
       {pair ? (
         <>
           <h2 className="text-2xl font-extrabold leading-tight">Probeer het: welke openingszin is beter?</h2>
-          <p className="text-muted-foreground mt-1 mb-5">Keuze {step + 1} van {PAIRS.length}. Klik op het blad van je keuze.</p>
+          <p className="text-muted-foreground mt-1 mb-5">Keuze {step + 1} van {PAIRS.length}</p>
           <div className="grid grid-cols-2 gap-3 sm:gap-6">
             {pair.map((sentence, i) => (
               <button

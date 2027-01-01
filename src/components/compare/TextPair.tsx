@@ -14,17 +14,19 @@ interface TextPairProps {
   names?: Set<string>;
   /** Onderaan elk blad, bijvoorbeeld een opmerkingveld */
   footer?: (text: Text) => ReactNode;
+  /** Hoogte op een telefoon: daar vullen de bladen dit blok */
+  className?: string;
 }
 
 /**
  * Twee bladen naast elkaar, ook op een telefoon: daar schuif of tik je naar het andere blad.
  * Elk blad scrolt daar apart, zodat je bij beide teksten blijft waar je was.
  */
-export function TextPair({ left, right, chosen, leaving, names, footer }: TextPairProps) {
+export function TextPair({ left, right, chosen, leaving, names, footer, className }: TextPairProps) {
   const swipe = hasBody(left) || hasBody(right);
 
   return (
-    <div className="relative">
+    <div className={cn("relative", swipe && "max-sm:min-h-72", swipe && className)}>
       {chosen === "equal" && (
         <div className="sticky top-24 sm:top-56 z-[5] h-0 pointer-events-none">
           <svg viewBox="0 0 92 56" aria-hidden="true" className="pen pen-draw absolute left-1/2 top-20 w-28 -translate-x-1/2">
@@ -37,7 +39,7 @@ export function TextPair({ left, right, chosen, leaving, names, footer }: TextPa
         key={`${left.id}-${right.id}`}
         className={cn(
           "relative grid sm:grid-cols-2 gap-4 lg:gap-6 items-start animate-in fade-in-0 duration-200",
-          swipe && "max-sm:flex max-sm:gap-3 max-sm:-mx-3 max-sm:px-3 max-sm:pb-4 max-sm:overflow-x-auto max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-smooth",
+          swipe && "max-sm:absolute max-sm:inset-y-0 max-sm:-inset-x-3 max-sm:flex max-sm:items-stretch max-sm:gap-3 max-sm:px-3 max-sm:pb-2 max-sm:overflow-x-auto max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-smooth",
         )}
       >
         {([["left", left], ["right", right]] as const).map(([side, text]) => (
@@ -55,7 +57,7 @@ export function TextPair({ left, right, chosen, leaving, names, footer }: TextPa
               text={text}
               chosen={chosen === side}
               names={names}
-              className={swipe ? "max-sm:h-[calc(100svh-21rem)] max-sm:min-h-72 max-sm:overflow-y-auto more-below" : undefined}
+              className={swipe ? "max-sm:h-full max-sm:overflow-y-auto more-below" : undefined}
             >
               {footer?.(text)}
             </TextCard>
