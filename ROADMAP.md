@@ -25,7 +25,7 @@ Maps features from professional CJ platforms to identify what we have, what we l
 | Anchor/benchmark grading | yes | yes | yes | -- | **yes** | -- |
 | Per-student feedback PDF | yes | -- | -- | -- | **yes** | -- |
 | Choose comparisons per text, with expected work up front | ? | ? | ? | ? | **yes** | -- |
-| First round: three groups instead of grades | ? | ? | ? | ? | **yes** | -- |
+| First round: three or five groups instead of grades | ? | ? | ? | ? | **yes** | -- |
 | Guided discussion of disagreements | ? | ? | ? | ? | **yes** | -- |
 | Check of texts before upload | ? | ? | ? | ? | **yes** | -- |
 | Practice assignment with invented texts | ? | ? | ? | ? | **yes** | -- |
@@ -61,7 +61,7 @@ Maps features from professional CJ platforms to identify what we have, what we l
 ## Also built (not planned above)
 
 - Teacher chooses the number of comparisons per text (5 to 20), with workload, time and what to expect up front
-- First round: three groups and doubtful texts instead of grades
+- First round: three or five groups and doubtful texts instead of grades
 - Practice assignment with invented texts, and a try-out on the empty start screen
 - Back-up reminder for judgements that are in no file yet
 

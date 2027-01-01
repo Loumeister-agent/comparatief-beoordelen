@@ -13,8 +13,8 @@ export const PER_TEXT_MAX = 20; // verder reiken het onderzoek en de simulatie n
 /** Onder dit gemiddelde geeft de app groepen in plaats van cijfers */
 export const GRADES_FROM = 10;
 /**
- * Vanaf dit gemiddelde vijf groepen in plaats van drie. In de simulatie staat dan ook in een klas die op elkaar lijkt ruim
- * 8 van de 10 teksten in de goede groep of ernaast. In precies de goede groep blijft het ongeveer de helft, ook bij 10.
+ * Vanaf dit gemiddelde vijf groepen in plaats van drie. In de simulatie staat dan ook in een klas die op elkaar lijkt ongeveer
+ * 8 van de 10 teksten in de goede groep of ernaast. In precies de goede groep blijft het net geen helft, ook bij 10.
  */
 export const FIVE_FROM = 8;
 /** Met minder teksten heeft een van de vijf groepen er maar één */
@@ -90,8 +90,8 @@ export function outlook(perText: number, texts: number) {
     level: 1,
     label: "Eerste indruk",
     result: "Vijf groepen en een lijst met twijfelgevallen, geen cijfers.",
-    child: "Dan kun je de rij grof in vijven delen. Ongeveer de helft van de kinderen staat in het goede deel, de meeste andere staan er één naast.",
-    right: "4 of 5 van de 10 teksten in de goede groep, en ruim 8 van de 10 daar of in de groep ernaast; met gokken zijn dat er 2 en 5",
+    child: "Dan kun je de rij grof in vijven delen. Iets minder dan de helft van de kinderen staat in het goede deel, de meeste andere staan er één naast.",
+    right: "4 of 5 van de 10 teksten in de goede groep, en 8 of 9 van de 10 daar of in de groep ernaast; met gokken zijn dat er 2 en 5",
   };
   if (perText < GRADES_FROM) return {
     level: 1,

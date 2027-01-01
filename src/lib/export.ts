@@ -32,7 +32,7 @@ const csvText = (value: string) => /[",\n]/.test(value) ? `"${value.replace(/"/g
 
 const firstRound = (data: ExportData[]) => data.some(d => d.place);
 const firstRoundNote = (data: ExportData[]) => `Eerste ronde: ${data.some(d => d.place?.names.length === 5)
-  ? 'vijf groepen (bovenste, tweede, middelste, vierde en onderste), nog geen cijfers. Ongeveer de helft van de teksten staat in de goede groep, de meeste andere staan er één naast.'
+  ? 'vijf groepen (bovenste, tweede, middelste, vierde en onderste), nog geen cijfers. In nagespeelde klassen stond iets minder dan de helft van de teksten in de goede groep; de meeste andere stonden er één naast.'
   : 'drie groepen, nog geen cijfers.'} Bij twijfel ligt de tekst dicht bij een grens. Cijfers geeft de app vanaf gemiddeld ${GRADES_FROM} vergelijkingen per tekst.`;
 
 /**

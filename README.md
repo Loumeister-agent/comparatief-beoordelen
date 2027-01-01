@@ -57,7 +57,7 @@ Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 ke
 
 \* Uit een simulatie met de rekenkern van deze app; met gokken zijn het er 3 van de 10. Lijken de teksten sterk op elkaar of zijn docenten het vaak oneens, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
 
-Vijf groepen krijg je vanaf gemiddeld 8 keer en met minstens 10 teksten. In de simulatie staan dan 4 of 5 van de 10 teksten in de goede groep (gokken: 2) en ruim 8 van de 10 in de goede groep of die ernaast (gokken: 5). Meer dan de helft van de teksten is een twijfelgeval.
+Vijf groepen krijg je vanaf gemiddeld 8 keer en met minstens 10 teksten. In de simulatie staan dan 4 of 5 van de 10 teksten in de goede groep (gokken: 2) en 8 of 9 van de 10 in de goede groep of die ernaast (gokken: 5). Meer dan de helft van de teksten is een twijfelgeval.
 
 Onder gemiddeld 10 keer toont de app geen cijfers, ook niet in Excel, CSV en PDF. Opdrachten van voor deze keuze houden 20 keer en hun cijfers, zolang je het aantal niet wijzigt. Had een opdracht al cijfers, dan blijven die staan, ook als je een leerling toevoegt of verwijdert. Je past het aantal aan via "Meer" en dan "Aantal vergelijkingen"; je keuzes blijven meetellen.
 

@@ -63,7 +63,7 @@ export function GroupsCard({ results, onSelectStudent }: GroupsCardProps) {
         {Math.max(...sizes) - Math.min(...sizes) > 1 && "De groepen zijn niet even groot, want teksten met dezelfde uitslag blijven bij elkaar. "}
         Binnen een groep staan de teksten op naam, niet op volgorde. De groepen vergelijken de teksten met elkaar: ook in een sterke klas is er een onderste groep.
         Bij "Twijfel" ligt de tekst dicht bij de grens. Lees die nog eens. Ook een tekst zonder twijfel kan in de verkeerde groep staan.
-        {five && " Met vijf groepen staat ongeveer de helft van de teksten in de goede groep. De meeste andere staan er één groep naast."}
+        {" "}{five && "In nagespeelde klassen stond met vijf groepen iets minder dan de helft van de teksten in de goede groep. De meeste andere stonden er één groep naast. "}
         Klik op een tekst om de vergelijkingen en opmerkingen te zien.
       </p>
     </section>

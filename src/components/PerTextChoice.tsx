@@ -12,7 +12,7 @@ interface PerTextChoiceProps {
 /** Kies hoe vaak elke tekst aan de beurt komt en zie vooraf wat dat kost en oplevert */
 export function PerTextChoice({ texts, value, onChange, graded }: PerTextChoiceProps) {
   const { total, raters, each } = workload(texts, value);
-  const expected = outlook(value, texts);
+  const expected = outlook(value, graded ? 0 : texts); // met cijfers komen er geen vijf groepen
   const alone = raters === 1;
 
   return (
@@ -80,7 +80,7 @@ export function PerTextChoice({ texts, value, onChange, graded }: PerTextChoiceP
         </p>
         <p className="text-muted-foreground">
           Dit is een schatting uit onderzoek en een simulatie, geen belofte. {/* Nagespeeld vanaf 10 teksten */ value >= 5 && texts >= 10 && `In nagespeelde klassen stonden bij dit aantal ${expected.right}. `}
-          Lijken je teksten sterk op elkaar, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
+          Lijken je teksten sterk op elkaar of zijn docenten het vaak oneens, dan is de uitslag minder zeker. De tijd rekent met 2 tot 4 minuten per keuze; korte teksten gaan sneller.
         </p>
       </div>
     </div>

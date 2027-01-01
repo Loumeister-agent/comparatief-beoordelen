@@ -112,6 +112,16 @@ it('gaat van drie naar vijf groepen en dan naar cijfers', async () => {
   await screen.findByRole('table');
 });
 
+it('houdt drie groepen zolang er met een wachtende tekst maar negen meedoen', async () => {
+  await setup(10, { comparisonsPerText: 9 }, [...votes(9), ...votes(9, 7, 'rater-robin')]); // gemiddeld 8,6
+  await db.texts.update(10, { createdAt: date(60) });
+  results();
+  await screen.findByText('Nog geen groep');
+  screen.getByText('Middelste groep');
+  expect(screen.queryByText('Tweede groep')).toBeNull();
+  expect(document.body.textContent).not.toContain('Vijf groepen zie je');
+});
+
 it('zegt bij een kleine groep dat cijfers een collega vragen', async () => {
   await setup(8, { comparisonsPerText: 7 }, votes(8));
   results();

@@ -4,7 +4,7 @@
 export const GROUPS = ["Bovenste groep", "Middelste groep", "Onderste groep"];
 export const FIVE_GROUPS = ["Bovenste groep", "Tweede groep", "Middelste groep", "Vierde groep", "Onderste groep"];
 
-/** Zo dicht bij een grens (in standaardfouten) heet een tekst een twijfelgeval; in de simulatie ongeveer een op de drie */
+/** Zo dicht bij een grens (in standaardfouten) heet een tekst een twijfelgeval; in de simulatie ongeveer een op de drie, bij vijf groepen twee op de drie */
 const DOUBT = 0.5;
 
 export interface GroupPlace {
