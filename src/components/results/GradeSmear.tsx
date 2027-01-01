@@ -5,14 +5,16 @@ interface GradeSmearProps {
   /** Eén standaardfout, omgerekend naar cijfers: zo ver loopt de veeg naar elke kant */
   error: number;
   range: [number, number];
+  /** Midden van de veeg, als het cijfer is afgerond */
+  exact?: number;
   /** Streepjeslijn bij dit cijfer */
   limit?: number;
 }
 
 /** Stip op het cijfer, met een veeg die laat zien hoeveel het nog kan verschuiven */
-export function GradeSmear({ grade, error, range, limit }: GradeSmearProps) {
-  const from = gradePosition(grade - error, range);
-  const to = gradePosition(grade + error, range);
+export function GradeSmear({ grade, error, range, exact = grade, limit }: GradeSmearProps) {
+  const from = gradePosition(exact - error, range);
+  const to = gradePosition(exact + error, range);
   return (
     <div className="relative h-5 min-w-24" aria-hidden="true">
       <div className="absolute inset-x-0 top-1/2 border-t" />

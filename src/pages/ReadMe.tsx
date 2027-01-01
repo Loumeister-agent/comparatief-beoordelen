@@ -428,7 +428,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">De grens voldoende/onvoldoende</h4>
               <p className="text-muted-foreground">
-                Zijn de teksten gemiddeld 10 keer of vaker vergeleken, klik dan bij de resultaten op <strong>"Bekijk de grens voldoende/onvoldoende"</strong>. Je leest twee teksten rond de 5,5 naast elkaar. De veeg laat zien tussen welke cijfers een tekst waarschijnlijk hoort. Past het cijfer niet bij wat je leest, zet het dan vast; de andere cijfers schuiven mee. Je kunt ook een andere grens kiezen. De app wijzigt zelf geen cijfer.
+                Zijn de teksten gemiddeld 10 keer of vaker vergeleken, klik dan bij de resultaten op <strong>"Bekijk de grens voldoende/onvoldoende"</strong>. Je leest twee teksten rond de 5,5 naast elkaar. De veeg laat zien tussen welke cijfers een tekst waarschijnlijk hoort. Past het cijfer niet bij wat je leest, zet het dan vast. De andere cijfers passen zich aan, en je ziet vooraf van welk tot welk cijfer ze dan lopen. Zet liever niet twee teksten vast die vlak bij elkaar liggen: dat vergroot of verkleint alle verschillen. Je kunt ook een andere grens kiezen. De app wijzigt zelf geen cijfer.
               </p>
             </div>
           </CardContent>

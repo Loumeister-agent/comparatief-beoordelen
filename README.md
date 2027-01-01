@@ -45,7 +45,7 @@ Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 ke
 
 **Leerlingfeedback** maakt per leerling een blad met de opmerkingen en schrijflijnen voor "Mijn volgende stap". Vooraf zie je bij wie nog een opmerking ontbreekt. Het cijfer staat er alleen op als je dat aanvinkt. Label, groep en plaats in de rangorde staan er nooit op: die ziet alleen de docent.
 
-**De grens voldoende/onvoldoende** kun je op de inhoud bepalen. Vanaf gemiddeld 10 vergelijkingen per tekst legt de app twee teksten rond de 5,5 naast elkaar, met hoe zeker het cijfer is. Past het cijfer niet bij wat je leest, dan zet je het vast. De andere cijfers schuiven dan mee. Je kunt ook een andere grens kiezen. De app wijzigt zelf geen cijfer.
+**De grens voldoende/onvoldoende** kun je op de inhoud bepalen. Vanaf gemiddeld 10 vergelijkingen per tekst legt de app twee teksten rond de 5,5 naast elkaar, met hoe zeker het cijfer is. Past het cijfer niet bij wat je leest, dan zet je het vast. De andere cijfers passen zich aan, en je ziet vooraf van welk tot welk cijfer ze dan lopen. Je kunt ook een andere grens kiezen. De app wijzigt zelf geen cijfer.
 
 **Klasbeeld** zet alle opmerkingen per groep op één pagina, zonder namen die de app kent. Je kiest er een lespunt uit. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
 

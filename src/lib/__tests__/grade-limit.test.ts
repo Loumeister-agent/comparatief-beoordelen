@@ -8,9 +8,10 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import GradeLimit from '@/pages/GradeLimit';
 import Results from '@/pages/Results';
 import { db } from '../db';
+import { previewAnchor } from '../anchor-grading';
 import { nextAtLimit } from '../grade-limit';
 
-const text = (textId: number, grade: number, error = 0.3) => ({ textId, grade, error });
+const text = (textId: number, exact: number, error = 0.3, grade = exact) => ({ textId, grade, exact, error });
 
 it('kiest eerst de dichtstbijzijnde tekst aan elke kant, daarna alleen nog twijfelgevallen', () => {
   const texts = [text(1, 8), text(2, 6.1), text(3, 5.5), text(4, 5.2), text(5, 5), text(6, 4.9, 0.7), text(7, 3)];
@@ -23,6 +24,19 @@ it('geeft ook zonder tekst vlak bij de grens of aan een kant twee teksten', () =
   expect(nextAtLimit([text(1, 9), text(2, 3)], 5.5, [])).toEqual([2, 1]);
   expect(nextAtLimit([text(1, 9), text(2, 8), text(3, 7)], 5.5, [])).toEqual([3, 2]);
   expect(nextAtLimit([text(1, 9)], 5.5, [])).toBeNull();
+});
+
+it('kijkt bij afgeronde cijfers naar het cijfer ervoor', () => {
+  const whole = [6.45, 6.2, 5.55, 5.45, 5.1].map((exact, i) => text(i + 1, exact, 0.45, Math.round(exact)));
+  expect(nextAtLimit(whole, 5.5, [])).toEqual([4, 3]);
+  expect(nextAtLimit(whole, 5.5, [4, 3])).toEqual([5, 3]);
+});
+
+it('waarschuwt als een tweede vast cijfer vlak bij het eerste alles oprekt', () => {
+  const results = [2, 1, 0.1, 0, -1, -2].map((theta, i) => ({ textId: i + 1, theta }));
+  const grading = { scale: 1.2, sigma: 1.3, min: 1, max: 10 };
+  expect(previewAnchor(results, [], { textId: 3, grade: 5.5 }, grading)?.stretched).toBe(false); // alleen schuiven
+  expect(previewAnchor(results, [{ textId: 4, grade: 5 }], { textId: 3, grade: 6 }, grading)).toEqual({ low: 1, high: 10, stretched: true });
 });
 
 beforeAll(() => {
@@ -55,10 +69,11 @@ it('zet een cijfer vast vanaf de grens en verandert zelf niets', async () => {
   expect((await db.assignmentMeta.get(1))?.anchors ?? []).toEqual([]);
 
   fireEvent.click(screen.getAllByRole('button', { name: /^Cijfer vastzetten/ })[0]);
-  fireEvent.change(await screen.findByLabelText(/^Cijfer voor/), { target: { value: '5,5' } });
+  fireEvent.change(await screen.findByLabelText(/^Cijfer voor/), { target: { value: '4,5' } });
+  expect(screen.getByText(/^De cijfers lopen dan van/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Opslaan' }));
-  await screen.findByText('Vastgezet op 5,5');
-  await waitFor(async () => expect((await db.assignmentMeta.get(1))?.anchors).toMatchObject([{ grade: 5.5 }]));
+  await screen.findByText('Vastgezet op 4,5'); // het paar blijft staan, ook als een andere tekst nu dichter bij 5,5 ligt
+  await waitFor(async () => expect((await db.assignmentMeta.get(1))?.anchors).toMatchObject([{ grade: 4.5 }]));
 });
 
 it('biedt de grens niet aan onder gemiddeld 10 vergelijkingen', async () => {
@@ -68,5 +83,5 @@ it('biedt de grens niet aan onder gemiddeld 10 vergelijkingen', async () => {
   expect(screen.queryByRole('button', { name: /^Bekijk de grens/ })).toBeNull();
   cleanup();
   open('/grens/1');
-  await screen.findByText(/nog geen cijfers om een grens/);
+  await screen.findByText(/nog te weinig vergeleken/);
 });

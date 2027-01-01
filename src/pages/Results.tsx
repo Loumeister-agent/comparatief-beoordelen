@@ -243,6 +243,7 @@ const Results = () => {
         open={anchorDialogOpen}
         onOpenChange={setAnchorDialogOpen}
         target={anchorTarget}
+        results={results}
         anchors={anchors}
         gradingConfig={gradingConfig}
         onSave={saveAnchor}

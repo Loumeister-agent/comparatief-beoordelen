@@ -10,7 +10,7 @@ import { TextPair } from "@/components/compare/TextPair";
 import { AnchorDialog } from "@/components/results/AnchorDialog";
 import { GradeSmear } from "@/components/results/GradeSmear";
 import { useResultsData } from "@/hooks/use-results-data";
-import { gradeSlope } from "@/lib/anchor-grading";
+import { fitAnchors, gradeSlope } from "@/lib/anchor-grading";
 import { hasResult } from "@/lib/export";
 import { canSetLimit, DEFAULT_LIMIT, nextAtLimit } from "@/lib/grade-limit";
 import { gradeRange } from "@/lib/grade-line";
@@ -23,25 +23,36 @@ const GradeLimit = () => {
   const [limitInput, setLimitInput] = useState(formatGrade(DEFAULT_LIMIT));
   const [limit, setLimit] = useState(DEFAULT_LIMIT);
   // Het paar blijft staan als een vast cijfer alles verschuift; pas bij "Volgende" kijkt de app opnieuw
-  const [pairs, setPairs] = useState<[number, number][]>([]);
-  const [target, setTarget] = useState<{ textId: number; name: string; currentGrade: number } | null>(null);
+  const [pairs, setPairs] = useState<([number, number] | null)[]>([]);
+  const [target, setTarget] = useState<{ textId: number; name: string; currentGrade: number; shownGrade: number } | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const graded = useMemo(() => {
     const placed = results.filter(hasResult);
     const slope = gradeSlope(placed, anchors, gradingConfig);
-    return placed.map((r) => ({ textId: r.textId!, grade: r.anchoredGrade ?? r.grade, error: slope * r.standardError }));
+    const fit = fitAnchors(placed.map((r) => ({ textId: r.textId!, theta: r.theta })), anchors, gradingConfig);
+    const mean = placed.reduce((sum, r) => sum + r.theta, 0) / placed.length;
+    return placed.map((r) => ({
+      textId: r.textId!,
+      calculated: r.grade,
+      grade: r.anchoredGrade ?? r.grade,
+      exact: fit ? fit.a + fit.b * r.theta : gradingConfig.base + slope * (r.theta - mean),
+      error: slope * r.standardError,
+    }));
   }, [results, anchors, gradingConfig]);
+  useEffect(() => {
+    if (pairs.length === 0 && canSetLimit(results)) setPairs([nextAtLimit(graded, limit, [])]);
+  }, [pairs, results, graded, limit]);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   const step = pairs.length;
   useEffect(() => {
-    if (step === 0) return;
+    if (step < 2) return;
     headingRef.current?.focus();
     window.scrollTo(0, 0);
   }, [step]);
 
-  if (loading || !assignment) {
+  if (loading || !assignment || (pairs.length === 0 && canSetLimit(results))) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <p className="text-muted-foreground">Laden...</p>
@@ -50,10 +61,10 @@ const GradeLimit = () => {
   }
 
   const toResults = () => navigate(`/results/${assignment.id}`);
-  const shown = pairs.at(-1) ?? (canSetLimit(results) ? nextAtLimit(graded, limit, []) : null);
+  const shown = pairs.at(-1);
   const sheets = shown?.map((id) => ({ text: texts.find((t) => t.id === id)!, ...graded.find((g) => g.textId === id)! }));
-  const next = shown && nextAtLimit(graded, limit, [...pairs.flat(), ...shown]);
-  const range = gradeRange([limit, ...(sheets ?? []).flatMap((s) => [s.grade - s.error, s.grade + s.error])]);
+  const next = shown && nextAtLimit(graded, limit, pairs.flatMap((p) => p ?? []));
+  const range = gradeRange([limit, ...(sheets ?? []).flatMap((s) => [s.grade, s.exact - s.error, s.exact + s.error])]);
   const within = (grade: number) => formatGrade(Math.min(gradingConfig.max, Math.max(gradingConfig.min, grade)));
   const oneSide = graded.every((g) => g.grade >= limit) ? "Alle teksten staan op of boven" : graded.every((g) => g.grade < limit) ? "Alle teksten staan onder" : "";
 
@@ -82,7 +93,7 @@ const GradeLimit = () => {
 
       {!sheets ? (
         <div className="max-w-3xl mx-auto p-8 space-y-4">
-          <p className="text-2xl font-extrabold">Er zijn nog geen cijfers om een grens bij te bepalen</p>
+          <p className="text-2xl font-extrabold">Er is nog te weinig vergeleken om een grens te bepalen</p>
           <p>Dit kan vanaf gemiddeld {GRADES_FROM} vergelijkingen per tekst.</p>
           <Button onClick={toResults}>Bekijk resultaten</Button>
         </div>
@@ -101,14 +112,14 @@ const GradeLimit = () => {
                 <Label htmlFor="grens">Grens</Label>
                 <Input id="grens" inputMode="decimal" value={limitInput} onChange={(e) => changeLimit(e.target.value)} onBlur={() => setLimitInput(formatGrade(limit))} className="w-16 text-center font-bold bg-card" />
                 <div className="ml-auto flex gap-2">
-                  {pairs.length > 0 && <Button variant="ghost" onClick={() => setPairs(pairs.slice(0, -1))}>Vorige</Button>}
+                  {pairs.length > 1 && <Button variant="ghost" onClick={() => setPairs(pairs.slice(0, -1))}>Vorige</Button>}
                   {next ? <Button variant="outline" onClick={() => setPairs([...pairs, next])}>Volgende</Button>
                     : <Button variant="outline" onClick={toResults}>Klaar</Button>}
                 </div>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:gap-6 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:bg-desk max-sm:p-3">
-              {sheets.map(({ text, textId, grade, error }) => {
+              {sheets.map(({ text, textId, calculated, grade, exact, error }) => {
                 const fixed = anchors.find((a) => a.textId === textId);
                 return (
                   <section key={textId} aria-label={`Cijfer van ${text.anonymizedName}`} className="rounded-lg bg-card shadow-sm p-3 sm:px-5 flex flex-col gap-1.5">
@@ -116,17 +127,17 @@ const GradeLimit = () => {
                       <span className="font-semibold line-clamp-2 [overflow-wrap:anywhere]">{text.anonymizedName}</span>
                       <strong className="text-2xl font-extrabold lining-nums tabular-nums">{formatGrade(grade)}</strong>
                     </div>
-                    <GradeSmear grade={grade} error={error} range={range} limit={limit} />
+                    <GradeSmear grade={grade} exact={exact} error={error} range={range} limit={limit} />
                     <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
                       <p className="text-sm text-muted-foreground">
-                        Waarschijnlijk {within(grade - error)} tot {within(grade + error)}
+                        Waarschijnlijk {within(exact - error)} tot {within(exact + error)}
                         {fixed && <span className="block">Vastgezet op {formatGrade(fixed.grade)}</span>}
                       </p>
                       <Button
                         size="sm"
                         className="max-sm:w-full"
                         aria-label={`${fixed ? "Vast cijfer aanpassen" : "Cijfer vastzetten"} voor ${text.anonymizedName}`}
-                        onClick={() => { setTarget({ textId, name: text.anonymizedName, currentGrade: grade }); setDialogOpen(true); }}
+                        onClick={() => { setTarget({ textId, name: text.anonymizedName, currentGrade: calculated, shownGrade: grade }); setDialogOpen(true); }}
                       >
                         {fixed ? "Pas aan" : "Zet cijfer vast"}
                       </Button>
@@ -141,7 +152,7 @@ const GradeLimit = () => {
         </div>
       )}
 
-      <AnchorDialog open={dialogOpen} onOpenChange={setDialogOpen} target={target} anchors={anchors} gradingConfig={gradingConfig} onSave={saveAnchor} onRemove={removeAnchor} />
+      <AnchorDialog open={dialogOpen} onOpenChange={setDialogOpen} target={target} results={results} anchors={anchors} gradingConfig={gradingConfig} onSave={saveAnchor} onRemove={removeAnchor} />
     </div>
   );
 };
