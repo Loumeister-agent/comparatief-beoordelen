@@ -7,6 +7,7 @@ import { Trash2, UserPlus } from 'lucide-react';
 import { ADDED_BY_HAND } from '@/lib/constants';
 import { fileNameOf } from '@/lib/utils';
 import { db, Text } from '@/lib/db';
+import { namesLeftBehind } from '@/lib/known-names';
 import { keepGrades } from '@/lib/keep-grades';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -86,26 +87,27 @@ export function ManageStudentsDialog({
   };
 
   const handleDeleteStudent = async (student: Text) => {
-    if (!confirm(`Weet je zeker dat je "${student.anonymizedName}" wilt verwijderen? Alle beoordelingen met deze leerling worden ook verwijderd.`)) {
+    if (!confirm(`Weet je zeker dat je "${student.anonymizedName}" wilt verwijderen? Alle beoordelingen met deze leerling worden ook verwijderd, met de opmerkingen die daarbij over anderen zijn getypt.`)) {
       return;
     }
 
     setLoading(true);
     try {
       await keepGrades(student.assignmentId);
-      // Verwijder alle judgements die deze tekst bevatten
-      await db.judgements
-        .where('textAId')
-        .equals(student.id!)
-        .delete();
-      
-      await db.judgements
-        .where('textBId')
-        .equals(student.id!)
-        .delete();
+      await db.transaction('rw', db.assignments, db.texts, db.judgements, async () => {
+        const texts = await db.texts.where('assignmentId').equals(student.assignmentId).toArray();
+        // Verwijder de tekst en alle oordelen erover
+        await db.judgements.where('textAId').equals(student.id!).delete();
+        await db.judgements.where('textBId').equals(student.id!).delete();
+        await db.texts.delete(student.id!);
 
-      // Verwijder de tekst zelf
-      await db.texts.delete(student.id!);
+        // Een naam die nog in een opmerking of tekst staat, blijft afgedekt
+        const names = (await db.assignments.get(student.assignmentId))?.names;
+        const judgements = await db.judgements.where('assignmentId').equals(student.assignmentId).toArray();
+        const rest = texts.filter(t => t.id !== student.id);
+        const left = namesLeftBehind(texts, rest, names, [...rest.map(t => t.content), ...judgements.flatMap(j => [j.comment, j.commentA, j.commentB])]);
+        if (left.length > 0) await db.assignments.update(student.assignmentId, { names: [...names ?? [], ...left] });
+      });
 
       await loadStudents();
       setDone(`${student.anonymizedName} is verwijderd.`);

@@ -6,7 +6,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import ClassPicture from '@/pages/ClassPicture';
-import { classPicture } from '../class-picture';
+import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
+import { classmateRemarks, classPicture } from '../class-picture';
+import { coverStudents, knownNames } from '../known-names';
 import { db, type Judgement } from '../db';
 import type { ExportData } from '../export';
 import { exportDataset, importDataset } from '../exportImport';
@@ -87,4 +89,70 @@ it('legt uit wat te doen als er nog geen opmerkingen zijn', async () => {
   await setup();
   open();
   await screen.findByRole('heading', { name: 'Nog geen opmerkingen' });
+});
+
+const names = (...files: string[]) => knownNames(files.map(f => ({ content: '', originalFilename: `${f}.docx`, anonymizedName: 'Tekst 1' })));
+
+it('laat gewone woorden staan en dekt namen in andere vormen af', () => {
+  const known = names('Sam Kort', 'Kim Goed', 'Bo Slot', 'Anne-Marie Bedacht', 'Roos Verzonnen', 'Noor Nep');
+  const cover = (text: string) => coverStudents(text, known);
+  expect(cover('te kort, maar zijn idee is goed')).toBe('te kort, maar zijn idee is goed');
+  expect(cover('Goed idee. Slot ontbreekt')).toBe('Goed idee. Slot ontbreekt');
+  expect(cover('beter dan Kort')).toBe('beter dan [naam]');
+  expect(cover('zoals Annemarie, Roosje, noortje, Kimmie en Sams zus')).toBe('zoals [naam], [naam], [naam], [naam] en [naam] zus');
+  for (const text of ['Noem in je tekst drie argumenten', 'in de tekst twee keer', '- Goed gedaan', '"Goed" is te vaag']) expect(cover(text)).toBe(text);
+  expect(cover('sterker dan tekst drie. Mooi')).toBe('sterker dan [tekst]. Mooi');
+  expect(cover('Tekst drie had meer dan tekst vijf qua opbouw')).toBe('[tekst] had meer dan [tekst] qua opbouw');
+  expect(cover('net als tekst drie en Tekst 12')).toBe('net als [tekst] en [tekst]');
+});
+
+it('vindt opmerkingen over een klasgenoot, niet over de leerling zelf', () => {
+  const student = (textId: number, name: string): ExportData => ({ textId, anonymizedName: `Tekst ${textId}`, originalFilename: `${name}.docx`, reliability: '', judgementCount: 5 });
+  const feedback = new Map([
+    [1, [{ text: "duidelijke alinea's, net als bij Noor" }, { text: 'goed gedaan, Daan' }]],
+    [2, [{ text: 'sterker dan tekst 1' }, { text: 'tekst 2 is kort' }]],
+  ]);
+  expect(classmateRemarks([student(1, 'Daan Nep'), student(2, 'Noor Bedacht')], feedback, names('Daan Nep', 'Noor Bedacht')).map(m => [m.student.textId, m.text]))
+    .toEqual([[1, "duidelijke alinea's, net als bij Noor"], [2, 'sterker dan tekst 1']]);
+});
+
+const named = async (commentA: string) => {
+  await setup(commentA);
+  for (const [i, name] of ['Daan', 'Sam', 'Hanna'].entries()) await db.texts.update(i + 1, { originalFilename: `${name}.docx` });
+};
+
+it('houdt de naam van een verwijderde leerling afgedekt en zegt dat een lespunt weg is', async () => {
+  window.confirm = () => true;
+  await named('opbouw zoals bij Hanna');
+  render(createElement(ManageStudentsDialog, { assignmentId: 1, assignmentTitle: 'x', open: true, onOpenChange() {}, onUpdate() {} }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Tekst 3 verwijderen' }));
+  await waitFor(async () => expect((await db.assignments.get(1))!.names).toEqual(['hanna']));
+  cleanup();
+  await db.assignmentMeta.put({ assignmentId: 1, lessonPoint: 'mooi slot' });
+  open();
+  await screen.findByRole('button', { name: /opbouw zoals bij \[naam\]/ });
+  expect(document.body.textContent).not.toContain('Hanna');
+  screen.getByRole('heading', { name: 'Lespunt: mooi slot' });
+  screen.getByText(/staat niet meer in de lijst/);
+});
+
+it('dekt een later bekende naam ook in het lespunt af, en laat de docent het lespunt aanpassen', async () => {
+  await named('net zo sterk als Hanna');
+  await db.assignmentMeta.put({ assignmentId: 1, lessonPoint: 'net zo sterk als Hanna' }); // gekozen voordat Hanna erbij kwam
+  open();
+  await screen.findByRole('heading', { name: 'Lespunt: net zo sterk als [naam]' });
+  expect(screen.getAllByRole('button', { pressed: true })).not.toHaveLength(0);
+
+  const edit = (value: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Pas aan' }));
+    fireEvent.change(screen.getByLabelText('Lespunt in je eigen woorden'), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Bewaar' }));
+  };
+  edit('Onderbouw je standpunt');
+  await screen.findByRole('heading', { name: 'Lespunt: Onderbouw je standpunt' });
+  expect(document.activeElement?.textContent).toBe('Pas aan');
+  screen.getByText(/Bewaard bij deze opdracht/);
+  await waitFor(async () => expect(await db.assignmentMeta.get(1)).toMatchObject({ lessonPoint: 'Onderbouw je standpunt', lessonPointEdited: true }));
+  edit('Schrijf zoals Hanna');
+  await screen.findByText(/hierin lijkt een leerling te staan/);
 });

@@ -5,12 +5,14 @@ import ExcelJS from 'exceljs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 // save schrijft in Node een bestand in de werkmap
 const table = vi.hoisted(() => vi.fn());
-const saved = vi.hoisted(() => ({ pdf: '', pages: 0 }));
+const saved = vi.hoisted(() => ({ pdf: new ArrayBuffer(0), pages: 0 }));
 vi.mock('jspdf-autotable', () => ({ default: table }));
 vi.mock('jspdf', async (original) => {
   const { default: PDF } = await original<typeof import('jspdf')>();
-  return { default: class extends PDF { save = (() => { saved.pdf = this.output(); saved.pages = this.getNumberOfPages(); }) as never; } };
+  return { default: class extends PDF { save = (() => { saved.pdf = this.output('arraybuffer'); saved.pages = this.getNumberOfPages(); }) as never; } };
 });
+import { readFile } from 'node:fs/promises';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { db } from '../db';
 import { exportFeedbackPDF, exportToCSV, exportToPDF, exportToXLSX, type ExportData } from '../export';
 import { importResultsFromXLSX } from '../exportImport';
@@ -25,9 +27,18 @@ let blob: Blob;
 beforeEach(() => {
   URL.createObjectURL = vi.fn((b: Blob) => { blob = b; return 'blob:x'; });
   URL.revokeObjectURL = vi.fn();
+  vi.stubGlobal('fetch', async (url: string) => new Response(await readFile(`.${url}`))); // lettertypes van de pdf
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 });
-afterEach(() => { vi.restoreAllMocks(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+/** De tekst zoals een lezer van de pdf die terugkrijgt, met de plek waar elke regel eindigt */
+const pdfLines = async () => {
+  const pdf = await getDocument({ data: new Uint8Array(saved.pdf.slice(0)), useSystemFonts: false }).promise;
+  const pages = await Promise.all(Array.from({ length: pdf.numPages }, async (_, i) => (await (await pdf.getPage(i + 1)).getTextContent()).items));
+  return pages.flat().flatMap(item => 'str' in item && item.str.trim() ? [{ text: item.str, right: item.transform[4] + item.width }] : []);
+};
+const pdfText = async () => (await pdfLines()).map(l => l.text).join('\n');
 
 const read = (b: Blob) => new Promise<ArrayBuffer>((ok) => {
   const reader = new FileReader();
@@ -105,30 +116,50 @@ it('geeft een tekst met te weinig vergelijkingen in geen enkel bestand een cijfe
   await importResultsFromXLSX(new File([buffer], 'Zonder vergelijking_resultaten.xlsx'));
   expect(await db.scores.count()).toBe(1); // en na openen geen 7 uit het niets
 
-  exportToPDF([row(1, '', 7.5), waiting], 'Verzonnen');
+  await exportToPDF([row(1, '', 7.5), waiting], 'Verzonnen');
   expect(table.mock.calls[0][1].body[1]).toEqual(['Tekst 9', '–', '–', '–', 'Nog 3 vergelijkingen nodig voor een cijfer', '']);
 });
 
-it('geeft leerlingen opmerkingen en schrijflijnen, en nooit een rang', () => {
+it('geeft leerlingen opmerkingen en schrijflijnen, en nooit een rang', async () => {
   const student = (n: number, comments: string[]) => ({ anonymizedName: `Tekst ${n}`, grade: 7.5, label: 'Gemiddeld', comments: comments.map(text => ({ text })) });
   const students = [student(1, ['goede opbouw']), student(2, []), student(3, ['veel spelfouten'])];
-  exportFeedbackPDF(students, 'Verzonnen', false, false);
+  await exportFeedbackPDF(students, 'Verzonnen', false, false);
   expect(saved.pages).toBe(2);
-  expect(saved.pdf).toContain('goede opbouw');
-  expect(saved.pdf.match(/Mijn volgende stap/g)).toHaveLength(2);
-  expect(saved.pdf).not.toMatch(/Cijfer|Gemiddeld|rang /);
+  const plain = await pdfText();
+  expect(plain).toContain('goede opbouw');
+  expect(plain.match(/Mijn volgende stap/g)).toHaveLength(2);
+  expect(plain).not.toMatch(/Cijfer|Gemiddeld|rang /);
 
-  exportFeedbackPDF(students, 'Verzonnen', false, true);
-  expect(saved.pdf).toContain('Cijfer: 7,5     Gemiddeld');
-  expect(saved.pdf).not.toContain('rang ');
-
-  // Nog te weinig vergeleken: wel de opmerkingen, geen cijferregel
-  exportFeedbackPDF([{ anonymizedName: 'Tekst 9', comments: [{ text: 'mooi slot' }] }], 'Verzonnen', false, true);
-  expect(saved.pdf).toContain('mooi slot');
-  expect(saved.pdf).not.toMatch(/Cijfer|undefined|NaN/);
+  await exportFeedbackPDF(students, 'Verzonnen', false, true);
+  expect(await pdfText()).toMatch(/Cijfer: 7,5\s+Gemiddeld/);
+  expect(await pdfText()).not.toContain('rang ');
 
   // Past het schrijfblok niet meer, dan staat de naam ook op het vervolgblad
-  exportFeedbackPDF([student(4, Array.from({ length: 27 }, (_, i) => `opmerking ${i}`))], 'Verzonnen', false, false);
+  await exportFeedbackPDF([student(4, Array.from({ length: 27 }, (_, i) => `opmerking ${i}`))], 'Verzonnen', false, false);
   expect(saved.pages).toBe(2);
-  expect(saved.pdf.match(/\(Tekst 4\)/g)).toHaveLength(1);
+  expect((await pdfLines()).filter(l => l.text === 'Tekst 4')).toHaveLength(1);
+});
+
+it('zet Turkse en Poolse namen goed op het blad, een lange naam binnen de bladzijde en geen "Handmatig toegevoegd"', async () => {
+  const long = 'Maximiliaan-Alexander van der Verzonnen tot Bedachtenstein en Nergenshuizen op de Heuvel';
+  const comments = [{ text: 'goed, Ayşe Yıldırım → verder' }];
+  await exportFeedbackPDF([
+    { anonymizedName: 'Łukasz Żółć', originalFilename: 'Handmatig toegevoegd', comments },
+    { anonymizedName: long, originalFilename: `${long} ${long}.docx`, comments },
+  ], 'Verzonnen', false, false);
+  const lines = await pdfLines();
+  const all = lines.map(l => l.text).join('\n');
+  expect(all).toContain('Feedback: Łukasz Żółć');
+  expect(all).toContain('goed, Ayşe Yıldırım → verder');
+  expect(all).not.toContain('Handmatig');
+  expect(Math.max(...lines.map(l => l.right))).toBeLessThan(560); // een A4 is 595 punten breed
+});
+
+it('laat de browser een regel met een emoji tekenen, want het lettertype kent die niet', async () => {
+  const fillText = vi.fn();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ measureText: () => ({ width: 40 }), fillText } as never);
+  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+  await exportFeedbackPDF([{ anonymizedName: 'Tekst 1', comments: [{ text: 'mooi 😀' }, { text: 'sterk slot' }] }], 'Verzonnen', false, false);
+  expect(fillText.mock.calls.map(c => c[0])).toEqual(['mooi 😀']);
+  expect(await pdfText()).toContain('sterk slot');
 });

@@ -45,6 +45,8 @@ const Results = () => {
     handleExport,
     handleExportDataset,
     handleExportFeedback,
+    feedbackData,
+    names,
   } = useResultsData();
 
   // Local UI state
@@ -221,6 +223,8 @@ const Results = () => {
         onExport={handleExportFeedback}
         withGrades={!groups}
         results={results}
+        feedback={feedbackData}
+        names={names}
         onOwnJudgements={own.judged ? () => navigate(`/compare/${assignment?.id}?oordelen`) : undefined}
       />
 

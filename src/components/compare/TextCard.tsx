@@ -102,7 +102,7 @@ export function TextCard({ text, chosen, names, className, children }: TextCardP
       {/* Blijft in beeld, ook als je de tekst al tot het eind las */}
       {chosen && (
         <div className="sticky top-0 sm:top-44 z-[5] h-0 pointer-events-none">
-          <Krul draw className="absolute right-10 sm:right-14 top-1 h-14 sm:h-16" />
+          <Krul draw className="absolute right-10 sm:right-14 top-0.5 h-12" />
         </div>
       )}
       <div className="flex items-center justify-between gap-2 min-h-14 lg:pt-4 max-sm:sticky max-sm:top-0 max-sm:bg-card">
@@ -149,7 +149,7 @@ export function TextCard({ text, chosen, names, className, children }: TextCardP
       {children}
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className={cn("max-w-3xl max-h-[90vh] flex flex-col sm:px-12", pages?.length && "max-w-[96vw] max-h-[96svh] px-3 sm:px-6")}>
+        <DialogContent aria-describedby={undefined} className={cn("max-w-3xl max-h-[90vh] flex flex-col sm:px-12", pages?.length && "max-w-[96vw] max-h-[96svh] px-3 sm:px-6")}>
           <DialogHeader>
             <DialogTitle>{text.anonymizedName}</DialogTitle>
             {zoomButtons && <div className="flex justify-center sm:justify-start">{zoomButtons}</div>}

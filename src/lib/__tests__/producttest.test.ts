@@ -219,3 +219,23 @@ it('geeft een nieuwe leerling pas bij de derde vergelijking een cijfer, en schui
   expect(rows).toHaveLength(13);
   expect(rows.every(r => /^\d+ \w+ \d+,\d$/.test(r))).toBe(true);
 });
+
+it('wist met de opdracht ook het lespunt en de namen die de browser erbij bewaarde', async () => {
+  await setup(3, {}, votes(3));
+  await db.assignmentMeta.bulkAdd([{ assignmentId: 1, lessonPoint: 'mooi slot' }, { assignmentId: 99, lessonPoint: 'van eerder' }]);
+  localStorage.setItem('afzender-1', 'Robin');
+  show('/', '/', Dashboard);
+  fireEvent.click(await screen.findByRole('button', { name: /^Meer/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Verwijder/ }));
+  await waitFor(async () => expect(await db.assignments.count()).toBe(0));
+  await waitFor(async () => expect(await db.assignmentMeta.count()).toBe(0));
+  await waitFor(() => expect(localStorage.getItem('afzender-1')).toBeNull());
+});
+
+it('meldt geen vast cijfer meer van een verwijderde leerling', async () => {
+  await setup(11, {}, votes(11));
+  await db.assignmentMeta.add({ assignmentId: 1, anchors: [{ textId: 99, grade: 9 }] } as never);
+  results();
+  await screen.findByRole('table');
+  expect(screen.queryByText('Je hebt cijfers vastgezet')).toBeNull();
+});

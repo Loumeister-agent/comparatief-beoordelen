@@ -7,6 +7,17 @@ const NO_NAME = new Set(`tekst text leerling betoog essay opdracht verslag verha
   foto scan img image pdf handmatig toegevoegd inleveren ingeleverd final
   van de der den het een ten ter te el al la le du von da di dos bin ibn en of in op over voor met aan bij uit mijn`.split(/\s+/));
 
+// Achternamen die ook gewone woorden zijn in een opmerking. Met een kleine letter of vooraan de zin is het het woord.
+const ORDINARY = new Set(`baan beeld berg best boer bol bos brand breed bron bruin deel dekker dik dun echt eind fijn goed groen groot half hand
+  held hoek hoofd hoog jong kant kern klein kop kort kroon lang licht man meer mens mooi nieuw oud post punt recht rood rust
+  scherp schoon slot snel stam stark steen sterk stil stof vlot vol vrij waard wit zin zwaar zwak zwart`.split(/\s+/));
+
+/** De bekende naam in een woord, ook als Kims, Noortje of Kimmie */
+const nameIn = (w: string, names: Set<string>) => names.has(w) ? w : [
+  w.replace(/s$/, ''),
+  ...[w.replace(/jes?$/, ''), w.replace(/[tp]jes?$/, ''), w.replace(/(.)\1ies?$/, '$1')].filter(n => n.length > 2),
+].find(n => names.has(n));
+
 const fold = (word: string) => word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Losse voor- en achternamen uit de bestandsnamen en de namenlijst van de opdracht, plus die uit een deelbestand. */
@@ -15,7 +26,9 @@ export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'a
   for (const t of texts) {
     const source = `${t.originalFilename ?? ''} ${t.anonymizedName}`.replace(/\.(docx?|txt|jpe?g|png|pdf)\b/gi, ' ');
     // Ook SamVoorbeeld, zonder spatie
-    const words = `${source} ${source.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')}`.match(/[\p{L}\p{M}]{2,}/gu) ?? [];
+    // en Annemarie naast Anne-Marie
+    const joined = (source.match(/[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)+/gu) ?? []).map(w => w.replaceAll('-', '')).join(' ');
+    const words = `${source} ${source.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')} ${joined}`.match(/[\p{L}\p{M}]{2,}/gu) ?? [];
     for (const w of new Set(words.map(fold))) if (!NO_NAME.has(w)) count.set(w, (count.get(w) ?? 0) + 1);
   }
   // Een titel in een bestandsnaam bevat gewone woorden. Die staan bij meer leerlingen ook zonder hoofdletter in de tekst.
@@ -31,11 +44,28 @@ export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'a
 /** Alleen woorden met een hoofdletter, zodat "over" in een bestandsnaam geen gewone woorden afdekt. Met anyCase ook "kim", voor snel getypte opmerkingen. */
 export function coverNames(text: string, names: Set<string>, anyCase = false): string {
   return text
-    .replace(/[\p{L}\p{M}]+/gu, (word) => {
-      const w = fold(word);
-      return (anyCase || /^\p{Lu}/u.test(word)) && (names.has(w) || (w.endsWith('s') && names.has(w.slice(0, -1)))) ? '[naam]' : word;
+    .replace(/[\p{L}\p{M}]+/gu, (word, at: number) => {
+      const name = nameIn(fold(word), names);
+      const capital = /^\p{Lu}/u.test(word);
+      if (!name || !(anyCase || capital)) return word;
+      if (anyCase && ORDINARY.has(name) && (!capital || /(^|[.!?:\n"“‘'(-])\s*$/.test(text.slice(0, at)))) return word;
+      return '[naam]';
     })
     .replace(/\[naam\](?:[ -]\[naam\])+/g, '[naam]');
+}
+
+/** Voor opmerkingen: dekt ook "tekst 4" af, want zo noemt de app een leerling. own is de naam van de tekst waar de opmerking bij hoort. */
+export const coverStudents = (text: string, names: Set<string>, own = '') =>
+  coverNames(text, names, true).replace(
+    /(\b(?:de|deze|die|een|elke|per|je|jouw|zijn|haar|hun|mijn) )?\b(tekst (?:\d+|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf))\b/gi,
+    // "noem in je tekst drie argumenten" gaat over het aantal, "beter dan tekst drie" over een leerling
+    (found, before = '', ref: string) => ref.toLowerCase() === own.toLowerCase() || (before && !/\d/.test(ref)) ? found : `${before}[tekst]`,
+  );
+
+/** Namen die na het verwijderen van een leerling niet meer bekend zijn, maar nog wel in een opmerking of tekst staan */
+export function namesLeftBehind(before: Text[], after: Text[], shared: string[] | undefined, remaining: (string | undefined)[]): string[] {
+  const known = knownNames(after, shared);
+  return [...knownNames(before, shared)].filter(n => !known.has(n) && remaining.some(t => t && coverNames(t, new Set([n]), true) !== t));
 }
 
 /** Als coverNames, maar alleen in de tekst van een Word-bestand en niet in de opmaak. */

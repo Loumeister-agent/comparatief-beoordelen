@@ -68,7 +68,7 @@ export function useResultsData() {
   const [feedbackData, setFeedbackData] = useState<Map<number, { text: string; raterName?: string }[]>>(new Map());
 
   const [names, setNames] = useState<Set<string>>(new Set());
-  const [lessonPoint, setLessonPoint] = useState<string>();
+  const [lessonPoint, setLessonPoint] = useState<{ text: string; edited?: boolean }>();
 
   const loadResults = useCallback(async () => {
     try {
@@ -113,9 +113,9 @@ export function useResultsData() {
       };
       const roundingStep = meta?.gradeRounding ?? 0.1;
       const roundGrade = (g: number) => Math.round(g * (1 / roundingStep)) / (1 / roundingStep);
-      const loadedAnchors = meta?.anchors ?? [];
+      const loadedAnchors = (meta?.anchors ?? []).filter(a => texts.some(t => t.id === a.textId)); // niet van een verwijderde leerling
       setAnchors(loadedAnchors);
-      setLessonPoint(meta?.lessonPoint);
+      setLessonPoint(meta?.lessonPoint ? { text: meta.lessonPoint, edited: meta.lessonPointEdited } : undefined);
       setNames(knownNames(texts, assign.names));
 
       // BT fit
@@ -291,10 +291,10 @@ export function useResultsData() {
     loadResults();
   }, [assignment, loadResults]);
 
-  const saveLessonPoint = useCallback(async (point: string | undefined) => {
+  const saveLessonPoint = useCallback(async (point?: { text: string; edited?: boolean }) => {
     if (!assignment?.id) return;
     try {
-      await saveAssignmentMeta(assignment.id, { lessonPoint: point });
+      await saveAssignmentMeta(assignment.id, { lessonPoint: point?.text, lessonPointEdited: point?.edited });
       setLessonPoint(point);
     } catch (error) {
       console.error("Save lesson point error:", error);
@@ -312,12 +312,12 @@ export function useResultsData() {
       } else if (format === "xlsx") {
         await exportToXLSX(results, assignment.title, perTextOf(assignment, results.length), gradingConfig.base);
       } else {
-        exportToPDF(results, assignment.title);
+        await exportToPDF(results, assignment.title);
       }
       toast({ title: "Bestand staat bij je downloads" });
     } catch (error) {
       console.error("Export error:", error);
-      toast({ title: "Bestand maken mislukt", variant: "destructive" });
+      toast({ title: "Bestand maken mislukt", description: "Controleer je internet, ververs de pagina en probeer het opnieuw.", variant: "destructive" });
     }
   }, [assignment, results, gradingConfig, toast]);
 
@@ -332,7 +332,7 @@ export function useResultsData() {
     }
   }, [assignment, toast]);
 
-  const handleExportFeedback = useCallback((showGrades: boolean) => {
+  const handleExportFeedback = useCallback(async (showGrades: boolean) => {
     if (!assignment) return;
     // Op naam: ook de volgorde van de bladen mag de rangorde niet verraden
     const students: StudentFeedback[] = byName(results).map(r => ({
@@ -344,11 +344,16 @@ export function useResultsData() {
       comments: r.textId != null ? (feedbackData.get(r.textId) ?? []) : [],
     }));
     const hasMultipleRaters = (raterAnalysis?.uniqueRaterCount ?? 0) > 1;
-    const success = exportFeedbackPDF(students, assignment.title, hasMultipleRaters, showGrades && !results.some(r => r.place));
-    if (success) {
-      toast({ title: "Leerlingfeedback staat bij je downloads" });
-    } else {
-      toast({ title: "Er is nog geen feedback", description: "Typ opmerkingen tijdens het vergelijken. Die komen in dit bestand.", variant: "destructive" });
+    try {
+      const success = await exportFeedbackPDF(students, assignment.title, hasMultipleRaters, showGrades && !results.some(r => r.place));
+      if (success) {
+        toast({ title: "Leerlingfeedback staat bij je downloads" });
+      } else {
+        toast({ title: "Er is nog geen feedback", description: "Typ opmerkingen tijdens het vergelijken. Die komen in dit bestand.", variant: "destructive" });
+      }
+    } catch (error) {
+      console.error("Export feedback error:", error);
+      toast({ title: "Bestand maken mislukt", description: "Controleer je internet, ververs de pagina en probeer het opnieuw.", variant: "destructive" });
     }
   }, [assignment, results, feedbackData, raterAnalysis, toast]);
 
