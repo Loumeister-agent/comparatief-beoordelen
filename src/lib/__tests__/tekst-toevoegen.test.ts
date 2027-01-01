@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
 import { SendBackDialog } from '@/components/SendBackDialog';
+import { Toaster } from '@/components/ui/toaster';
 import Upload from '@/pages/Upload';
 import { db } from '../db';
 import { toSendBack } from '../received';
@@ -47,6 +48,17 @@ it('voegt een bestand toe na de laatste tekst en laat de rest staan', async () =
   expect(after.slice(0, 3)).toEqual(before);
   expect(after[3]).toMatchObject({ assignmentId: 1, anonymizedName: 'Tekst 5', originalFilename: 'Fenna Verzonnen.txt', content: 'Ik vind de kantine te duur' });
   expect(await db.assignments.count()).toBe(1);
+});
+
+it('haalt de melding weg zodra de docent het herstelt', async () => {
+  await setup(i => `Verzonnen tekst nummer ${i}`);
+  render(createElement(Toaster));
+  upload();
+  await screen.findByText('Teksten toevoegen aan Verzonnen');
+  fireEvent.submit(document.querySelector('form')!);
+  await screen.findByText('Kies eerst een bestand');
+  choose('Fenna Verzonnen.txt', 'Ik vind de kantine te duur');
+  await waitFor(() => expect(screen.queryByText('Kies eerst een bestand')).toBeNull());
 });
 
 it('waarschuwt als het bestand al in de opdracht staat', async () => {
