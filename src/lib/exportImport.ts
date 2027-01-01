@@ -6,9 +6,10 @@ import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
 import { getCountedJudgements } from './reliability-status';
 import { ADDED_BY_HAND } from './constants';
-import { knownNames, mentions } from './known-names';
+import { coverStudents, knownNames, mentions } from './known-names';
 import { ownBrowserId, toSendBack } from './received';
 import { fromDataUrl, toDataUrl } from './photos';
+import { mergeRemarks, readRemarks } from './text-remarks';
 
 export interface DatasetExport {
   assignment: Assignment;
@@ -33,10 +34,10 @@ const textsForFile = async (assignmentId: number): Promise<DatasetExport['texts'
     .map(async ({ pages, ...text }) => pages ? { ...text, pages: await Promise.all(pages.map(toDataUrl)) } : text));
 
 /** Alleen namen die toch al in deze teksten of opmerkingen staan */
-const namesIn = (texts: Pick<Text, 'content'>[], names: Iterable<string>, judgements: Judgement[] = [], all = new Set(names)) =>
+const namesIn = (texts: Pick<Text, 'content' | 'remarks'>[], names: Iterable<string>, judgements: Judgement[] = [], all = new Set(names)) =>
   [...all].filter(n => {
     const has = (written?: string | null, anyCase = false) => !!written && mentions(written, n, all, anyCase);
-    return texts.some(t => has(t.content)) || judgements.some(j => [j.comment, j.commentA, j.commentB].some(c => has(c, true)));
+    return texts.some(t => has(t.content) || t.remarks?.some(r => has(r.text, true))) || judgements.some(j => [j.comment, j.commentA, j.commentB].some(c => has(c, true)));
   }).sort();
 
 /**
@@ -90,11 +91,14 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
   const linkKey = assignment.linkKey ?? crypto.randomUUID();
   if (!assignment.linkKey) await db.assignments.update(assignmentId, { linkKey });
 
-  const texts = await textsForFile(assignmentId);
+  const withNames = await textsForFile(assignmentId);
+  // "Goed gedaan, Noor" zou de collega vertellen van wie de tekst is
+  const known = knownNames(withNames, assignment.names);
+  const texts = withNames.map(t => t.remarks ? { ...t, remarks: t.remarks.map(r => ({ ...r, text: coverStudents(r.text, known, t.anonymizedName) })) } : t);
 
   // De bestandsnaam zegt vaak wie de tekst schreef. De collega krijgt alleen de namen die toch al in de teksten staan,
   // om ze op het scherm af te dekken, en niet bij welke tekst ze horen.
-  const names = namesIn(texts, knownNames(texts, assignment.names));
+  const names = namesIn(texts, known);
 
   const data: DatasetExport = {
     assignment: { ...assignment, names, afspraak: undefined, practice: undefined, gradesShown: undefined, together: true, linkKey }, // de voorbeeldkeuzes van de oefening gaan niet mee
@@ -166,6 +170,8 @@ export async function importDataset(file: File, into?: number): Promise<{
   comparisons: number;
   /** Oordelen die er al stonden zonder opmerking (uit een link) en die nu hun opmerking krijgen. */
   newComments: number;
+  /** Teksten die er al stonden en waar een losse opmerking bij komt of verandert. */
+  newRemarks: number;
   assignmentTitle: string;
   assignmentId: number;
   /** De teksten uit het bestand, met hun id hier. */
@@ -247,6 +253,7 @@ export async function importDataset(file: File, into?: number): Promise<{
           // dezelfde naam blijven er twee. Eerst koppelen op zelfde uploadmoment en inhoud, dan op volgorde.
           let newTextsCount = 0;
           let photosMissing = 0;
+          let newRemarks = 0;
           const textIdMap = new Map<number, number>(); // oude id -> nieuwe id
           const ownTexts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
           const claimed = new Set<number>();
@@ -268,7 +275,8 @@ export async function importDataset(file: File, into?: number): Promise<{
           }
 
           for (const text of texts) {
-            const { id, pages, ...textData } = text;
+            const { id, pages, remarks: fileRemarks, ...textData } = text;
+            const remarks = readRemarks(fileRemarks);
             const photos = pages?.map(fromDataUrl).filter(p => p !== null);
             const known = ownTexts.find(t => t.id === textIdMap.get(id!));
             if (known) {
@@ -276,6 +284,11 @@ export async function importDataset(file: File, into?: number): Promise<{
               if (photos && photos.length > (known.pages?.length ?? 0) && !known.content) await db.texts.update(known.id!, { pages: photos });
               // Eerst een deelbestand geopend en nu de eigen back-up: dan weet je weer welke tekst van wie is
               if (!known.originalFilename && text.originalFilename) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
+              const merged = mergeRemarks(known.remarks, remarks);
+              if (JSON.stringify(merged) !== JSON.stringify(known.remarks ?? [])) {
+                await db.texts.update(known.id!, { remarks: merged });
+                newRemarks++;
+              }
               continue;
             }
             if (into) throw new Error(CHANGED_MEANWHILE);
@@ -284,6 +297,7 @@ export async function importDataset(file: File, into?: number): Promise<{
             const newId = await db.texts.add({
               ...textData,
               ...(photos?.length && { pages: photos }),
+              ...(remarks.length && { remarks }),
               assignmentId,
               createdAt: textData.createdAt ? new Date(textData.createdAt) : new Date(),
             });
@@ -399,6 +413,7 @@ export async function importDataset(file: File, into?: number): Promise<{
             newJudgements: newJudgementsCount,
             comparisons: getCountedJudgements(allJudgements).length,
             newComments,
+            newRemarks,
             assignmentTitle: assignment.title,
             assignmentId,
             textIds: [...textIdMap.values()],

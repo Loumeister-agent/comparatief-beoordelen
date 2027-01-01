@@ -1,21 +1,30 @@
-// Welke keuzes nog in geen enkel bestand staan. Per opdracht onthoudt de browser het laatste oordeel uit een back-up;
+// Welke keuzes en losse opmerkingen nog in geen enkel bestand staan. Per opdracht onthoudt de browser het laatste oordeel uit een back-up;
 // op id en niet op tijd, want oordelen van een collega komen later binnen dan ze zijn gegeven.
 import { db } from "@/lib/db";
 import { exportDataset } from "@/lib/exportImport";
 
 const key = (assignmentId: number) => `back-up-${assignmentId}`;
 
+const remarksKey = (assignmentId: number) => `back-up-opmerkingen-${assignmentId}`;
+
+/** Losse opmerkingen hebben geen oplopend nummer: onthoud elke versie die in een bestand staat */
+const remarksOf = async (assignmentId: number) =>
+  (await db.texts.where("assignmentId").equals(assignmentId).toArray()).flatMap((t) => (t.remarks ?? []).map((r) => `${r.id}|${r.at}`));
+
 const idsOf = async (assignmentId: number) =>
   (await db.judgements.where("assignmentId").equals(assignmentId).primaryKeys()) as number[];
 
-/** Deze oordelen staan in een bestand; standaard alles wat er nu is */
-export async function markBackedUp(assignmentId: number, ids?: number[]) {
+/** Deze oordelen en losse opmerkingen staan in een bestand; standaard alles wat er nu is */
+export async function markBackedUp(assignmentId: number, ids?: number[], remarks?: string[]) {
+  const saved = remarks ?? await remarksOf(assignmentId);
+  if (saved.length) localStorage.setItem(remarksKey(assignmentId), JSON.stringify(saved));
   localStorage.setItem(key(assignmentId), String(Math.max(0, ...ids ?? await idsOf(assignmentId))));
 }
 
 export async function countNotBackedUp(assignmentId: number): Promise<number> {
   const last = Number(localStorage.getItem(key(assignmentId)) ?? 0);
-  return (await idsOf(assignmentId)).filter((id) => id > last).length;
+  const remarks: string[] = JSON.parse(localStorage.getItem(remarksKey(assignmentId)) ?? "[]");
+  return (await idsOf(assignmentId)).filter((id) => id > last).length + (await remarksOf(assignmentId)).filter((r) => !remarks.includes(r)).length;
 }
 
 export const BACKUP_TOAST = {
@@ -26,5 +35,6 @@ export const BACKUP_TOAST = {
 /** Maakt het bestand. "Stuur terug" (settings: false) is ook een back-up, tenzij er teksten van anderen uit wegbleven */
 export async function saveToFile(assignmentId: number, options?: { settings: boolean }) {
   const ids = await idsOf(assignmentId); // vooraf: een keuze uit een ander tabblad kan het bestand net missen
-  if (await exportDataset(assignmentId, options)) await markBackedUp(assignmentId, ids);
+  const remarks = await remarksOf(assignmentId);
+  if (await exportDataset(assignmentId, options)) await markBackedUp(assignmentId, ids, remarks);
 }

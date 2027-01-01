@@ -64,7 +64,7 @@ const ClassPicture = () => {
         {empty ? (
           <div className="max-w-prose space-y-4">
             <h2 className="text-3xl font-extrabold">Nog geen opmerkingen</h2>
-            <p>Typ tijdens het vergelijken een korte opmerking onder een tekst. Hier zie je ze dan per groep bij elkaar.</p>
+            <p>Typ een korte opmerking onder een tekst tijdens het vergelijken, of bij Leerlingfeedback. Hier zie je ze dan per groep bij elkaar.</p>
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => navigate(`/results/${assignment?.id}`)}>Terug naar resultaten</Button>
               {toLesson}
