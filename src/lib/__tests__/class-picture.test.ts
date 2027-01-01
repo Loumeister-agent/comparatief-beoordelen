@@ -71,6 +71,18 @@ it('bewaart het gekozen lespunt, ook in een back-up, en wist het weer', async ()
   await waitFor(async () => expect(await db.assignmentMeta.get(1)).toMatchObject({ gradeBase: 6, lessonPoint: undefined }));
 });
 
+it('zegt erbij dat opmerkingen van een tekst zonder groep ontbreken', async () => {
+  await db.assignments.add({ id: 1, title: 'Verzonnen', genre: 'Betoog', createdAt: date, updatedAt: date });
+  const late = new Date(2025, 0, 2);
+  await db.texts.bulkAdd(Array.from({ length: 9 }, (_, i) => ({ id: i + 1, assignmentId: 1, content: 'x', originalFilename: '', anonymizedName: `Tekst ${i + 1}`, createdAt: i < 8 ? date : late })));
+  const vote = (textAId: number, textBId: number, commentB?: string) => ({ assignmentId: 1, textAId, textBId, winner: 'A', raterId: 'rater-sam', createdAt: textBId < 9 ? date : late, commentB }) as Judgement;
+  for (let a = 1; a < 8; a++) for (let b = a + 1; b <= 8; b++) await db.judgements.add(vote(a, b, 'Goede opbouw'));
+  await db.judgements.add(vote(1, 9, 'Te laat ingeleverd'));
+  open();
+  await screen.findByText(/Opmerkingen bij 1 tekst ontbreken hier, want daarvoor is nog te weinig vergeleken/);
+  expect(screen.queryByText('Te laat ingeleverd')).toBeNull();
+});
+
 it('legt uit wat te doen als er nog geen opmerkingen zijn', async () => {
   await setup();
   open();

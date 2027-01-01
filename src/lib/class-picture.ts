@@ -1,5 +1,5 @@
 // Klasbeeld: alle opmerkingen per groep, zonder namen, zodat de docent er een lespunt uit kiest.
-import { isCompared, type ExportData } from "./export";
+import { hasResult, type ExportData } from "./export";
 import { GROUPS, placeInGroups } from "./groups";
 import { coverNames } from "./known-names";
 
@@ -10,7 +10,7 @@ export interface ClassRemark {
 
 /** Per groep de opmerkingen. results staan van hoog naar laag, of op groep met place gevuld. */
 export function classPicture(results: ExportData[], feedback: Map<number, { text: string }[]>, names: Set<string>): ClassRemark[][] {
-  const compared = results.filter(isCompared);
+  const compared = results.filter(hasResult);
   const computed = compared.some((r) => r.place) ? [] : placeInGroups(compared);
   const groups = GROUPS.map(() => new Map<string, ClassRemark>());
   compared.forEach((r, i) => {

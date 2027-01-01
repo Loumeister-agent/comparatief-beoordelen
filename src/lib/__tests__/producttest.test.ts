@@ -166,8 +166,8 @@ it('laat een leerling zonder vergelijkingen buiten de uitslag en de cijfers van 
   const strip = (s: string) => s.replace(/Genoeg vergeleken: (ja|bijna|nog niet)|(Ja|Bijna|Nog niet)$/g, '');
   expect(after.rows.slice(0, 12).map(strip)).toEqual(before.rows.map(strip));
   expect(after.rows[12]).toMatch(/^–Nieuw/);
-  expect(after.rows[12]).toContain('Nog niet vergeleken');
-  expect(after.rows[12]).not.toMatch(/\d|Gemiddeld/);
+  expect(after.rows[12]).toContain('Nog 3 vergelijkingen nodig voor een cijfer');
+  expect(after.rows[12]).not.toMatch(/\d,\d|[Gg]emiddeld|groep/);
   expect(after.line).toBe(12);
   expect(await db.scores.count()).toBe(12);
 });
@@ -176,19 +176,42 @@ it('zet een tekst zonder vergelijkingen in geen groep', async () => {
   await setup(13, { comparisonsPerText: 7 }, votes(12, 42));
   results();
   await screen.findByText('Onderste groep');
-  expect(screen.getByText('Nog niet vergeleken:').parentElement!.textContent).toBe('Nog niet vergeleken: Tekst 13');
-  expect(screen.queryByRole('button', { name: /Tekst 13/ })).toBeNull();
+  screen.getByText('Nog geen groep');
+  expect(screen.getByRole('button', { name: /Tekst 13/ }).textContent).toBe('Tekst 13: nog 3 vergelijkingen nodig voor een groep');
 });
 
 it('laat een vast cijfer op een tekst zonder vergelijkingen niet meetellen, maar wel weghalen', async () => {
   await setup(13, { comparisonsPerText: 10, gradesShown: true }, votes(12, 60));
   await db.assignmentMeta.add({ assignmentId: 1, anchors: [{ textId: 13, grade: 9 }] } as never);
   results();
-  await screen.findByText(/Het vaste cijfer van Tekst 13 telt pas mee als die tekst is vergeleken/);
+  await screen.findByText(/Het vaste cijfer van Tekst 13 telt pas mee als die tekst vaker is vergeleken/);
   expect(screen.queryByText('Geijkt cijfer')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Vast cijfer aanpassen voor Tekst 13' }));
-  await screen.findByText('(nog niet vergeleken)');
+  await screen.findByText('(nog geen cijfer berekend)');
   fireEvent.click(screen.getByRole('button', { name: 'Niet meer vastzetten' }));
   await waitFor(async () => expect((await db.assignmentMeta.get(1))!.anchors).toEqual([]));
   await screen.findByRole('table');
+});
+
+it('geeft een nieuwe leerling pas bij de derde vergelijking een cijfer, en schuift de anderen tot dan niet', async () => {
+  const cells = async () => {
+    results();
+    const rows = (await screen.findAllByRole('row')).slice(1).map(r => [...r.querySelectorAll('td')].map(c => c.textContent!));
+    cleanup();
+    return rows.map(c => [c[0], c[2], c[4]].join(' ')); // rang, label, cijfer
+  };
+  await setup(12, { comparisonsPerText: 10 }, votes(12, 60));
+  const before = await cells();
+  await db.texts.add({ id: 13, assignmentId: 1, content: '', originalFilename: '', anonymizedName: 'Nieuw', createdAt: date(1) });
+  for (const [opponent, left] of [[6, 'Nog 2 vergelijkingen nodig voor een cijfer'], [3, 'Nog 1 vergelijking nodig voor een cijfer']] as const) {
+    await db.judgements.add({ assignmentId: 1, textAId: 13, textBId: opponent, winner: 'A', raterId: 'rater-sam', commentA: 'Goed slot', createdAt: date(90) });
+    expect((await cells()).slice(0, 12)).toEqual(before);
+    results();
+    expect((await screen.findAllByText(left)).length).toBeGreaterThan(0);
+    cleanup();
+  }
+  await db.judgements.add({ assignmentId: 1, textAId: 13, textBId: 9, winner: 'A', raterId: 'rater-sam', createdAt: date(91) });
+  const rows = await cells();
+  expect(rows).toHaveLength(13);
+  expect(rows.every(r => /^\d+ \w+ \d+,\d$/.test(r))).toBe(true);
 });

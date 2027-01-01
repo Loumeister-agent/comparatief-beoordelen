@@ -55,6 +55,7 @@ npm run preview      # preview production build
 | `choices-link.ts` | "Stuur terug" as a link: choices only, behind `#keuzes=`; strict reading of untrusted links, and finding the assignment they belong to |
 | `practice.ts` | Practice assignment (`Assignment.practice`): twelve invented texts and 36 example judgements by "Voorbeeld"; `PracticeNote.tsx` explains the normal screens |
 | `keep-grades.ts` | Marks an assignment once it shows grades (`Assignment.gradesShown`), so they never disappear when the average drops |
+| `enough-for-grade.ts` | Which texts have enough comparisons for a grade or group, and how many the others still need |
 | `groups.ts` | First round: three groups with doubtful texts instead of grades |
 | `class-picture.ts` | Comments per group for the class picture: always three groups, known names covered, same comment counted once per text |
 | `effective-judgements.ts` | Filters raw judgements: moderation overrides, per-rater dedup |
@@ -170,8 +171,8 @@ The link holds raters (id and name), times and choices, plus a 32-bit hash per t
 ### Grading is norm-referenced
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.
 
-### A text without comparisons has no result
-`use-results-data.ts` fits only the texts that were compared. The others would sit at the average, get the base grade and shift everyone else's grade. They stay in `results` with `judgementCount: 0` and no rank, label, grade or score; check `isCompared()` (`export.ts`) before using those fields. Screen and exports say "Nog niet vergeleken".
+### A text with too few comparisons has no result
+`enoughForGrade()` (`enough-for-grade.ts`): half as many comparisons as the median text that was there at the first judgement, at most 3. It is relative on purpose: a fixed 3 would take grades away from interim results and small groups where everyone has few. Only comparisons with texts that take part themselves count, so new students compared with each other do not pull each other in. Two more than that (usually 5) with anyone is also enough, as long as one is with a text that takes part: a large late batch is mostly compared with itself and would otherwise never get grades. If the first texts cannot reach the bar among themselves (an assignment started with two or three texts), all texts are the starting group. With a starting class of 7 or more texts and at least 6 per text the bar stays at 3, so raising the number or adding another student takes no grade away; raising it from 5 lifts the bar from 2 to 3, and late students can drop out for a few comparisons, as they can after a smaller start. Texts below it are left out of the fit in `use-results-data.ts`, together with their judgements, so they do not shift anyone else's grade. They stay in `results` without rank, label, grade or score; check `hasResult()` (`export.ts`) before using those fields. Screen and exports say how many comparisons are still needed.
 
 ### Labels follow the shown grade
 `gradeLabels()` in `grade-label.ts` compares the shown grade (calibrated if there are fixed grades, after rounding) with the shown average: above is Bovengemiddeld, at or below is Gemiddeld, and 1.28 standard deviations away (the outer 10% of a normal distribution; the deviation counts as at least 0.5) is Topgroep or Ondergemiddeld. So one grade never gets two labels, and nothing below the average is called Bovengemiddeld. Texts with an equal outcome share one rank (1, 2, 2, 4).

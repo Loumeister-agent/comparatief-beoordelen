@@ -88,14 +88,14 @@ it('zet na een eerste ronde groepen en geen cijfer, rang of score in CSV en Exce
   await expect(importResultsFromXLSX(new File([buffer], 'x.xlsx'))).rejects.toThrow('eerste ronde');
 });
 
-const waiting: ExportData = { textId: 9, anonymizedName: 'Tekst 9', reliability: 'Nog niet vergeleken', judgementCount: 0 };
+const waiting: ExportData = { textId: 9, anonymizedName: 'Tekst 9', reliability: 'Nog 3 vergelijkingen nodig voor een cijfer', judgementCount: 0 };
 
-it('geeft een tekst zonder vergelijkingen in geen enkel bestand een cijfer, rang, label of groep', async () => {
+it('geeft een tekst met te weinig vergelijkingen in geen enkel bestand een cijfer, rang, label of groep', async () => {
   await db.scores.clear();
   const csv = async (data: ExportData[]) => { exportToCSV(data, 'Verzonnen'); return new TextDecoder().decode(await read(blob)).split('\n').at(-1); };
-  expect(await csv([row(1, '', 7.5), waiting])).toBe('Tekst 9,,,,,,Nog niet vergeleken,0,');
-  expect(await csv([{ ...row(1, '', 7.5), anchoredGrade: 8 }, waiting])).toBe('Tekst 9,,,,,,,Nog niet vergeleken,0,');
-  expect(await csv([{ ...row(1, '', 7.5), place: { group: 0, doubt: [] } }, waiting])).toBe('Tekst 9,Nog niet vergeleken,,0,');
+  expect(await csv([row(1, '', 7.5), waiting])).toBe('Tekst 9,,,,,,Nog 3 vergelijkingen nodig voor een cijfer,0,');
+  expect(await csv([{ ...row(1, '', 7.5), anchoredGrade: 8 }, waiting])).toBe('Tekst 9,,,,,,,Nog 3 vergelijkingen nodig voor een cijfer,0,');
+  expect(await csv([{ ...row(1, '', 7.5), place: { group: 0, doubt: [] } }, waiting])).toBe('Tekst 9,Nog 3 vergelijkingen nodig voor een cijfer,,0,');
 
   await exportToXLSX([waiting, row(1, '', 7.5)], 'Zonder vergelijking', 10);
   const buffer = await read(blob);
@@ -106,7 +106,7 @@ it('geeft een tekst zonder vergelijkingen in geen enkel bestand een cijfer, rang
   expect(await db.scores.count()).toBe(1); // en na openen geen 7 uit het niets
 
   exportToPDF([row(1, '', 7.5), waiting], 'Verzonnen');
-  expect(table.mock.calls[0][1].body[1]).toEqual(['Tekst 9', '–', '–', '–', 'Nog niet vergeleken', '']);
+  expect(table.mock.calls[0][1].body[1]).toEqual(['Tekst 9', '–', '–', '–', 'Nog 3 vergelijkingen nodig voor een cijfer', '']);
 });
 
 it('geeft leerlingen opmerkingen en schrijflijnen, en nooit een rang', () => {
@@ -121,6 +121,11 @@ it('geeft leerlingen opmerkingen en schrijflijnen, en nooit een rang', () => {
   exportFeedbackPDF(students, 'Verzonnen', false, true);
   expect(saved.pdf).toContain('Cijfer: 7,5     Gemiddeld');
   expect(saved.pdf).not.toContain('rang ');
+
+  // Nog te weinig vergeleken: wel de opmerkingen, geen cijferregel
+  exportFeedbackPDF([{ anonymizedName: 'Tekst 9', comments: [{ text: 'mooi slot' }] }], 'Verzonnen', false, true);
+  expect(saved.pdf).toContain('mooi slot');
+  expect(saved.pdf).not.toMatch(/Cijfer|undefined|NaN/);
 
   // Past het schrijfblok niet meer, dan staat de naam ook op het vervolgblad
   exportFeedbackPDF([student(4, Array.from({ length: 27 }, (_, i) => `opmerking ${i}`))], 'Verzonnen', false, false);

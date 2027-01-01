@@ -6,6 +6,7 @@ import { HeaderNav } from "@/components/HeaderNav";
 import { Krul } from "@/components/Krul";
 import { useResultsData } from "@/hooks/use-results-data";
 import { classPicture } from "@/lib/class-picture";
+import { hasResult } from "@/lib/export";
 import { GROUPS } from "@/lib/groups";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,7 @@ const ClassPicture = () => {
   }
 
   const without = results.filter((r) => !r.comments).length;
+  const waiting = results.filter((r) => r.comments && !hasResult(r)).length;
   const empty = without === results.length;
 
   return (
@@ -98,6 +100,7 @@ const ClassPicture = () => {
 
             <p className="text-sm text-muted-foreground max-w-prose">
               {without > 0 && `Bij ${without} van de ${results.length} teksten staat geen opmerking. `}
+              {waiting > 0 && `Opmerkingen bij ${waiting} ${waiting === 1 ? "tekst" : "teksten"} ontbreken hier, want daarvoor is nog te weinig vergeleken. `}
               Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
               Een tekst dicht bij een grens kan ook in de groep ernaast horen.
             </p>

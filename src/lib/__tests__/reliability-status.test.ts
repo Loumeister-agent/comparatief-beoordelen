@@ -2,6 +2,7 @@
 // Norm voor genoeg vergelijkingen, en de paarkeuze die daar naartoe werkt. Alle gegevens zijn verzonnen.
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
+import { enoughForGrade, neededLabel } from '../enough-for-grade';
 import { calculateDynamicBatchSize, nextPairs } from '@/hooks/use-compare-data';
 import { calculateBradleyTerry } from '../bradley-terry';
 import type { Judgement, Text } from '../db';
@@ -218,5 +219,78 @@ describe('paarkeuze', () => {
       expect(comparisonsLeft(counts, perText)).toBeLessThanOrEqual(n === 6 ? 1 : 0);
       expect(counts.reduce((x, y) => x + y, 0) / n).toBeLessThan(perText + 1);
     }
+  });
+
+  /** Stap voor stap: wie doet mee na elke keuze */
+  const steps = (texts: Text[], all: Judgement[], from: number, perText: number) =>
+    Array.from({ length: all.length - from + 1 }, (_, i) => enoughForGrade(texts, all.slice(0, from + i), perText));
+
+  it('houdt in een gewone ronde aan het eind niemand achter, en onderweg bijna nooit', () => {
+    let held = 0, states = 0;
+    for (const [n, perText] of [[2, 1], [3, 2], [4, 3], [6, 5], [12, 7], [12, 10], [25, 20]]) {
+      const { judgements, counts } = judge(n, ['sam'], [], Infinity, perText);
+      expect(Math.min(...counts)).toBeGreaterThan(0);
+      const all = steps(mkTexts(n), judgements, 1, perText);
+      expect(all.at(-1)!.placed).toHaveLength(n);
+      for (const [i, { placed }] of all.entries()) {
+        states++;
+        if (placed.length < countPerText(mkTexts(n), judgements.slice(0, i + 1)).filter(c => c > 0).length) held++;
+      }
+    }
+    expect(held / states).toBeLessThan(0.05);
+  });
+
+  it('laat nieuwe teksten elkaar niet de uitslag in trekken', () => {
+    for (const [n, perText, added] of [[12, 10, 1], [12, 10, 3], [12, 10, 5], [12, 7, 2], [25, 7, 4], [6, 5, 14]]) {
+      const start = judge(n, ['sam'], [], Infinity, perText).judgements;
+      const texts = mkTexts(n + added).map(t => ({ ...t, createdAt: new Date(t.id! > n ? 2e12 : 0) }));
+      const needed = Math.min(3, Math.floor(perText / 2));
+      const { judgements } = judge(n + added, ['sam'], start, Infinity, perText);
+      const all = steps(texts, judgements, start.length, perText);
+      expect(all[0].placed).toHaveLength(n);
+      expect([...all[0].left.values()]).toEqual(times(added, needed));
+      for (const [i, { placed, left }] of all.entries()) {
+        const ids = new Set(placed.map(t => t.id!));
+        const inside = judgements.slice(0, start.length + i).filter(j => ids.has(j.textAId) && ids.has(j.textBId));
+        expect(placed.filter(t => t.id! <= n)).toHaveLength(n); // de klas zelf verliest niemand
+        expect(Math.min(...countPerText(placed, inside))).toBeGreaterThanOrEqual(needed);
+        expect(isConnected(placed, inside)).toBe(true);
+        for (const l of left.values()) expect(l).toBeLessThanOrEqual(needed);
+        // Nieuwe teksten houden niet alleen elkaar overeind: een van hen heeft genoeg aan de klas, of is ruim vergeleken
+        const part = judgements.slice(0, start.length + i);
+        const withClass = (id: number) => part.filter(j => (j.textAId === id && j.textBId <= n) || (j.textBId === id && j.textAId <= n)).length;
+        const added = placed.filter(t => t.id! > n);
+        if (added.length) expect(added.some(t => withClass(t.id!) >= needed || countPerText([t], part)[0] >= needed + 2)).toBe(true);
+      }
+      expect(all.at(-1)!.placed).toHaveLength(n + added); // en iedereen komt erbij
+    }
+  });
+
+  it('houdt een uitslag als de opdracht met een paar teksten begon en de rest later kwam', () => {
+    for (const [n, done, added, perText] of [[2, 1, 3, 7], [2, 1, 22, 10], [3, 3, 4, 7], [3, 2, 22, 10], [3, 3, 9, 20], [5, 4, 12, 7], [12, 1, 13, 10]]) {
+      const start = judge(n, ['sam'], [], done, perText).judgements;
+      const { judgements } = judge(n + added, ['sam'], start, Infinity, perText);
+      const texts = mkTexts(n + added).map(t => ({ ...t, createdAt: new Date(t.id! > n ? 2e12 : 0) }));
+      const all = steps(texts, judgements, start.length, perText);
+      for (const { placed } of all) expect(placed.length, `${n} + ${added}`).toBeGreaterThan(1);
+      expect(all.at(-1)!.placed, `${n} + ${added}`).toHaveLength(n + added);
+    }
+  });
+
+  it('neemt een nieuwe leerling het cijfer niet weer af als je het aantal ophoogt of er nog een bij komt', () => {
+    for (let run = 0; run < 5; run++) {
+      const first = judge(12, ['sam'], [], Infinity, 7).judgements;
+      const late = judge(16, ['sam'], first, Infinity, 7).judgements;
+      const more = judge(17, ['sam'], late, Infinity, 10).judgements;
+      const texts = mkTexts(17).map(t => ({ ...t, createdAt: new Date(t.id! > 12 ? 2e12 : 0) }));
+      for (const { placed } of steps(texts, more, late.length, 10)) expect(placed.filter(t => t.id! <= 16)).toHaveLength(16);
+    }
+  });
+
+  it('houdt twee losse groepen die allebei klaar zijn', () => {
+    const block = (from: number) => ['a', 'b'].flatMap(r => Array.from({ length: 6 }, (_, i) =>
+      Array.from({ length: 5 - i }, (_, k) => vote(r, from + i, from + i + k + 1))).flat());
+    expect(enoughForGrade(mkTexts(12), [...block(1), ...block(7)], 10).placed).toHaveLength(12);
+    expect([neededLabel(3, 'groep'), neededLabel(1, 'cijfer')]).toEqual(['Nog 3 vergelijkingen nodig voor een groep', 'Nog 1 vergelijking nodig voor een cijfer']);
   });
 });
