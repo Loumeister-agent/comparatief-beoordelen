@@ -29,7 +29,6 @@ Elk onderdeel heeft één plan met wat de docent merkt, waarom, waar het in de c
 | [Onzekerheid in downloads](docs/plannen/onzekerheid-in-downloads.md) (PLAN-28) | De waarschuwing ook in CSV, en cijfers die te dicht bij elkaar liggen | – |
 | [IJkteksten die meetellen](docs/plannen/ijkteksten.md) (PLAN-27) | Dezelfde afspraak voor elke klas | – |
 | [Methoderapport](docs/plannen/methoderapport.md) (PLAN-29) | Eén bladzijde over hoe de uitslag tot stand kwam | – |
-| [Oud en nieuw](docs/plannen/oud-en-nieuw.md) (PLAN-31) | Is de herschreven versie beter? | Liefst eerst Nu herschrijven |
 | [Vooraf afstemmen](docs/plannen/beoordelaars-afstemmen.md) (PLAN-21) | De sectie vergelijkt eerst samen voorbeelden | – |
 | [Jury met telling](docs/plannen/jury-met-codes.md) (PLAN-33) | Leerlingen kiezen op hun eigen apparaat | De klas als jury eerst in een klas geprobeerd |
 | [Passage aanwijzen](docs/plannen/passage-aanwijzen.md) (PLAN-34) | Een opmerking bij een zin uit de tekst | – |

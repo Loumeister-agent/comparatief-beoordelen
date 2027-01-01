@@ -38,10 +38,12 @@ npm run preview      # preview production build
 | `/` | Dashboard | List assignments, quick actions |
 | `/upload` | Upload | Create assignment, add texts; offers the latest `afspraak` as learning goal (never over a typed one) |
 | `/upload/:assignmentId` | Upload | Add files to an existing assignment, numbered after the last text (from "Leerlingbeheer") |
+| `/upload/:assignmentId?nieuw` | Upload | Choose rewritten versions and check which student each file belongs to |
 | `/compare/:assignmentId` | Compare | Pairwise comparison interface |
 | `/results/:assignmentId` | Results | Ranking, grades, export |
 | `/discuss/:assignmentId` | Discuss | Disagreements between raters, one pair at a time |
 | `/grens/:assignmentId` | GradeLimit | Two texts around the pass mark side by side, to fix a grade on content |
+| `/oud-nieuw/:assignmentId` | Revisions | Old and rewritten version per student, blind; shows a direction after the last choice |
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
 | `/les/:assignmentId`, `/les` | Lesson | The teacher prepares the board: lesson point, question, up to three texts from the assignment and the example folder |
 | `/voorbeelden` | Examples | Example folder: texts kept for later lessons |
@@ -79,6 +81,7 @@ npm run preview      # preview production build
 | `pdf.ts` | PDF pages to images with the bundled pdf.js (`pdfjs-dist`), loaded only when a pdf is chosen |
 | `known-names.ts` | Shows known names in typed text as [naam] while comparing; stored text never changes. `findNames` finds them, `cutText` and `cutHtml` cut them out; in Word text always per line (`cutHtml`), because a name can be half bold |
 | `text-remarks.ts` | Comments on a text apart from a judgement (`Text.remarks`): read strictly from files, merge by id (newest version wins), save |
+| `revision.ts` | Rewritten versions (`Text.revision`): blind pair, strict reading, merging, and which student a file probably belongs to |
 | `remarks.ts` | Comments per text, and which own comments are offered again: never one about a text on screen or with a known name |
 | `rater-analysis.ts` | Per-rater agreement stats, disagreement detection, tie rate, judge infit |
 | `split-half.ts` | Monte Carlo split-half reliability coefficient with Spearman-Brown correction |
@@ -140,7 +143,7 @@ npm run preview      # preview production build
 assignments:   ++id, title, createdAt
                  fields: title, genre, createdAt, updatedAt, comparisonsPerText?, gradesShown?, together?, afspraak?, numComparisons? (old, not used), names? (from a shared file, or of a removed student still mentioned)
 texts:         ++id, assignmentId, anonymizedName
-                 fields: content, contentHtml?, pages? (JPEG blobs), remarks?, originalFilename, anonymizedName, createdAt
+                 fields: content, contentHtml?, pages? (JPEG blobs), remarks?, revision?, originalFilename, anonymizedName, createdAt
 judgements:    ++id, assignmentId, pairKey, textAId, textBId, raterId, supersedesJudgementId, createdAt
                  fields: winner, comment?, commentA?, commentB?, raterId?, raterName?,
                          sessionId?, source?, supersedesJudgementId?, isFinal?, pairKey?
@@ -193,6 +196,9 @@ The link holds raters (id and name), times and choices, plus a 32-bit hash per t
 
 ### Grading is norm-referenced
 `grade = base + scale * z_score` means grades are relative within the cohort. The average student always gets the base grade (default 7). This is inherent to comparative judgment — document it clearly in any UI that shows grades.
+
+### A rewritten version is not a text
+`Text.revision` holds the new version and the choices between old and new (`old`, `new` or `equal` per rater). It is not a row in `texts` and its choices are not in `judgements`, so it cannot change ranks or grades; no table or index changed, so the schema stays v10. Deleting a student deletes it too, and a file needs no ids to match. `blindPair` gives neutral names, a fixed random side and no Word formatting when only one version has it; nothing on screen or in a toast may say which is new, or whose text it is, before the rater's last choice. Show a direction only: no grade, count or percentage of progress. "Deel met collega" leaves the choices out; a link cannot carry them, so then only the file is offered. When two files differ, the version added last stays. Copying an assignment leaves new versions out, like judgements.
 
 ### The pass mark is set on content, by the teacher
 `GradeLimit.tsx` shows the nearest text on each side of 5.5 (or another limit; not stored), then only texts whose smear reaches the limit. It shows the calibrated, rounded grade but measures the distance before rounding, and never changes a grade itself: the teacher fixes one with the normal anchor dialog, which shows the new lowest and highest grade first (`previewAnchor`), because two fixed texts close together stretch all grades. A pair stays on screen when a fixed grade shifts the others. Only offered when grades are shown and the average is at least `GRADES_FROM`, also for older assignments. Never call a text "voldoende" or "onvoldoende": around the limit that is exactly what is uncertain.
@@ -270,6 +276,7 @@ All of the following are live in the current codebase. `ROADMAP.md` is the index
 | PLAN-25 | Discuss disagreements one pair at a time: earlier choices stay hidden until the moderator has chosen; the outcome is an `isFinal` judgement and the originals are kept | `Discuss.tsx`, `rater-analysis.ts` |
 | PLAN-26 | Check of new texts before comparing starts: empty, very short, duplicates | `preflight.ts`, `Upload.tsx` |
 | PLAN-30 | Pass mark help: two texts around 5.5 side by side, with the uncertainty, to fix a grade on content | `GradeLimit.tsx`, `grade-limit.ts` |
+| PLAN-31 | Old and new: compare a rewritten version blind, outside the ranking | `Revisions.tsx`, `revision.ts`, `Upload.tsx` |
 | UI-1 | Grade line: texts as sheets at their grade (replaces the histogram) | `GradeLine.tsx`, `grade-line.ts` |
 | UI-2 | Student name search/filter in Results table | `ResultsTable.tsx` |
 | UI-3 | Grade rounding toggle (0.1 / 0.5 / 1) stored on `assignmentMeta.gradeRounding` | `GradingSettingsDialog.tsx`, `use-results-data.ts` |

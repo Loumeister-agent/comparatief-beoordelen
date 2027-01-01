@@ -29,7 +29,24 @@ export interface Text {
   originalFilename: string;
   anonymizedName: string;
   remarks?: TextRemark[]; // getypt in Leerlingfeedback (text-remarks.ts); ook zonder nieuwe schemaversie
+  revision?: Revision; // herschreven versie, om oud en nieuw te vergelijken (revision.ts); ook zonder nieuwe schemaversie
   createdAt: Date;
+}
+
+/** Telt niet mee in de rangorde: daarom staan de versie en de keuzes hier en niet bij de teksten en oordelen */
+export interface Revision {
+  content: string;
+  contentHtml?: string;
+  pages?: Blob[];
+  at: number; // toegevoegd; blijft gelijk in bestanden
+  choices: RevisionChoice[];
+}
+
+export interface RevisionChoice {
+  raterId: string;
+  raterName?: string;
+  better: 'old' | 'new' | 'equal';
+  at: number;
 }
 
 /** Opmerking bij een tekst, los van een oordeel */
@@ -213,7 +230,9 @@ export class AssessmentDB extends Dexie {
 
     // Een oudere versie van de app bewaart de bladen uit een deelbestand als data-URL
     this.table('texts').hook('reading', (text: Text) => {
-      if (text?.pages?.some(p => typeof p === 'string')) text.pages = text.pages.map(p => typeof p === 'string' ? fromDataUrl(p) : p).filter(p => p !== null);
+      for (const t of [text, text?.revision]) {
+        if (t?.pages?.some(p => typeof p === 'string')) t.pages = t.pages.map(p => typeof p === 'string' ? fromDataUrl(p) : p).filter(p => p !== null);
+      }
       return text;
     });
   }

@@ -47,6 +47,8 @@ Kies op het startscherm **"Probeer het met 12 verzonnen teksten"**. Van de 42 ke
 
 **De grens voldoende/onvoldoende** kun je op de inhoud bepalen. Vanaf gemiddeld 10 vergelijkingen per tekst legt de app twee teksten rond de 5,5 naast elkaar, met hoe zeker het cijfer is. Past het cijfer niet bij wat je leest, dan zet je het vast. De andere cijfers passen zich aan, en je ziet vooraf van welk tot welk cijfer ze dan lopen. Je kunt ook een andere grens kiezen. De app wijzigt zelf geen cijfer.
 
+**Oud en nieuw** laat zien of een herschreven tekst beter is. Je kiest de nieuwe versies en kijkt na of ze bij de goede leerling staan. Daarna lees je per leerling twee versies naast elkaar, zonder te weten welke de nieuwe is. Pas na de laatste keuze zie je dat. Het is één keuze per leerling en een voorkeur, geen bewijs van vooruitgang. Er komt geen cijfer bij en de uitslag van de opdracht verandert niet. Lengte of onderwerp kan verraden welke versie nieuw is. De nieuwe versies en keuzes gaan mee in een back-up; een collega krijgt de versies zonder jouw keuzes.
+
 **Klasbeeld** zet alle opmerkingen per groep op één pagina, zonder namen die de app kent. Je kiest er een lespunt uit. Je ziet wat opviel tijdens het vergelijken, niet hoe vaak iets in de klas voorkomt.
 
 **Laat zien in de klas** (in het klasbeeld) zet je lespunt, een vraag en twee of drie teksten op een rustig bordscherm, of alleen het lespunt. De teksten heten A, B en C, in willekeurige volgorde, zonder naam, cijfer, groep of plaats. Lees ze eerst na: namen die de app niet kent en namen op een foto zijn niet afgedekt, en klasgenoten kunnen werk herkennen. Zet de beamer pas aan als het bord in beeld is: in de voorbereiding staan namen.

@@ -36,6 +36,8 @@ export async function makeChoicesLink(assignmentId: number): Promise<{ link: str
   judgements.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   // Een eindoordeel vervangt keuzes van anderen; dat gaat niet via een link
   if (judgements.length === 0 || judgements.some((j) => j.isFinal)) return null;
+  // Keuzes tussen oud en nieuw staan op de tekst en gaan alleen mee met het bestand
+  if (texts.some((t) => t.revision?.choices.length)) return null;
 
   // Gedeeld met een oudere versie van de app: geen sleutel
   const key = (await db.assignments.get(assignmentId))?.linkKey;
@@ -136,4 +138,4 @@ export async function findTargets(choices: Choice[]): Promise<ChoicesTarget[]> {
 
 /** Als bestand, zodat een link op precies dezelfde manier wordt samengevoegd als een teruggestuurd bestand */
 export const choicesFile = ({ assignment, texts, judgements }: ChoicesTarget) =>
-  new File([JSON.stringify({ assignment, texts: texts.map(({ pages, ...text }) => text), judgements })], "oordelen.json");
+  new File([JSON.stringify({ assignment, texts: texts.map(({ pages, revision, ...text }) => text), judgements })], "oordelen.json");

@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard";
 import Upload from "./pages/Upload";
 import Compare from "./pages/Compare";
 import Results from "./pages/Results";
+import Revisions from "./pages/Revisions";
 import Discuss from "./pages/Discuss";
 import GradeLimit from "./pages/GradeLimit";
 import ClassPicture from "./pages/ClassPicture";
@@ -45,6 +46,7 @@ const App = () => (
           <Route path="/results/:assignmentId" element={<Results />} />
           <Route path="/discuss/:assignmentId" element={<Discuss />} />
           <Route path="/grens/:assignmentId" element={<GradeLimit />} />
+          <Route path="/oud-nieuw/:assignmentId" element={<Revisions />} />
           <Route path="/klasbeeld/:assignmentId" element={<ClassPicture />} />
           <Route path="/voorbeelden" element={<Examples />} />
           <Route path="/les" element={<Lesson />} />

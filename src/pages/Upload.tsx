@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,10 +14,14 @@ import { parseDocument, generateAnonymizedName, parseNames, textNumber, type Par
 import { checkTexts, isBlocking, type PreflightIssue } from '@/lib/preflight';
 import { boxesFor, coverPhoto, isStorageFull, rotateBox, rotatePhoto, STORAGE_FULL_TOAST, type Covers } from '@/lib/photos';
 import { PageImage } from '@/components/compare/PhotoPages';
+import { hasBody } from '@/components/compare/TextCard';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { suggestText } from '@/lib/revision';
 import { CoverCheck, type Sheet } from '@/components/upload/CoverCheck';
 import { useToast } from '@/hooks/use-toast';
 import { PerTextChoice } from '@/components/PerTextChoice';
 import { minPerText, suggestedPerText } from '@/lib/per-text';
+import { byName, fileNameOf } from '@/lib/utils';
 import { HeaderNav } from '@/components/HeaderNav';
 
 const isPhoto = (file: File) => /\.(jpe?g|png|pdf)$/i.test(file.name);
@@ -28,9 +32,15 @@ const Upload = () => {
   const { toast } = useToast();
   // Met een opdracht in het adres: teksten toevoegen aan die opdracht, genummerd na de laatste
   const addingTo = Number(useParams().assignmentId) || undefined;
-  const [existing, setExisting] = useState<Text[]>([]);
+  // Met ?nieuw: herschreven versies kiezen bij teksten die er al staan (Revisions.tsx)
+  const [searchParams] = useSearchParams();
+  const revising = !!addingTo && searchParams.has('nieuw');
+  const [stored, setStored] = useState<Text[]>([]);
+  // Een herschreven versie lijkt op de oude: daar geen controle op dubbel
+  const existing = useMemo(() => revising ? [] : stored, [revising, stored]);
   const [lastNumber, setLastNumber] = useState(0);
-  const numberOf = (index: number) =>
+  const [linked, setLinked] = useState(new Map<File, number>()); // eerste bestand -> tekst, door de docent gekozen
+  const numberOf = (index: number) => revising ? linkOf(index)?.anonymizedName ?? `Bestand ${index + 1}` :
     generateAnonymizedName(index + Math.max(lastNumber, ...existing.map(t => textNumber(t.anonymizedName))));
   const [mode, setMode] = useState<'upload' | 'names'>('upload');
   const [title, setTitle] = useState('');
@@ -59,7 +69,7 @@ const Upload = () => {
     void (async () => {
       const assignment = await db.assignments.get(addingTo);
       if (!assignment) return navigate('/');
-      setExisting(await db.texts.where('assignmentId').equals(addingTo).toArray());
+      setStored(await db.texts.where('assignmentId').equals(addingTo).toArray());
       setLastNumber(assignment.lastNumber ?? 0);
       setTitle(assignment.title);
     })();
@@ -71,6 +81,15 @@ const Upload = () => {
     void db.assignments.orderBy('createdAt').reverse().filter(a => !!a.afspraak && !a.practice).first()
       .then(a => setLast(a && { title: a.title, afspraak: a.afspraak! }));
   }, [addingTo]);
+
+  const open = useMemo(() => byName(stored.filter(t => hasBody(t) && !t.revision)), [stored]);
+  const suggested = useMemo(() => new Map(revising ? items.map(([file]) => [file, suggestText(file.name, parsed.get(file)?.text ?? '', open)]) : []), [revising, items, parsed, open]);
+  const linkOf = (index: number) => {
+    const id = linked.get(items[index][0]) ?? suggested.get(items[index][0]);
+    return open.find(t => t.id === id);
+  };
+  const links = revising ? items.map((_, i) => linkOf(i)) : [];
+  const linkedTwice = links.find((t, i) => t && links.indexOf(t) < i);
 
   const files = items.flat();
   const reading = files.some(f => !parsed.has(f));
@@ -183,6 +202,15 @@ const Upload = () => {
       return;
     }
 
+    if (linkedTwice || links.includes(undefined)) {
+      toast({
+        title: linkedTwice ? `${linkedTwice.anonymizedName} is twee keer gekozen` : 'Kies bij elk bestand de leerling',
+        description: linkedTwice ? "Kies per leerling één versie. Meer foto's van één leerling voeg je samen." : undefined,
+        variant: 'destructive'
+      });
+      return;
+    }
+
     if (mode === 'upload' && issues.some(isBlocking)) {
       toast({
         title: 'Nog niet alle teksten zijn te gebruiken',
@@ -215,6 +243,15 @@ const Upload = () => {
           for (const [n, page] of pagesOf(item).entries()) pages.push(await coverPhoto(page, boxesFor(covers, page, n === 0)));
           if (pages.length > 0) texts[i].pages = pages;
         }
+      }
+
+      if (revising) {
+        const at = Date.now();
+        await db.transaction('rw', db.texts, async () => {
+          for (const [i, { content, contentHtml, pages }] of texts.entries()) await db.texts.update(links[i]!.id!, { revision: { content, contentHtml, pages, at, choices: [] } });
+        });
+        navigate(`/oud-nieuw/${addingTo}`, { replace: true });
+        return;
       }
 
       if (addingTo) {
@@ -259,15 +296,17 @@ const Upload = () => {
     }
   };
 
+  const back = checking ? 'Terug naar de bestanden' : revising ? 'Terug naar oud en nieuw' : 'Terug naar overzicht';
+
   return (
     <div className="min-h-screen">
       <div>
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={() => checking ? setChecking(false) : navigate('/')} disabled={uploading} aria-label={checking ? 'Terug naar de bestanden' : 'Terug naar overzicht'} title={checking ? 'Terug naar de bestanden' : 'Terug naar overzicht'}>
+            <Button variant="ghost" size="icon" onClick={() => checking ? setChecking(false) : navigate(revising ? `/oud-nieuw/${addingTo}` : '/', { replace: revising })} disabled={uploading} aria-label={back} title={back}>
               <ArrowLeft className="w-4 h-4" />
             </Button>
-            <h1 className="text-lg font-extrabold [overflow-wrap:anywhere]">{addingTo ? `Teksten toevoegen aan ${title}` : 'Nieuwe opdracht'}</h1>
+            <h1 className="text-lg font-extrabold [overflow-wrap:anywhere]">{revising ? `Nieuwe versies bij ${title}` : addingTo ? `Teksten toevoegen aan ${title}` : 'Nieuwe opdracht'}</h1>
           </div>
           <HeaderNav />
         </div>
@@ -319,7 +358,7 @@ const Upload = () => {
                   className={`block border-2 border-dashed border-input rounded-md p-6 sm:p-9 text-center cursor-pointer transition-colors hover:border-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 ${dragOver ? 'border-primary bg-primary/5' : ''}`}
                 >
                   <UploadIcon className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
-                  <span className="block font-medium">Kies de teksten of sleep ze hierheen</span>
+                  <span className="block font-medium">{revising ? 'Kies de nieuwe versies of sleep ze hierheen' : 'Kies de teksten of sleep ze hierheen'}</span>
                   <span className="block text-sm text-muted-foreground">Eén bestand per leerling{addingTo ? '' : ', minstens twee'}. Meer foto's van één leerling voeg je daarna samen.</span>
                 </label>
 
@@ -329,7 +368,7 @@ const Upload = () => {
                       {reading ? `Teksten lezen... ${files.filter(f => parsed.has(f)).length} van ${files.length}` : summary}
                     </p>
                     <p className="text-sm text-muted-foreground mb-2">
-                      Tijdens het vergelijken zie je alleen het nummer, niet de bestandsnaam.
+                      {revising ? 'Kijk na of elk bestand bij de goede leerling staat.' : 'Tijdens het vergelijken zie je alleen het nummer, niet de bestandsnaam.'}
                       {files.some(f => !isPhoto(f)) && ' Namen uit de bestandsnamen staan in getypte tekst als [naam]. De app kan er een missen.'}
                       {files.some(isPhoto) && <strong className="block font-medium text-foreground">Een naam op een foto of pdf blijft zichtbaar tijdens het vergelijken. In de volgende stap kun je namen afdekken.</strong>}
                     </p>
@@ -371,9 +410,25 @@ const Upload = () => {
                         <li key={index} className="flex items-center justify-between gap-3 pl-3 pr-1 py-1 text-sm">
                           <span className="min-w-0 flex-1">
                             <span className="block truncate">
-                              <strong className="font-medium">{numberOf(index)}</strong>{' '}
+                              {!revising && <strong className="font-medium">{numberOf(index)}</strong>}{' '}
                               <span className="text-muted-foreground">{nameOf(item)}</span>
                             </span>
+                            {revising && (
+                              <span className="my-1 block max-w-sm">
+                                <Select value={String(linkOf(index)?.id ?? '')} onValueChange={(id) => setLinked(prev => new Map(prev).set(item[0], Number(id)))}>
+                                  <SelectTrigger aria-label={`Leerling bij ${nameOf(item)}`} className={linkOf(index) ? '' : 'border-destructive'}>
+                                    <SelectValue placeholder="Kies de leerling" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {open.map(t => <SelectItem key={t.id} value={String(t.id)}>{[t.anonymizedName, fileNameOf(t)].filter(Boolean).join(' · ')}</SelectItem>)}
+                                  </SelectContent>
+                                </Select>
+                                {/* Dat verraadt de nieuwe versie; de docent mag toch door */}
+                                {linkOf(index) && !!linkOf(index)!.pages !== pages.length > 0 && parsed.get(item[0]) && (
+                                  <span className="mt-1 block">De ene versie is getypt en de andere een foto of pdf. Je ziet dan zelf welke nieuw is.</span>
+                                )}
+                              </span>
+                            )}
                             {pages.length > 0 && (
                               <span className="my-1 flex flex-wrap items-center gap-2">
                                 {pages.slice(0, 3).map((page, n) => <PageImage key={n} page={page} alt="" className="h-16 min-w-8 rounded-sm border" />)}
@@ -479,7 +534,7 @@ const Upload = () => {
             </>}
 
             <Button type="submit" size="lg" className="w-full" disabled={uploading || (mode === 'upload' && reading)}>
-              {uploading ? 'Bezig...' : mode === 'upload' && sheets.length > 0 && !checking ? 'Verder: namen afdekken' : addingTo ? 'Voeg toe' : 'Start met vergelijken'}
+              {uploading ? 'Bezig...' : mode === 'upload' && sheets.length > 0 && !checking ? 'Verder: namen afdekken' : addingTo && !revising ? 'Voeg toe' : 'Start met vergelijken'}
             </Button>
           </CardContent>
         </Card>
