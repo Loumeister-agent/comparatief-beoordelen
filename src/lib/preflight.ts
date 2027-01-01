@@ -5,7 +5,7 @@ import { FILE_EXTENSIONS } from './utils';
 /** Controle van de gekozen teksten, vóór het vergelijken begint. */
 export interface PreflightIssue {
   index: number;
-  kind: 'unreadable' | 'empty' | 'garbled' | 'short' | 'duplicate' | 'name';
+  kind: 'unreadable' | 'empty' | 'garbled' | 'short' | 'duplicate' | 'name' | 'unchanged';
   /** Voor 'duplicate' en 'name': de eerdere tekst waar deze op lijkt */
   other?: number;
   words?: number;

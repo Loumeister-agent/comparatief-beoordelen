@@ -7,7 +7,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { isReceived, openDataset } from '../shared-file';
 import { SendBackDialog } from '@/components/SendBackDialog';
+import { TextCard } from '@/components/compare/TextCard';
 import Revisions from '@/pages/Revisions';
+import Upload from '@/pages/Upload';
 import { countNotBackedUp, markBackedUp } from '../backup';
 import { calculateBradleyTerry } from '../bradley-terry';
 import { db, type Revision, type Text } from '../db';
@@ -192,4 +194,23 @@ it('stelt de goede leerling voor op inhoud of bestandsnaam, en bij twijfel niema
   expect(suggestText('betoog Sem Bakker.docx', '', texts)).toBe(2);
   expect(suggestText('betoog Sem Visser.docx', '', [...texts, text(4, 'betoog Sem Visser.docx')])).toBe(4);
   expect(suggestText('betoog.docx', 'Iets heel anders.', texts)).toBeUndefined();
+});
+
+it('meldt een gelijk bestand en een leerling die al een nieuwe versie heeft', async () => {
+  File.prototype.text ??= function (this: File) { return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result as string); f.readAsText(this); }); };
+  render(createElement(MemoryRouter, { initialEntries: ['/upload/1?nieuw'] }, createElement(Routes, null, createElement(Route, { path: '/upload/:assignmentId', element: createElement(Upload) }))));
+  await screen.findByText('Nieuwe versies bij Verzonnen');
+  const files = [['v4.txt', ' Eerste  4\n'], ['v1.txt', 'Nog een versie']].map(([name, text]) => new File([text], name, { type: 'text/plain' }));
+  fireEvent.change(document.querySelector('#file-upload')!, { target: { files } });
+  await screen.findByText('De tekst is gelijk aan de eerste versie. Kies het herschreven bestand.');
+  await screen.findByText('Tekst 1 heeft al een nieuwe versie. Haal die eerst weg bij Oud en nieuw.');
+});
+
+it('zegt bij oud en nieuw niet dat er in één versie namen zijn afgedekt', () => {
+  const text = { assignmentId: 1, content: 'Groet, Noor', originalFilename: '', anonymizedName: 'Versie A', createdAt };
+  const { rerender } = render(createElement(TextCard, { text: { ...text, id: 1 }, names: new Set(['noor']) }));
+  expect(screen.queryByText('Toon de namen')).not.toBeNull();
+  rerender(createElement(TextCard, { text, names: new Set(['noor']) }));
+  expect(screen.queryByText('Toon de namen')).toBeNull();
+  expect(screen.queryByText('Groet, [naam]')).not.toBeNull();
 });
