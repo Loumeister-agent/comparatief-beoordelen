@@ -25,8 +25,8 @@ export async function openDataset(file: File, into?: number) {
   const { assignment, assignmentMeta, judgements, sharedBy, sharedFrom } = JSON.parse(await file.text()) as Partial<DatasetExport>;
   const result = await beforeImport(() => importDataset(file, into));
   const id = result.assignmentId;
-  // Een teruggezette back-up is zelf al het bestand
-  if (result.isNew && assignmentMeta) await markBackedUp(id);
+  // Een teruggezette back-up of een nieuw deelbestand is zelf al het bestand
+  if (result.isNew && (assignmentMeta || judgements?.length === 0)) await markBackedUp(id);
   // Een eerdere versie van de app haalde "Stuur terug" weg bij opnieuw delen; de naam van de afzender staat er dan nog
   const lostFrom = localStorage.getItem(senderKey(id));
   const old = await getReceived(id) ?? (lostFrom !== null && lostFrom === sharedBy ? { times: [], name: lostFrom } : undefined);

@@ -1,11 +1,15 @@
 // src/components/results/FeedbackDialog.tsx
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { AlertTriangle, Download } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { hasBody, TextBody } from "@/components/compare/TextCard";
+import { AlertTriangle, ChevronDown, ChevronRight, Download } from "lucide-react";
+import type { Feedback } from "@/hooks/use-results-data";
 import { classmateRemarks } from "@/lib/class-picture";
+import { db, type Text, type TextRemark } from "@/lib/db";
 import type { ExportData } from "@/lib/export";
 import { byName, fileNameOf } from "@/lib/utils";
 
@@ -15,67 +19,106 @@ interface FeedbackDialogProps {
   onExport: (showGrades: boolean) => void;
   withGrades: boolean; // na een eerste ronde zijn er nog geen cijfers
   results: ExportData[];
-  feedback: Map<number, { text: string }[]>;
+  feedback: Feedback;
+  ownRemarks: (textId: number) => TextRemark[];
+  onRemark: (textId: number, id: string, text: string) => void;
   names: Set<string>; // bekende namen van leerlingen
   onOwnJudgements?: () => void; // alleen als deze docent zelf oordelen gaf
 }
 
-export function FeedbackDialog({ open, onOpenChange, onExport, withGrades, results, feedback, names, onOwnJudgements }: FeedbackDialogProps) {
+export function FeedbackDialog({ open, onOpenChange, ...rest }: FeedbackDialogProps) {
   const [showGrades, setShowGrades] = useState(false);
-  const missing = byName(results.filter((r) => !r.comments));
-  const none = missing.length === results.length;
-  const mentions = classmateRemarks(byName(results), feedback, names);
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm max-h-[90dvh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Leerlingfeedback</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <DialogDescription>
-            Download één PDF met per leerling een blad. Daarop staan de opmerkingen die tijdens het vergelijken zijn getypt, en schrijflijnen voor "Mijn volgende stap".
-          </DialogDescription>
-          {mentions.length > 0 && (
-            <div className="rounded-lg border border-destructive p-3 text-sm space-y-2">
-              <p className="flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
-                <span>
-                  <strong>{mentions.length === 1 ? "In één opmerking lijkt" : `In ${mentions.length} opmerkingen lijkt`} een klasgenoot te staan.</strong> Zo komt het op het blad:
-                </span>
-              </p>
-              <ul className="max-h-36 overflow-y-auto space-y-1" tabIndex={0} aria-label="Opmerkingen met een klasgenoot">
-                {mentions.map(({ student, text }) => (
-                  <li key={`${student.textId} ${text}`} className="[overflow-wrap:anywhere]">
-                    <span className="text-muted-foreground">{student.anonymizedName} {fileNameOf(student)}:</span> {text}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {missing.length > 0 && (
-            <div className="rounded-lg border p-3 text-sm space-y-2">
-              <p>
-                <strong>{none ? "Er zijn nog geen opmerkingen." : `Nog geen opmerking bij ${missing.length} ${missing.length === 1 ? "leerling" : "leerlingen"}.`}</strong>
-                {!none && (missing.length === 1 ? " Die krijgt geen blad." : " Die krijgen geen blad.")}
-              </p>
-              {!none && (
-                <ul className="max-h-36 overflow-y-auto space-y-0.5" tabIndex={0} aria-label="Leerlingen zonder opmerking">
-                  {missing.map((r) => (
-                    <li key={r.textId} className="[overflow-wrap:anywhere]">
-                      {r.anonymizedName}{fileNameOf(r) && <span className="text-muted-foreground"> {fileNameOf(r)}</span>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-          {onOwnJudgements && (missing.length > 0 || mentions.length > 0) && (
-            <p className="text-sm">
-              Een opmerking typen of aanpassen? Open <button type="button" className="underline underline-offset-2 font-medium" onClick={onOwnJudgements}>Mijn oordelen</button>, klik bij een paar op "Herzie" en maak dezelfde keuze met de nieuwe opmerking erbij.
+      <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto pb-0 focus:outline-none" onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }}>
+        <Content {...rest} onOpenChange={onOpenChange} showGrades={showGrades} setShowGrades={setShowGrades} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type ContentProps = Omit<FeedbackDialogProps, "open"> & { showGrades: boolean; setShowGrades: (show: boolean) => void };
+
+function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRemarks, onRemark, names, onOwnJudgements, showGrades, setShowGrades }: ContentProps) {
+  const students = byName(results);
+  // Vast zolang het venster open is: een rij waarin je typt, mag niet verspringen
+  const [without] = useState(() => new Set(students.filter((r) => !r.comments).map((r) => r.textId)));
+  const allMentions = () => classmateRemarks(students, feedback, names);
+  const [atOpen] = useState(() => new Set(allMentions().map((m) => `${m.student.textId} ${m.text}`)));
+  const mentions = allMentions().filter((m) => atOpen.has(`${m.student.textId} ${m.text}`));
+  const [othersOpen, setOthersOpen] = useState(false);
+  const [texts, setTexts] = useState<Map<number, Text>>(new Map());
+  useEffect(() => {
+    db.texts.bulkGet(results.map((r) => r.textId!))
+      .then((found) => setTexts(new Map(found.flatMap((t) => t ? [[t.id!, t]] : []))), (error) => console.error("Load texts error:", error));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const missing = results.filter((r) => !r.comments).length;
+  const none = missing === results.length;
+  const others = students.filter((r) => !without.has(r.textId));
+  const hint = onOwnJudgements && (
+    <p className="text-sm">
+      Een opmerking van tijdens het vergelijken aanpassen? Open <button type="button" className="underline underline-offset-2 font-medium" onClick={onOwnJudgements}>Mijn oordelen</button>, klik bij het paar op "Herzie" en maak dezelfde keuze met de nieuwe opmerking erbij.
+    </p>
+  );
+  const rows = (list: ExportData[]) => (
+    <ul className="divide-y">
+      {list.map((r) => (
+        <Row key={r.textId} student={r} text={texts.get(r.textId!)} feedback={feedback.get(r.textId!) ?? []}
+          own={ownRemarks(r.textId!)} onChange={(id, value) => onRemark(r.textId!, id, value)} names={names} />
+      ))}
+    </ul>
+  );
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Leerlingfeedback</DialogTitle>
+      </DialogHeader>
+      <div className="min-w-0 space-y-4">
+        <DialogDescription>
+          Eén PDF met per leerling een blad: jouw opmerkingen en schrijflijnen voor "Mijn volgende stap".
+        </DialogDescription>
+        {mentions.length > 0 && (
+          <div className="rounded-lg border border-destructive p-3 text-sm space-y-2">
+            <p className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
+              <span>
+                <strong>{mentions.length === 1 ? "In één opmerking lijkt" : `In ${mentions.length} opmerkingen lijkt`} een klasgenoot te staan.</strong> Zo komt het op het blad:
+              </span>
             </p>
-          )}
-          {withGrades && <div className="flex items-center gap-2">
+            <ul className="max-h-36 overflow-y-auto space-y-1" tabIndex={0} aria-label="Opmerkingen met een klasgenoot">
+              {mentions.map(({ student, text }) => (
+                <li key={`${student.textId} ${text}`} className="[overflow-wrap:anywhere]">
+                  <span className="text-muted-foreground">{student.anonymizedName} {fileNameOf(student)}:</span> {text}
+                </li>
+              ))}
+            </ul>
+            {hint}
+          </div>
+        )}
+        {without.size > 0 && (
+          <section aria-label="Leerlingen zonder opmerking">
+            <p role="status">
+              <strong>{none ? "Er zijn nog geen opmerkingen." : missing === 0 ? "Elke leerling heeft een opmerking." : `Nog geen opmerking bij ${missing} ${missing === 1 ? "leerling" : "leerlingen"}.`}</strong>
+              {!none && missing > 0 && (missing === 1 ? " Die krijgt geen blad." : " Die krijgen geen blad.")}
+            </p>
+            {rows(students.filter((r) => without.has(r.textId)))}
+          </section>
+        )}
+        {others.length > 0 && (
+          <section aria-label="Leerlingen met opmerking">
+            <button type="button" aria-expanded={othersOpen} onClick={() => setOthersOpen(!othersOpen)} className="flex min-h-11 items-center gap-2 text-left font-medium">
+              {othersOpen ? <ChevronDown className="w-4 h-4 shrink-0" /> : <ChevronRight className="w-4 h-4 shrink-0" />}
+              {others.length} {others.length === 1 ? "leerling heeft" : "leerlingen hebben"} al een opmerking
+            </button>
+            {othersOpen && <>{mentions.length === 0 && hint}{rows(others)}</>}
+          </section>
+        )}
+        {/* Bij een hele klas is de lijst lang: de download blijft in beeld */}
+        <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center justify-end gap-x-4 gap-y-3 border-t bg-background px-6 py-4">
+          {withGrades && <div className="mr-auto flex items-center gap-2">
             <Checkbox
               id="feedback-grades"
               checked={showGrades}
@@ -85,9 +128,9 @@ export function FeedbackDialog({ open, onOpenChange, onExport, withGrades, resul
               Zet cijfer erbij
             </Label>
           </div>}
-          <div className="flex justify-end gap-2">
+          <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Annuleren
+              Sluiten
             </Button>
             <Button disabled={none} onClick={() => {
               onExport(showGrades);
@@ -98,7 +141,62 @@ export function FeedbackDialog({ open, onOpenChange, onExport, withGrades, resul
             </Button>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </>
+  );
+}
+
+interface RowProps {
+  student: ExportData;
+  text?: Text;
+  feedback: { text: string; id?: string }[];
+  own: TextRemark[]; // losse opmerkingen die je hier mag aanpassen
+  onChange: (id: string, value: string) => void;
+  names: Set<string>;
+}
+
+function Row({ student, text, feedback, own, onChange, names }: RowProps) {
+  // Vast zolang je typt, want een leeggemaakt veld mag niet verdwijnen. Meestal één veld; meer als je op twee plekken typte
+  const [fields] = useState(() => {
+    const filled = own.filter((r) => r.text.trim());
+    return filled.length > 0 ? filled.map((r) => r.id) : [crypto.randomUUID()];
+  });
+  const given = feedback.filter((c) => !c.id || !fields.includes(c.id)).map((c) => c.text);
+  const [reading, setReading] = useState(false);
+  const id = `feedback-${student.textId}`;
+  return (
+    <li className="space-y-2 py-3">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id} className="min-w-0 [overflow-wrap:anywhere]">
+          <span className="sr-only">Opmerking bij </span><span className="font-medium">{student.anonymizedName}</span>{fileNameOf(student) && <span className="text-sm text-muted-foreground"> {fileNameOf(student)}</span>}
+        </label>
+        {text && hasBody(text) && (
+          <Button variant="ghost" size="sm" className="-mr-3 shrink-0" aria-expanded={reading} aria-label={`${reading ? "Verberg" : "Lees"} tekst van ${student.anonymizedName}`} onClick={() => setReading(!reading)}>
+            {reading ? "Verberg tekst" : "Lees tekst"}
+          </Button>
+        )}
+      </div>
+      {reading && text && (
+        <div className="max-h-72 overflow-y-auto rounded-lg border bg-card p-4 more-below" tabIndex={0} role="region" aria-label={student.anonymizedName}>
+          <TextBody text={text} />
+        </div>
+      )}
+      {given.length > 0 && (
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {[...new Set(given)].map((c) => <li key={c} className="whitespace-pre-line [overflow-wrap:anywhere]">{c}</li>)}
+        </ul>
+      )}
+      {fields.map((key, i) => {
+        const value = own.find((r) => r.id === key)?.text ?? "";
+        const classmate = classmateRemarks([student], new Map([[student.textId!, [{ text: value.trim() }]]]), names).length > 0;
+        return (
+          <div key={key} className="space-y-2">
+            <Textarea id={i === 0 ? id : undefined} aria-label={i === 0 ? undefined : `Opmerking ${i + 1} bij ${student.anonymizedName}`} value={value} onChange={(e) => onChange(key, e.target.value)}
+              placeholder="Wat is de eerste verbetering?" rows={2} className="min-h-0 scroll-mb-32" />
+            {classmate && <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een klasgenoot te staan.</p>}
+          </div>
+        );
+      })}
+    </li>
   );
 }

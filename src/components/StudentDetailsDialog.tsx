@@ -146,6 +146,13 @@ export function StudentDetailsDialog({
               </div>
             )}
 
+            {text?.remarks?.filter(r => r.text.trim()).map(r => (
+              <div key={r.id} className="p-3 bg-secondary/10 rounded-lg text-sm">
+                <div className="font-medium text-xs text-muted-foreground mb-1">Opmerking{r.raterName && hasMultipleRaters ? ` van ${r.raterName}` : ''}:</div>
+                <div className="whitespace-pre-line [overflow-wrap:anywhere]">{r.text}</div>
+              </div>
+            ))}
+
             {/* Judgements List */}
             <div>
               <h3 className="font-semibold mb-3">Vergelijkingen ({comparisonCount})</h3>

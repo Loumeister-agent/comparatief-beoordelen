@@ -132,6 +132,9 @@ export function useRaterIdentification(assignmentId?: number) {
       localStorage.removeItem(ownIdKey('Docent'));
       db.judgements.where('raterId').equals(raterId).modify({ raterName: name })
         .catch((error) => console.error('Rename judgements error:', error));
+      db.texts.filter(t => !!t.remarks?.some(r => r.raterId === raterId))
+        .modify(t => { t.remarks = t.remarks!.map(r => r.raterId === raterId ? { ...r, raterName: name } : r); })
+        .catch((error) => console.error('Rename remarks error:', error));
     } else if (typed && !localStorage.getItem(ownIdKey(name)) && legacySlug(name) !== slug(name)) {
       // Een nieuwe naam houdt accenten en ander schrift; wie hier al onder het oude id oordeelde, houdt dat
       const legacy = `rater-${legacySlug(name)}`;

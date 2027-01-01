@@ -28,7 +28,18 @@ export interface Text {
   pages?: Blob[];
   originalFilename: string;
   anonymizedName: string;
+  remarks?: TextRemark[]; // getypt in Leerlingfeedback (text-remarks.ts); ook zonder nieuwe schemaversie
   createdAt: Date;
+}
+
+/** Opmerking bij een tekst, los van een oordeel */
+export interface TextRemark {
+  id: string; // blijft gelijk bij aanpassen, ook in bestanden: twee docenten met dezelfde naam overschrijven elkaar niet
+  raterId: string;
+  raterName?: string;
+  text: string; // leeg: gewist
+  at: number; // laatst aangepast
+  covered?: boolean; // kopie voor een collega met [naam]: het origineel van hetzelfde moment gaat voor
 }
 
 export interface Judgement {

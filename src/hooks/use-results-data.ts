@@ -2,9 +2,9 @@
 // Encapsulates all data loading, BT calculation, rater analysis,
 // anchor grading, and feedback aggregation for the Results page.
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { db, Assignment, Judgement } from "@/lib/db";
+import { db, Assignment, TextRemark } from "@/lib/db";
 import type { Anchor } from "@/lib/db";
 import { saveAssignmentMeta } from "@/lib/assignment-meta";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
@@ -23,7 +23,9 @@ import { ExportData, StudentFeedback, exportToCSV, exportToXLSX, exportToPDF, ex
 import { BACKUP_TOAST, saveToFile } from "@/lib/backup";
 import { currentName, raterIdFor } from "@/lib/rater-id";
 import { knownNames } from "@/lib/known-names";
+import { commentsOf } from "@/lib/remarks";
 import { isReceived } from "@/lib/shared-file";
+import { mergeRemarks, saveRemark } from "@/lib/text-remarks";
 import { byName } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -35,6 +37,9 @@ export interface GradingConfig {
   max: number;
 }
 
+/** id: een losse opmerking, zie Text.remarks */
+export type Feedback = Map<number, { text: string; raterName?: string; id?: string }[]>;
+
 export interface ResultsDataState {
   assignment: Assignment | null;
   results: ExportData[];
@@ -45,7 +50,7 @@ export interface ResultsDataState {
   anchors: Anchor[];
   btResults: { textId: number; theta: number }[];
   gradingConfig: GradingConfig;
-  feedbackData: Map<number, { text: string; raterName?: string }[]>;
+  feedbackData: Feedback;
 }
 
 export function useResultsData() {
@@ -54,7 +59,7 @@ export function useResultsData() {
   const { toast } = useToast();
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
-  const [results, setResults] = useState<ExportData[]>([]);
+  const [outcome, setOutcome] = useState<ExportData[]>([]); // zonder opmerkingen
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState<boolean | null>(null);
   const [allPairsJudged, setAllPairsJudged] = useState(false);
@@ -65,7 +70,65 @@ export function useResultsData() {
   const [anchors, setAnchors] = useState<Anchor[]>([]);
   const [btResults, setBtResults] = useState<{ textId: number; theta: number }[]>([]);
   const [gradingConfig, setGradingConfig] = useState<GradingConfig>({ base: 7, scale: 1.2, sigma: 1, min: 1, max: 10 });
-  const [feedbackData, setFeedbackData] = useState<Map<number, { text: string; raterName?: string }[]>>(new Map());
+  const [judgedFeedback, setJudgedFeedback] = useState<Feedback>(new Map()); // getypt tijdens het vergelijken
+  const [remarks, setRemarks] = useState<Map<number, TextRemark[]>>(new Map()); // en los daarvan
+  const ownRater = raterIdFor(currentName(Number(assignmentId)));
+  const feedbackData = useMemo<Feedback>(() => {
+    const all: Feedback = new Map(judgedFeedback);
+    for (const [id, list] of remarks) {
+      const typed = list.filter(r => r.text.trim()).map(r => ({ text: r.text.trim(), raterName: r.raterName, id: r.id }));
+      if (typed.length > 0) all.set(id, [...all.get(id) ?? [], ...typed]);
+    }
+    return all;
+  }, [judgedFeedback, remarks]);
+  const results = useMemo<ExportData[]>(() => outcome.map(r => ({ ...r, comments: feedbackData.get(r.textId!)?.map(c => c.text).join(' | ') })), [outcome, feedbackData]);
+
+  // Meteen opslaan, want een pagina die sluit maakt wachtend werk niet af. Steeds één schrijfactie tegelijk: bij foto's is dat de hele rij.
+  const unsaved = useRef(new Map<number, Map<string, TextRemark>>());
+  const writing = useRef<Promise<void>>();
+  const flushRemarks = useCallback(() => writing.current ??= (async () => {
+    try {
+      while (unsaved.current.size > 0) {
+        const writes = [...unsaved.current].flatMap(([textId, list]) => [...list.values()].map(remark => ({ textId, remark })));
+        unsaved.current.clear();
+        for (const { textId, remark } of writes) await saveRemark(textId, remark);
+      }
+    } catch (error) {
+      console.error("Save remark error:", error);
+      toast({ title: "Opmerking niet opgeslagen", description: "Kopieer wat je typte en laad de pagina opnieuw.", variant: "destructive" });
+    }
+  })().finally(() => { writing.current = undefined; }), [toast]); // pas na de toekenning, ook als er niets te schrijven was
+
+  // Een ander tabblad kan intussen iets hebben aangepast: niet op een oude versie verder typen
+  const refreshRemarks = useCallback(async () => {
+    try {
+      const texts = await db.texts.where("assignmentId").equals(Number(assignmentId)).toArray();
+      setRemarks(prev => new Map(texts.map(t => [t.id!, mergeRemarks(t.remarks, prev.get(t.id!))])));
+    } catch (error) {
+      console.error("Refresh remarks error:", error);
+    }
+  }, [assignmentId]);
+  useEffect(() => {
+    const refresh = () => void refreshRemarks();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refreshRemarks]);
+
+  const typeRemark = (textId: number, id: string, text: string) => {
+    const list = remarks.get(textId) ?? [];
+    const old = list.find(r => r.id === id);
+    const remark: TextRemark = {
+      id, raterId: ownRater, raterName: currentName(Number(assignmentId)) || undefined, text,
+      at: Math.max(Date.now(), (old?.at ?? 0) + 1), // ook als de klok van een ander apparaat voorliep
+    };
+    setRemarks(new Map(remarks).set(textId, mergeRemarks(list, [remark])));
+    unsaved.current.set(textId, new Map(unsaved.current.get(textId)).set(id, remark));
+    void flushRemarks();
+  };
+  // Zonder bekende naam, zoals na terugzetten in een nieuwe browser, is niet te zien wat van een ander is: dan is alles aan te passen,
+  // behalve in een opdracht van een collega
+  const editable = (r: TextRemark) => r.raterId === ownRater || (!isReceived(Number(assignmentId)) && [ownRater, r.raterId].includes("rater-anon"));
+  const ownRemarks = (textId: number) => (remarks.get(textId) ?? []).filter(editable);
 
   const [names, setNames] = useState<Set<string>>(new Set());
   const [lessonPoint, setLessonPoint] = useState<{ text: string; edited?: boolean }>();
@@ -73,6 +136,7 @@ export function useResultsData() {
   const loadResults = useCallback(async () => {
     try {
       const id = parseInt(assignmentId!);
+      await flushRemarks();
       await keepGrades(id);
       const assign = await db.assignments.get(id);
 
@@ -148,35 +212,17 @@ export function useResultsData() {
       });
       const groupDone = getReliabilityStatus(counts, graphConnected, perText) === "reliable";
       const judgementCounts = new Map(texts.map((t, i) => [t.id!, counts[i]]));
-      const commentsMap = new Map<number, string[]>();
-      const feedbackMap = new Map<number, { text: string; raterName?: string }[]>();
+      const feedbackMap: Feedback = new Map();
 
       // Opmerkingen blijven staan, ook als een eindoordeel de keuze zelf vervangt
       for (const j of ownAndFinal) {
-        if (j.commentA?.trim()) {
-          if (!commentsMap.has(j.textAId)) commentsMap.set(j.textAId, []);
-          commentsMap.get(j.textAId)!.push(j.commentA.trim());
-          if (!feedbackMap.has(j.textAId)) feedbackMap.set(j.textAId, []);
-          feedbackMap.get(j.textAId)!.push({ text: j.commentA.trim(), raterName: j.raterName || undefined });
-        }
-        if (j.commentB?.trim()) {
-          if (!commentsMap.has(j.textBId)) commentsMap.set(j.textBId, []);
-          commentsMap.get(j.textBId)!.push(j.commentB.trim());
-          if (!feedbackMap.has(j.textBId)) feedbackMap.set(j.textBId, []);
-          feedbackMap.get(j.textBId)!.push({ text: j.commentB.trim(), raterName: j.raterName || undefined });
-        }
-        // Backwards compatibility: old single comment field
-        if (j.comment?.trim() && !j.commentA && !j.commentB) {
-          for (const tid of [j.textAId, j.textBId]) {
-            if (!commentsMap.has(tid)) commentsMap.set(tid, []);
-            commentsMap.get(tid)!.push(j.comment.trim());
-            if (!feedbackMap.has(tid)) feedbackMap.set(tid, []);
-            feedbackMap.get(tid)!.push({ text: j.comment.trim(), raterName: j.raterName || undefined });
-          }
+        for (const [textId, comment] of commentsOf(j)) {
+          if (comment.trim()) feedbackMap.set(textId, [...feedbackMap.get(textId) ?? [], { text: comment.trim(), raterName: j.raterName || undefined }]);
         }
       }
 
-      setFeedbackData(feedbackMap);
+      setJudgedFeedback(feedbackMap);
+      setRemarks(new Map(texts.map(t => [t.id!, t.remarks ?? []])));
 
       // Store BT results + sigma for anchor recalculation
       const thetas = bt.map(r => r.theta);
@@ -205,7 +251,6 @@ export function useResultsData() {
       // Map to export format
       const exportData: ExportData[] = bt.map((r, i) => {
         const text = texts.find((t) => t.id === r.textId)!;
-        const comments = commentsMap.get(text.id!);
         const anchoredRaw = anchoredMap.get(r.textId);
         return {
           textId: r.textId,
@@ -219,7 +264,6 @@ export function useResultsData() {
           standardError: r.standardError,
           reliability: comparisonLabel(judgementCounts.get(r.textId) ?? 0, groupDone, perText),
           judgementCount: judgementCounts.get(text.id!) ?? 0,
-          comments: comments ? comments.join(' | ') : undefined,
           infit: r.infit,
           infitLabel: r.infitLabel,
           place: places?.[i],
@@ -228,9 +272,9 @@ export function useResultsData() {
 
       const waiting: ExportData[] = texts.flatMap((t, i) => placedIds.has(t.id!) ? [] : [{
         textId: t.id!, originalFilename: t.originalFilename, anonymizedName: t.anonymizedName,
-        reliability: neededLabel(leftForGrade.get(t.id!)!, places ? 'groep' : 'cijfer'), judgementCount: counts[i], comments: commentsMap.get(t.id!)?.join(' | '),
+        reliability: neededLabel(leftForGrade.get(t.id!)!, places ? 'groep' : 'cijfer'), judgementCount: counts[i],
       }]);
-      setResults([...(places ? byGroup(exportData) : exportData), ...waiting]);
+      setOutcome([...(places ? byGroup(exportData) : exportData), ...waiting]);
 
       // Persist scores
       await db.scores.where("assignmentId").equals(id).delete();
@@ -253,7 +297,7 @@ export function useResultsData() {
       console.error("Results error:", error);
       toast({ title: "Fout bij laden resultaten", variant: "destructive" });
     }
-  }, [assignmentId, navigate, toast]);
+  }, [assignmentId, navigate, toast, flushRemarks]);
 
   useEffect(() => {
     void loadResults();
@@ -324,13 +368,14 @@ export function useResultsData() {
   const handleExportDataset = useCallback(async () => {
     if (!assignment?.id) return;
     try {
+      await flushRemarks();
       await saveToFile(assignment.id);
       toast(BACKUP_TOAST);
     } catch (error) {
       console.error("Export dataset error:", error);
       toast({ title: "Bestand maken mislukt", variant: "destructive" });
     }
-  }, [assignment, toast]);
+  }, [assignment, toast, flushRemarks]);
 
   const handleExportFeedback = useCallback(async (showGrades: boolean) => {
     if (!assignment) return;
@@ -370,6 +415,8 @@ export function useResultsData() {
     btResults,
     gradingConfig,
     feedbackData,
+    ownRemarks,
+    typeRemark,
     names,
     lessonPoint,
     saveLessonPoint,

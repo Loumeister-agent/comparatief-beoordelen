@@ -110,7 +110,7 @@ export function ManageStudentsDialog({
         const { names, lastNumber = 0 } = (await db.assignments.get(student.assignmentId)) ?? {};
         const judgements = await db.judgements.where('assignmentId').equals(student.assignmentId).toArray();
         const rest = texts.filter(t => t.id !== student.id);
-        const left = namesLeftBehind(texts, rest, names, [...rest.map(t => t.content), ...judgements.flatMap(j => [j.comment, j.commentA, j.commentB])]);
+        const left = namesLeftBehind(texts, rest, names, [...rest.flatMap(t => [t.content, ...(t.remarks ?? []).map(r => r.text)]), ...judgements.flatMap(j => [j.comment, j.commentA, j.commentB])]);
         // Dit nummer komt niet terug
         await db.assignments.update(student.assignmentId, { lastNumber: Math.max(lastNumber, textNumber(student.anonymizedName)) });
         if (left.length > 0) await db.assignments.update(student.assignmentId, { names: [...names ?? [], ...left] });

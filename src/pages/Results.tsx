@@ -46,6 +46,8 @@ const Results = () => {
     handleExportDataset,
     handleExportFeedback,
     feedbackData,
+    ownRemarks,
+    typeRemark,
     names,
   } = useResultsData();
 
@@ -224,6 +226,8 @@ const Results = () => {
         withGrades={!groups}
         results={results}
         feedback={feedbackData}
+        ownRemarks={ownRemarks}
+        onRemark={typeRemark}
         names={names}
         onOwnJudgements={own.judged ? () => navigate(`/compare/${assignment?.id}?oordelen`) : undefined}
       />
