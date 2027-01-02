@@ -111,7 +111,7 @@ const ReadMe = () => {
               <p className="text-muted-foreground mb-2">Er zijn twee manieren:</p>
               <ul className="list-disc list-inside space-y-2 text-muted-foreground">
                 <li>
-                  <strong>Foto, pdf of Word</strong> — kies of sleep foto's van handgeschreven teksten (.jpg of .png), pdf's, Word-bestanden (.docx) of tekstbestanden (.txt). Elk bestand wordt een aparte leerlingtekst, ook een pdf met meer bladen. Heb je meer foto's van één leerling, klik dan bij de volgende foto op "Hoort bij Tekst 1".
+                  <strong>Foto, pdf of Word</strong> — kies of sleep foto's van handgeschreven teksten (.jpg of .png), pdf's, Word-bestanden (.docx) of tekstbestanden (.txt). Elk bestand wordt een aparte leerlingtekst, ook een pdf met meer bladen. Heb je meer foto's van één leerling, klik dan bij de volgende foto op "Hoort bij Tekst 1". Heet een foto bijvoorbeeld IMG_2031, dan typ je bij het afdekken van wie de tekst is. Die naam zie je bij de uitslag, niet bij het vergelijken.
                 </li>
                 <li>
                   <strong>Teksten op papier</strong> — typ de namen van de leerlingen, één per regel (of anonieme codes zoals "Tekst 1", "Tekst 2"). Tijdens het vergelijken zie je dan een kaartje met de naam in plaats van de volledige tekst.
@@ -155,7 +155,7 @@ const ReadMe = () => {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Je kunt later altijd leerlingen toevoegen of verwijderen via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. Een nieuwe tekst kies je als Word-bestand, foto of pdf en krijgt een nummer. Typ je alleen een naam, dan zie je die bij het vergelijken. De uitslag kan door een wijziging verschuiven. Cijfers die je al had, blijven staan. Een nieuwe leerling krijgt pas een plek en een cijfer na een paar vergelijkingen, meestal 3.
+              Je kunt later altijd leerlingen toevoegen, verwijderen of een naam bij een foto zetten via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. Een nieuwe tekst kies je als Word-bestand, foto of pdf en krijgt een nummer. Typ je alleen een naam, dan zie je die bij het vergelijken. De uitslag kan door een wijziging verschuiven. Cijfers die je al had, blijven staan. Een nieuwe leerling krijgt pas een plek en een cijfer na een paar vergelijkingen, meestal 3.
             </p>
           </CardContent>
         </Card>

@@ -47,3 +47,10 @@ it('laat de kopjes weg als alles nog loopt', async () => {
   await screen.findByText('Een opdracht');
   expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
 });
+
+it('zegt het als zoeken niets vindt', async () => {
+  for (let i = 1; i <= 4; i++) await add(`Opdracht ${i}`, false, new Date(2025, 2, i), new Date(2025, 2, i));
+  render(createElement(MemoryRouter, null, createElement(Dashboard)));
+  fireEvent.change(await screen.findByLabelText('Zoek opdracht'), { target: { value: 'gedicht' } });
+  screen.getByText('Geen opdracht gevonden met "gedicht".');
+});

@@ -52,6 +52,9 @@ export function parseDecimal(input: string): number {
 /** Achter elke naam: een tekst van meerdere foto's heet "a.jpg, b.jpg" */
 export const FILE_EXTENSIONS = /\.(docx?|txt|jpe?g|png|pdf)(?=, |$)/gi;
 
+/** Door de docent getypt (NameSheets, Leerlingbeheer) in plaats van de naam van een bestand: dan is er geen extensie */
+export const isTypedName = (fileName?: string) => !!fileName && fileName.replace(FILE_EXTENSIONS, '') === fileName;
+
 /** Bestandsnaam zonder .docx; leeg als die niets toevoegt aan de naam van de tekst */
 export function fileNameOf(text: { originalFilename?: string; anonymizedName: string }): string {
   const name = (text.originalFilename ?? '').replace(FILE_EXTENSIONS, '');

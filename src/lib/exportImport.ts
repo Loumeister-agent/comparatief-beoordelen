@@ -1,13 +1,13 @@
 import { db, Assignment, AssignmentMeta, Text, Judgement } from './db';
 import { isConnected } from './graph';
-import { pairKey } from './utils';
+import { isTypedName, pairKey } from './utils';
 import { saveAssignmentMeta } from './assignment-meta';
 import { mergeBetween, readBetween } from './class-link';
 import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
 import { getCountedJudgements } from './reliability-status';
 import { ADDED_BY_HAND } from './constants';
-import { coverStudents, knownNames, mentions } from './known-names';
+import { coverStudents, hasName, knownNames, mentions } from './known-names';
 import { ownBrowserId, toSendBack } from './received';
 import { fromDataUrl, toDataUrl } from './photos';
 import { mergeRevision, readRevision, revisionForFile, type RevisionFile } from './revision';
@@ -137,10 +137,11 @@ type FileText = DatasetExport['texts'][number];
 /**
  * Zeker dezelfde tekst: zelfde naam, inhoud en uploadmoment. Een deelbestand heeft geen bestandsnamen, en de opdracht
  * die een collega daaruit opent dus ook niet; dan is dit de enige manier om te koppelen. "Tekst 3" kan ook een ander zijn.
+ * Een getypte naam mag anders zijn: in een oudere back-up staat daar nog IMG_2031.jpg.
  */
 const sameText = (a: Text | FileText, b: FileText) =>
   a.anonymizedName === b.anonymizedName && a.content === b.content &&
-  (!a.originalFilename || !b.originalFilename || a.originalFilename === b.originalFilename) &&
+  (!a.originalFilename || !b.originalFilename || a.originalFilename === b.originalFilename || isTypedName(a.originalFilename) || isTypedName(b.originalFilename)) &&
   new Date(a.createdAt).getTime() === new Date(b.createdAt).getTime();
 
 /**
@@ -309,7 +310,8 @@ export async function importDataset(file: File, into?: number): Promise<{
               // Foto's die eerder ontbraken, komen er alsnog bij
               if (photos && photos.length > (known.pages?.length ?? 0) && !known.content) await db.texts.update(known.id!, { pages: photos });
               // Eerst een deelbestand geopend en nu de eigen back-up: dan weet je weer welke tekst van wie is
-              if (!known.originalFilename && text.originalFilename) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
+              // Ook als hier nog IMG_2031 staat en in het bestand al een naam. Een naam die hier al staat, blijft altijd staan.
+              if (text.originalFilename && (!known.originalFilename || (!hasName(known.originalFilename) && isTypedName(text.originalFilename)))) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
               const merged = mergeRemarks(known.remarks, remarks);
               if (JSON.stringify(merged) !== JSON.stringify(known.remarks ?? [])) {
                 await db.texts.update(known.id!, { remarks: merged });

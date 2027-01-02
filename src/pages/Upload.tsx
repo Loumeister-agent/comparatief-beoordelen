@@ -19,6 +19,8 @@ import { PageImage } from '@/components/compare/PhotoPages';
 import { hasBody } from '@/components/compare/TextCard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { namesInNew, suggestText } from '@/lib/revision';
+import { hasName } from '@/lib/known-names';
+import { NameSheets } from '@/components/upload/NameSheets';
 import { CoverCheck, type Sheet } from '@/components/upload/CoverCheck';
 import { useToast } from '@/hooks/use-toast';
 import { PerTextChoice } from '@/components/PerTextChoice';
@@ -67,6 +69,7 @@ const Upload = () => {
   // Bladen nakijken en namen afdekken, alleen bij foto's en pdf's
   const [checking, setChecking] = useState(false);
   const [covers, setCovers] = useState<Covers>({ stripOn: true, everySheet: false, strip: 0.12, own: new Map() });
+  const [typedNames, setTypedNames] = useState(new Map<File, string>()); // eerste bestand -> naam van de leerling
   useEffect(() => { window.scrollTo(0, 0); }, [checking]);
 
   useEffect(() => {
@@ -104,6 +107,11 @@ const Upload = () => {
   const sheets: Sheet[] = items.flatMap((item, i) => pagesOf(item).map((page, n, all) => ({
     page, first: n === 0, name: `${numberOf(i)}${all.length > 1 ? `, blad ${n + 1} van ${all.length}` : ''}`,
   })));
+  // Zonder naam in de bestandsnaam weet de docent na het afdekken niet meer van wie de tekst is
+  const unnamed = revising ? [] : items.flatMap((item, i) => {
+    const page = pagesOf(item)[0];
+    return page && !hasName(nameOf(item)) ? [{ file: item[0], page, label: numberOf(i), fileName: nameOf(item) }] : [];
+  });
   // Alleen opnieuw als de bestanden veranderen, niet bij elke toetsaanslag in de titel
   const fileIssues = useMemo(
     () => items.flat().every(f => parsed.has(f)) ? checkTexts([
@@ -256,7 +264,7 @@ const Upload = () => {
         mode === 'upload'
           ? items.map((item, i) => {
               const { text, html } = parsed.get(item[0])!;
-              return { content: text, contentHtml: html, originalFilename: nameOf(item), anonymizedName: numberOf(i) };
+              return { content: text, contentHtml: html, originalFilename: typedNames.get(item[0])?.trim() || nameOf(item), anonymizedName: numberOf(i) };
             })
           // Teksten op papier: alleen namen, geen inhoud
           : names.map(name => ({ content: '', originalFilename: name, anonymizedName: name }));
@@ -342,7 +350,10 @@ const Upload = () => {
       <form onSubmit={handleSubmit} className={`${checking ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-4 sm:px-6 py-6`}>
         <Card>
           <CardContent className="p-5 sm:p-10 space-y-6">
-            {checking ? <CoverCheck sheets={sheets} covers={covers} onChange={setCovers} onRotate={rotateSheet} /> : <>
+            {checking ? <>
+              <CoverCheck sheets={sheets} covers={covers} onChange={setCovers} onRotate={rotateSheet} />
+              {unnamed.length > 0 && <NameSheets texts={unnamed} names={typedNames} onName={(file, name) => setTypedNames(prev => new Map(prev).set(file, name))} />}
+            </> : <>
             {!addingTo && <div className="space-y-2">
               <Label htmlFor="title">Titel</Label>
               <Input

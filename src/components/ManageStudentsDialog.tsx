@@ -6,9 +6,9 @@ import { Label } from '@/components/ui/label';
 import { FilePlus, Trash2, UserPlus } from 'lucide-react';
 import { ADDED_BY_HAND } from '@/lib/constants';
 import { textNumber } from '@/lib/document-parser';
-import { fileNameOf } from '@/lib/utils';
+import { fileNameOf, isTypedName } from '@/lib/utils';
 import { db, Text } from '@/lib/db';
-import { namesLeftBehind } from '@/lib/known-names';
+import { hasName, namesLeftBehind } from '@/lib/known-names';
 import { keepGrades } from '@/lib/keep-grades';
 import { keepReceived } from '@/lib/received';
 import { useToast } from '@/hooks/use-toast';
@@ -23,6 +23,12 @@ interface ManageStudentsDialogProps {
   onAddFiles: (assignmentId: number) => void;
 }
 
+/**
+ * IMG_2031, of een naam die de docent zelf typte. Een echte naam uit een bestandsnaam blijft staan, en een tekst van een
+ * collega (zonder bestandsnaam) krijgt geen veld: een gok zou via "Stuur terug" bij de ander terechtkomen.
+ */
+const canName = (t: Text) => !!(t.content || t.pages?.length) && !!fileNameOf(t) && (isTypedName(t.originalFilename) || !hasName(t.originalFilename));
+
 export function ManageStudentsDialog({
   assignmentId,
   assignmentTitle,
@@ -35,11 +41,13 @@ export function ManageStudentsDialog({
   const [students, setStudents] = useState<Text[]>([]);
   const [newStudentName, setNewStudentName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [names, setNames] = useState(new Map<number, string>()); // getypt en nog niet bewaard
   const [done, setDone] = useState(''); // in het venster: een losse melding ligt over de knop Sluiten
   const lastRow = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setDone('');
+    setNames(new Map());
     if (open && assignmentId) {
       loadStudents();
     }
@@ -91,6 +99,38 @@ export function ManageStudentsDialog({
     }
   };
 
+  /** Namen die nog in een opmerking of tekst staan, blijven afgedekt als de bestandsnaam verdwijnt */
+  const keepCovered = async (id: number, before: Text[], after: Text[]) => {
+    const { names: shared } = (await db.assignments.get(id)) ?? {};
+    const judgements = await db.judgements.where('assignmentId').equals(id).toArray();
+    const left = namesLeftBehind(before, after, shared, [...after.flatMap(t => [t.content, t.revision?.content, ...(t.remarks ?? []).map(r => r.text)]), ...judgements.flatMap(j => [j.comment, j.commentA, j.commentB])]);
+    if (left.length > 0) await db.assignments.update(id, { names: [...shared ?? [], ...left] });
+  };
+
+  const saveName = async (student: Text) => {
+    const name = names.get(student.id!)?.trim();
+    if (!name) setNames(prev => { const next = new Map(prev); next.delete(student.id!); return next; }); // leeg: de oude naam komt terug
+    if (!name || name === fileNameOf(student)) return;
+    try {
+      await db.transaction('rw', db.assignments, db.texts, db.judgements, async () => {
+        const before = await db.texts.where('assignmentId').equals(student.assignmentId).toArray();
+        await db.texts.update(student.id!, { originalFilename: name });
+        // Alleen een eerder getypte naam: woorden uit de naam van een foto hoeven niet afgedekt te blijven
+        if (isTypedName(student.originalFilename)) await keepCovered(student.assignmentId, before, before.map(t => t.id === student.id ? { ...t, originalFilename: name } : t));
+      });
+      setStudents(prev => prev.map(s => s.id === student.id ? { ...s, originalFilename: name } : s));
+    } catch (error) {
+      console.error('Name error:', error);
+      toast({ title: 'De naam is niet bewaard', variant: 'destructive' });
+    }
+  };
+
+  // Sluiten met Escape haalt het veld weg voordat het zijn focus verliest
+  const handleOpenChange = (next: boolean) => {
+    if (!next) for (const student of students) void saveName(student);
+    onOpenChange(next);
+  };
+
   const handleDeleteStudent = async (student: Text) => {
     if (!confirm(`Weet je zeker dat je "${student.anonymizedName}" wilt verwijderen? Alle beoordelingen met deze leerling worden ook verwijderd, met de opmerkingen die daarbij over anderen zijn getypt.`)) {
       return;
@@ -106,14 +146,10 @@ export function ManageStudentsDialog({
         await db.judgements.where('textBId').equals(student.id!).delete();
         await db.texts.delete(student.id!);
 
-        // Een naam die nog in een opmerking of tekst staat, blijft afgedekt
-        const { names, lastNumber = 0 } = (await db.assignments.get(student.assignmentId)) ?? {};
-        const judgements = await db.judgements.where('assignmentId').equals(student.assignmentId).toArray();
-        const rest = texts.filter(t => t.id !== student.id);
-        const left = namesLeftBehind(texts, rest, names, [...rest.flatMap(t => [t.content, t.revision?.content, ...(t.remarks ?? []).map(r => r.text)]), ...judgements.flatMap(j => [j.comment, j.commentA, j.commentB])]);
+        await keepCovered(student.assignmentId, texts, texts.filter(t => t.id !== student.id));
+        const { lastNumber = 0 } = (await db.assignments.get(student.assignmentId)) ?? {};
         // Dit nummer komt niet terug
         await db.assignments.update(student.assignmentId, { lastNumber: Math.max(lastNumber, textNumber(student.anonymizedName)) });
-        if (left.length > 0) await db.assignments.update(student.assignmentId, { names: [...names ?? [], ...left] });
       });
 
       await loadStudents();
@@ -134,7 +170,7 @@ export function ManageStudentsDialog({
   const withFiles = students.some(s => s.content || s.pages?.length);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Leerlingbeheer - {assignmentTitle}</DialogTitle>
@@ -183,7 +219,8 @@ export function ManageStudentsDialog({
           {/* Lijst van leerlingen */}
           <div className="space-y-2">
             <Label>Huidige leerlingen ({students.length})</Label>
-            <ScrollArea className="h-[min(300px,25vh)] border rounded-lg p-4">
+            {students.some(canName) && <p className="text-sm text-muted-foreground">Typ bij een tekst de naam van de leerling. Die zie je bij de uitslag, niet bij het vergelijken.</p>}
+            <ScrollArea className="h-[min(420px,50vh)] border rounded-lg p-4">
               {students.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">
                   Nog geen leerlingen
@@ -198,7 +235,16 @@ export function ManageStudentsDialog({
                     >
                       <div className="flex-1">
                         <p className="font-medium">{student.anonymizedName}</p>
-                        <p className="text-xs text-muted-foreground">{fileNameOf(student)}</p>
+                        {canName(student) ? (
+                          <Input
+                            value={names.get(student.id!) ?? fileNameOf(student)}
+                            onChange={(e) => setNames(prev => new Map(prev).set(student.id!, e.target.value))}
+                            onBlur={() => void saveName(student)}
+                            placeholder="Naam van de leerling"
+                            aria-label={`Naam bij ${student.anonymizedName}`}
+                            className="mt-1 h-9"
+                          />
+                        ) : <p className="text-xs text-muted-foreground">{fileNameOf(student)}</p>}
                       </div>
                       <Button
                         variant="ghost"
@@ -219,7 +265,7 @@ export function ManageStudentsDialog({
 
         {/* Op een laag scherm past het venster niet: de knop blijft dan onderin staan */}
         <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 bg-background px-6 pb-6 pt-2">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Sluiten
           </Button>
         </DialogFooter>
