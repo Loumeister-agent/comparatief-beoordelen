@@ -60,6 +60,7 @@ const Upload = () => {
   // Een scan van de hele klas: elk blad werkt als een eigen bestand, zodat samenvoegen, afdekken en namen gewoon blijven werken
   const [scans, setScans] = useState(new Map<File, File[]>());
   const [splitting, setSplitting] = useState<File | null>(null);
+  const [savingText, setSavingText] = useState(0); // afdekken kan een seconde per blad duren, want Chrome wacht met omzetten op een rustig moment
   const [dragOver, setDragOver] = useState(false);
   const names = parseNames(namesText);
   const [chosenPerText, setChosenPerText] = useState<number | null>(null); // null: het voorstel
@@ -310,6 +311,7 @@ const Upload = () => {
 
       if (mode === 'upload') {
         for (const [i, item] of items.entries()) {
+          setSavingText(i + 1);
           const pages: Blob[] = [];
           for (const [n, page] of pagesOf(item).entries()) pages.push(await coverPhoto(page, boxesFor(covers, page, n === 0)));
           if (pages.length > 0) texts[i].pages = pages;
@@ -644,7 +646,7 @@ const Upload = () => {
             </>}
 
             {!splitting && <Button type="submit" size="lg" className="w-full" disabled={uploading || (mode === 'upload' && reading)}>
-              {uploading ? 'Bezig...' : onlyScan && mode === 'upload' && !addingTo ? 'Verder: verdeel over leerlingen' : mode === 'upload' && sheets.length > 0 && !checking ? 'Verder: namen afdekken' : addingTo && !revising ? 'Voeg toe' : 'Start met vergelijken'}
+              {uploading ? (checking && savingText ? `Bezig... tekst ${savingText} van ${items.length}` : 'Bezig...') : onlyScan && mode === 'upload' && !addingTo ? 'Verder: verdeel over leerlingen' : mode === 'upload' && sheets.length > 0 && !checking ? 'Verder: namen afdekken' : addingTo && !revising ? 'Voeg toe' : 'Start met vergelijken'}
             </Button>}
           </CardContent>
         </Card>

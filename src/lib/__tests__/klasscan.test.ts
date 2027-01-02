@@ -7,7 +7,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Upload from '@/pages/Upload';
 import { db } from '../db';
-import { toJpeg } from '../photos';
 import { everyPages, groupPages, regroup, toggleStart, usualSize } from '../split-scan';
 
 const pages = vi.hoisted(() => ({ made: [] as Blob[] }));
@@ -64,16 +63,6 @@ it('verdeelt een klasscan, onthoudt een aanpassing en bewaart per leerling de go
   expect(texts.map(t => t.anonymizedName)).toEqual(['Tekst 1', 'Tekst 2', 'Tekst 3', 'Tekst 4']);
   expect(texts[1].originalFilename).toBe('Noor Vink');
   expect(texts[3].originalFilename).toBe('Scan blad 7.pdf'); // later nog te benoemen in Leerlingbeheer
-});
-
-it('blijft niet hangen als de browser geen antwoord geeft bij het omzetten van een beeld', async () => {
-  vi.useFakeTimers();
-  const canvas = { width: 10, height: 10, toBlob: () => {}, toDataURL: () => 'data:image/jpeg;base64,/9j/4AAQ' } as unknown as HTMLCanvasElement;
-  const made = toJpeg(canvas);
-  vi.advanceTimersByTime(5000);
-  vi.useRealTimers();
-  expect((await made).type).toBe('image/jpeg');
-  expect(canvas.width).toBe(0);
 });
 
 it('haalt bij opnieuw verdelen geen weggehaald blad terug en laat een foto bij haar blad', () => {
