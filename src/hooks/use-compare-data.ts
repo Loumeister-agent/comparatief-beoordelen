@@ -4,6 +4,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { keepWork } from "@/lib/keep-storage";
 import { db, Assignment, AssignmentMeta, Text, Judgement } from "@/lib/db";
 import { generatePairs, type Pair } from "@/lib/pairing";
 import { calculateBradleyTerry } from "@/lib/bradley-terry";
@@ -343,6 +344,7 @@ export function useCompareData(raterId: string, raterName: string) {
           isFinal: assignmentMeta.judgementMode === "moderate" ? isFinal : false,
           pairKey: pk,
         });
+        if (!assignment.practice) void keepWork();
 
         setLastJudgementId(newId as number);
 
@@ -404,6 +406,7 @@ export function useCompareData(raterId: string, raterName: string) {
           pairKey: pk,
           supersedesJudgementId: supersedesJudgementId || undefined,
         });
+        if (!assignment.practice) void keepWork();
 
         setLastJudgementId(newId as number);
         // Na herzien ga je verder waar je was, met wat je daar al typte

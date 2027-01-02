@@ -41,6 +41,7 @@ Routes are in `src/App.tsx`, logic in `src/lib/`, data loading per page in `src/
 - `keep-grades.ts`: once an assignment shows grades, they never disappear when the average drops.
 - The assignment's own text never changes: known names are covered when it is shown, and in shared comments and saved examples (`known-names.ts`). In Word text always cut per line (`cutHtml`), because a name can be half bold.
 - Never offer a comment again about a text on screen or with a known name (`remarks.ts`).
+- Ask the browser to keep the data (`keep-storage.ts`) at most once a day and only when the teacher saves work, because Firefox shows a question. Never word the state in `KeepNote.tsx` as a guarantee.
 - Always open the board with `openBoard` (`board.ts`); `BoardChoice` holds refs only.
 - `ReceiveChoicesDialog.tsx` adds nothing until the teacher confirms.
 - The feedback PDF has the grade off by default, its sheets in name order, and leaves out a comment that names a classmate unless the teacher ticks it.
