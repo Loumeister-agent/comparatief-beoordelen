@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import DOMPurify from "dompurify";
 import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -41,11 +41,20 @@ DOMPurify.addHook("uponSanitizeElement", (node, { tagName }) => {
   if (tagName === "input" && (node as Element).getAttribute("type")?.toLowerCase() !== "checkbox") node.parentNode?.removeChild(node);
 });
 
+// In elk Word-bestand heet de eerste voetnoot hetzelfde. Met een eigen voorvoegsel per blad springt een verwijzing naar de noot in die tekst.
+function wordHtml(html: string, prefix: string) {
+  const body = DOMPurify.sanitize(html, { ...WORD_HTML, RETURN_DOM: true });
+  for (const element of body.querySelectorAll("[id]")) element.id = prefix + element.id;
+  for (const link of body.querySelectorAll('a[href^="#"]')) link.setAttribute("href", `#${prefix}${link.getAttribute("href")!.slice(1)}`);
+  return body.innerHTML;
+}
+
 export function TextBody({ text, scale = 1 }: { text: Pick<Text, "content" | "contentHtml" | "pages"> & { anonymizedName?: string }; scale?: number }) {
+  const prefix = useId();
   if (text.pages?.length) return <PhotoPages name={text.anonymizedName ?? "Tekst"} pages={text.pages} zoom={scale} />;
   const style = scale === 1 ? undefined : { fontSize: `${1.03 * scale}rem` };
   return text.contentHtml ? (
-    <div className={`docx-content ${BODY}`} style={style} dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(text.contentHtml, WORD_HTML) }} />
+    <div className={`docx-content ${BODY}`} style={style} dangerouslySetInnerHTML={{ __html: wordHtml(text.contentHtml, prefix) }} />
   ) : (
     <div className={`whitespace-pre-wrap ${BODY}`} style={style}>{text.content}</div>
   );
