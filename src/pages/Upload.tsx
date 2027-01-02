@@ -79,9 +79,9 @@ const Upload = () => {
   const [typedNames, setTypedNames] = useState(new Map<File, string>()); // eerste bestand -> naam van de leerling
   useEffect(() => { window.scrollTo(0, 0); }, [checking, splitting]);
 
-  // Terug op een telefoon of in de browser gooit alles weg, want er is nog niets bewaard. Na het starten niet meer vragen.
-  const unsaved = !uploading && (items.length > 0 || names.length > 0);
-  usePrompt({ when: unsaved, message: 'Wil je hier weg? Wat je koos, verdeelde, afdekte en typte, gaat dan verloren.' });
+  // Terug op een telefoon of in de browser gooit alles weg, want er is nog niets bewaard. Na het opslaan opent de app zelf de volgende pagina: dan niet vragen.
+  const unsaved = items.length > 0 || names.length > 0;
+  usePrompt({ when: unsaved && !uploading, message: 'Wil je hier weg? Wat je koos, verdeelde, afdekte en typte, gaat dan verloren.' });
   useBeforeUnload((e) => { if (unsaved) e.preventDefault(); });
 
   useEffect(() => {

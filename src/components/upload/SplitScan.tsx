@@ -21,7 +21,10 @@ export function SplitScan({ fileName, pages, numbers, current, onSplit, onCancel
   // Elke stap blijft bewaard: een tik op een blad verdeelt alles erna opnieuw
   const [steps, setSteps] = useState(() => [{ perStudent: current ? usualSize(current) : 1, starts: current ?? everyPages(pages.length, 1) }]);
   const { perStudent, starts } = steps.at(-1)!;
-  const change = (perStudent: number, starts: boolean[]) => setSteps((prev) => [...prev, { perStudent, starts }]);
+  const change = (perStudent: number, starts: boolean[]) => setSteps((prev) => {
+    const next = { perStudent, starts };
+    return JSON.stringify(next) === JSON.stringify(prev.at(-1)) ? prev : [...prev, next];
+  });
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { headingRef.current?.focus(); }, []);
 
@@ -81,8 +84,8 @@ export function SplitScan({ fileName, pages, numbers, current, onSplit, onCancel
         <Button type="button" size="lg" className="max-sm:w-full" disabled={students < 2} onClick={() => onSplit(starts)}>
           Verdeel over {students} {students === 1 ? "leerling" : "leerlingen"}
         </Button>
-        <Button type="button" size="lg" variant="outline" className="max-sm:flex-1" disabled={steps.length === 1} onClick={() => setSteps((prev) => prev.slice(0, -1))}>Maak ongedaan</Button>
-        <Button type="button" size="lg" variant="ghost" className="max-sm:flex-1" onClick={onCancel}>Annuleren</Button>
+        <Button type="button" size="lg" variant="outline" className="max-sm:flex-1 max-sm:px-3" disabled={steps.length === 1} onClick={() => setSteps((prev) => prev.slice(0, -1))}>Maak ongedaan</Button>
+        <Button type="button" size="lg" variant="ghost" className="max-sm:flex-1 max-sm:px-3" onClick={onCancel}>Annuleren</Button>
       </div>
     </div>
   );

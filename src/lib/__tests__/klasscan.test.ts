@@ -102,6 +102,7 @@ it('vraagt naar de klas bij elke onverdeelde pdf, maakt een tik ongedaan en vraa
 
   const undo = screen.getByRole('button', { name: 'Maak ongedaan' }) as HTMLButtonElement;
   const shown = () => sizes(screen.getAllByRole('button', { name: /Blad \d$/ }).map(b => b.getAttribute('aria-pressed') === 'true'));
+  fireEvent.click(screen.getByRole('button', { name: '1' })); // stond al zo: geen stap
   expect(undo.disabled).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: '2' }));
   fireEvent.click(screen.getByRole('button', { name: /Blad 6$/ })); // een correctie achteraan

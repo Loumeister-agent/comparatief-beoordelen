@@ -65,7 +65,7 @@ const Pages = () => (
 
 const App = () => {
   // Deze router kan een docent vragen of die echt weg wil, ook bij terug op een telefoon (Upload)
-  const [router] = useState(() => createBrowserRouter([{ path: "*", element: <Pages /> }], { basename }));
+  const [router] = useState(() => createBrowserRouter([{ path: "*", element: <Pages />, errorElement: <p className="p-6">Er ging iets mis. Ververs de pagina.</p> }], { basename }));
   return (
     <TooltipProvider>
       <RouterProvider router={router} />
