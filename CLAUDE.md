@@ -130,6 +130,7 @@ npm run preview      # preview production build
   - `GradeLine.tsx` — every text as a sheet at its grade, shows gaps and clusters (`lib/grade-line.ts`)
   - `AnchorDialog.tsx` — set/edit/remove anchor grade for a text
   - `FeedbackDialog.tsx` — per-student feedback PDF: who has no comment yet with a field to type it, a comment naming a classmate stays off the sheet unless ticked, grade off by default, never a label, rank or group; sheets in name order
+- `upload/NameSheets.tsx` — in the same step, only for photos and pdfs without a name in the file name (`hasName`): type whose text it is. The name replaces `Text.originalFilename`, so results, exports, covering and sharing follow. `ManageStudentsDialog.tsx` changes it later. A typed name has no extension; that is how a merge still matches an older back-up (`typedName` in `exportImport.ts`)
 - `upload/CoverCheck.tsx` — check all photographed sheets and cover names before comparing starts
 - `Krul.tsx` — the red approval mark ("krul"): choice made, result reliable. The logo is `public/favicon.svg` (two sheets, the krul on the chosen one), used by the browser tab and `AppHeader.tsx`
 - `compare/TextPair.tsx` — the two sheets side by side, on a phone as swipeable sheets; shared by Compare and Discuss

@@ -1,6 +1,6 @@
 import { db, Assignment, AssignmentMeta, Text, Judgement } from './db';
 import { isConnected } from './graph';
-import { pairKey } from './utils';
+import { FILE_EXTENSIONS, pairKey } from './utils';
 import { saveAssignmentMeta } from './assignment-meta';
 import { mergeBetween, readBetween } from './class-link';
 import { currentName, slug } from './rater-id';
@@ -134,13 +134,17 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
 
 type FileText = DatasetExport['texts'][number];
 
+/** Door de docent getypt (NameSheets, Leerlingbeheer) in plaats van de naam van een bestand: dan is er geen extensie */
+const typedName = (t: Text | FileText) => !!t.originalFilename && t.originalFilename.replace(FILE_EXTENSIONS, '') === t.originalFilename;
+
 /**
  * Zeker dezelfde tekst: zelfde naam, inhoud en uploadmoment. Een deelbestand heeft geen bestandsnamen, en de opdracht
  * die een collega daaruit opent dus ook niet; dan is dit de enige manier om te koppelen. "Tekst 3" kan ook een ander zijn.
+ * Een getypte naam mag anders zijn: in een oudere back-up staat daar nog IMG_2031.jpg.
  */
 const sameText = (a: Text | FileText, b: FileText) =>
   a.anonymizedName === b.anonymizedName && a.content === b.content &&
-  (!a.originalFilename || !b.originalFilename || a.originalFilename === b.originalFilename) &&
+  (!a.originalFilename || !b.originalFilename || a.originalFilename === b.originalFilename || typedName(a) || typedName(b)) &&
   new Date(a.createdAt).getTime() === new Date(b.createdAt).getTime();
 
 /**
@@ -309,7 +313,8 @@ export async function importDataset(file: File, into?: number): Promise<{
               // Foto's die eerder ontbraken, komen er alsnog bij
               if (photos && photos.length > (known.pages?.length ?? 0) && !known.content) await db.texts.update(known.id!, { pages: photos });
               // Eerst een deelbestand geopend en nu de eigen back-up: dan weet je weer welke tekst van wie is
-              if (!known.originalFilename && text.originalFilename) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
+              // Ook als hier nog IMG_2031 staat en in het bestand al een naam
+              if (text.originalFilename && (!known.originalFilename || (!typedName(known) && typedName(text)))) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
               const merged = mergeRemarks(known.remarks, remarks);
               if (JSON.stringify(merged) !== JSON.stringify(known.remarks ?? [])) {
                 await db.texts.update(known.id!, { remarks: merged });

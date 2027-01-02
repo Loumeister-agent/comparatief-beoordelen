@@ -217,6 +217,7 @@ const Dashboard = () => {
                 </div>
               </section>
             ))}
+            {shown.length === 0 && <p role="status" className="mb-8">Geen opdracht gevonden met "{assignmentFilter.trim()}".</p>}
             <KeepNote />
           </>
         )}

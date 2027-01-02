@@ -12,6 +12,15 @@ export const ORDINARY = new Set(`baan beeld berg best boer bol bos brand breed b
   held hoek hoofd hoog jong kant kern klein kop kort kroon lang licht man meer mens mooi nieuw oud post punt recht rood rust
   scherp schoon slot snel stam stark steen sterk stil stof vlot vol vrij waard wit zin zwaar zwak zwart`.split(/\s+/));
 
+const CAMERA = new Set(`dsc dscn dcim pxl mvimg photo picture fotos whatsapp screenshot schermafbeelding schermopname camscanner scanner scannable
+  adobe lens office unknown untitled naamloos blad pagina page deel klassenset
+  jan feb mrt maart apr april mei may jun juni jul juli aug augustus sep sept okt oct nov dec december januari februari september oktober november`.split(/\s+/));
+
+/** Staat er een naam in deze bestandsnaam? IMG_2031 en "Scan 12 dec" niet: dan weet de docent na het afdekken niet meer van wie de tekst is */
+export const hasName = (fileName: string) =>
+  fileName.replace(/\.(docx?|txt|jpe?g|png|pdf)(?=, |$)/gi, '').split(/[^\p{L}\p{M}\p{N}]+/u)
+    .some(w => /^\p{L}{3,}$/u.test(w.normalize('NFC')) && !NO_NAME.has(fold(w)) && !CAMERA.has(fold(w)));
+
 /** De bekende naam in een woord, ook als Kims, Noortje of Kimmie */
 const nameIn = (w: string, names: Set<string>) => names.has(w) ? w : [
   w.replace(/s$/, ''),
