@@ -28,3 +28,17 @@ it('laat van invoervelden alleen de aankruisvakjes uit Word staan', () => {
   const { container } = render(createElement(TextBody, { text: { content: '', contentHtml } }));
   expect([...container.querySelectorAll('input')].map(i => [i.type, i.checked])).toEqual([['checkbox', true], ['checkbox', false]]);
 });
+
+it('laat een voetnoot naar de noot in dezelfde tekst gaan, ook als een andere tekst op het scherm dezelfde nummers heeft', () => {
+  const contentHtml = '<p>Zin<sup><a href="#footnote-2" id="footnote-ref-2">[1]</a></sup> <a href="https://voorbeeld.invalid/#deel">bron</a></p><ol><li id="footnote-2">Noot <a href="#footnote-ref-2">↑</a></li></ol>';
+  const text = { content: '', contentHtml };
+  const { container } = render(createElement('div', null, createElement(TextBody, { text }), createElement(TextBody, { text })));
+  const sheets = [...container.querySelectorAll('.docx-content')];
+  expect(sheets).toHaveLength(2);
+  for (const sheet of sheets) {
+    const [note, source, back] = [...sheet.querySelectorAll('a')].map(a => a.getAttribute('href')!);
+    expect(document.getElementById(note.slice(1))).toBe(sheet.querySelector('li'));
+    expect(document.getElementById(back.slice(1))).toBe(sheet.querySelector('sup a'));
+    expect(source).toBe('https://voorbeeld.invalid/#deel');
+  }
+});
