@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { SendBackDialog } from '@/components/SendBackDialog';
 import Dashboard from '@/pages/Dashboard';
-import { makeChoicesLink } from '../choices-link';
+import { makeChoicesLink, isPastedLink } from '../choices-link';
 import { db, type Judgement } from '../db';
 
 const date = (i: number) => new Date(2026, 0, 5, 9, i);
@@ -75,4 +75,15 @@ it('zegt bij papier uit een oud deelbestand dat opnieuw delen helpt', async () =
   render(createElement(SendBackDialog, { assignmentId: 1, onClose() {}, onFile() {} }));
   await screen.findByText(/Deelt je collega de opdracht opnieuw/);
   expect(screen.getByRole('button', { name: 'Maak bestand' })).toBeTruthy();
+});
+
+it('herkent een link die in een open tabblad is geplakt, maar geen voetnoot of stap van de router', async () => {
+  const { hash } = new URL(((await makeChoicesLink(1)) as { link: string }).link);
+  window.history.replaceState(null, '', hash);
+  expect(isPastedLink()).toBe(true);
+  window.history.replaceState({ idx: 0 }, '', hash);
+  expect(isPastedLink()).toBe(false);
+  window.history.replaceState(null, '', '#footnote-2');
+  expect(isPastedLink()).toBe(false);
+  window.history.replaceState(null, '', '/');
 });
