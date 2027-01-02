@@ -4,7 +4,7 @@ import type { Text } from './db';
 // Woorden die in bestandsnamen staan maar geen naam zijn
 const NO_NAME = new Set(`tekst text leerling betoog essay opdracht verslag verhaal brief recensie beschouwing column samenvatting
   boekverslag schrijfopdracht toets nederlands klas groep versie definitief def concept kopie copy nieuw document doc docx word
-  foto scan blad img image pdf handmatig toegevoegd inleveren ingeleverd final herschreven herschrijving verbeterd verbeterde
+  foto scan blad img image pdf handmatig toegevoegd inleveren ingeleverd final herschreven herschrijving verbeterd verbeterde geen naam onbekend
   van de der den het een ten ter te el al la le du von da di dos bin ibn en of in op over voor met aan bij uit mijn`.split(/\s+/));
 
 // Achternamen die ook gewone woorden zijn in een opmerking. Met een kleine letter of vooraan de zin is het het woord.
@@ -59,7 +59,7 @@ export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'a
   }
   // Een woord in de meeste bestandsnamen is de titel van de opdracht, geen naam
   const own = [...count].filter(([w, n]) => (n === 1 || (n < texts.length && n <= Math.max(2, texts.length / 2))) && (ordinary.get(w) ?? 0) < 2).map(([w]) => w);
-  return new Set([...own, ...(Array.isArray(shared) ? shared : []).filter((n) => n && typeof n === 'string')]);
+  return new Set([...own, ...(Array.isArray(shared) ? shared : []).filter((n) => n && typeof n === 'string' && !NO_NAME.has(n))]); // ook een eerder bewaard "geen" vervalt
 }
 
 /** Een stuk tekst dat weg moet, en wat ervoor in de plaats komt */

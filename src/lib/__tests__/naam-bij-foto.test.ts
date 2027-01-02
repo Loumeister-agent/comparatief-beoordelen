@@ -140,3 +140,11 @@ it('bewaart een andere naam uit het bestand ook als nog niemand hem noemt, maar 
   await importDataset(await withText(['Piet Pol', 'Piet Pol', 'Piet Pol'], {}));
   expect(await names()).toEqual(['li', 'yara']); // Piet Pol is hier al bekend
 });
+
+it('dekt na "geen naam" of "onbekend" die gewone woorden niet af', async () => {
+  const { assignmentId } = await importDataset(backup(i => ['', 'Noor Vink', 'Sam Bos', 'Yara Pol'][i]));
+  await importDataset(backup(i => ['', 'geen naam', 'onbekend', 'Bo'][i]));
+  const { names } = (await db.assignments.get(assignmentId))!;
+  expect(names).toEqual(['bo']);
+  expect([...knownNames(await db.texts.toArray(), ['geen', ...names!])].sort()).toEqual(['bo', 'bos', 'noor', 'pol', 'sam', 'vink', 'yara']);
+});
