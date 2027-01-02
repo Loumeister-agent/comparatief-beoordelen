@@ -8,7 +8,7 @@ import { ADDED_BY_HAND } from '@/lib/constants';
 import { textNumber } from '@/lib/document-parser';
 import { fileNameOf, isTypedName } from '@/lib/utils';
 import { db, Text } from '@/lib/db';
-import { hasName, isStudentName, knownNames, namesInFileName, namesLeftBehind, titleWords } from '@/lib/known-names';
+import { hasName, namesLeftBehind, withEarlier } from '@/lib/known-names';
 import { keepGrades } from '@/lib/keep-grades';
 import { getReceived, keepReceived } from '@/lib/received';
 import { useToast } from '@/hooks/use-toast';
@@ -45,14 +45,12 @@ export function ManageStudentsDialog({
   const [names, setNames] = useState(new Map<number, string>()); // getypt en nog niet bewaard
   const [done, setDone] = useState(''); // in het venster: een losse melding ligt over de knop Sluiten
   const [received, setReceived] = useState<number[]>([]); // uploadtijden van teksten van een collega
-  const titles = useRef(new Set<string>()); // gemeten bij het openen: na het typen van de namen is de titel niet meer te herkennen
   const lastRow = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setDone('');
     setNames(new Map());
     if (open && assignmentId) {
-      titles.current = new Set(); // niet bij sluiten: dan wordt de laatste naam nog bewaard
       loadStudents();
     }
   }, [open, assignmentId]);
@@ -71,7 +69,6 @@ export function ManageStudentsDialog({
       .toArray();
     
     setReceived((await getReceived(assignmentId))?.times ?? []);
-    titles.current = new Set([...titles.current, ...titleWords(texts)]);
     setStudents(texts);
   };
 
@@ -105,16 +102,12 @@ export function ManageStudentsDialog({
     }
   };
 
-  /** Namen die nog in een opmerking of tekst staan, blijven afgedekt als de bestandsnaam verdwijnt */
-  const keepCovered = async (id: number, before: Text[], after: Text[], replaced?: string) => {
+  /** Namen die nog in een opmerking of tekst staan, blijven afgedekt als de leerling verdwijnt */
+  const keepCovered = async (id: number, before: Text[], after: Text[]) => {
     const { names: shared } = (await db.assignments.get(id)) ?? {};
     const judgements = await db.judgements.where('assignmentId').equals(id).toArray();
     const left = namesLeftBehind(before, after, shared, [...after.flatMap(t => [t.content, t.revision?.content, ...(t.remarks ?? []).map(r => r.text)]), ...judgements.flatMap(j => [j.comment, j.commentA, j.commentB])]);
-    // Een naam uit een vervangen bestandsnaam kan later nog in een opmerking komen
-    const known = knownNames(after, shared);
-    if (replaced) left.push(...namesInFileName(replaced, after).filter(n => !known.has(n) && !left.includes(n)));
-    const keep = left.filter(n => !titles.current.has(n));
-    if (keep.length > 0) await db.assignments.update(id, { names: [...shared ?? [], ...keep] });
+    if (left.length > 0) await db.assignments.update(id, { names: [...shared ?? [], ...left] });
   };
 
   const saveName = async (student: Text) => {
@@ -122,13 +115,8 @@ export function ManageStudentsDialog({
     if (!name) setNames(prev => { const next = new Map(prev); next.delete(student.id!); return next; }); // leeg: de oude naam komt terug
     if (!name || name === fileNameOf(student)) return;
     try {
-      await db.transaction('rw', db.assignments, db.texts, db.judgements, async () => {
-        const before = await db.texts.where('assignmentId').equals(student.assignmentId).toArray();
-        await db.texts.update(student.id!, { originalFilename: name });
-        // Woorden uit de naam van een foto hoeven niet afgedekt te blijven
-        const old = student.originalFilename;
-        if (isTypedName(old) || isStudentName(old)) await keepCovered(student.assignmentId, before, before.map(t => t.id === student.id ? { ...t, originalFilename: name } : t), isTypedName(old) ? undefined : old);
-      });
+      // De rij zelf lezen: verlaten van het veld en sluiten bewaren soms kort na elkaar
+      await db.texts.where('id').equals(student.id!).modify(t => { Object.assign(t, withEarlier(name, t.earlierNames, t.originalFilename)); });
       setStudents(prev => prev.map(s => s.id === student.id ? { ...s, originalFilename: name } : s));
     } catch (error) {
       console.error('Name error:', error);

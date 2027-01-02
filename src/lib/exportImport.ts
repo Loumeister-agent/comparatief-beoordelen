@@ -7,7 +7,7 @@ import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
 import { getCountedJudgements } from './reliability-status';
 import { ADDED_BY_HAND } from './constants';
-import { coverStudents, isStudentName, knownNames, mentions, namesInFileName, titleWords } from './known-names';
+import { coverStudents, isStudentName, knownNames, mentions, withEarlier } from './known-names';
 import { ownBrowserId, toSendBack } from './received';
 import { fromDataUrl, toDataUrl } from './photos';
 import { mergeRevision, readRevision, revisionForFile, type RevisionFile } from './revision';
@@ -65,7 +65,7 @@ export async function exportDataset(assignmentId: number, { settings = true } = 
 
   const data: DatasetExport = {
     assignment: back && assignment.names ? { ...assignment, names: namesIn(texts, assignment.names, judgements) } : assignment,
-    texts,
+    texts: back ? texts.map(t => ({ ...t, earlierNames: undefined })) : texts,
     judgements,
     // Een back-up heeft het veld altijd; ontbreekt het, dan komt het bestand van een oudere versie (of is het "Stuur terug").
     assignmentMeta: settings ? (await db.assignmentMeta.get(assignmentId)) ?? { assignmentId } : undefined,
@@ -113,7 +113,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
   const data: DatasetExport = {
     assignment: { ...assignment, names, afspraak: undefined, practice: undefined, gradesShown: undefined, together: true, linkKey }, // de voorbeeldkeuzes van de oefening gaan niet mee
     // Op papier is de bestandsnaam gelijk aan de naam op het scherm; die blijft nodig om te koppelen
-    texts: texts.map(t => t.originalFilename === t.anonymizedName || t.originalFilename === ADDED_BY_HAND ? t : { ...t, originalFilename: '' }),
+    texts: texts.map(t => ({ ...t, earlierNames: undefined, originalFilename: t.originalFilename === t.anonymizedName || t.originalFilename === ADDED_BY_HAND ? t.originalFilename : '' })),
     judgements: [], // geen oordelen — collega start blanco
   };
   const name = currentName(assignmentId);
@@ -282,7 +282,6 @@ export async function importDataset(file: File, into?: number): Promise<{
           let newRemarks = 0;
           let newRevisions = 0;
           const otherNames: string[] = [];
-          const namesInFile: string[] = []; // de andere namen zelf, om af te dekken
           let revisionsSkipped = 0;
           let revisionsReplaced = 0;
           let revisionsRemoved = 0;
@@ -318,11 +317,13 @@ export async function importDataset(file: File, into?: number): Promise<{
               if (photos && photos.length > (known.pages?.length ?? 0) && !known.content) await db.texts.update(known.id!, { pages: photos });
               // Eerst een deelbestand geopend en nu de eigen back-up: dan weet je weer welke tekst van wie is
               // Ook als hier nog IMG_2031 staat en in het bestand al een naam. Een naam die hier al staat, blijft altijd staan; otherNames meldt het verschil.
-              if (text.originalFilename && (!known.originalFilename || (!isStudentName(known.originalFilename) && isTypedName(text.originalFilename) && isStudentName(text.originalFilename)))) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
-              else if (isStudentName(known.originalFilename) && isStudentName(text.originalFilename) && plainName(known.originalFilename) !== plainName(text.originalFilename)) {
+              const takeName = text.originalFilename && (!known.originalFilename || (!isStudentName(known.originalFilename) && isTypedName(text.originalFilename) && isStudentName(text.originalFilename)));
+              if (!takeName && isStudentName(known.originalFilename) && isStudentName(text.originalFilename) && plainName(known.originalFilename) !== plainName(text.originalFilename)) {
                 otherNames.push(known.anonymizedName);
-                namesInFile.push(text.originalFilename!);
               }
+              // De andere naam onthouden: een opmerking, nu of later, kan hem noemen
+              const named = withEarlier(takeName ? text.originalFilename : known.originalFilename, known.earlierNames, known.originalFilename, text.earlierNames, text.originalFilename);
+              if (takeName || named.earlierNames?.length !== known.earlierNames?.length) await db.texts.update(known.id!, named);
               const merged = mergeRemarks(known.remarks, remarks);
               if (JSON.stringify(merged) !== JSON.stringify(known.remarks ?? [])) {
                 await db.texts.update(known.id!, { remarks: merged });
@@ -347,6 +348,7 @@ export async function importDataset(file: File, into?: number): Promise<{
             if ((photos && photos.length < pages!.length) || revisionPagesMissing) photosMissing++;
             const newId = await db.texts.add({
               ...textData,
+              earlierNames: withEarlier(textData.originalFilename, textData.earlierNames).earlierNames,
               ...(photos?.length && { pages: photos }),
               ...(remarks.length && { remarks }),
               ...(revision && { revision }),
@@ -456,13 +458,12 @@ export async function importDataset(file: File, into?: number): Promise<{
           const allJudgements = await db.judgements.where('assignmentId').equals(assignmentId).toArray();
           const connected = isConnected(allTexts, allJudgements);
 
-          // Een opmerking, nu of later, kan een naam noemen die alleen het bestand kent: die moet de app ook kunnen afdekken.
+          // Ook de namenlijst van het bestand zelf: een opmerking, nu of later, kan zo'n naam noemen
           const { names: stored } = (await db.assignments.get(assignmentId))!;
           const shared = Array.isArray(stored) ? stored : [];
           const covered = knownNames(allTexts, shared);
-          const titles = titleWords(texts);
           const fromFile = [assignment.names].flat().filter((n): n is string => !!n && typeof n === 'string');
-          const uncovered = [...new Set([...fromFile, ...namesInFile.flatMap(name => namesInFileName(name, allTexts)).filter(n => !titles.has(n))])].filter(n => !covered.has(n));
+          const uncovered = [...new Set(fromFile)].filter(n => !covered.has(n));
           if (uncovered.length) await db.assignments.update(assignmentId, { names: [...shared, ...uncovered] });
 
           const clashes = [...added].filter(([group]) => !sameHistory.has(group));

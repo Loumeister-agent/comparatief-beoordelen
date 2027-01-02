@@ -55,7 +55,7 @@ export function boardNames(texts: Text[], shared?: string[]): BoardNames {
   // Een woord dat in een titel en in de halve klas zonder hoofdletter staat, zoals "ik", is geen naam. "de groot" kan dat wel zijn.
   const lowercase = (text: string) => new Set((text.match(/[\p{L}\p{M}]+/gu) ?? []).filter((w) => /^\p{Ll}/u.test(w)));
   const used = texts.map((t) => lowercase(t.content));
-  const titles = lowercase(texts.map((t) => `${t.originalFilename ?? ""} ${t.anonymizedName}`).join(" "));
+  const titles = lowercase(texts.map((t) => [t.originalFilename, ...t.earlierNames ?? [], t.anonymizedName].join(" ")).join(" "));
   const common = (word: string) => !ORDINARY.has(word) && titles.has(word) && used.filter((found) => found.has(word)).length >= Math.max(3, texts.length / 2);
   const words = all.filter((name) => !sure.has(name));
   const noName = new Set(words.filter(common));
