@@ -8,9 +8,9 @@ import { ADDED_BY_HAND } from '@/lib/constants';
 import { textNumber } from '@/lib/document-parser';
 import { fileNameOf, isTypedName } from '@/lib/utils';
 import { db, Text } from '@/lib/db';
-import { hasName, namesLeftBehind } from '@/lib/known-names';
+import { hasName, isStudentName, knownNames, namesInFileName, namesLeftBehind, titleWords } from '@/lib/known-names';
 import { keepGrades } from '@/lib/keep-grades';
-import { keepReceived } from '@/lib/received';
+import { getReceived, keepReceived } from '@/lib/received';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -24,10 +24,11 @@ interface ManageStudentsDialogProps {
 }
 
 /**
- * IMG_2031, of een naam die de docent zelf typte. Een echte naam uit een bestandsnaam blijft staan, en een tekst van een
- * collega (zonder bestandsnaam) krijgt geen veld: een gok zou via "Stuur terug" bij de ander terechtkomen.
+ * Elke eigen tekst met een bestandsnaam. Een tekst van een collega (zonder bestandsnaam, of uit een ouder deelbestand met
+ * een naam) krijgt geen veld: een gok zou via "Stuur terug" bij de ander terechtkomen.
  */
-const canName = (t: Text) => !!(t.content || t.pages?.length) && !!fileNameOf(t) && (isTypedName(t.originalFilename) || !hasName(t.originalFilename));
+const canName = (t: Text, received: number[]) => !!(t.content || t.pages?.length) && !!fileNameOf(t) &&
+  (!received.includes(new Date(t.createdAt).getTime()) || isTypedName(t.originalFilename) || !hasName(t.originalFilename));
 
 export function ManageStudentsDialog({
   assignmentId,
@@ -43,12 +44,15 @@ export function ManageStudentsDialog({
   const [loading, setLoading] = useState(false);
   const [names, setNames] = useState(new Map<number, string>()); // getypt en nog niet bewaard
   const [done, setDone] = useState(''); // in het venster: een losse melding ligt over de knop Sluiten
+  const [received, setReceived] = useState<number[]>([]); // uploadtijden van teksten van een collega
+  const titles = useRef(new Set<string>()); // gemeten bij het openen: na het typen van de namen is de titel niet meer te herkennen
   const lastRow = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setDone('');
     setNames(new Map());
     if (open && assignmentId) {
+      titles.current = new Set(); // niet bij sluiten: dan wordt de laatste naam nog bewaard
       loadStudents();
     }
   }, [open, assignmentId]);
@@ -66,6 +70,8 @@ export function ManageStudentsDialog({
       .equals(assignmentId)
       .toArray();
     
+    setReceived((await getReceived(assignmentId))?.times ?? []);
+    titles.current = new Set([...titles.current, ...titleWords(texts)]);
     setStudents(texts);
   };
 
@@ -100,11 +106,15 @@ export function ManageStudentsDialog({
   };
 
   /** Namen die nog in een opmerking of tekst staan, blijven afgedekt als de bestandsnaam verdwijnt */
-  const keepCovered = async (id: number, before: Text[], after: Text[]) => {
+  const keepCovered = async (id: number, before: Text[], after: Text[], replaced?: string) => {
     const { names: shared } = (await db.assignments.get(id)) ?? {};
     const judgements = await db.judgements.where('assignmentId').equals(id).toArray();
     const left = namesLeftBehind(before, after, shared, [...after.flatMap(t => [t.content, t.revision?.content, ...(t.remarks ?? []).map(r => r.text)]), ...judgements.flatMap(j => [j.comment, j.commentA, j.commentB])]);
-    if (left.length > 0) await db.assignments.update(id, { names: [...shared ?? [], ...left] });
+    // Een naam uit een vervangen bestandsnaam kan later nog in een opmerking komen
+    const known = knownNames(after, shared);
+    if (replaced) left.push(...namesInFileName(replaced, after).filter(n => !known.has(n) && !left.includes(n)));
+    const keep = left.filter(n => !titles.current.has(n));
+    if (keep.length > 0) await db.assignments.update(id, { names: [...shared ?? [], ...keep] });
   };
 
   const saveName = async (student: Text) => {
@@ -115,8 +125,9 @@ export function ManageStudentsDialog({
       await db.transaction('rw', db.assignments, db.texts, db.judgements, async () => {
         const before = await db.texts.where('assignmentId').equals(student.assignmentId).toArray();
         await db.texts.update(student.id!, { originalFilename: name });
-        // Alleen een eerder getypte naam: woorden uit de naam van een foto hoeven niet afgedekt te blijven
-        if (isTypedName(student.originalFilename)) await keepCovered(student.assignmentId, before, before.map(t => t.id === student.id ? { ...t, originalFilename: name } : t));
+        // Woorden uit de naam van een foto hoeven niet afgedekt te blijven
+        const old = student.originalFilename;
+        if (isTypedName(old) || isStudentName(old)) await keepCovered(student.assignmentId, before, before.map(t => t.id === student.id ? { ...t, originalFilename: name } : t), isTypedName(old) ? undefined : old);
       });
       setStudents(prev => prev.map(s => s.id === student.id ? { ...s, originalFilename: name } : s));
     } catch (error) {
@@ -219,7 +230,7 @@ export function ManageStudentsDialog({
           {/* Lijst van leerlingen */}
           <div className="space-y-2">
             <Label>Huidige leerlingen ({students.length})</Label>
-            {students.some(canName) && <p className="text-sm text-muted-foreground">Typ bij een tekst de naam van de leerling. Die zie je bij de uitslag, niet bij het vergelijken.</p>}
+            {students.some(s => canName(s, received)) && <p className="text-sm text-muted-foreground">Typ bij een tekst de naam van de leerling. Die zie je bij de uitslag, niet bij het vergelijken.</p>}
             <ScrollArea className="h-[min(420px,50vh)] border rounded-lg p-4">
               {students.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">
@@ -235,7 +246,7 @@ export function ManageStudentsDialog({
                     >
                       <div className="flex-1">
                         <p className="font-medium">{student.anonymizedName}</p>
-                        {canName(student) ? (
+                        {canName(student, received) ? (
                           <Input
                             value={names.get(student.id!) ?? fileNameOf(student)}
                             onChange={(e) => setNames(prev => new Map(prev).set(student.id!, e.target.value))}

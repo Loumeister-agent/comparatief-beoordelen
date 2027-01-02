@@ -5,6 +5,7 @@ import { hasBody, TextBody } from '@/components/compare/TextCard';
 import { db, type Text } from '@/lib/db';
 import { getEffectiveJudgements, getOwnJudgements } from '@/lib/effective-judgements';
 import { getCountedJudgements } from '@/lib/reliability-status';
+import { studentLabel } from '@/lib/known-names';
 import { OTHERS_HIDDEN } from '@/lib/remarks';
 import { CheckCircle, XCircle, Equal } from 'lucide-react';
 
@@ -74,7 +75,7 @@ export function StudentDetailsDialog({
         .toArray();
 
       setText(allTexts.find(t => t.id === textId));
-      const textMap = new Map(allTexts.map(t => [t.id!, t.anonymizedName]));
+      const textMap = new Map(allTexts.map(t => [t.id!, studentLabel(t)]));
 
       // Process judgements
       const details: JudgementDetail[] = [];

@@ -155,7 +155,7 @@ const ReadMe = () => {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Je kunt later altijd leerlingen toevoegen, verwijderen of een naam bij een foto zetten via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. Een nieuwe tekst kies je als Word-bestand, foto of pdf en krijgt een nummer. Typ je alleen een naam, dan zie je die bij het vergelijken. De uitslag kan door een wijziging verschuiven. Cijfers die je al had, blijven staan. Een nieuwe leerling krijgt pas een plek en een cijfer na een paar vergelijkingen, meestal 3.
+              Je kunt later altijd leerlingen toevoegen, verwijderen of de naam bij een tekst verbeteren via "Meer" en dan "Leerlingbeheer" bij de opdracht op het startscherm. Een nieuwe tekst kies je als Word-bestand, foto of pdf en krijgt een nummer. Typ je alleen een naam, dan zie je die bij het vergelijken. De uitslag kan door een wijziging verschuiven. Cijfers die je al had, blijven staan. Een nieuwe leerling krijgt pas een plek en een cijfer na een paar vergelijkingen, meestal 3.
             </p>
           </CardContent>
         </Card>

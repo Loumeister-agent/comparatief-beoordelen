@@ -14,7 +14,7 @@ import type { GradingConfig } from "@/lib/class-results";
 import { GradeSmear } from "@/components/results/GradeSmear";
 import { gradeMeaning } from "@/lib/grade-band";
 import { gradeRange } from "@/lib/grade-line";
-import { studentLabel, studentLines } from "@/lib/known-names";
+import { compareStudents, studentLabel, studentLines } from "@/lib/known-names";
 import { formatGrade } from "@/lib/utils";
 
 interface ResultsTableProps {
@@ -70,7 +70,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
 
   const sortedResults = [...filteredResults].sort((a, b) => {
     if (sortColumn === 'name') {
-      const comparison = studentLines(a)[0].localeCompare(studentLines(b)[0], 'nl', { numeric: true });
+      const comparison = compareStudents(a, b);
       return sortDirection === 'asc' ? comparison : -comparison;
     }
     if (!hasResult(a) || !hasResult(b)) return Number(hasResult(b)) - Number(hasResult(a)); // altijd onderaan
