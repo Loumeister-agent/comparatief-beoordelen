@@ -55,3 +55,20 @@ it('neemt op een ander apparaat de getypte namen uit een nieuwere back-up over',
   expect(await fileNames()).toEqual(['Noor Vink', 'Sam Bos', 'Yara Pol']);
   expect(await grades()).toEqual(before);
 });
+
+it('vervangt een naam die er al staat nooit door een getypte uit een bestand', async () => {
+  await importDataset(backup(i => ['', 'Noor Vink.jpg', 'Sam Bos.jpg', 'IMG_2033.jpg'][i]));
+  await importDataset(backup(i => ['', 'Jan?', 'sterk begin', 'Yara Pol'][i]));
+  expect(await fileNames()).toEqual(['Noor Vink.jpg', 'Sam Bos.jpg', 'Yara Pol']);
+});
+
+it('geeft in Leerlingbeheer geen naamveld bij een echte naam of bij een tekst van een collega', async () => {
+  const { assignmentId } = await importDataset(backup(i => ['', 'Noor Vink.jpg', '', 'IMG_2033.jpg'][i]));
+  render(createElement(ManageStudentsDialog, { assignmentId, assignmentTitle: 'Handschrift', open: true, onOpenChange: () => {}, onUpdate: () => {}, onAddFiles: () => {} }));
+  const field = await screen.findByLabelText('Naam bij Tekst 3') as HTMLInputElement;
+  expect(screen.queryByLabelText('Naam bij Tekst 1')).toBeNull();
+  expect(screen.queryByLabelText('Naam bij Tekst 2')).toBeNull();
+  fireEvent.change(field, { target: { value: '' } });
+  fireEvent.blur(field);
+  await waitFor(() => expect(field.value).toBe('IMG_2033'));
+});

@@ -6,9 +6,9 @@ import { Label } from '@/components/ui/label';
 import { FilePlus, Trash2, UserPlus } from 'lucide-react';
 import { ADDED_BY_HAND } from '@/lib/constants';
 import { textNumber } from '@/lib/document-parser';
-import { fileNameOf } from '@/lib/utils';
+import { fileNameOf, isTypedName } from '@/lib/utils';
 import { db, Text } from '@/lib/db';
-import { namesLeftBehind } from '@/lib/known-names';
+import { hasName, namesLeftBehind } from '@/lib/known-names';
 import { keepGrades } from '@/lib/keep-grades';
 import { keepReceived } from '@/lib/received';
 import { useToast } from '@/hooks/use-toast';
@@ -22,6 +22,12 @@ interface ManageStudentsDialogProps {
   onUpdate: () => void;
   onAddFiles: (assignmentId: number) => void;
 }
+
+/**
+ * IMG_2031, of een naam die de docent zelf typte. Een echte naam uit een bestandsnaam blijft staan, en een tekst van een
+ * collega (zonder bestandsnaam) krijgt geen veld: een gok zou via "Stuur terug" bij de ander terechtkomen.
+ */
+const canName = (t: Text) => !!(t.content || t.pages?.length) && !!fileNameOf(t) && (isTypedName(t.originalFilename) || !hasName(t.originalFilename));
 
 export function ManageStudentsDialog({
   assignmentId,
@@ -103,12 +109,14 @@ export function ManageStudentsDialog({
 
   const saveName = async (student: Text) => {
     const name = names.get(student.id!)?.trim();
+    if (!name) setNames(prev => { const next = new Map(prev); next.delete(student.id!); return next; }); // leeg: de oude naam komt terug
     if (!name || name === fileNameOf(student)) return;
     try {
       await db.transaction('rw', db.assignments, db.texts, db.judgements, async () => {
         const before = await db.texts.where('assignmentId').equals(student.assignmentId).toArray();
         await db.texts.update(student.id!, { originalFilename: name });
-        await keepCovered(student.assignmentId, before, before.map(t => t.id === student.id ? { ...t, originalFilename: name } : t));
+        // Alleen een eerder getypte naam: woorden uit de naam van een foto hoeven niet afgedekt te blijven
+        if (isTypedName(student.originalFilename)) await keepCovered(student.assignmentId, before, before.map(t => t.id === student.id ? { ...t, originalFilename: name } : t));
       });
       setStudents(prev => prev.map(s => s.id === student.id ? { ...s, originalFilename: name } : s));
     } catch (error) {
@@ -211,7 +219,7 @@ export function ManageStudentsDialog({
           {/* Lijst van leerlingen */}
           <div className="space-y-2">
             <Label>Huidige leerlingen ({students.length})</Label>
-            {withFiles && <p className="text-sm text-muted-foreground">Typ bij een tekst de naam van de leerling. Die zie je bij de uitslag, niet bij het vergelijken.</p>}
+            {students.some(canName) && <p className="text-sm text-muted-foreground">Typ bij een tekst de naam van de leerling. Die zie je bij de uitslag, niet bij het vergelijken.</p>}
             <ScrollArea className="h-[min(420px,50vh)] border rounded-lg p-4">
               {students.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-8">
@@ -227,7 +235,7 @@ export function ManageStudentsDialog({
                     >
                       <div className="flex-1">
                         <p className="font-medium">{student.anonymizedName}</p>
-                        {student.content || student.pages?.length ? (
+                        {canName(student) ? (
                           <Input
                             value={names.get(student.id!) ?? fileNameOf(student)}
                             onChange={(e) => setNames(prev => new Map(prev).set(student.id!, e.target.value))}
