@@ -207,6 +207,10 @@ it('spreekt bij delen de helft af, zonder de cijfers van de afzender mee te stur
   show('/', '/', Dashboard);
   fireEvent.click(await screen.findByRole('button', { name: /Deel met collega/ }));
   await screen.findByText(/5 van ca. 63/);
+  // Het bericht voor de collega noemt het adres van de app en de knop om het bestand te openen
+  const message = (await screen.findByLabelText<HTMLTextAreaElement>('Bericht voor je collega')).value;
+  expect(message).toContain(`${location.origin}${import.meta.env.BASE_URL}`);
+  expect(message).toContain('"Bestand openen"');
 });
 
 it('laat opdrachten zonder eigen keuze doorgaan zoals ze deden', async () => {

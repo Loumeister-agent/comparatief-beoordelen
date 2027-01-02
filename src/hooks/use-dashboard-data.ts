@@ -13,11 +13,12 @@ import { perTextOf, ratersPlanned } from "@/lib/per-text";
 import { getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
 import { assignmentNameKey, currentName, raterIdFor, senderKey } from "@/lib/rater-id";
 import { countUniqueRaters } from "@/lib/rater-analysis";
-import { clashKey, isReceived, openDataset, SEND_BACK_TOAST, SHARE_TOAST, beforeImport } from "@/lib/shared-file";
+import { clashKey, isReceived, openDataset, SEND_BACK_TOAST, beforeImport } from "@/lib/shared-file";
 import { isStorageFull, STORAGE_FULL_TOAST } from "@/lib/photos";
 import { forgetReceived } from '@/lib/received';
 import { examplesOpenedToast, openExamplesFile } from "@/lib/examples";
 import { useToast } from "@/hooks/use-toast";
+import type { Shared } from "@/components/dashboard/ShareDialog";
 
 export interface AssignmentStats {
   texts: number;
@@ -59,6 +60,7 @@ export function useDashboardData() {
   const [assignments, setAssignments] = useState<Assignment[] | null>(null); // null: nog niet gelezen
   const [stats, setStats] = useState<Map<number, AssignmentStats>>(new Map());
   const [importing, setImporting] = useState(false);
+  const [shared, setShared] = useState<Shared | null>(null); // net gedeeld: het bericht voor de collega staat open
 
   const loadAssignments = useCallback(async () => {
     const allAssignments = await db.assignments.orderBy('createdAt').reverse().toArray();
@@ -152,9 +154,10 @@ export function useDashboardData() {
     try {
       await exportTextsOnly(assignmentId);
       // In de oefening is er geen deel: de voorbeeldkeuzes gaan niet mee
-      if (!(await db.assignments.get(assignmentId))?.practice) await db.assignments.update(assignmentId, { together: true });
+      const { title, practice } = (await db.assignments.get(assignmentId))!;
+      if (!practice) await db.assignments.update(assignmentId, { together: true });
       const remarks = await db.texts.where('assignmentId').equals(assignmentId).filter(t => !!t.remarks?.some(r => r.text.trim())).count();
-      toast(remarks ? { ...SHARE_TOAST, description: `${SHARE_TOAST.description} Je opmerkingen uit Leerlingfeedback staan er wel in.` } : SHARE_TOAST);
+      setShared({ title, remarks: remarks > 0 });
       await loadAssignments();
     } catch (error) {
       console.error('Share error:', error);
@@ -317,6 +320,8 @@ export function useDashboardData() {
     handleEdit,
     handleExport,
     handleShare,
+    shared,
+    closeShared: () => setShared(null),
     handleSendBack,
     handlePractice,
     handleDelete,

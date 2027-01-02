@@ -365,7 +365,7 @@ const ReadMe = () => {
                 <li className="flex gap-3">
                   <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">2</span>
                   <div>
-                    <p className="text-muted-foreground"><strong>Jij:</strong> stuur het gedownloade bestand naar je collega('s) — per e-mail of via Teams/WhatsApp.</p>
+                    <p className="text-muted-foreground"><strong>Jij:</strong> stuur het gedownloade bestand naar je collega('s) — per e-mail of via Teams/WhatsApp. Klik op <strong>"Kopieer bericht"</strong> en plak dat erbij: daarin staan het adres van de app en de stappen voor je collega.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
