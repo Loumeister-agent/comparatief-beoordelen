@@ -237,9 +237,10 @@
   font-weight: 600;
 }
 
-/* Waar een voetnoot heen springt, mag niet achter de vaste balk vallen. Die is het hoogst bij de grens voldoende/onvoldoende (20rem); op een telefoon is het de titel van het blad */
-.docx-content [id] { scroll-margin-top: 3.5rem; }
-@media (min-width: 640px) { .docx-content [id] { scroll-margin-top: min(21rem, 50vh); } }
+/* Waar een voetnoot heen springt, mag niet achter de vaste balk boven de bladen vallen (op een telefoon: de titel van het blad).
+   Alleen op zo'n blad: in een klein leesvak zonder balk schuift de marge het doel juist uit beeld. */
+.under-bar .docx-content [id] { scroll-margin-top: 3.5rem; }
+@media (min-width: 640px) { .under-bar .docx-content [id] { scroll-margin-top: min(21rem, 50vh); } }
 
 .docx-content sup { vertical-align: super; font-size: 0.75em; }
 .docx-content sub { vertical-align: sub; font-size: 0.75em; }
