@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Trash2, Pencil, Download, Users, SlidersHorizontal, Copy, Send, Share2, ChevronDown, ChevronUp } from "lucide-react";
+import { Trash2, Pencil, Download, Users, SlidersHorizontal, ClipboardList, Copy, Send, Share2, ChevronDown, ChevronUp } from "lucide-react";
 import { Krul } from "@/components/Krul";
 import { isReceived } from "@/lib/shared-file";
 import { BackupNote } from "@/components/BackupNote";
@@ -11,6 +11,12 @@ import { timeFor } from "@/lib/per-text";
 import { comparisonCount } from "@/lib/utils";
 import type { Assignment } from "@/lib/db";
 import type { AssignmentStats } from "@/hooks/use-dashboard-data";
+
+/** '1 januari', en met het jaar erbij als dat niet dit jaar is */
+const dayOf = (time: number) => {
+  const day = new Date(time);
+  return day.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: day.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+};
 
 interface AssignmentCardProps {
   assignment: Assignment;
@@ -45,10 +51,25 @@ export function AssignmentCard({
   const left = stats.canContinue ? stats.expected - stats.judgements : 0;
   const sendBack = (started || stats.choseRevision) && isReceived(assignment.id!);
 
+  // Is de opdracht klaar, dan staan deze twee onder Meer: de kaart blijft kort en Resultaten springt eruit
+  const small = isDone ? { variant: 'ghost', size: 'sm' } as const : { variant: 'outline' } as const;
+  const ownJudgements = !canCompare && stats.hasOwn && (
+    <Button {...small} onClick={() => navigate(`/compare/${assignment.id}?oordelen`)}>
+      {isDone && <ClipboardList className="w-4 h-4" />}
+      Mijn oordelen
+    </Button>
+  );
+  const share = (
+    <Button {...small} onClick={() => onShare(assignment.id!)}>
+      <Share2 className="w-4 h-4" />
+      Deel met collega
+    </Button>
+  );
+
   return (
     <Card className="relative">
       {isDone && <Krul className="absolute right-5 top-4 h-14" />}
-      <CardHeader className={isDone ? "pr-20" : ""}>
+      <CardHeader className={isDone ? "pr-20 pb-3" : "pb-3"}>
         <CardTitle className="font-extrabold tracking-normal [overflow-wrap:anywhere]">{assignment.title}</CardTitle>
         {/* 'Algemeen' is de standaardwaarde als er geen genre is ingevuld */}
         {assignment.genre !== 'Algemeen' && <CardDescription>{assignment.genre}</CardDescription>}
@@ -58,15 +79,16 @@ export function AssignmentCard({
           {stats.texts} teksten · {comparisonCount(stats.judgements, stats.expected)}
           {stats.raterCount > 1 && ` · ${stats.raterCount} beoordelaars`}
           {started && left > 0 && <span className="block font-medium text-foreground">Nog ca. {left} {left === 1 ? 'keuze' : 'keuzes'}{stats.raterCount > 1 && ' voor jou'}, naar schatting {timeFor(left)}</span>}
-          {stats.reliableTexts > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
+          {!isDone && stats.reliableTexts > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
+          {stats.lastUsed > 0 && <span className="block">Laatst bezig op {dayOf(stats.lastUsed)}</span>}
           {!canCompare && !isDone && <span className="block">{stats.shareDone ? 'Jouw deel is klaar.' : 'Nog niet genoeg vergeleken.'} {stats.help}</span>}
         </p>
-        {/* Geen volle balk als jij klaar bent maar er nog niet genoeg is vergeleken */}
-        {(canCompare || isDone) && <div className="mt-4 h-1 rounded-full bg-border" aria-hidden="true">
+        {/* Geen volle balk als jij klaar bent: de krul of de zin erboven zegt dat al */}
+        {canCompare && !isDone && <div className="mt-4 h-1 rounded-full bg-border" aria-hidden="true">
           <div className="h-full rounded-full bg-primary" style={{ width: `${stats.expected ? Math.min((stats.judgements / stats.expected) * 100, 100) : 0}%` }} />
         </div>}
 
-        <div className="flex flex-wrap gap-2 mt-5">
+        <div className="flex flex-wrap gap-2 mt-4">
           {canCompare && (
             <Button onClick={() => navigate(`/compare/${assignment.id}`)}>
               {started ? 'Ga verder' : 'Start met vergelijken'}
@@ -77,22 +99,13 @@ export function AssignmentCard({
               Resultaten
             </Button>
           )}
-          {!canCompare && stats.hasOwn && (
-            <Button variant="outline" onClick={() => navigate(`/compare/${assignment.id}?oordelen`)}>
-              Mijn oordelen
-            </Button>
-          )}
+          {!isDone && ownJudgements}
           {sendBack ? (
             <Button variant={canCompare ? 'outline' : 'default'} onClick={() => onSendBack(assignment.id!)}>
               <Send className="w-4 h-4" />
               Stuur terug
             </Button>
-          ) : (
-            <Button variant="outline" onClick={() => onShare(assignment.id!)}>
-              <Share2 className="w-4 h-4" />
-              Deel met collega
-            </Button>
-          )}
+          ) : !isDone && share}
           <Button variant="ghost" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>
             Meer
             {moreOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -103,6 +116,8 @@ export function AssignmentCard({
 
         {moreOpen && (
           <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t">
+            {isDone && ownJudgements}
+            {isDone && !sendBack && share}
             <Button variant="ghost" size="sm" onClick={() => onEdit(assignment)}>
               <Pencil className="w-4 h-4" />
               Titel aanpassen

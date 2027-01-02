@@ -31,6 +31,7 @@ export interface AssignmentStats {
   help: string; // wat nog helpt als je klaar bent
   raterCount: number;
   notBackedUp: number; // keuzes die nog in geen bestand staan
+  lastUsed: number; // laatste oordeel, of het toevoegen als dat later was
 }
 
 function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; newRemarks?: number; newRevisions?: number; newBetween?: number; isNew?: boolean; comparisons?: number; agreement?: 'added' | 'skipped'; isConnected: boolean }) {
@@ -60,34 +61,38 @@ export function useDashboardData() {
 
   const loadAssignments = useCallback(async () => {
     const allAssignments = await db.assignments.orderBy('createdAt').reverse().toArray();
-    setAssignments(allAssignments);
-
     const statsMap = new Map<number, AssignmentStats>();
-    for (const assign of allAssignments) {
-      const textsData = await db.texts.where('assignmentId').equals(assign.id!).toArray();
-      const allJudgements = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
-      // Zelfde telling als het vergelijk- en resultatenscherm
-      const raterId = raterIdFor(currentName(assign.id));
-      const perText = perTextOf(assign, textsData.length);
-      const { counted, counts, open, expected, shareDone } = getProgress(textsData, allJudgements, raterId, perText, ratersPlanned(assign, textsData.length));
-      const isDone = getReliabilityStatus(counts, isConnected(textsData, counted), perText) === 'reliable';
+    try {
+      for (const assign of allAssignments) {
+        const textsData = await db.texts.where('assignmentId').equals(assign.id!).toArray();
+        const allJudgements = await db.judgements.where('assignmentId').equals(assign.id!).toArray();
+        // Zelfde telling als het vergelijk- en resultatenscherm
+        const raterId = raterIdFor(currentName(assign.id));
+        const perText = perTextOf(assign, textsData.length);
+        const { counted, counts, open, expected, shareDone } = getProgress(textsData, allJudgements, raterId, perText, ratersPlanned(assign, textsData.length));
+        const isDone = getReliabilityStatus(counts, isConnected(textsData, counted), perText) === 'reliable';
 
-      statsMap.set(assign.id!, {
-        texts: textsData.length,
-        judgements: counted.length,
-        expected,
-        canContinue: open.length > 0 && !shareDone,
-        shareDone,
-        hasOwn: allJudgements.some(j => j.raterId === raterId && !j.isFinal),
-        choseRevision: textsData.some(t => t.revision?.choices.some(c => c.raterId === raterId)),
-        help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!), perText, assign.together).text,
-        reliableTexts: isDone ? counts.length : counts.filter(c => c >= perText).length,
-        isDone,
-        notBackedUp: assign.practice ? 0 : await countNotBackedUp(assign.id!),
-        raterCount: countUniqueRaters(allJudgements.filter(j => !j.isFinal)),
-      });
+        statsMap.set(assign.id!, {
+          texts: textsData.length,
+          judgements: counted.length,
+          expected,
+          canContinue: open.length > 0 && !shareDone,
+          shareDone,
+          hasOwn: allJudgements.some(j => j.raterId === raterId && !j.isFinal),
+          choseRevision: textsData.some(t => t.revision?.choices.some(c => c.raterId === raterId)),
+          help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!), perText, assign.together).text,
+          reliableTexts: isDone ? counts.length : counts.filter(c => c >= perText).length,
+          isDone,
+          notBackedUp: assign.practice ? 0 : await countNotBackedUp(assign.id!),
+          raterCount: countUniqueRaters(allJudgements.filter(j => !j.isFinal)),
+          lastUsed: allJudgements.reduce((last, j) => Math.max(last, +j.createdAt || 0), +assign.createdAt || 0),
+        });
+      }
+    } finally {
+      // Samen, anders verspringen de kaarten van 'Nog bezig' naar 'Klaar'; ook na een leesfout blijven de opdrachten staan
+      setStats(statsMap);
+      setAssignments(allAssignments);
     }
-    setStats(statsMap);
   }, []);
 
   useEffect(() => {
