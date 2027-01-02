@@ -31,7 +31,7 @@ export interface AssignmentStats {
   help: string; // wat nog helpt als je klaar bent
   raterCount: number;
   notBackedUp: number; // keuzes die nog in geen bestand staan
-  lastUsed: number; // laatste oordeel, of het toevoegen als dat later was
+  lastJudged: number; // tijd van de laatste vergelijking, 0: geen
 }
 
 function importSummary(result: { assignmentTitle: string; newTexts: number; newJudgements: number; newComments?: number; newRemarks?: number; newRevisions?: number; newBetween?: number; isNew?: boolean; comparisons?: number; agreement?: 'added' | 'skipped'; isConnected: boolean }) {
@@ -85,12 +85,12 @@ export function useDashboardData() {
           isDone,
           notBackedUp: assign.practice ? 0 : await countNotBackedUp(assign.id!),
           raterCount: countUniqueRaters(allJudgements.filter(j => !j.isFinal)),
-          lastUsed: allJudgements.reduce((last, j) => Math.max(last, +j.createdAt || 0), +assign.createdAt || 0),
+          lastJudged: allJudgements.reduce((last, j) => Math.max(last, +j.createdAt || 0), 0),
         });
       }
     } finally {
-      // Samen, anders verspringen de kaarten van 'Nog bezig' naar 'Klaar'; ook na een leesfout blijven de opdrachten staan
-      setStats(statsMap);
+      // Samen, anders verspringen de kaarten van 'Nog bezig' naar 'Klaar'; na een leesfout blijft staan wat al bekend was
+      setStats(known => new Map([...known, ...statsMap]));
       setAssignments(allAssignments);
     }
   }, []);

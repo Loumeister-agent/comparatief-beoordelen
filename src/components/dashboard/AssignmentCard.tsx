@@ -80,7 +80,7 @@ export function AssignmentCard({
           {stats.raterCount > 1 && ` · ${stats.raterCount} beoordelaars`}
           {started && left > 0 && <span className="block font-medium text-foreground">Nog ca. {left} {left === 1 ? 'keuze' : 'keuzes'}{stats.raterCount > 1 && ' voor jou'}, naar schatting {timeFor(left)}</span>}
           {!isDone && stats.reliableTexts > 0 && <span className="block">{stats.reliableTexts} van de {stats.texts} teksten vaak genoeg vergeleken</span>}
-          {stats.lastUsed > 0 && <span className="block">Laatst bezig op {dayOf(stats.lastUsed)}</span>}
+          <span className="block">{stats.lastJudged ? `Laatst vergeleken op ${dayOf(stats.lastJudged)}` : `Gemaakt op ${dayOf(+assignment.createdAt)}`}</span>
           {!canCompare && !isDone && <span className="block">{stats.shareDone ? 'Jouw deel is klaar.' : 'Nog niet genoeg vergeleken.'} {stats.help}</span>}
         </p>
         {/* Geen volle balk als jij klaar bent: de krul of de zin erboven zegt dat al */}

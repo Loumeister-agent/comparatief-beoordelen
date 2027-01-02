@@ -34,7 +34,7 @@ it('zet lopend werk boven afgerond werk, met de laatst gebruikte opdracht eerst 
   fireEvent.click(screen.getByRole('button', { name: 'Naar klaar (1)' }));
   expect(document.activeElement?.textContent).toBe('Klaar');
   const done = within(screen.getByRole('region', { name: 'Klaar' }));
-  done.getByText('Laatst bezig op 25 maart 2025');
+  done.getByText('Laatst vergeleken op 25 maart 2025');
   done.getByRole('button', { name: 'Resultaten' });
   expect(done.queryByRole('button', { name: 'Deel met collega' })).toBeNull();
   fireEvent.click(done.getByRole('button', { name: 'Meer' }));
