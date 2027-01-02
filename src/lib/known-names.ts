@@ -99,8 +99,9 @@ export function titleWords(texts: Named[]): Set<string> {
     .map(names => ({ originalFilename: names.join(' '), anonymizedName: '' }));
   const most = (n: number, total: number) => n > Math.max(2, total / 2);
   return new Set([
-    ...[...countWords(texts)].filter(([, n]) => n > 1 && (n === texts.length || most(n, texts.length))),
-    ...[...countWords(files)].filter(([, n]) => most(n, files.length)),
+    // Vervangen namen tellen hier niet mee: na verwisselen staan Noor en Sam allebei bij elke tekst
+    ...[...countWords(texts.map(t => ({ ...t, earlierNames: undefined })))].filter(([, n]) => n > 1 && (n === texts.length || most(n, texts.length))),
+    ...[...countWords(files)].filter(([, n]) => n > 1 && (n === texts.length || most(n, files.length))),
   ].map(([w]) => w));
 }
 

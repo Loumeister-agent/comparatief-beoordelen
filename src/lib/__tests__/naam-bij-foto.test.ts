@@ -256,3 +256,14 @@ it('neemt eerdere namen mee in een back-up, leest ze streng en krijgt ze terug u
   expect((await db.texts.toArray()).map(t => t.earlierNames)).toEqual([['Betoog Zeeslag Noor.docx'], ['Sam'], ['Yara']]);
   expect(await grades()).toEqual(before);
 });
+
+it('dekt beide namen nog af als de docent ze verwisselt, en herkent bij twee teksten de titel nog', async () => {
+  const data = JSON.parse(await named('Betoog Zeeslag Noor.txt', 'Betoog Zeeslag Sam.txt').text());
+  data.texts = data.texts.slice(0, 2).map((t: object) => ({ ...t, pages: undefined, content: 'De Zeeslag. Groeten van Noor en Sam.' }));
+  data.judgements = data.judgements.slice(0, 1);
+  const { assignmentId } = await importDataset(new File([JSON.stringify(data)], 'b.json'));
+  await rename(assignmentId, 1, 'Sam');
+  await rename(assignmentId, 2, 'Noor');
+  expect([...await known(assignmentId)].sort()).toEqual(['noor', 'sam']);
+  expect(JSON.parse(await fileOf(() => exportTextsOnly(assignmentId))).assignment.names).toEqual(['noor', 'sam']);
+});
