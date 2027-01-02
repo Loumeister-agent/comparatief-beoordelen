@@ -20,6 +20,7 @@ import { db } from '../db';
 import { exportFeedbackPDF, exportToCSV, exportToPDF, exportToXLSX, type ExportData } from '../export';
 import { FIVE_GROUPS, GROUPS } from '../groups';
 import { importDataset, importResultsFromXLSX } from '../exportImport';
+import { byStudent, studentLabel } from '../known-names';
 import { useResultsData } from '@/hooks/use-results-data';
 
 const row = (n: number, originalFilename: string, grade: number): ExportData => ({
@@ -202,4 +203,20 @@ it('laat de browser een regel met een emoji tekenen, want het lettertype kent di
   await exportFeedbackPDF([{ anonymizedName: 'Tekst 1', comments: [{ text: 'mooi 😀' }, { text: 'sterk slot' }] }], 'Verzonnen', false, false);
   expect(fillText.mock.calls.map(c => c[0])).toEqual(['mooi 😀']);
   expect(await pdfText()).toContain('sterk slot');
+});
+
+it('zet de naam van de leerling voorop, ook in de volgorde, en "Tekst 2" als er geen naam is', async () => {
+  const rows = [
+    { anonymizedName: 'Tekst 1', originalFilename: 'Yara Verzonnen.docx' },
+    { anonymizedName: 'Tekst 2', originalFilename: 'IMG_2031.jpg' },
+    { anonymizedName: 'Tekst 3', originalFilename: 'Bo' }, // getypt
+    { anonymizedName: 'Tekst 4', originalFilename: 'Handmatig toegevoegd' },
+    { anonymizedName: 'Tekst 5', originalFilename: '' }, // van een collega
+  ];
+  expect(byStudent(rows).map(studentLabel)).toEqual(['Bo (Tekst 3)', 'Tekst 2 (IMG_2031)', 'Tekst 4 (Handmatig toegevoegd)', 'Tekst 5', 'Yara Verzonnen (Tekst 1)']);
+
+  await exportFeedbackPDF(rows.slice(0, 2).map(r => ({ ...r, comments: [{ text: 'sterk slot' }] })), 'Verzonnen', false, false);
+  const lines = (await pdfLines()).map(l => l.text);
+  expect(lines.slice(1, 3)).toEqual(['Feedback: Yara Verzonnen', 'Tekst 1']);
+  expect(lines).toContain('Feedback: Tekst 2');
 });

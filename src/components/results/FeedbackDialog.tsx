@@ -13,7 +13,7 @@ import { classmateRemarks, sheetKey } from "@/lib/class-picture";
 import { db, type Text, type TextRemark } from "@/lib/db";
 import type { ExportData } from "@/lib/export";
 import { OTHERS_HIDDEN } from "@/lib/remarks";
-import { byName, fileNameOf } from "@/lib/utils";
+import { byStudent, studentLabel, studentLines } from "@/lib/known-names";
 
 interface FeedbackDialogProps {
   open: boolean;
@@ -44,7 +44,7 @@ export function FeedbackDialog({ open, onOpenChange, ...rest }: FeedbackDialogPr
 type ContentProps = Omit<FeedbackDialogProps, "open"> & { showGrades: boolean; setShowGrades: (show: boolean) => void };
 
 function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRater, othersHidden, ownRemarks, onRemark, names, onOwnJudgements, showGrades, setShowGrades }: ContentProps) {
-  const students = byName(results);
+  const students = byStudent(results);
   // Vast zolang het venster open is: een rij waarin je typt, mag niet verspringen
   const [without] = useState(() => new Set(students.filter((r) => !r.comments).map((r) => r.textId)));
   const allMentions = () => classmateRemarks(students, feedback, names);
@@ -126,14 +126,14 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRat
                 const field = fieldOf(student.textId!, text);
                 return (
                   <li key={`${student.textId} ${text}`} className="[overflow-wrap:anywhere]">
-                    <span className="text-muted-foreground">{student.anonymizedName} {fileNameOf(student)}:</span> {text}
+                    <span className="text-muted-foreground">{studentLabel(student)}:</span> {text}
                     <div className="flex flex-wrap items-center gap-x-4">
                       <label className="flex min-h-11 items-center gap-2 cursor-pointer sm:min-h-8">
                         <Checkbox checked={included.has(sheetKey(student.textId!, text))} onCheckedChange={(on) => include(sheetKey(student.textId!, text), on === true)}
-                          aria-label={`Toch op het blad van ${student.anonymizedName}: ${text}`} />
+                          aria-label={`Toch op het blad van ${studentLabel(student)}: ${text}`} />
                         Toch op het blad
                       </label>
-                      {field && <button type="button" className="min-h-11 underline underline-offset-2 font-medium sm:min-h-8" aria-label={`Pas de opmerking bij ${student.anonymizedName} aan`} onClick={() => goTo(field)}>Pas aan</button>}
+                      {field && <button type="button" className="min-h-11 underline underline-offset-2 font-medium sm:min-h-8" aria-label={`Pas de opmerking bij ${studentLabel(student)} aan`} onClick={() => goTo(field)}>Pas aan</button>}
                     </div>
                   </li>
                 );
@@ -164,7 +164,7 @@ function Content({ onOpenChange, onExport, withGrades, results, feedback, ownRat
         <div className="sticky bottom-0 -mx-6 flex flex-wrap items-center justify-end gap-x-4 gap-y-3 border-t bg-background px-6 py-4">
           {leftOut.length > 0 && (
             <p role="status" className="w-full max-h-20 overflow-y-auto text-sm [overflow-wrap:anywhere]">
-              <strong>Door het weglaten geen blad voor:</strong> {leftOut.map((r) => `${r.anonymizedName} ${fileNameOf(r)}`.trim()).join(", ")}
+              <strong>Door het weglaten geen blad voor:</strong> {leftOut.map((r) => studentLabel(r)).join(", ")}
             </p>
           )}
           {withGrades && <div className="mr-auto flex items-center gap-2">
@@ -219,21 +219,22 @@ function Row({ student, text, feedback, own, onChange, names, isIncluded, onIncl
   });
   const given = feedback.filter((c) => !c.id || !fields.includes(c.id)).map((c) => c.text);
   const [reading, setReading] = useState(false);
+  const [name, extra] = studentLines(student);
   const id = `feedback-${student.textId}`;
   return (
     <li className="space-y-2 py-3">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={id} className="min-w-0 [overflow-wrap:anywhere]">
-          <span className="sr-only">Opmerking bij </span><span className="font-medium">{student.anonymizedName}</span>{fileNameOf(student) && <span className="text-sm text-muted-foreground"> {fileNameOf(student)}</span>}
+          <span className="sr-only">Opmerking bij </span><span className="font-medium">{name}</span>{extra && <span className="text-sm text-muted-foreground"> {extra}</span>}
         </label>
         {text && hasBody(text) && (
-          <Button variant="ghost" size="sm" className="-mr-3 shrink-0" aria-expanded={reading} aria-label={`${reading ? "Verberg" : "Lees"} tekst van ${student.anonymizedName}`} onClick={() => setReading(!reading)}>
+          <Button variant="ghost" size="sm" className="-mr-3 shrink-0" aria-expanded={reading} aria-label={`${reading ? "Verberg" : "Lees"} tekst van ${studentLabel(student)}`} onClick={() => setReading(!reading)}>
             {reading ? "Verberg tekst" : "Lees tekst"}
           </Button>
         )}
       </div>
       {reading && text && (
-        <div className="max-h-72 overflow-y-auto rounded-lg border bg-card p-4 more-below" tabIndex={0} role="region" aria-label={student.anonymizedName}>
+        <div className="max-h-72 overflow-y-auto rounded-lg border bg-card p-4 more-below" tabIndex={0} role="region" aria-label={studentLabel(student)}>
           <TextBody text={text} />
         </div>
       )}
@@ -247,13 +248,13 @@ function Row({ student, text, feedback, own, onChange, names, isIncluded, onIncl
         const classmate = classmateRemarks([student], new Map([[student.textId!, [{ text: value.trim() }]]]), names).length > 0;
         return (
           <div key={key} className="space-y-2">
-            <Textarea data-remark={key} id={i === 0 ? id : undefined} aria-label={i === 0 ? undefined : `Opmerking ${i + 1} bij ${student.anonymizedName}`} value={value} onChange={(e) => onChange(key, e.target.value)}
+            <Textarea data-remark={key} id={i === 0 ? id : undefined} aria-label={i === 0 ? undefined : `Opmerking ${i + 1} bij ${studentLabel(student)}`} value={value} onChange={(e) => onChange(key, e.target.value)}
               placeholder="Wat is de eerste verbetering?" rows={2} className="min-h-0 scroll-mb-32" />
             {classmate && <>
               <p role="status" className="text-sm font-semibold">Let op: hierin lijkt een klasgenoot te staan{isIncluded(value.trim()) ? ". Het komt toch op het blad." : ", dus dit gaat niet op het blad."}</p>
               <label ref={reveal} className="flex min-h-11 w-fit items-center gap-2 text-sm cursor-pointer scroll-mb-56 sm:min-h-8 sm:scroll-mb-40">
                 <Checkbox checked={isIncluded(value.trim())} onCheckedChange={(on) => onInclude(value.trim(), on === true)}
-                  aria-label={`Toch op het blad: opmerking bij ${student.anonymizedName}`} />
+                  aria-label={`Toch op het blad: opmerking bij ${studentLabel(student)}`} />
                 Toch op het blad
               </label>
             </>}

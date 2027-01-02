@@ -1,5 +1,7 @@
 // Bekende namen in een getypte tekst afdekken, alleen op het scherm. De opgeslagen tekst verandert niet.
+import { ADDED_BY_HAND } from './constants';
 import type { Text } from './db';
+import { fileNameOf, isTypedName } from './utils';
 
 // Woorden die in bestandsnamen staan maar geen naam zijn
 const NO_NAME = new Set(`tekst text leerling betoog essay opdracht verslag verhaal brief recensie beschouwing column samenvatting
@@ -32,6 +34,25 @@ export const isPhotoName = (fileName: string) => {
   const words = (fileName.replace(/\.(docx?|txt|jpe?g|png|pdf)(?=, |$)/gi, '').match(/[\p{L}\p{M}]+/gu) ?? []).map(fold);
   return /^(img_e\d+|\d{8}_\d{6})$/i.test(fileName.replace(/\.\w+$/, '')) || /\d/.test(fileName) && words.some(w => PHOTO.has(w)) && words.every(w => PHOTO.has(w) || MONTHS.has(w) || w === 'at' || w === 'wa');
 };
+
+/** Getypt is altijd een naam, hoe kort ook: Bo, Li, Jan B. Alleen wie IMG_2031 terugzet, typt geen naam. */
+export const isStudentName = (fileName?: string) => !!fileName && (isTypedName(fileName) ? !isPhotoName(fileName) : hasName(fileName));
+
+/** Na het vergelijken staat de leerling voorop en "Tekst 4" erachter. Zonder naam, zoals bij IMG_2031 of een tekst van een collega, blijft "Tekst 4" voorop. */
+export function studentLines(text: { originalFilename?: string; anonymizedName: string }): [main: string, extra: string] {
+  const file = fileNameOf(text);
+  return file && text.originalFilename !== ADDED_BY_HAND && isStudentName(text.originalFilename) ? [file, text.anonymizedName] : [text.anonymizedName, file];
+}
+
+/** Op één regel: "Noor (Tekst 4)" */
+export const studentLabel = (text: Parameters<typeof studentLines>[0]) => {
+  const [main, extra] = studentLines(text);
+  return extra ? `${main} (${extra})` : main;
+};
+
+/** Op de naam die voorop staat, met Tekst 2 voor Tekst 10 */
+export const byStudent = <T extends Parameters<typeof studentLines>[0]>(rows: T[]): T[] =>
+  [...rows].sort((a, b) => studentLines(a)[0].localeCompare(studentLines(b)[0], 'nl', { numeric: true }));
 
 /** De bekende naam in een woord, ook als Kims, Noortje of Kimmie */
 const nameIn = (w: string, names: Set<string>) => names.has(w) ? w : [

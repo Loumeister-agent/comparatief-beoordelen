@@ -1,7 +1,8 @@
 import { MessageSquare } from "lucide-react";
 import { hasResult, type ExportData } from "@/lib/export";
 import { doubtText } from "@/lib/groups";
-import { cn, fileNameOf } from "@/lib/utils";
+import { byStudent, studentLabel, studentLines } from "@/lib/known-names";
+import { cn } from "@/lib/utils";
 
 interface GroupsCardProps {
   results: ExportData[]; // op groep en naam, met place gevuld
@@ -18,7 +19,7 @@ export function GroupsCard({ results, onSelectStudent }: GroupsCardProps) {
     <section aria-label={five ? "Vijf groepen" : "Drie groepen"}>
       <div className={cn("grid gap-4 items-start", five ? "lg:grid-cols-5" : "lg:grid-cols-3")}>
         {names.map((title, group) => {
-          const members = results.filter((r) => r.place?.group === group);
+          const members = byStudent(results.filter((r) => r.place?.group === group));
           return (
             <div key={title} className={cn("rounded-lg border bg-card shadow-sm p-4", !five && "sm:p-5")}>
               <h3 className="text-xl font-extrabold leading-tight">{title}</h3>
@@ -32,10 +33,10 @@ export function GroupsCard({ results, onSelectStudent }: GroupsCardProps) {
                       className="w-full rounded-md py-2 text-left hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="flex items-center gap-2 font-medium">
-                        <span className="min-w-0 [overflow-wrap:anywhere]">{r.anonymizedName}</span>
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{studentLines(r)[0]}</span>
                         {r.comments && <MessageSquare className="w-4 h-4 shrink-0 text-muted-foreground" aria-label="Met opmerkingen" />}
                       </span>
-                      {fileNameOf(r) && <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</span>}
+                      {studentLines(r)[1] && <span className="block text-xs text-muted-foreground [overflow-wrap:anywhere]">{studentLines(r)[1]}</span>}
                       {r.place!.doubt.length > 0 && <span className="block text-sm">Twijfel: {doubtText(r.place!).toLowerCase()}</span>}
                     </button>
                   </li>
@@ -52,7 +53,7 @@ export function GroupsCard({ results, onSelectStudent }: GroupsCardProps) {
             {waiting.map((r) => (
               <li key={r.textId}>
                 <button type="button" onClick={() => onSelectStudent(r)} className="rounded-md py-1 text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <span className="font-medium">{r.anonymizedName}</span>: {r.reliability.charAt(0).toLowerCase() + r.reliability.slice(1)}
+                  <span className="font-medium">{studentLabel(r)}</span>: {r.reliability.charAt(0).toLowerCase() + r.reliability.slice(1)}
                 </button>
               </li>
             ))}

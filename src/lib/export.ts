@@ -1,6 +1,7 @@
 import { gradeMeaning } from './grade-band';
 import { ADDED_BY_HAND } from './constants';
 import { doubtText, type GroupPlace } from './groups';
+import { studentLines } from './known-names';
 import { newPdf, PDF_FONT } from './pdf-doc';
 import { gradeCaution, GRADES_FROM } from './per-text';
 import { fileNameOf, formatGrade } from './utils';
@@ -248,15 +249,15 @@ export async function exportFeedbackPDF(
       doc.text(lines, margin, y);
       y += ((lines.length - 1) * doc.getFontSize() * doc.getLineHeightFactor()) / doc.internal.scaleFactor;
     };
-    // "Handmatig toegevoegd" zegt een leerling niets
-    const fileName = s.originalFilename === ADDED_BY_HAND ? '' : fileNameOf(s);
+    const [name, other] = studentLines(s);
+    const extra = other === ADDED_BY_HAND ? '' : other; // zegt een leerling niets
     // Elk vervolgblad draagt de naam, want de bladen gaan los de klas in
     const nextPage = () => {
       doc.addPage();
       doc.setFontSize(10);
       doc.setTextColor(100, 100, 100);
       y = 20;
-      wrapped([s.anonymizedName, fileName].filter(Boolean).join(' - '));
+      wrapped([name, extra].filter(Boolean).join(' - '));
       y += 12;
     };
 
@@ -269,12 +270,12 @@ export async function exportFeedbackPDF(
     // Student name
     doc.setFontSize(20);
     doc.setTextColor(0, 0, 0);
-    wrapped(`Feedback: ${s.anonymizedName}`);
-    if (fileName) {
+    wrapped(`Feedback: ${name}`);
+    if (extra) {
       y += 6;
       doc.setFontSize(10);
       doc.setTextColor(100, 100, 100);
-      wrapped(fileName);
+      wrapped(extra);
     }
     y += 10;
 
