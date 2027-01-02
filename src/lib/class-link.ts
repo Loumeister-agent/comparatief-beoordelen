@@ -21,6 +21,8 @@ export const MOST_CHOICES = 40;
 const STRETCH = 1.25;
 /** Zoveel standaardfouten aan elke kant: in de simulatie lag het echte verschil daar in ongeveer 9 van de 10 gevallen of vaker tussen */
 export const MARGIN = 2;
+/** Ligt de marge met de onderkant hieronder, dan kan een gemeld verschil ook heel klein zijn (klassen-vergelijken.md) */
+export const TINY = 0.3;
 /** Voor twee losse leerlingen; "waarschijnlijk hoger" klopte daarmee in de simulatie in ongeveer 9 van de 10 gevallen of vaker */
 const STUDENT_MARGIN = 1.64;
 
@@ -96,7 +98,7 @@ function scaleOf({ bt, anchors, grading }: GradedClass) {
   const [low, high] = [Math.min(...thetas), Math.max(...thetas)];
   const [min, max] = grading.band ? [1, 10] : [grading.min, grading.max];
   const inside = (grade: number) => Math.min(max, Math.max(min, grade));
-  return { low, high, curve, inside, grade: (theta: number) => inside(curve(Math.min(high, Math.max(low, theta)))) };
+  return { low, high, min, max, curve, inside, grade: (theta: number) => inside(curve(Math.min(high, Math.max(low, theta)))) };
 }
 
 export interface LoadedClass {
@@ -149,17 +151,30 @@ export function linkClasses(first: GradedClass, second: GradedClass, between: Ch
 
 export type ClassLink = ReturnType<typeof linkClasses>;
 
+/**
+ * Het cijfer voor een plek op de schaal van een klas, met één standaardfout naar elke kant. Voorbij de sterkste of zwakste tekst weten
+ * we het cijfer niet: die kant is dan open (behalve bij een 10 of 1). Ligt de plek zelf daar, dan blijft alleen "minstens" of "hoogstens" over.
+ */
+function convert(scale: ReturnType<typeof scaleOf>, place: number, error: number) {
+  const [grade, low, high] = [place, place - error, place + error].map(scale.grade);
+  const openLow = place - error < scale.low && scale.grade(scale.low) > scale.min;
+  const openHigh = place + error > scale.high && scale.grade(scale.high) < scale.max;
+  const bound = openHigh && place > scale.high ? "atLeast" as const : openLow && place < scale.low ? "atMost" as const : undefined;
+  // Niets te zeggen als beide kanten open zijn, of als vaste cijfers de volgorde omdraaien
+  if ((bound && openLow && openHigh) || scale.grade(scale.high) < scale.grade(scale.low)) return undefined;
+  return { grade: bound === "atLeast" ? low : bound ? high : grade, low, high, openLow, openHigh, bound };
+}
+
 /** Twee losse leerlingen: het cijfer van de tweede in de maat van de eerste klas, en wie waarschijnlijk hoger staat */
 export function compareStudents(first: GradedClass, second: GradedClass, link: ClassLink, a: number, b: number) {
   const [left, right] = [first.bt.find((r) => r.textId === a), second.bt.find((r) => r.textId === b)];
   if (!left || !right) return null;
-  const scale = scaleOf(first);
   const place = right.theta + link.shift;
   const own = Math.hypot(right.standardError, link.error);
   const apart = left.theta - place;
   const clear = Math.abs(apart) > STUDENT_MARGIN * Math.hypot(left.standardError, own);
   return {
-    converted: { grade: scale.grade(place), low: scale.grade(place - own), high: scale.grade(place + own) },
+    converted: convert(scaleOf(first), place, own),
     better: !clear ? null : apart > 0 ? "a" as const : "b" as const,
   };
 }

@@ -125,6 +125,27 @@ it('zegt alleen wie van twee leerlingen hoger staat als dat duidelijk is', async
   expect(compareStudents(first, second, link, middle.a, middle.b)!.better).toBeNull();
 });
 
+it('noemt voorbij de sterkste of zwakste tekst geen cijfer, maar een grens met een open kant', async () => {
+  const { first, second, between } = await resolved(await choices(0, 40));
+  const link = linkClasses(first, second, between);
+  const [best, worst, middle] = [second.bt[0], second.bt[N - 1], second.bt[N / 2]].map(r => r.textId);
+  const [a, top, bottom] = [first.bt[0].textId, Math.max(...first.shown), Math.min(...first.shown)];
+  const at = (shift: number, b: number, own = first) => compareStudents(own, second, { ...link, shift }, a, b)!.converted;
+
+  const above = at(8, best)!; // ver voorbij de sterkste
+  expect(above).toMatchObject({ bound: 'atLeast', openHigh: true, openLow: false });
+  expect(above.grade).toBeCloseTo(top, 1);
+  expect(at(-8, worst)).toMatchObject({ bound: 'atMost', openLow: true, openHigh: false });
+  expect(at(-8, worst)!.grade).toBeCloseTo(bottom, 1);
+  expect(at(0, middle)).toMatchObject({ bound: undefined, openLow: false, openHigh: false });
+  // Net voorbij de sterkste: de ondergrens van de marge, dus lager dan het hoogste cijfer van de klas
+  const just = at(Math.max(...first.bt.map(r => r.theta)) - second.bt[0].theta + 0.01, best)!;
+  expect(just.bound).toBe('atLeast');
+  expect(just.grade).toBeLessThan(top);
+  // Hoger dan het hoogst mogelijke cijfer bestaat niet, dus dan is het gewoon bekend
+  expect(at(8, best, { ...first, grading: { ...first.grading, max: 7.5 } })).toMatchObject({ grade: 7.5, openHigh: false, bound: undefined });
+});
+
 it('staat in beide opdrachten, overleeft een back-up en verandert geen uitslag', async () => {
   const before = await Promise.all([1, 2].map(async id => (await loadClass(id))!.graded!.shown));
   await Promise.all([1, 2].map(id => markBackedUp(id)));

@@ -20,7 +20,7 @@ import { gradeCurve, gradeError } from "@/lib/anchor-grading";
 import { marksOf } from "@/lib/choices-link";
 import {
   changeBetween, type ClassLink, compareStudents, FIRST_CHOICES, linkClasses, type LoadedClass, loadClass, mergeBetween, MORE_CHOICES, MOST_CHOICES,
-  nextBetween, resolveBetween,
+  nextBetween, resolveBetween, TINY,
 } from "@/lib/class-link";
 import { type Assignment, type BetweenChoice, db, type Text } from "@/lib/db";
 import { displayOrder, sameLook, type Side, winnerForSide } from "@/lib/display-order";
@@ -338,7 +338,7 @@ function Outcome({ link, nameA, nameB, done, headingRef }: { link: ClassLink; na
         <p>
           {verdict === "holds" ? "Een verschil van een heel punt is onwaarschijnlijk. Kleinere verschillen zijn zo niet te zien."
             : verdict === "open" ? `Gelijk werk kreeg in ${nameB} een cijfer tussen ${low} en ${high}.`
-            : `Ongeveer ${signed(difference)}, ergens tussen ${formatGrade(Math.abs(difference) - margin)} en ${formatGrade(Math.abs(difference) + margin)}.`}
+            : `Ongeveer ${signed(difference)}, ergens tussen ${formatGrade(Math.abs(difference) - margin)} en ${formatGrade(Math.abs(difference) + margin)}.${Math.abs(difference) - margin < TINY ? " Het verschil kan dus ook heel klein zijn." : ""}`}
         </p>
       </div>
       {rows.length > 0 && (
@@ -363,6 +363,9 @@ function Outcome({ link, nameA, nameB, done, headingRef }: { link: ClassLink; na
   );
 }
 
+type Line = { grade: number; low: number; high: number } & Partial<NonNullable<NonNullable<ReturnType<typeof compareStudents>>["converted"]>>;
+const ABOUT = { atLeast: "waarschijnlijk minstens", atMost: "waarschijnlijk hoogstens" };
+
 /** Na de keuze: de cijfers die de twee al hadden, en wat de klassen samen erover zeggen */
 function StudentGrades({ first, second, a, b, link, choice }: { first: LoadedClass; second: LoadedClass; a: Text; b: Text; link: ClassLink | null; choice: Side }) {
   const gradeOf = ({ graded }: LoadedClass, text: Text) => {
@@ -371,12 +374,17 @@ function StudentGrades({ first, second, a, b, link, choice }: { first: LoadedCla
     const curve = gradeCurve(graded!.bt, graded!.anchors, graded!.grading);
     const exact = curve(graded!.bt[i].theta);
     const error = gradeError(curve, graded!.bt[i], graded!.bt);
-    return { grade: graded!.shown[i], low: exact - error, high: exact + error };
+    return { grade: graded!.shown[i], low: exact - error, high: exact + error } as Line;
   };
   const [own, other] = [gradeOf(first, a), gradeOf(second, b)];
   const result = link && own && other ? compareStudents(first.graded!, second.graded!, link, a.id!, b.id!) : null;
-  const shown = result?.converted ?? other;
-  const range = gradeRange([own, shown].flatMap((g) => g ? [g.grade, g.low, g.high] : []));
+  const converted: Line | undefined = result?.converted;
+  const shown = result ? converted : other;
+  // Aan een open kant een punt extra, zodat te zien is dat de veeg doorloopt
+  const range = gradeRange([own, shown].flatMap((g) => g ? [g.grade, g.openLow ? Math.max(1, g.low - 1) : g.low, g.openHigh ? Math.min(10, g.high + 1) : g.high] : []));
+  const note = !result ? undefined
+    : converted ? `In ${first.assignment.title} ${converted.bound ? ABOUT[converted.bound] : "ongeveer"} een ${formatGrade(converted.grade)}`
+    : `Om te rekenen naar ${first.assignment.title} is dit te onzeker`;
   const better = result?.better && (result.better === "a" ? a : b);
   const against = result?.better && choice !== (result.better === "a" ? "left" : "right");
 
@@ -387,7 +395,8 @@ function StudentGrades({ first, second, a, b, link, choice }: { first: LoadedCla
         {grade && <strong className="text-2xl font-extrabold tabular-nums">{formatGrade(grade.grade)}</strong>}
       </div>
       <p className="text-sm leading-snug text-muted-foreground line-clamp-2 [overflow-wrap:anywhere]">{title}</p>
-      {line ? <GradeSmear grade={line.grade} exact={(line.low + line.high) / 2} error={(line.high - line.low) / 2} range={range} /> : <p className="text-sm">Nog geen cijfer</p>}
+      {line ? <GradeSmear grade={line.grade} exact={(line.low + line.high) / 2} error={(line.high - line.low) / 2} range={range} openLow={line.openLow} openHigh={line.openHigh} noDot={!!line.bound} />
+        : !grade && <p className="text-sm">Nog geen cijfer</p>}
       {note && <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{note}</p>}
     </section>
   );
@@ -401,7 +410,7 @@ function StudentGrades({ first, second, a, b, link, choice }: { first: LoadedCla
       </p>
       <div className="grid grid-cols-2 gap-2 sm:gap-4 lg:gap-6">
         {panel(a, first.assignment.title, own, own)}
-        {panel(b, second.assignment.title, other, shown, result ? `In ${first.assignment.title} ongeveer een ${formatGrade(result.converted.grade)}` : undefined)}
+        {panel(b, second.assignment.title, other, shown, note)}
       </div>
     </div>
   );

@@ -39,6 +39,17 @@ De docent stopt zodra er een antwoord is, na 20, 30 of 40 keuzes:
 
 Bij "ongeveer 0" zijn de klassen gemiddeld gelijk, maar per herhaling verschillen ze door toeval een paar tienden. Een gemeld verschil is dan meestal klein en echt, soms niet. Bij 1,3 punt zei de app in 2 tot 3% van alle gevallen ten onrechte dat de cijfers standhouden.
 
+**Een gemeld verschil kan heel klein zijn.** De marge zegt hoe klein het minstens lijkt. In een aparte proef met 750 herhalingen per situatie (deel `ondergrens`, vijf keer met een ander startgetal, `SEED`) was het echte verschil kleiner dan 0,3 punt in:
+
+| Ondergrens van de marge | Klassen gemiddeld gelijk | Alle vier de afstanden samen |
+|---|---|---|
+| 0 tot 0,1 | 45% van 155 meldingen | 9% van 1068 |
+| 0,1 tot 0,2 | 31% van 65 | 4% van 711 |
+| 0,2 tot 0,3 | 27% van 26 | 3% van 444 |
+| 0,3 of meer | 29% van 21 | 1% van 1125 |
+
+Ligt de ondergrens onder 0,3, dan zegt de app er daarom bij dat het verschil ook heel klein kan zijn. Dat vangt 246 van de 267 meldingen bij gelijke klassen. De grens is een keuze: het risico loopt geleidelijk af.
+
 **Een vaste kleine set of alle teksten?** Bij een verschil van een half punt:
 
 | Teksten per klas die meedoen | Marge bij 20 keuzes | bij 40 keuzes | Gemiddeld ernaast bij 20 keuzes | bij 40 keuzes |
