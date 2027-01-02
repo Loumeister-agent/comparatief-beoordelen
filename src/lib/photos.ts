@@ -2,7 +2,8 @@
 
 /** Langste zijde in pixels: een A4 is dan ruim 170 dpi, leesbaar bij inzoomen en meestal 200 tot 600 kB */
 export const MAX_SIDE = 2000;
-const THUMB_SIDE = 600;
+/** Langste zijde van een klein beeld in een overzicht */
+export const THUMB_SIDE = 600;
 const QUALITY = 0.85;
 
 /** Kleur van een afgedekt vak, op het scherm en in het beeld */
@@ -67,22 +68,24 @@ export const readPhoto = (file: Blob) => redraw(
   (ctx, bitmap, w, h) => ctx.drawImage(bitmap, 0, 0, w, h),
 );
 
-const thumbs = new WeakMap<Blob, Promise<Blob>>();
+const thumbs = new WeakMap<Blob, Map<number, Promise<Blob>>>();
 let lastThumb: Promise<unknown> = Promise.resolve();
 
 /** Klein beeld voor een overzicht. Eén voor één gemaakt: zestig volle bladen naast elkaar passen niet in het geheugen van een telefoon. */
-export function thumbOf(page: Blob): Promise<Blob> {
-  let thumb = thumbs.get(page);
+export function thumbOf(page: Blob, side: number): Promise<Blob> {
+  const sizes = thumbs.get(page) ?? new Map<number, Promise<Blob>>();
+  thumbs.set(page, sizes);
+  let thumb = sizes.get(side);
   if (!thumb) {
     thumb = lastThumb.then(() => redraw(
       page,
       (w, h) => {
-        const scale = Math.min(1, THUMB_SIDE / Math.max(w, h));
+        const scale = Math.min(1, side / Math.max(w, h));
         return [Math.round(w * scale), Math.round(h * scale)];
       },
       (ctx, bitmap, w, h) => ctx.drawImage(bitmap, 0, 0, w, h),
     )).catch(() => page);
-    thumbs.set(page, thumb);
+    sizes.set(side, thumb);
     lastThumb = thumb;
   }
   return thumb;

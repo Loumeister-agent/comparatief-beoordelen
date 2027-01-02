@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { boxesFor, COVER_COLOR, hasStrip, stripOf, type Box, type Covers } from "@/lib/photos";
+import { boxesFor, COVER_COLOR, hasStrip, stripOf, THUMB_SIDE, type Box, type Covers } from "@/lib/photos";
 
 export interface Sheet {
   page: Blob;
@@ -126,7 +126,7 @@ export function CoverCheck({ sheets, covers, onChange, onRotate }: CoverCheckPro
             >
               <span className="mb-1 block font-medium">{s.name}</span>
               <span className="relative block">
-                <PageImage page={s.page} alt="" small className="min-h-24 w-full" />
+                <PageImage page={s.page} alt="" side={THUMB_SIDE} className="min-h-24 w-full" />
                 {boxesFor(covers, s.page, s.first).map((b, n) => <span key={n} className="absolute" style={place(b)} />)}
               </span>
             </button>

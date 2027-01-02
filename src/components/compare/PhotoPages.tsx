@@ -3,8 +3,8 @@ import { RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { thumbOf } from "@/lib/photos";
 
-/** small: een klein beeld, voor een overzicht met veel bladen */
-export function PageImage({ page, alt, className, small }: { page: Blob; alt: string; className?: string; small?: boolean }) {
+/** side: verklein tot deze langste zijde, voor een scherm met veel bladen */
+export function PageImage({ page, alt, className, side }: { page: Blob; alt: string; className?: string; side?: number }) {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     let next: string | undefined;
@@ -14,13 +14,13 @@ export function PageImage({ page, alt, className, small }: { page: Blob; alt: st
       next = URL.createObjectURL(image);
       setUrl(next);
     };
-    if (small) void thumbOf(page).then(show);
+    if (side) void thumbOf(page, side).then(show);
     else show(page);
     return () => {
       gone = true;
       if (next) URL.revokeObjectURL(next);
     };
-  }, [page, small]);
+  }, [page, side]);
   return <img src={url} alt={alt} draggable={false} loading="lazy" decoding="async" className={className} />;
 }
 

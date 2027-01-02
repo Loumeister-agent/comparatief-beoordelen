@@ -14,7 +14,7 @@ import { keepWork } from '@/lib/keep-storage';
 import { keepReceived } from '@/lib/received';
 import { parseDocument, generateAnonymizedName, parseNames, textNumber, type ParseResult } from '@/lib/document-parser';
 import { checkTexts, isBlocking, type PreflightIssue } from '@/lib/preflight';
-import { boxesFor, coverPhoto, isStorageFull, rotateBox, rotatePhoto, STORAGE_FULL_TOAST, type Covers } from '@/lib/photos';
+import { boxesFor, coverPhoto, isStorageFull, rotateBox, rotatePhoto, STORAGE_FULL_TOAST, THUMB_SIDE, type Covers } from '@/lib/photos';
 import { PageImage } from '@/components/compare/PhotoPages';
 import { hasBody } from '@/components/compare/TextCard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -532,7 +532,7 @@ const Upload = () => {
                             )}
                             {pages.length > 0 && (
                               <span className="my-1 flex flex-wrap items-center gap-2">
-                                {pages.slice(0, 3).map((page, n) => <PageImage key={n} page={page} alt="" small className="h-16 min-w-8 rounded-sm border" />)}
+                                {pages.slice(0, 3).map((page, n) => <PageImage key={n} page={page} alt="" side={THUMB_SIDE} className="h-16 min-w-8 rounded-sm border" />)}
                                 {pages.length > 1 && <span className="text-muted-foreground">{pages.length} bladen</span>}
                                 {isScan(item) && !onlyScan && (
                                   <Button type="button" variant="outline" size="sm" onClick={() => setSplitting(item[0])} aria-label={`${nameOf(item)} verdelen over leerlingen`}>

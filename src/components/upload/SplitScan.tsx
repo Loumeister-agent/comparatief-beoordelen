@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PageImage } from "@/components/compare/PhotoPages";
 import { Button } from "@/components/ui/button";
+import { THUMB_SIDE } from "@/lib/photos";
 import { everyPages, groupPages, toggleStart, usualSize } from "@/lib/split-scan";
 import { cn } from "@/lib/utils";
 
@@ -64,7 +65,7 @@ export function SplitScan({ fileName, pages, current, onSplit, onCancel }: Split
                 className="block w-full rounded-md text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className={cn("mb-1 block truncate", start ? "font-extrabold" : "text-muted-foreground")}>{start ? `Leerling ${student}` : "hoort erbij"}</span>
-                <PageImage page={page} alt="" small className={cn("aspect-[3/4] w-full rounded-sm border bg-background object-contain", !start && "opacity-70")} />
+                <PageImage page={page} alt="" side={THUMB_SIDE} className={cn("aspect-[3/4] w-full rounded-sm border bg-background object-contain", !start && "opacity-70")} />
                 <span className="mt-1 block text-xs text-muted-foreground">Blad {i + 1}</span>
               </button>
             </li>

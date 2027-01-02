@@ -16,6 +16,7 @@ const sizes = (starts: boolean[]) => groupPages(starts, starts).map(g => g.lengt
 
 beforeEach(async () => {
   vi.stubGlobal('scrollTo', () => {});
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   URL.createObjectURL = () => 'blob:x';
   URL.revokeObjectURL = () => {};
   localStorage.clear();
