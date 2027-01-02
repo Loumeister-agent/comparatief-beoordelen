@@ -37,9 +37,9 @@ Routes are in `src/App.tsx`, logic in `src/lib/`, data loading per page in `src/
 - `per-text.ts` and `reliability-status.ts` hold the one norm for "enough comparisons" on all screens. Do not add a second one.
 - Every back-up and "Stuur terug" goes through `saveToFile` (`backup.ts`).
 - "Stuur terug" sends only the texts that came from a colleague (`received.ts`), so it never leaks another teacher's students.
-- Links (`choices-link.ts`) and example files (`examples.ts`) are untrusted input: read them strictly.
+- Links and every opened file are untrusted input: read them strictly (`choices-link.ts`, `examples.ts`, `text-remarks.ts`, `revision.ts`).
 - `keep-grades.ts`: once an assignment shows grades, they never disappear when the average drops.
-- Known names are covered only while showing text; stored text never changes (`known-names.ts`). In Word text always cut per line (`cutHtml`), because a name can be half bold.
+- The assignment's own text never changes: known names are covered when it is shown, and in shared comments and saved examples (`known-names.ts`). In Word text always cut per line (`cutHtml`), because a name can be half bold.
 - Never offer a comment again about a text on screen or with a known name (`remarks.ts`).
 - Always open the board with `openBoard` (`board.ts`); `BoardChoice` holds refs only.
 - `ReceiveChoicesDialog.tsx` adds nothing until the teacher confirms.
