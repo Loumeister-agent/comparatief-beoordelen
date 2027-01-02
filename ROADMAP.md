@@ -13,11 +13,11 @@ Gemak voor de docent is de maat, niet winst en niet het aantal functies. Daarom 
 - **Leerlingen zien nooit rang, label of groep**, ook niet in andere woorden. Besluit van de eigenaar, met [onderbouwing](docs/onderzoek/rang-in-leerlingfeedback.md).
 - **Het belooft niet meer dan bewezen is.** Wel een beter gesprek, geen betere teksten of gemeten groei. Zie [wat vergelijken oplevert](docs/onderzoek/vergelijken-en-leren.md).
 
-Wat de app al kan, staat in [`README.md`](README.md) (voor docenten) en [`CLAUDE.md`](CLAUDE.md) (voor bouwers). Plannen voor vertaling en schoollicenties staan los hiervan in [`GROWTH_PLAN.md`](GROWTH_PLAN.md).
+Wat de app al kan, staat in [`README.md`](README.md). De regels en besluiten voor bouwers staan in [`CLAUDE.md`](CLAUDE.md). Plannen voor vertaling en schoollicenties staan los hiervan in [`GROWTH_PLAN.md`](GROWTH_PLAN.md).
 
 ## Nu in aanbouw
 
-Niets. Live zijn: de afspraak komt terug, een opmerking toevoegen zonder opnieuw te oordelen, kijkvraag en eigen opmerkingen hergebruiken, voorbeelden voor in de les, voorbeeldmap, de klas als jury, cijfers naast een andere klas leggen, en alles voor de les in een eigen tab "In de les". Ze staan beschreven in `CLAUDE.md`.
+Niets. Live zijn: de afspraak komt terug, een opmerking toevoegen zonder opnieuw te oordelen, kijkvraag en eigen opmerkingen hergebruiken, voorbeelden voor in de les, voorbeeldmap, de klas als jury, cijfers naast een andere klas leggen, en alles voor de les in een eigen tab "In de les". De regels en besluiten daarover staan in `CLAUDE.md`.
 
 ## Later
 
@@ -39,7 +39,7 @@ Elk onderdeel heeft één plan met wat de docent merkt, waarom, waar het in de c
 1. **Vraag de eigenaar eerst om akkoord** voor een onderdeel uit "Later". Het plan is een voorstel, geen opdracht.
 2. Lees het plan en controleer de genoemde bestanden: de code kan veranderd zijn.
 3. Bouw het onderdeel in een eigen pull request. Raakt het de database of de import, test dan ook dat een oude back-up dezelfde uitslag geeft.
-4. Is het live, verwijder dan het plan en de regel hier, en beschrijf het onderdeel in `CLAUDE.md` en zo nodig in `README.md`.
+4. Is het live, verwijder dan het plan en de regel hier, zet in `CLAUDE.md` alleen de regels en besluiten die niet uit de code blijken, en werk zo nodig `README.md` bij.
 
 Een nieuw idee krijgt een eigen bestand in `docs/plannen/` met dezelfde koppen en een regel in de tabel.
 
