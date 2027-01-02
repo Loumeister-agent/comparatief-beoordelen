@@ -113,7 +113,7 @@ export function TextCard({ text, chosen, names, className, children }: TextCardP
   ));
 
   return (
-    <Card className={cn("px-5 pb-6 sm:px-7 lg:px-11 lg:pb-8", pages?.length && "px-3 sm:px-4 lg:px-5", className)}>
+    <Card className={cn("under-bar px-5 pb-6 sm:px-7 lg:px-11 lg:pb-8", pages?.length && "px-3 sm:px-4 lg:px-5", className)}>
       {/* Blijft in beeld, ook als je de tekst al tot het eind las */}
       {chosen && (
         <div className="sticky top-0 sm:top-44 z-[5] h-0 pointer-events-none">
