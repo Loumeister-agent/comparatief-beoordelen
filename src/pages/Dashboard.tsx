@@ -16,6 +16,7 @@ import { timeFor, workload } from '@/lib/per-text';
 import { AppHeader } from '@/components/AppHeader';
 import { AssignmentCard } from '@/components/dashboard/AssignmentCard';
 import { KeepNote } from '@/components/dashboard/KeepNote';
+import { ShareDialog } from '@/components/dashboard/ShareDialog';
 import { TryOut } from '@/components/dashboard/TryOut';
 import { useDashboardData, type AssignmentStats } from '@/hooks/use-dashboard-data';
 
@@ -37,6 +38,8 @@ const Dashboard = () => {
     handleEdit: saveEdit,
     handleExport,
     handleShare,
+    shared,
+    closeShared,
     handleSendBack,
     handlePractice,
     handleDelete,
@@ -270,6 +273,8 @@ const Dashboard = () => {
       />
 
       <SendBackDialog assignmentId={sendingBack} onClose={() => setSendingBack(null)} onFile={handleSendBack} />
+
+      <ShareDialog shared={shared} onClose={closeShared} />
 
       {receivedCode !== null && assignments && (
         <ReceiveChoicesDialog
