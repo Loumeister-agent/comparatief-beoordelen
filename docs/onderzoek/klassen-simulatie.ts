@@ -6,7 +6,7 @@ import type { Judgement, Text } from "@/lib/db";
 import { generatePairs } from "@/lib/pairing";
 
 const RUNS = Number(process.env.RUNS ?? 200);
-let seed = 1;
+let seed = Number(process.env.SEED ?? 1);
 const random = () => {
   seed = (seed + 0x6d2b79f5) | 0;
   let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -91,11 +91,25 @@ function simulate({ n, perText, spread, taste, gap, anchors, steps }: Setup) {
 }
 
 const pct = (part: number, whole: number) => (whole ? `${Math.round((100 * part) / whole)}%` : "-");
+const verdict = (r: { est: number; err: number }) => verdictOf(r.est, MARGIN * r.err);
+/** Zoals in de app: wie na 20 keuzes een antwoord heeft, stopt; anders tien erbij, tot 40 */
+const stop = (all: ReturnType<typeof simulate>) =>
+  all[0].map((_, run) => all.map((runs) => runs[run]).find((r) => verdict(r) !== "open") ?? all[all.length - 1][run]);
+
+/** Meldt de app een verschil, hoe klein is het dan echt? Per ondergrens van de marge */
+function smallest(name: string, runs: ReturnType<typeof stop>) {
+  const said = runs.filter((r) => verdict(r) === "differs").map((r) => ({ low: Math.abs(r.est) - MARGIN * r.err, real: r.real * Math.sign(r.est) }));
+  for (const from of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.7]) {
+    const to = from === 0.7 ? Infinity : from === 0.5 ? 0.7 : from + 0.1;
+    const here = said.filter((r) => r.low >= from && r.low < to);
+    const part = (max: number) => here.filter((r) => r.real < max).length;
+    console.log(`${name} | ondergrens ${from} tot ${to === Infinity ? "meer" : to.toFixed(1)} | ${here.length} keer gemeld | echt andere kant ${part(0)} | echt onder 0,3: ${part(0.3)} (${pct(part(0.3), here.length)}) | echt onder 0,5: ${part(0.5)} (${pct(part(0.5), here.length)})`);
+  }
+}
+
 function report(name: string, setup: Setup) {
   const all = simulate(setup);
-  const verdict = (r: { est: number; err: number }) => verdictOf(r.est, MARGIN * r.err);
-  // Zoals in de app: wie na 20 keuzes een antwoord heeft, stopt; anders tien erbij, tot 40
-  const stopped = all[0].map((_, run) => all.map((runs) => runs[run]).find((r) => verdict(r) !== "open") ?? all[all.length - 1][run]);
+  const stopped = stop(all);
   [...all, stopped].forEach((runs, s) => {
     const said = (v: string) => runs.filter((r) => verdict(r) === v);
     const pairs = runs.flatMap((r) => r.pairs);
@@ -122,5 +136,10 @@ const parts: Record<string, () => void> = {
   heel: () => { for (const taste of [0, 0.7]) report(`heel punt uit elkaar, smaak ${taste}`, { ...base, taste, gap: 0.83 }); },
   anderhalf: () => { for (const taste of [0, 0.7]) report(`anderhalf punt uit elkaar, smaak ${taste}`, { ...base, taste, gap: 1.25 }); },
   klas: () => { for (const [n, perText, spread] of [[12, 10, 1.5], [28, 20, 1.5], [25, 10, 1], [25, 10, 2]]) report(`${n} teksten, ${perText} keer, spreiding ${spread}`, { ...base, n, perText, spread, gap: 0.42, taste: 0.5 }); },
+  ondergrens: () => {
+    const runs = [0, 0.42, 0.83, 1.25].map((gap) => [0, 0.7].flatMap((taste) => stop(simulate({ ...base, gap, taste }))));
+    smallest("klassen gelijk", runs[0]);
+    smallest("alle vier de afstanden", runs.flat());
+  },
 };
 for (const part of process.argv[2] ? [process.argv[2]] : Object.keys(parts)) parts[part]();
