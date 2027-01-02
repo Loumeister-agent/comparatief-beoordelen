@@ -35,7 +35,7 @@ npm run preview      # preview production build
 
 | Route | Page | Purpose |
 |-------|------|---------|
-| `/` | Dashboard | List assignments, quick actions |
+| `/` | Dashboard | Assignments in two groups, "Nog bezig" and "Klaar" (the norm is met), last used first with its date; once done, "Mijn oordelen" and "Deel met collega" are under "Meer" |
 | `/upload` | Upload | Create assignment, add texts; offers the latest `afspraak` as learning goal (never over a typed one) |
 | `/upload/:assignmentId` | Upload | Add files to an existing assignment, numbered after the last text (from "Leerlingbeheer") |
 | `/upload/:assignmentId?nieuw` | Upload | Choose rewritten versions and check which student each file belongs to |

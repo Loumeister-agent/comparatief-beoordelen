@@ -203,7 +203,7 @@ const ReadMe = () => {
                 Bovenaan zie je een voortgangsbalk. Is het gekozen aantal gehaald, dan krijg je geen nieuwe paren meer en zie je een rode krul met <strong>"Klaar"</strong>. Na een eerste ronde kun je echt stoppen, of bij de resultaten kiezen voor "Doorgaan voor cijfers". Je krijgt elk paar maar één keer. Bij een kleine groep kunnen de paren op zijn voordat het gekozen aantal is gehaald; laat dan een of meer collega's meebeoordelen. De app zegt hoeveel beoordelaars nodig zijn en hoeveel vergelijkingen ieder ongeveer doet. Kies je "Deel met collega", dan doet ieder een deel: met twee beoordelaars ongeveer de helft. Is jouw deel klaar, dan stopt de app en wacht je op de link of het bestand van je collega. Met "Toch alleen verder" ga je zelf door. Bij opdrachten van voor deze keuze stopt de app niet bij een deel. Met "Resultaten" bovenaan bekijk je altijd de tussenstand.
               </p>
               <p className="mt-2 text-muted-foreground">
-                Ben je klaar en wil je een keuze herzien? Dat kan met "Mijn oordelen" bij de opdracht op het startscherm.
+                Ben je klaar en wil je een keuze herzien? Dat kan met "Mijn oordelen" bij de opdracht op het startscherm, soms onder "Meer".
               </p>
             </div>
 
@@ -212,7 +212,7 @@ const ReadMe = () => {
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>Kies altijd de betere tekst, ook als het verschil klein is. Gebruik "Gelijkwaardig" alleen als ze echt even goed zijn.</li>
                 <li>Wees consistent: gebruik dezelfde criteria bij elke vergelijking.</li>
-                <li>Je kunt op elk moment stoppen: elke keuze is meteen bewaard. Op het startscherm staat hoeveel keuzes en tijd je nog te gaan hebt. Daar stelt de app ook een back-up voor zolang er keuzes zijn die nog niet in een bestand staan.</li>
+                <li>Je kunt op elk moment stoppen: elke keuze is meteen bewaard. Op het startscherm staat hoeveel keuzes en tijd je nog te gaan hebt. Opdrachten die klaar zijn, staan daar bij elkaar onder "Klaar". Op het startscherm stelt de app ook een back-up voor zolang er keuzes zijn die nog niet in een bestand staan.</li>
                 <li>Maak je geen zorgen over fouten. Eén verkeerd oordeel verandert de uitslag meestal weinig, en je kunt het herzien.</li>
               </ul>
             </div>

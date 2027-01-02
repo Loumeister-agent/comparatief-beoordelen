@@ -1,8 +1,8 @@
 // src/pages/Dashboard.tsx
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Plus, FolderOpen, Search, X } from 'lucide-react';
+import { ArrowDown, Plus, FolderOpen, Search, X } from 'lucide-react';
 import { Assignment } from '@/lib/db';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -16,10 +16,13 @@ import { timeFor, workload } from '@/lib/per-text';
 import { AppHeader } from '@/components/AppHeader';
 import { AssignmentCard } from '@/components/dashboard/AssignmentCard';
 import { TryOut } from '@/components/dashboard/TryOut';
-import { useDashboardData } from '@/hooks/use-dashboard-data';
+import { useDashboardData, type AssignmentStats } from '@/hooks/use-dashboard-data';
 
 // Voorbeeld op het lege startscherm: een klas van 28 in een eerste ronde van 7 keer
 const EXAMPLE = workload(28, 7).total;
+const NO_STATS: AssignmentStats = { texts: 0, judgements: 0, expected: 0, canContinue: true, shareDone: false, hasOwn: false, choseRevision: false, help: '', reliableTexts: 0, isDone: false, raterCount: 0, notBackedUp: 0, lastJudged: 0 };
+// Ook een net geopend bestand van een collega komt bovenaan: dat zet updatedAt
+const lastUsed = (a: Assignment, stats: AssignmentStats) => Math.max(stats.lastJudged, +a.createdAt || 0, +a.updatedAt || 0);
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -65,6 +68,19 @@ const Dashboard = () => {
     await saveEdit(editingAssignment.id!, editTitle.trim());
     setEditingAssignment(null);
     setEditTitle('');
+  };
+
+  const shown = (assignments ?? [])
+    .filter(a => !assignmentFilter.trim() || a.title.toLowerCase().includes(assignmentFilter.trim().toLowerCase()))
+    .map(assignment => ({ assignment, stats: stats.get(assignment.id!) ?? NO_STATS }))
+    .sort((a, b) => lastUsed(b.assignment, b.stats) - lastUsed(a.assignment, a.stats));
+  const busy = shown.filter(s => !s.stats.isDone);
+  const done = shown.filter(s => s.stats.isDone);
+
+  const doneRef = useRef<HTMLHeadingElement>(null);
+  const toDone = () => {
+    doneRef.current?.scrollIntoView();
+    doneRef.current?.focus({ preventScroll: true });
   };
 
   const actions = (
@@ -124,6 +140,14 @@ const Dashboard = () => {
                   <li>Kreeg je een bestand van een collega of heb je een back-up? Kies <strong>Bestand openen</strong>.</li>
                 </ul>
               </details>
+              <details className="max-w-prose text-sm">
+                <summary className="min-h-8 w-fit cursor-pointer rounded-md py-1 font-semibold hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  Mis je eerdere opdrachten?
+                </summary>
+                <p className="mt-2">
+                  Ze staan alleen in de browser en op het webadres waar je ze maakte. Open de app daar en kies bij de opdracht <strong>Meer</strong> en dan <strong>Maak back-up</strong>. Dat bestand zet je hier terug met <strong>Bestand openen</strong>.
+                </p>
+              </details>
             </div>
             <TryOut />
           </div>
@@ -138,7 +162,7 @@ const Dashboard = () => {
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               {links || <span />}
               {assignments.length >= 4 && (
-                <div className="relative max-sm:w-full">
+                <div className="relative max-sm:w-full sm:mt-3">
                   <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-muted-foreground" />
                   <Input
                     placeholder="Zoek opdracht…"
@@ -159,25 +183,39 @@ const Dashboard = () => {
                 </div>
               )}
             </div>
-        <div className="grid gap-5 md:grid-cols-2 items-start">
-          {assignments
-            .filter(a => !assignmentFilter.trim() || a.title.toLowerCase().includes(assignmentFilter.trim().toLowerCase()))
-            .map((assignment) => (
-            <AssignmentCard
-              key={assignment.id}
-              assignment={assignment}
-              stats={stats.get(assignment.id!) || { texts: 0, judgements: 0, expected: 0, canContinue: true, shareDone: false, hasOwn: false, choseRevision: false, help: '', reliableTexts: 0, isDone: false, raterCount: 0, notBackedUp: 0 }}
-              onEdit={handleEditClick}
-              onDelete={handleDelete}
-              onDuplicate={handleDuplicate}
-              onExport={handleExport}
-              onShare={handleShare}
-              onSendBack={setSendingBack}
-              onManageStudents={(id, title) => setManagingStudents({ id, title })}
-              onPerText={setPerTextFor}
-            />
-          ))}
-        </div>
+            {[{ title: 'Nog bezig', items: busy }, { title: 'Klaar', items: done }].map(({ title, items }) => items.length > 0 && (
+              <section key={title} aria-label={title} className="mb-8">
+                {busy.length > 0 && done.length > 0 && (
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <h2 ref={items === done ? doneRef : undefined} tabIndex={-1} className="scroll-mt-4 text-2xl font-extrabold leading-none tracking-tight focus:outline-none">{title}</h2>
+                    {/* Op een telefoon staan de kaarten onder elkaar en is 'Klaar' anders ver scrollen */}
+                    {items === busy && (
+                      <Button variant="outline" size="sm" className="md:hidden" onClick={toDone}>
+                        Naar klaar ({done.length})
+                        <ArrowDown className="w-4 h-4" />
+                      </Button>
+                    )}
+                  </div>
+                )}
+                <div className="grid gap-5 md:grid-cols-2 items-start">
+                  {items.map(({ assignment, stats }) => (
+                    <AssignmentCard
+                      key={assignment.id}
+                      assignment={assignment}
+                      stats={stats}
+                      onEdit={handleEditClick}
+                      onDelete={handleDelete}
+                      onDuplicate={handleDuplicate}
+                      onExport={handleExport}
+                      onShare={handleShare}
+                      onSendBack={setSendingBack}
+                      onManageStudents={(id, title) => setManagingStudents({ id, title })}
+                      onPerText={setPerTextFor}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
           </>
         )}
       </main>
