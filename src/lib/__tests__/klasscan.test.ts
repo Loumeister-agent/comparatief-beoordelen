@@ -3,10 +3,11 @@
 import 'fake-indexeddb/auto';
 import { createElement } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Route, Routes } from 'react-router-dom';
 import Upload from '@/pages/Upload';
 import { db } from '../db';
+import { inRouter } from './in-router';
 import { everyPages, groupPages, regroup, toggleStart, usualSize } from '../split-scan';
 
 const pages = vi.hoisted(() => ({ made: [] as Blob[] }));
@@ -36,9 +37,9 @@ it('schuift de bladen erna mee en laat de bladen ervoor staan', () => {
 });
 
 it('verdeelt een klasscan, onthoudt een aanpassing en bewaart per leerling de goede bladen', async () => {
-  render(createElement(MemoryRouter, { initialEntries: ['/upload'] }, createElement(Routes, null,
+  render(inRouter(createElement(Routes, null,
     createElement(Route, { path: '/upload', element: createElement(Upload) }),
-    createElement(Route, { path: '*', element: createElement('p', null, 'vergelijken') }))));
+    createElement(Route, { path: '*', element: createElement('p', null, 'vergelijken') })), ['/upload']).app);
   fireEvent.change(screen.getByLabelText('Titel'), { target: { value: 'Scan 3B' } });
   fireEvent.change(document.getElementById('file-upload')!, { target: { files: [new File(['x'], 'Gedichten 3B.pdf')] } });
   fireEvent.click(await screen.findByRole('button', { name: 'Verder: verdeel over leerlingen' }));
@@ -78,12 +79,46 @@ it('koppelt een blad uit een scan bij nieuwe versies niet op nummer aan een leer
   const id = await db.assignments.add({ title: 'Ronde 1', genre: 'Betoog', numComparisons: 10, createdAt: new Date(), updatedAt: new Date() });
   for (const n of [1, 2, 3]) await db.texts.add({ assignmentId: id, content: `Verzonnen tekst ${n}`, originalFilename: `Scan blad ${n}.pdf`, anonymizedName: `Tekst ${n}`, createdAt: new Date() });
   pages.made = pages.made.slice(0, 3);
-  render(createElement(MemoryRouter, { initialEntries: [`/upload/${id}?nieuw`] }, createElement(Routes, null,
-    createElement(Route, { path: '/upload/:assignmentId', element: createElement(Upload) }))));
+  render(inRouter(createElement(Routes, null,
+    createElement(Route, { path: '/upload/:assignmentId', element: createElement(Upload) })), [`/upload/${id}?nieuw`]).app);
   await screen.findByText(/Nieuwe versies bij Ronde 1/);
   fireEvent.change(document.getElementById('file-upload')!, { target: { files: [new File(['x'], 'scan.pdf')] } });
-  fireEvent.click(await screen.findByRole('button', { name: 'Verdeel over leerlingen' }));
+  fireEvent.click(await screen.findByRole('button', { name: /^Verdeel over leerlingen/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Verdeel over 3 leerlingen' }));
   await screen.findByText(/^3 teksten gekozen/);
   expect(screen.getAllByText('Kies de leerling')).toHaveLength(3);
+});
+
+it('vraagt naar de klas bij elke onverdeelde pdf, maakt een tik ongedaan en vraagt voor het weggaan', async () => {
+  const { router, app } = inRouter(createElement(Routes, null,
+    createElement(Route, { path: '/upload', element: createElement(Upload) }),
+    createElement(Route, { path: '/', element: createElement('p', null, 'startscherm') })), ['/', '/upload']);
+  const ask = vi.fn(() => false);
+  vi.stubGlobal('confirm', ask);
+  render(app);
+  fireEvent.change(document.getElementById('file-upload')!, { target: { files: [new File(['x'], 'klas.pdf'), new File(['y'], 'los.pdf')] } });
+  await waitFor(() => expect(screen.getAllByRole('button', { name: /^Verdeel over leerlingen/ })).toHaveLength(2));
+  fireEvent.click(screen.getByRole('button', { name: 'Verdeel over leerlingen: klas.pdf' }));
+
+  const undo = screen.getByRole('button', { name: 'Maak ongedaan' }) as HTMLButtonElement;
+  const shown = () => sizes(screen.getAllByRole('button', { name: /Blad \d$/ }).map(b => b.getAttribute('aria-pressed') === 'true'));
+  fireEvent.click(screen.getByRole('button', { name: '1' })); // stond al zo: geen stap
+  expect(undo.disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: '2' }));
+  fireEvent.click(screen.getByRole('button', { name: /Blad 6$/ })); // een correctie achteraan
+  expect(shown()).toEqual([2, 2, 1, 2]);
+  fireEvent.click(screen.getByRole('button', { name: /Blad 3$/ })); // en daarna een tik vooraan
+  expect(shown()).toEqual([3, 2, 2]);
+  fireEvent.click(undo);
+  expect(shown()).toEqual([2, 2, 1, 2]);
+  fireEvent.click(undo);
+  fireEvent.click(undo);
+  expect(shown()).toEqual([1, 1, 1, 1, 1, 1, 1]);
+
+  await act(() => router.navigate(-1));
+  expect(ask).toHaveBeenCalledOnce();
+  expect(screen.getByText('Waar begint elke leerling?')).toBeTruthy(); // alles staat er nog
+  ask.mockReturnValue(true);
+  await act(() => router.navigate(-1));
+  await screen.findByText('startscherm');
 });

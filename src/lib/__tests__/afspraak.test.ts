@@ -2,15 +2,15 @@
 // De afspraak van een vorige ronde komt terug bij een nieuwe opdracht. Alles is verzonnen.
 import 'fake-indexeddb/auto';
 import { createElement } from 'react';
-import { MemoryRouter } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import Upload from '@/pages/Upload';
 import { db } from '../db';
+import { inRouter } from './in-router';
 
 const add = (title: string, day: number, afspraak?: string, practice?: boolean) =>
   db.assignments.add({ title, genre: 'Betoog', afspraak, practice, createdAt: new Date(2026, 0, day), updatedAt: new Date(2026, 0, day) });
-const upload = () => render(createElement(MemoryRouter, null, createElement(Upload)));
+const upload = () => render(inRouter(createElement(Upload)).app);
 const button = () => screen.queryByRole('button', { name: 'Neem over als leerdoel' });
 
 beforeAll(() => {
