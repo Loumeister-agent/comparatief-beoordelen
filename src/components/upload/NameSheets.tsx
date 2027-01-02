@@ -35,7 +35,7 @@ export function NameSheets({ texts, names, onName }: NameSheetsProps) {
         {texts.map(({ file, page, label, fileName }, i) => (
           <li key={i} className="space-y-2">
             <Label htmlFor={`${id}-${i}`}>{label}</Label>
-            <div className="h-28 overflow-hidden rounded-md border"><PageImage page={page} alt={`Bovenkant van ${label}`} className="w-full" /></div>
+            <div className="h-28 overflow-hidden rounded-md border"><PageImage page={page} alt={`Bovenkant van ${label}`} side={1000} className="w-full" /></div>
             <Input
               id={`${id}-${i}`}
               value={names.get(file) ?? ""}

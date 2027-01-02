@@ -14,7 +14,7 @@ export interface ParseResult {
  * Mammoth is loaded dynamically to keep the main bundle CSP-clean
  * (bluebird/underscore inside mammoth use new Function()).
  */
-export async function parseDocument(file: File): Promise<ParseResult> {
+export async function parseDocument(file: File, onPage?: (page: number, total: number) => void): Promise<ParseResult> {
   const extension = file.name.split('.').pop()?.toLowerCase();
 
   if (extension === 'txt') {
@@ -35,7 +35,7 @@ export async function parseDocument(file: File): Promise<ParseResult> {
   }
 
   if (extension === 'pdf') {
-    return { text: '', pages: await (await import('./pdf')).readPdf(file) };
+    return { text: '', pages: await (await import('./pdf')).readPdf(file, onPage) };
   }
 
   if (extension === 'jpg' || extension === 'jpeg' || extension === 'png') {

@@ -4,7 +4,7 @@ import type { Text } from './db';
 // Woorden die in bestandsnamen staan maar geen naam zijn
 const NO_NAME = new Set(`tekst text leerling betoog essay opdracht verslag verhaal brief recensie beschouwing column samenvatting
   boekverslag schrijfopdracht toets nederlands klas groep versie definitief def concept kopie copy nieuw document doc docx word
-  foto scan img image pdf handmatig toegevoegd inleveren ingeleverd final herschreven herschrijving verbeterd verbeterde
+  foto scan blad img image pdf handmatig toegevoegd inleveren ingeleverd final herschreven herschrijving verbeterd verbeterde
   van de der den het een ten ter te el al la le du von da di dos bin ibn en of in op over voor met aan bij uit mijn`.split(/\s+/));
 
 // Achternamen die ook gewone woorden zijn in een opmerking. Met een kleine letter of vooraan de zin is het het woord.

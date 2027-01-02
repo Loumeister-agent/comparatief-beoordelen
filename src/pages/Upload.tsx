@@ -14,12 +14,14 @@ import { keepWork } from '@/lib/keep-storage';
 import { keepReceived } from '@/lib/received';
 import { parseDocument, generateAnonymizedName, parseNames, textNumber, type ParseResult } from '@/lib/document-parser';
 import { checkTexts, isBlocking, type PreflightIssue } from '@/lib/preflight';
-import { boxesFor, coverPhoto, isStorageFull, rotateBox, rotatePhoto, STORAGE_FULL_TOAST, type Covers } from '@/lib/photos';
+import { boxesFor, coverPhoto, isStorageFull, rotateBox, rotatePhoto, STORAGE_FULL_TOAST, THUMB_SIDE, type Covers } from '@/lib/photos';
 import { PageImage } from '@/components/compare/PhotoPages';
 import { hasBody } from '@/components/compare/TextCard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { namesInNew, suggestText } from '@/lib/revision';
 import { hasName } from '@/lib/known-names';
+import { SplitScan } from '@/components/upload/SplitScan';
+import { regroup } from '@/lib/split-scan';
 import { NameSheets } from '@/components/upload/NameSheets';
 import { CoverCheck, type Sheet } from '@/components/upload/CoverCheck';
 import { useToast } from '@/hooks/use-toast';
@@ -54,6 +56,11 @@ const Upload = () => {
   const [items, setItems] = useState<File[][]>([]); // per leerling een of meer bestanden
   const [namesText, setNamesText] = useState('');
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [readingPage, setReadingPage] = useState<{ page: number; total: number }>(); // een scan van de hele klas duurt even
+  // Een scan van de hele klas: elk blad werkt als een eigen bestand, zodat samenvoegen, afdekken en namen gewoon blijven werken
+  const [scans, setScans] = useState(new Map<File, File[]>());
+  const [splitting, setSplitting] = useState<File | null>(null);
+  const [savingText, setSavingText] = useState(0); // afdekken kan een seconde per blad duren, want Chrome wacht met omzetten op een rustig moment
   const [dragOver, setDragOver] = useState(false);
   const names = parseNames(namesText);
   const [chosenPerText, setChosenPerText] = useState<number | null>(null); // null: het voorstel
@@ -70,7 +77,7 @@ const Upload = () => {
   const [checking, setChecking] = useState(false);
   const [covers, setCovers] = useState<Covers>({ stripOn: true, everySheet: false, strip: 0.12, own: new Map() });
   const [typedNames, setTypedNames] = useState(new Map<File, string>()); // eerste bestand -> naam van de leerling
-  useEffect(() => { window.scrollTo(0, 0); }, [checking]);
+  useEffect(() => { window.scrollTo(0, 0); }, [checking, splitting]);
 
   useEffect(() => {
     if (!addingTo) return;
@@ -91,7 +98,9 @@ const Upload = () => {
   }, [addingTo]);
 
   const open = useMemo(() => byName(stored.filter(t => hasBody(t) && !t.revision)), [stored]);
-  const suggested = useMemo(() => new Map(revising ? items.map(([file]) => [file, suggestText(file.name, parsed.get(file)?.text ?? '', stored)]) : []), [revising, items, parsed, stored]);
+  const suggested = useMemo(() => new Map(revising ? items.map(([file]) => [file,
+    // Het nummer van een blad zegt niet van wie het is: de stapel kan anders liggen dan de vorige keer
+    [...scans.values()].some(sheetFiles => sheetFiles.includes(file)) ? undefined : suggestText(file.name, parsed.get(file)?.text ?? '', stored)]) : []), [revising, items, parsed, stored, scans]);
   const linkOf = (index: number) => {
     const id = linked.get(items[index][0]) ?? suggested.get(items[index][0]);
     return open.find(t => t.id === id);
@@ -176,10 +185,11 @@ const Upload = () => {
     }
     // Eén voor één: tientallen foto's tegelijk passen niet in het werkgeheugen van een tablet
     for (const file of readable) {
-      const result = await parseDocument(file).catch(error => {
+      const result = await parseDocument(file, (page, total) => setReadingPage({ page, total })).catch(error => {
         console.error('Parse error:', error);
         return null;
       });
+      setReadingPage(undefined);
       setParsed(prev => new Map(prev).set(file, result));
     }
   };
@@ -190,6 +200,30 @@ const Upload = () => {
     const input = document.getElementById('file-upload');
     input?.focus();
     input?.click();
+  };
+
+  const isScan = (item: File[]) => item.length === 1 && /\.pdf$/i.test(item[0].name) && pagesOf(item).length > 1;
+  const onlyScan = items.length === 1 && !reading && isScan(items[0]) ? items[0][0] : undefined;
+  /** De bladen van een verdeelde scan die er nog zijn: wat de docent weghaalde, komt niet terug */
+  const sheetsOf = (scan: File) => files.filter(f => scans.get(scan)?.includes(f));
+  const scanPages = (scan: File) => (scans.has(scan) ? sheetsOf(scan) : [scan]).flatMap(f => parsed.get(f)?.pages ?? []);
+  const splitScan = (scan: File, starts: boolean[]) => {
+    let sheetFiles = scans.get(scan);
+    if (!sheetFiles) {
+      // Een naam in de bestandsnaam is hier de naam van de klas of de opdracht: de bladen heten "Scan", zodat de docent de leerling kan typen
+      const stem = hasName(scan.name) ? 'Scan' : scan.name.replace(/\.pdf$/i, '');
+      const used = [...files.map(f => f.name), ...stored.map(t => t.originalFilename ?? '')];
+      let sheetName = `${stem} blad`;
+      for (let n = 2; used.some(name => name.startsWith(`${sheetName} `)); n++) sheetName = `${stem} ${n} blad`;
+      const pages = scanPages(scan);
+      const made = pages.map((_, i) => new File([], `${sheetName} ${i + 1}.pdf`));
+      sheetFiles = made;
+      setParsed(prev => new Map([...prev, ...made.map((f, i): [File, ParseResult] => [f, { text: '', pages: [pages[i]] }])]));
+      setScans(prev => new Map(prev).set(scan, made));
+    }
+    const own = new Set(sheetFiles);
+    setItems(prev => regroup(prev.map(item => item.flatMap(f => f === scan ? [...own] : [f])), own, starts));
+    setSplitting(null);
   };
 
   const removeItem = (index: number) => setItems(prev => prev.filter((_, i) => i !== index));
@@ -222,6 +256,12 @@ const Upload = () => {
         title: 'Geef de opdracht een titel',
         variant: 'destructive'
       });
+      return;
+    }
+
+    // Eén scan met de hele klas: daar is nog niets mis mee
+    if (!addingTo && mode === 'upload' && onlyScan) {
+      setSplitting(onlyScan);
       return;
     }
 
@@ -271,6 +311,7 @@ const Upload = () => {
 
       if (mode === 'upload') {
         for (const [i, item] of items.entries()) {
+          setSavingText(i + 1);
           const pages: Blob[] = [];
           for (const [n, page] of pagesOf(item).entries()) pages.push(await coverPhoto(page, boxesFor(covers, page, n === 0)));
           if (pages.length > 0) texts[i].pages = pages;
@@ -331,14 +372,14 @@ const Upload = () => {
     }
   };
 
-  const back = checking ? 'Terug naar de bestanden' : revising ? 'Terug naar oud en nieuw' : 'Terug naar overzicht';
+  const back = splitting || checking ? 'Terug naar de bestanden' : revising ? 'Terug naar oud en nieuw' : 'Terug naar overzicht';
 
   return (
     <div className="min-h-screen">
       <div>
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" onClick={() => checking ? setChecking(false) : navigate(revising ? `/oud-nieuw/${addingTo}` : '/', { replace: revising })} disabled={uploading} aria-label={back} title={back}>
+            <Button variant="ghost" size="icon" onClick={() => splitting ? setSplitting(null) : checking ? setChecking(false) : navigate(revising ? `/oud-nieuw/${addingTo}` : '/', { replace: revising })} disabled={uploading} aria-label={back} title={back}>
               <ArrowLeft className="w-4 h-4" />
             </Button>
             <h1 className="text-lg font-extrabold [overflow-wrap:anywhere]">{revising ? `Nieuwe versies bij ${title}` : addingTo ? `Teksten toevoegen aan ${title}` : 'Nieuwe opdracht'}</h1>
@@ -347,10 +388,18 @@ const Upload = () => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className={`${checking ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-4 sm:px-6 py-6`}>
+      <form onSubmit={handleSubmit} className={`${checking || splitting ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-4 sm:px-6 py-6`}>
         <Card>
           <CardContent className="p-5 sm:p-10 space-y-6">
-            {checking ? <>
+            {splitting ? (
+              <SplitScan
+                fileName={splitting.name}
+                pages={scanPages(splitting)}
+                current={scans.has(splitting) ? sheetsOf(splitting).map(f => items.some(item => item.find(other => scans.get(splitting)!.includes(other)) === f)) : undefined}
+                onSplit={(starts) => splitScan(splitting, starts)}
+                onCancel={() => setSplitting(null)}
+              />
+            ) : checking ? <>
               <CoverCheck sheets={sheets} covers={covers} onChange={setCovers} onRotate={rotateSheet} />
               {unnamed.length > 0 && <NameSheets texts={unnamed} names={typedNames} onName={(file, name) => setTypedNames(prev => new Map(prev).set(file, name))} />}
             </> : <>
@@ -406,13 +455,25 @@ const Upload = () => {
                 {items.length > 0 && (
                   <div>
                     <p className="text-sm font-medium" aria-live="polite">
-                      {reading ? `Teksten lezen... ${files.filter(f => parsed.has(f)).length} van ${files.length}` : summary}
+                      {reading ? `Teksten lezen... ${files.filter(f => parsed.has(f)).length} van ${files.length}${readingPage && readingPage.total > 1 ? ` (blad ${readingPage.page} van ${readingPage.total})` : ''}` : summary}
                     </p>
                     <p className="text-sm text-muted-foreground mb-2">
                       {revising ? 'Kijk na of elk bestand bij de goede leerling staat.' : 'Tijdens het vergelijken zie je alleen het nummer, niet de bestandsnaam.'}
                       {files.some(f => !isPhoto(f)) && ' Namen uit de bestandsnamen staan in getypte tekst als [naam]. De app kan er een missen.'}
                       {files.some(isPhoto) && <strong className="block font-medium text-foreground">Een naam op een foto of pdf blijft zichtbaar tijdens het vergelijken. In de volgende stap kun je namen afdekken.</strong>}
                     </p>
+                    {onlyScan && (
+                      <div className="mb-3 space-y-2 rounded-lg border p-3 text-sm">
+                        <p><strong className="font-medium">Staat hier de hele klas in?</strong> Deze pdf heeft {pagesOf(items[0]).length} bladen. Verdeel ze over de leerlingen.</p>
+                        <Button type="button" size="sm" onClick={() => setSplitting(onlyScan)}>Verdeel over leerlingen</Button>
+                      </div>
+                    )}
+                    {[...scans].filter(([, sheetFiles]) => files.some(f => sheetFiles.includes(f))).map(([scan], i) => (
+                      <p key={i} className="mb-3 text-sm [overflow-wrap:anywhere]">
+                        {scan.name} is verdeeld.{' '}
+                        <button type="button" className="font-medium underline underline-offset-4" onClick={() => setSplitting(scan)}>Verdeling aanpassen</button>
+                      </p>
+                    ))}
                     {issues.length > 0 && (
                       <div className="mb-3 rounded-lg border p-3 text-sm">
                         <p className="font-medium mb-1">Kijk dit even na</p>
@@ -473,8 +534,13 @@ const Upload = () => {
                             )}
                             {pages.length > 0 && (
                               <span className="my-1 flex flex-wrap items-center gap-2">
-                                {pages.slice(0, 3).map((page, n) => <PageImage key={n} page={page} alt="" className="h-16 min-w-8 rounded-sm border" />)}
+                                {pages.slice(0, 3).map((page, n) => <PageImage key={n} page={page} alt="" side={THUMB_SIDE} className="h-16 min-w-8 rounded-sm border" />)}
                                 {pages.length > 1 && <span className="text-muted-foreground">{pages.length} bladen</span>}
+                                {isScan(item) && !onlyScan && (
+                                  <Button type="button" variant="outline" size="sm" onClick={() => setSplitting(item[0])} aria-label={`${nameOf(item)} verdelen over leerlingen`}>
+                                    Verdeel over leerlingen
+                                  </Button>
+                                )}
                                 {index > 0 && pagesOf(items[index - 1]).length > 0 && (
                                   <Button type="button" variant="outline" size="sm" onClick={() => joinPrevious(index)}>
                                     Hoort bij {numberOf(index - 1)}
@@ -579,9 +645,9 @@ const Upload = () => {
 
             </>}
 
-            <Button type="submit" size="lg" className="w-full" disabled={uploading || (mode === 'upload' && reading)}>
-              {uploading ? 'Bezig...' : mode === 'upload' && sheets.length > 0 && !checking ? 'Verder: namen afdekken' : addingTo && !revising ? 'Voeg toe' : 'Start met vergelijken'}
-            </Button>
+            {!splitting && <Button type="submit" size="lg" className="w-full" disabled={uploading || (mode === 'upload' && reading)}>
+              {uploading ? (checking && savingText ? `Bezig... tekst ${savingText} van ${items.length}` : 'Bezig...') : onlyScan && mode === 'upload' && !addingTo ? 'Verder: verdeel over leerlingen' : mode === 'upload' && sheets.length > 0 && !checking ? 'Verder: namen afdekken' : addingTo && !revising ? 'Voeg toe' : 'Start met vergelijken'}
+            </Button>}
           </CardContent>
         </Card>
       </form>
