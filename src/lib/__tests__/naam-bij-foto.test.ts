@@ -25,7 +25,7 @@ beforeEach(async () => { localStorage.clear(); await db.delete(); await db.open(
 afterEach(cleanup);
 
 it('ziet of er een naam in een bestandsnaam staat', () => {
-  for (const name of ['IMG_2031.jpg', 'IMG_2038.jpg, IMG_2039.jpg', 'IMG-20261212-WA0003.jpg', 'PXL_20261212_101112.jpg', 'scan 3.pdf', 'Adobe Scan 12 dec 2026.pdf', 'WhatsApp Image 2026-12-12 at 10.11.12.jpeg']) expect(hasName(name), name).toBe(false);
+  for (const name of ['IMG_2031.jpg', 'IMG_2038.jpg, IMG_2039.jpg', 'IMG-20261212-WA0003.jpg', 'PXL_20261212_101112.jpg', 'scan 3.pdf', 'Adobe Scan 12 dec 2026.pdf', 'WhatsApp Image 2026-12-12 at 10.11.12.jpeg', 'Nr 3.jpg', 'Pg 1.jpg', 'Scan april.pdf', 'Toets mei.pdf']) expect(hasName(name), name).toBe(false);
   for (const name of ['Bo.jpg', 'Li.png', 'Jan B..jpg', 'April.jpg', 'Noor Vink.jpg', 'betoog_noor.pdf', "Sam O'Neil.png", 'IMG_2031 Yara.jpg']) expect(hasName(name), name).toBe(true);
 });
 
