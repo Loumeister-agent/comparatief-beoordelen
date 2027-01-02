@@ -6,7 +6,7 @@ A **Dutch-language** web app for assessing student writing using **comparative j
 
 **Primary users are teachers** — non-technical colleagues who need a simple, intuitive tool. Every UI decision must prioritize clarity and ease of use. No jargon in the interface. Technical details (theta, SE, Hessian) stay hidden behind a "Toon achtergrondscores" toggle.
 
-All data is stored **locally in the browser** (IndexedDB via Dexie). There is no server, no login, no cloud dependency.
+All data is stored **locally in the browser** (IndexedDB via Dexie). There is no login. One optional service, the relay in `doorgeef/`, passes on an encrypted copy when a teacher shares with a link; everything else works without it.
 
 ## Tech Stack
 
@@ -94,7 +94,12 @@ A pdf with the whole class is split by the teacher (`SplitScan.tsx`, `split-scan
 ### A colleague's comments stay hidden until your own round is done
 `ownRoundDone()` (`remarks.ts`), applied in `use-results-data.ts` (`mayRead`), so it covers results, class picture, student sheets and exports; `StudentDetailsDialog` reads the database itself and gets `mayRead` as a prop, and `Discuss.tsx` applies the rule itself. Back-ups and shared files always hold everything. Done means no pairs left to judge. Who made the assignment is also done after their own share. There is no round in the practice assignment, nor in an own assignment that was never shared (`together` missing), has no choice per text, or where this browser does not know the rater (restored back-up): own work must never disappear. "Discuss" hides them in the same way. Each screen says that comments are hidden (`OTHERS_HIDDEN`).
 
+### Sharing with a link goes through an encrypted relay
+Design, limits and threat model: `doorgeef/README.md`. `relay.ts` encrypts and talks to the service, `share-link.ts` holds the rules. The key is only in the `#deel=` part of the link: never log it, never put it in a back-up or file (`localStorage` only), and take it out of the address bar at once. Nothing is sent before the teacher taps "Maak link". The link carries exactly what the shared file carries (`datasetToShare`). A colleague's answer comes in by itself but counts only after "Voeg toe", because anyone with the link can send one; it holds choices and comments only and goes through the same merge path as a file. Both the shared content (`readShared`) and the answer (`readAnswer`) are untrusted: allow known fields only. Without `RELAY_URL`, or when the service fails, the file route must keep working. Never move the service to a paid plan or raise `GRENS` above the free tier.
+
 ### Sending choices back as a link
+This is the route for an assignment that was shared as a file, or whose link no longer works.
+
 The link holds raters (id and name), times and choices, plus a 32-bit hash per text (upload time and typed text; for paper and photos the name on screen with `Assignment.linkKey`, a secret made by "Deel met collega" that is in the shared file and back-ups but never in the link, so a class list does not reveal who is who; hashes are sorted for the same reason). No texts, titles, student names, comments or final judgements. Texts are matched by hash, so texts added or removed later do no harm. The receiver turns the link into the same data as a returned file and merges it with `importDataset(file, into)`: one merge path, and times are exact to the millisecond, so link and file never count twice. A file opened after the link still adds the comments. If a link cannot hold it (too long, final judgements, identical texts, photos or paper shared before `linkKey` existed), only the file is offered. When the format changes, raise the leading version number.
 
 ### Grading is norm-referenced
@@ -161,7 +166,7 @@ White sheets on a desk, marked with a red pen. Tokens live in `src/index.css`.
 
 ### What to avoid
 - Don't break the core workflow (Upload -> Compare -> Results)
-- Don't add server dependencies — this is a local-first browser app
+- Don't add server dependencies — this is a local-first browser app. The relay for "Deel met collega" is the only exception (owner, 2 January 2027)
 - Don't remove the ability to work solo (single-rater must always work)
 - Don't make the UI more complex without explicit user approval
 - Don't change threshold values without updating README.md and constants.ts comments

@@ -87,31 +87,28 @@ Achtergrond: [Kinnear, Jones & Davies (2025)](https://doi.org/10.3758/s13428-025
 
 Met meer beoordelaars hangt de uitslag minder af van de smaak van één docent. Zo werkt het:
 
-**Stap 1 — Deel de teksten**
-Klik op het startscherm bij de opdracht op **"Deel met collega"**. Je downloadt een bestand met alleen de teksten (zonder jouw oordelen). Stuur dit bestand per e-mail of Teams naar je collega. De app zet er een bericht bij dat je kunt kopiëren, met het adres en de stappen voor je collega. Daarna doet ieder een deel, met twee beoordelaars ongeveer de helft. Is jouw deel klaar, dan stopt de app. Met "Toch alleen verder" ga je zelf door.
+**Stap 1 — Deel de link**
+Klik op het startscherm bij de opdracht op **"Deel met collega"** en dan op **"Maak link"**. Je krijgt een bericht met de link, klaar om te versturen. Daarna doet ieder een deel, met twee beoordelaars ongeveer de helft. Is jouw deel klaar, dan stopt de app. Met "Toch alleen verder" ga je zelf door.
 
-**Stap 2 — Collega beoordeelt zelfstandig**
-Je collega opent de app, klikt op **"Bestand openen"** en kiest het ontvangen bestand. Bij het starten van de vergelijking vraagt de app om een naam — dit is belangrijk zodat later zichtbaar is wie wat beoordeeld heeft. Je collega beoordeelt de teksten op eigen apparaat. Opmerkingen van een ander zie je pas als je eigen ronde klaar is, zodat ze je keuzes niet sturen.
+**Stap 2 — Je collega vergelijkt**
+Je collega opent de link, vult een naam in en begint meteen, ook op een telefoon. Opmerkingen van een ander zie je pas als je eigen ronde klaar is, zodat ze je keuzes niet sturen.
 
-**Stap 3 — Collega stuurt terug**
-Als je collega klaar is, klikt die in het vergelijkscherm op **"Stuur terug"** (op een telefoon onder "Meer") en dan op **"Kopieer link"**. Je collega plakt de link in een bericht aan jou. In de link staan alleen de keuzes en de naam van je collega, geen leerlingteksten en geen namen van leerlingen. Opmerkingen en eindoordelen passen niet in de link, en bij veel vergelijkingen wordt hij te lang. Dan is er **"Maak bestand"**.
-
-**Stap 4 — Samenvoegen**
-Jij klikt op de link en dan op **"Voeg toe"**, in de browser waarin je de opdracht maakte. Kreeg je een bestand, kies dan **"Bestand openen"**. Je eigen oordelen blijven staan, en wat je twee keer opent, telt één keer. Op de resultatenpagina zie je:
+**Stap 3 — De oordelen komen vanzelf terug**
+Open de app in de browser waarin je de link maakte. Op het startscherm staat dat je collega klaar is. Klik op **"Voeg toe"**. Je eigen oordelen blijven staan, en niets telt dubbel. Op de resultatenpagina zie je:
 - Een **beoordelaarsoverzicht**: wie heeft hoeveel beoordeeld, en hoe goed komen de oordelen overeen?
 - Een **meningsverschillen-overzicht**: welke paren hebben jullie anders beoordeeld? Precies de teksten om samen te bespreken.
 
-**Stap 5 — Meningsverschillen bespreken**
-Klik op de resultatenpagina op **"Bespreek meningsverschillen"**. Je ziet één paar tegelijk en kiest eerst zelf. Pas daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie **eindoordeel**. Voor de rangorde telt dat in plaats van de eerdere keuzes. Die blijven wel bewaard en je kunt het eindoordeel later wijzigen. Spraken jullie iets af voor de volgende keer, dan zie je dat terug bij je volgende nieuwe opdracht, met de knop **"Neem over als leerdoel"**.
+**Liever geen link?** Kies bij "Deel met collega" voor **"Liever een bestand"** en stuur het bestand met het bericht dat de app erbij zet. Je collega kiest in de app **"Bestand openen"** en na afloop **"Stuur terug"** (op een telefoon onder "Meer"). Dat geeft een link met alleen de keuzes en de naam van je collega, of een bestand als er opmerkingen zijn of als het te veel is voor een link. Jij opent die link, of het bestand met **"Bestand openen"**.
 
-> **Tip voor niet-techneuten:** vertel je collega simpelweg: "Open de link, klik op 'Bestand openen', kies het bestand dat ik gestuurd heb, vul je naam in en ga beoordelen. Als je klaar bent, klik op 'Stuur terug' en 'Kopieer link' en plak die in een bericht aan mij." Meer hoeft je collega niet te weten.
+**Stap 4 — Meningsverschillen bespreken**
+Klik op de resultatenpagina op **"Bespreek meningsverschillen"**. Je ziet één paar tegelijk en kiest eerst zelf. Pas daarna zie je wat iedereen koos. Bespreek het verschil en bewaar jullie **eindoordeel**. Voor de rangorde telt dat in plaats van de eerdere keuzes. Die blijven wel bewaard en je kunt het eindoordeel later wijzigen. Spraken jullie iets af voor de volgende keer, dan zie je dat terug bij je volgende nieuwe opdracht, met de knop **"Neem over als leerdoel"**.
 
 ---
 
 ## Veelgestelde vragen
 
 **Worden mijn gegevens ergens opgeslagen?**
-Alleen in jouw eigen browser. De app stuurt je teksten en keuzes niet naar een server. De app vraagt de browser om je werk niet zelf op te ruimen, maar niet elke browser zegt dat toe; onderaan het startscherm zie je hoe het ervoor staat. Als je je browsergegevens wist, zijn je opdrachten altijd weg — klik na elke sessie op "Maak back-up" bij de opdracht op het startscherm. Met "Bestand openen" zet je de opdracht terug, ook op een ander apparaat. Vul daar dezelfde naam in, dan herkent de app je eigen keuzes.
+In jouw eigen browser. Alleen als je een opdracht met een link deelt, gaat er een versleutelde kopie naar een tijdelijke opslag op internet, 30 dagen lang. De sleutel staat in de link, dus alleen wie de link heeft kan de teksten lezen. Het blijven gegevens van leerlingen: kijk of je school dit goedvindt, of deel met een bestand. De app vraagt de browser om je werk niet zelf op te ruimen, maar niet elke browser zegt dat toe; onderaan het startscherm zie je hoe het ervoor staat. Als je je browsergegevens wist, zijn je opdrachten altijd weg — klik na elke sessie op "Maak back-up" bij de opdracht op het startscherm. Met "Bestand openen" zet je de opdracht terug, ook op een ander apparaat. Vul daar dezelfde naam in, dan herkent de app je eigen keuzes.
 
 **Kan ik tussendoor stoppen?**
 Ja, elke keuze is meteen bewaard. Op het startscherm zie je hoeveel keuzes en tijd je nog te gaan hebt. Opdrachten die klaar zijn, staan daar bij elkaar onder "Klaar".

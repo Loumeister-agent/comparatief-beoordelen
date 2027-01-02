@@ -349,44 +349,29 @@ const ReadMe = () => {
               Je kunt dezelfde set teksten met meerdere collega's beoordelen. Dan hangt de uitslag minder af van de smaak van één docent, en je ziet achteraf precies wie wat beoordeeld heeft en waar jullie het oneens zijn.
             </p>
 
-            <div className="p-3 bg-muted/50 rounded-lg text-sm text-muted-foreground">
-              <strong>Wat is een "bestand" in dit geval?</strong> De app werkt met gewone computerbestanden, zoals een Word- of Excel-bestand. Je hoeft er niets mee te doen behalve het opslaan en doorsturen — de app regelt de rest zelf.
-            </div>
-
             <div>
               <h4 className="font-semibold mb-3">Stap voor stap</h4>
               <ol className="space-y-4">
                 <li className="flex gap-3">
                   <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">1</span>
                   <div>
-                    <p className="text-muted-foreground"><strong>Jij:</strong> maak de opdracht aan en upload de teksten. Klik dan op het startscherm bij de opdracht op <strong>"Deel met collega"</strong>. Er wordt een bestand gedownload naar je computer.</p>
+                    <p className="text-muted-foreground"><strong>Jij:</strong> maak de opdracht aan en upload de teksten. Klik dan op het startscherm bij de opdracht op <strong>"Deel met collega"</strong> en op <strong>"Maak link"</strong>. Stuur het bericht met de link naar je collega.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
                   <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">2</span>
                   <div>
-                    <p className="text-muted-foreground"><strong>Jij:</strong> stuur het gedownloade bestand naar je collega('s) — per e-mail of via Teams/WhatsApp. Klik op <strong>"Kopieer bericht"</strong> en plak dat erbij: daarin staan het adres van de app en de stappen voor je collega.</p>
+                    <p className="text-muted-foreground"><strong>Collega:</strong> open de link, vul je naam in en begin. Dat kan ook op een telefoon. Je oordelen gaan vanzelf terug; je hoeft niets te versturen.</p>
                   </div>
                 </li>
                 <li className="flex gap-3">
                   <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">3</span>
                   <div>
-                    <p className="text-muted-foreground"><strong>Collega:</strong> opent de app op zijn of haar eigen apparaat, klikt op <strong>"Bestand openen"</strong> op het startscherm en kiest het ontvangen bestand. Vul bij het begin van het beoordelen je naam in — dat is belangrijk zodat de app kan bijhouden wie wie is.</p>
-                  </div>
-                </li>
-                <li className="flex gap-3">
-                  <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">4</span>
-                  <div>
-                    <p className="text-muted-foreground"><strong>Collega:</strong> de app begint meteen met vergelijken. Klik als je klaar bent op <strong>"Stuur terug"</strong>. Kopieer de link en plak hem in een bericht aan je collega. In de link staan alleen je keuzes en je naam, geen leerlingteksten en geen namen van leerlingen. Schreef je opmerkingen, kies dan <strong>"Maak bestand"</strong> en stuur dat: in de link passen ze niet.</p>
-                  </div>
-                </li>
-                <li className="flex gap-3">
-                  <span className="w-6 h-6 rounded-full bg-primary text-primary-foreground text-xs flex items-center justify-center flex-shrink-0 mt-0.5 font-bold">5</span>
-                  <div>
-                    <p className="text-muted-foreground"><strong>Jij:</strong> klik op de link van je collega en daarna op <strong>"Voeg toe"</strong>. Doe dat in de browser waarin je de opdracht maakte. Kreeg je een bestand, open het dan via <strong>"Bestand openen"</strong> op het startscherm. Je eigen oordelen blijven staan. Open je een link of bestand twee keer, dan telt alles toch één keer.</p>
+                    <p className="text-muted-foreground"><strong>Jij:</strong> open de app in de browser waarin je de link maakte. Op het startscherm staat dat je collega klaar is. Klik op <strong>"Voeg toe"</strong>. Je eigen oordelen blijven staan, en niets telt dubbel.</p>
                   </div>
                 </li>
               </ol>
+              <p className="mt-4 text-muted-foreground"><strong>Liever geen link?</strong> Kies dan <strong>"Liever een bestand"</strong> en stuur het bestand met het bericht dat de app erbij zet. Je collega kiest in de app <strong>"Bestand openen"</strong> en na afloop <strong>"Stuur terug"</strong>. Dat geeft een link met alleen de keuzes en een naam. Schreef je collega opmerkingen, dan is <strong>"Maak bestand"</strong> nodig, want in die link passen ze niet. Jij klikt op de link, of opent het bestand met <strong>"Bestand openen"</strong>.</p>
             </div>
 
             <div>
@@ -477,7 +462,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Worden mijn gegevens ergens opgeslagen?</p>
-              <p className="text-sm text-muted-foreground">Alleen in je eigen browser. De app stuurt je teksten en keuzes niet naar een server. Zodra je een opdracht maakt, vraagt de app de browser om je werk niet zelf op te ruimen. Niet elke browser zegt dat toe; onderaan het startscherm zie je hoe het ervoor staat. Als je je browsergegevens wist, zijn je gegevens altijd weg — klik dus na elke sessie op "Maak back-up" bij de opdracht op het startscherm en bewaar het bestand op een veilige plek. Met "Bestand openen" zet je de opdracht terug, ook op een ander apparaat. Vul daar dezelfde naam in, dan herkent de app je eigen keuzes.</p>
+              <p className="text-sm text-muted-foreground">In je eigen browser. Alleen als je een opdracht met een link deelt, gaat er een versleutelde kopie naar een tijdelijke opslag op internet, 30 dagen lang. De sleutel staat in de link, dus alleen wie de link heeft kan de teksten lezen. Het blijven gegevens van leerlingen: kijk of je school dit goedvindt, of deel met een bestand. Zodra je een opdracht maakt, vraagt de app de browser om je werk niet zelf op te ruimen. Niet elke browser zegt dat toe; onderaan het startscherm zie je hoe het ervoor staat. Als je je browsergegevens wist, zijn je gegevens altijd weg — klik dus na elke sessie op "Maak back-up" bij de opdracht op het startscherm en bewaar het bestand op een veilige plek. Met "Bestand openen" zet je de opdracht terug, ook op een ander apparaat. Vul daar dezelfde naam in, dan herkent de app je eigen keuzes.</p>
             </div>
             <div>
               <p className="font-semibold">Kan ik de app op mijn telefoon gebruiken?</p>
@@ -505,7 +490,7 @@ const ReadMe = () => {
             </div>
             <div>
               <p className="font-semibold">Mijn collega is niet zo handig met computers. Hoe leg ik het uit?</p>
-              <p className="text-sm text-muted-foreground">Zeg gewoon: "Open de link die ik je stuur, klik op 'Bestand openen', kies het bestand dat ik je gestuurd heb, vul je naam in en ga dan vergelijken. Als je klaar bent, klik je op 'Stuur terug' en 'Kopieer link' en plak je die in een bericht aan mij." Meer hoeft je collega niet te weten.</p>
+              <p className="text-sm text-muted-foreground">Stuur het bericht met de link. Je collega opent de link, vult een naam in en kiest steeds de betere tekst. De rest gaat vanzelf.</p>
             </div>
           </CardContent>
         </Card>
@@ -533,10 +518,11 @@ const ReadMe = () => {
           </CardHeader>
           <CardContent className="space-y-3">
             <ul className="list-disc list-inside space-y-2 text-muted-foreground">
-              <li>Alle data wordt <strong>lokaal in je browser</strong> opgeslagen. Er is geen account en de app stuurt je teksten nergens heen.</li>
+              <li>Alle data wordt <strong>lokaal in je browser</strong> opgeslagen. Er is geen account. Je teksten gaan pas ergens heen als je ze zelf deelt.</li>
               <li>Niemand anders kan bij je gegevens, tenzij je ze zelf exporteert en deelt.</li>
+              <li>Deel je met een link, dan staan de teksten en de oordelen van je collega versleuteld in een tijdelijke opslag op internet. Bestandsnamen en je eigen oordelen gaan niet mee. De sleutel staat alleen in de link. Na 30 dagen, of als je de link intrekt, werkt die niet meer. Wat je collega al opende, blijft in de browser van je collega.</li>
               <li>Als je je browsergegevens wist, zijn je gegevens weg. Ook een browser kan ze opruimen als je lang niet komt. Maak na elke sessie een back-up.</li>
-              <li>Foto's nemen veel ruimte in, ook in een back-up of deelbestand: reken op ongeveer een halve MB per blad. Is het bestand te groot om te mailen, deel het dan via Teams.</li>
+              <li>Foto's nemen veel ruimte in, ook in een back-up of deelbestand: reken op ongeveer een halve MB per blad. Een link kan ongeveer 40 MB aan. Is het bestand te groot om te mailen, deel het dan via Teams.</li>
               <li>Voor het openen van de app heb je internet nodig.</li>
             </ul>
           </CardContent>

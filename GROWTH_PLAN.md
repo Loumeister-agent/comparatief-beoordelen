@@ -572,14 +572,14 @@ The three typical objections schools raise about adopting an ed-tech tool are:
 
 | Objection | Standard tool answer | This app's answer |
 |---|---|---|
-| "Is leerlingdata veilig?" | "We are GDPR-compliant, data stored on our EU servers" | **"Alle data blijft in de browser. Er gaat niets naar een server. Letterlijk niets."** |
-| "Heeft het een verwerkersovereenkomst nodig?" | "Yes, here's our 12-page DPA" | **"Nee. Geen server = geen verwerker = geen AVG-verplichting voor de school."** |
+| "Is leerlingdata veilig?" | "We are GDPR-compliant, data stored on our EU servers" | **"Alles staat in de browser van de docent. Alleen wie met een link deelt, zet 30 dagen een versleutelde kopie in een tijdelijke opslag in de EU. Delen kan ook met een bestand."** |
+| "Heeft het een verwerkersovereenkomst nodig?" | "Yes, here's our 12-page DPA" | **"Wie alleen werkt of met bestanden deelt, gebruikt geen dienst van ons. Delen met een link gaat wel via een dienst; dat beoordeelt de school zelf."** (Not legal advice: have this checked before using it in sales.) |
 | "Wat kost het qua IT?" | "Please submit an IT security review request" | **"Niets. Het is een website. Geen installatie, geen account, geen app store."** |
 
 This is the strongest sales pitch possible for a Dutch school. Put it front and center on the `/pricing` page:
 
-> **Geen AVG-gedoe. Geen IT-aanvraag. Geen installatie.**
-> Alle data blijft in de browser van de docent.
+> **Geen account. Geen installatie.**
+> Je werk staat in je eigen browser, tot je het zelf deelt.
 
 #### The "shareable one-pager"
 

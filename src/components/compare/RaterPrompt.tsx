@@ -54,7 +54,7 @@ export function RaterPrompt({ title, received, rater }: RaterPromptProps) {
               Start met vergelijken
             </Button>
             <p className="text-xs text-muted-foreground">
-              Je naam blijft op dit apparaat. Hij gaat alleen mee in links en bestanden die je zelf deelt.
+              Je naam gaat alleen mee als je een opdracht deelt, of als je oordelen naar je collega teruggaan.
             </p>
           </form>
         </CardContent>

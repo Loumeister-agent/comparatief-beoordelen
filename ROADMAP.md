@@ -9,7 +9,7 @@ Nakijken eindigt nu vaak bij een cijfer. Deze app wil dat een docent na het verg
 Gemak voor de docent is de maat, niet winst en niet het aantal functies. Daarom geldt voor elk onderdeel:
 
 - **Het kost niets extra's.** Geen verplichte stap erbij. Wie alleen wil vergelijken, merkt er niets van.
-- **Het blijft in de browser.** Geen server, geen account. Leerlingteksten gaan nergens heen tot de docent ze zelf deelt.
+- **Het blijft in de browser.** Geen account. Leerlingteksten gaan nergens heen tot de docent ze zelf deelt. Delen met een link gaat via een [versleuteld doorgeefpunt](doorgeef/README.md), de enige dienst.
 - **Leerlingen zien nooit rang, label of groep**, ook niet in andere woorden. Besluit van de eigenaar, met [onderbouwing](docs/onderzoek/rang-in-leerlingfeedback.md).
 - **Het belooft niet meer dan bewezen is.** Wel een beter gesprek, geen betere teksten of gemeten groei. Zie [wat vergelijken oplevert](docs/onderzoek/vergelijken-en-leren.md).
 
@@ -53,7 +53,7 @@ Een nieuw idee krijgt een eigen bestand in `docs/plannen/` met dezelfde koppen e
 | **Profiel per collega** | Voelt als controle, en zo'n profiel [verklaart weinig](docs/onderzoek/vergelijken-en-leren.md#betrouwbaarheid) | Beoordelaarsoverzicht en meningsverschillen |
 | **AI die beoordeelt, samenvat of feedback schrijft via een dienst** (PLAN-20) | Leerlingteksten verlaten dan de browser. Onafhankelijk onderzoek bij Nederlandse leerlingteksten is niet gevonden | Eigen opmerkingen hergebruiken |
 | **Leerlingen echt klassenwerk laten beoordelen** (PLAN-15) | Werk verspreidt zich over telefoons en klasgenoten herkennen elkaar | De klas als jury, met verzonnen teksten |
-| **Accounts, koppeling met de leeromgeving, herinneringen, landelijke normen** | Vragen een server | Delen per bestand of link |
+| **Accounts, koppeling met de leeromgeving, herinneringen, landelijke normen** | Vragen een server die meer weet dan een versleuteld doorgeefpunt | Delen per link of bestand |
 
 **Gestopt of niet gekozen door de eigenaar** (1 januari 2027). Niet opnieuw voorstellen zonder nieuwe aanleiding:
 
