@@ -19,7 +19,7 @@ async function digest(value: string) {
  * Gelijk bij afzender en ontvanger: het uploadmoment met de getypte tekst. Papier en foto's hebben geen tekst. Daar telt de
  * naam, samen met de sleutel uit het deelbestand: zonder die sleutel was de naam met een klassenlijst te raden.
  */
-const marksOf = (texts: Text[], key?: string) => Promise.all(texts.map((t) =>
+export const marksOf = (texts: Text[], key?: string) => Promise.all(texts.map((t) =>
   digest(JSON.stringify([new Date(t.createdAt).getTime(), t.content || [key, t.anonymizedName]]))));
 
 const toBase64 = (value: string) =>

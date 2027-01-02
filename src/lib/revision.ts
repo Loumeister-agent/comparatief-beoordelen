@@ -1,7 +1,7 @@
 // Oud en nieuw: de herschreven versie staat op de tekst zelf. Zo telt ze nergens mee in de rangorde, en blijft ze bij de goede leerling
 // bij verwijderen, back-up en delen.
 import { db, type Revision, type RevisionChoice, type Text } from "./db";
-import { displayOrder } from "./display-order";
+import { displayOrder, sameLook } from "./display-order";
 import { knownNames } from "./known-names";
 import { fromDataUrl, toDataUrl } from "./photos";
 import { nameKey, overlap, shingles, toWords } from "./preflight";
@@ -13,12 +13,9 @@ export const choiceOf = (text: Text, raterId: string) => text.revision?.choices.
 /** Beide versies als blad, links en rechts willekeurig maar vast per tekst en beoordelaar. Niets op het scherm zegt welke de nieuwe is. */
 export function blindPair(text: Text, raterId: string) {
   const { content, contentHtml, pages } = text.revision!;
-  // Opmaak bij maar één versie zou verraden welke het is
-  const styled = !!text.contentHtml && !!contentHtml;
-  // Een geplakte foto staat alleen in de opmaak; zonder zou het blad leeg zijn
-  const html = (h?: string) => styled || h?.includes("<img") ? h : undefined;
-  const old = { ...text, contentHtml: html(text.contentHtml) };
-  const fresh = { ...text, id: -text.id!, content, contentHtml: html(contentHtml), pages };
+  const [oldHtml, newHtml] = sameLook(text.contentHtml, contentHtml);
+  const old = { ...text, contentHtml: oldHtml };
+  const fresh = { ...text, id: -text.id!, content, contentHtml: newHtml, pages };
   const { left, right, leftIsA: leftIsOld } = displayOrder(old, fresh, raterId);
   // Zonder id: draaien en bewaren hoort bij de gewone tekst
   const sheet = (t: Text, name: string) => ({ ...t, id: undefined, anonymizedName: name });

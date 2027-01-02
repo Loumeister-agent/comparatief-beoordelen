@@ -44,6 +44,7 @@ npm run preview      # preview production build
 | `/discuss/:assignmentId` | Discuss | Disagreements between raters, one pair at a time |
 | `/grens/:assignmentId` | GradeLimit | Two texts around the pass mark side by side, to fix a grade on content |
 | `/oud-nieuw/:assignmentId` | Revisions | Old and rewritten version per student, blind; shows a direction after the last choice |
+| `/klassen/:assignmentId` | Classes | Do the grades hold up next to another class (`?met=`), and two students from different classes side by side |
 | `/in-de-les` | LessonMenu | Second tab next to `/` (`AppHeader.tsx`): menu of everything for the class. `?opdracht=` sets the chosen assignment; sessionStorage remembers it until a newer assignment has judgements |
 | `/klasbeeld/:assignmentId` | ClassPicture | All comments per group without names; the teacher picks a lesson point |
 | `/les/:assignmentId`, `/les` | Lesson | The teacher prepares the board: lesson point, question, up to three texts from the assignment and the example folder |
@@ -89,6 +90,8 @@ npm run preview      # preview production build
 | `anchor-grading.ts` | Anchor-based grading: refit linear transform through teacher-set anchor points |
 | `grade-band.ts` | Turns the chosen lowest and highest grade into base, scale and limits; the sentence that says what the grades mean |
 | `grade-limit.ts` | Which two texts around the pass mark to read next, and when that is offered (`canSetLimit`) |
+| `class-results.ts` | `gradeClass`: place and grade per text for one assignment; the one calculation behind the results screen and the class comparison |
+| `class-link.ts` | Two classes on one scale: distance with its error, next pair, verdict, conversion of one student, and storing the choices (`AssignmentMeta.between`) |
 | `grade-label.ts` | Label (Topgroep, Bovengemiddeld, ...) from the shown grade and its distance to the average |
 | `assignment-meta.ts` | Save per-assignment settings, also when the row does not exist yet |
 | `reliability-status.ts` | The one norm for "enough comparisons" on all screens: the chosen average per text, none below about 70% of it, connected graph; also number left, per-person advice, which pairs still help (`helpfulPairs`) and what helps when they run out (`whatHelps`) |
@@ -153,7 +156,7 @@ scores:        ++id, assignmentId, textId, rank
 previousFits:  ++id, assignmentId, calculatedAt
 assignmentMeta: assignmentId
                  fields: judgementMode?, seRepeatThreshold?, gradeBase?, gradeScale?,
-                         gradeMin?, gradeMax?, gradeBand?, gradeRounding?, anchors?, lessonPoint?, lessonPointEdited?
+                         gradeMin?, gradeMax?, gradeBand?, gradeRounding?, anchors?, between?, lessonPoint?, lessonPointEdited?
 examples:      key (uuid, also in the file)
                  fields: content, contentHtml?, pages?, why, consent?, createdAt
 ```
@@ -209,6 +212,11 @@ The teacher sets a lowest and highest grade on the results screen (`AssignmentMe
 
 ### The pass mark is set on content, by the teacher
 `GradeLimit.tsx` shows the nearest text on each side of 5.5 (or another limit; not stored), then only texts whose smear reaches the limit. It shows the calibrated, rounded grade but measures the distance before rounding, and never changes a grade itself: the teacher fixes one with the normal anchor dialog, which shows the new lowest and highest grade first (`previewAnchor`), because two fixed texts close together stretch all grades. A pair stays on screen when a fixed grade shifts the others. Only offered when grades are shown and the average is at least `GRADES_FROM`, also for older assignments. Never call a text "voldoende" or "onvoldoende": around the limit that is exactly what is uncertain.
+
+### Two classes: only the distance is estimated, and no grade changes
+`class-link.ts`, evidence in `docs/onderzoek/klassen-vergelijken.md`. `fitShift` fits the judgements of both classes and the choices between them, with one unknown for the distance, so the uncertainty of each text counts. The distance is then applied to each class's own result; a class never gets a new ranking or grade. Choices are spread over all texts, because a fixed set of five or eight anchors was clearly less accurate in the simulation (twelve came close). Pairs match on place in the own class and must not follow the running distance: that made the error larger than the reported margin. `STRETCH` corrects for the app's own pairs, which stretch the scale within a class. Nothing is said before `FIRST_CHOICES` (20), and the words follow `verdictOf`: probably different, less than a whole point, or cannot tell yet. Change `MARGIN`, `STRETCH`, `nextBetween` or the wording only after running the simulation again. The teacher confirms first that both classes had the same writing task: otherwise a harder task and a stricter grade look the same.
+
+The round is blind (no name, class or grade; paper texts excepted, because you must know which sheet to take). A pair of students the teacher picks is not stored and never counts for the classes. Choices are in `AssignmentMeta.between` of both assignments, so each back-up is complete; they refer to texts by `marksOf`, because ids change on restore, and are read strictly (`readBetween`). "Deel met collega", "Stuur terug" and links leave them out. No index changed, so the schema stays v10.
 
 ### A text with too few comparisons has no result
 `enoughForGrade()` (`enough-for-grade.ts`). The class is every text from the first judgement, plus what was added before half of them had reached the bar; who starts with three texts and then adds the rest has no late texts. This is measured at the moment of adding, so it does not shift later. A late text needs 3 comparisons with texts that take part themselves (half the chosen number if that is lower). The bar follows from the teacher's choice only, so "nog 2" never becomes more; raising the choice from 5 lifts it from 2 to 3. Four comparisons (at most `leastPerText`) with one text that takes part also lets a text in, if the others it was compared with get in too: late texts are mostly compared with each other. Because `leastPerText` is also the floor of the norm, nobody is left without a result once the round is done; keep those two coupled. Texts of the class need half their median count, at most the same bar: a fixed 3 would take grades away from interim results where everyone has few. Texts below it are left out of the fit in `use-results-data.ts`, together with their judgements, so they do not shift anyone else's grade. They stay in `results` without rank, label, grade or score; check `hasResult()` (`export.ts`) before using those fields. Screen and exports say how many comparisons are still needed.
@@ -287,6 +295,7 @@ All of the following are live in the current codebase. `ROADMAP.md` is the index
 | PLAN-26 | Check of new texts before comparing starts: empty, very short, duplicates | `preflight.ts`, `Upload.tsx` |
 | PLAN-30 | Pass mark help: two texts around 5.5 side by side, with the uncertainty, to fix a grade on content | `GradeLimit.tsx`, `grade-limit.ts` |
 | PLAN-31 | Old and new: compare a rewritten version blind, outside the ranking | `Revisions.tsx`, `revision.ts`, `Upload.tsx` |
+| – | Another class: check whether grades hold up across two classes, and compare two students | `Classes.tsx`, `class-link.ts` |
 | UI-1 | Grade line: texts as sheets at their grade (replaces the histogram) | `GradeLine.tsx`, `grade-line.ts` |
 | UI-2 | Student name search/filter in Results table | `ResultsTable.tsx` |
 | UI-3 | Lowest and highest grade, and grade rounding (0.1 / 0.5 / 1), on the results screen | `GradeBandFields.tsx`, `grade-band.ts`, `use-results-data.ts` |

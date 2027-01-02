@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { sameGradeNote } from "@/lib/anchor-grading";
-import type { GradingConfig } from "@/hooks/use-results-data";
+import type { GradingConfig } from "@/lib/class-results";
 import type { Anchor, AssignmentMeta } from "@/lib/db";
 import { hasResult, type ExportData } from "@/lib/export";
 import { formatGrade, parseDecimal, roundTo } from "@/lib/utils";

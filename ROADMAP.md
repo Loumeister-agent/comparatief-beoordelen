@@ -17,7 +17,7 @@ Wat de app al kan, staat in [`README.md`](README.md) (voor docenten) en [`CLAUDE
 
 ## Nu in aanbouw
 
-Niets. Live zijn: de afspraak komt terug, een opmerking toevoegen zonder opnieuw te oordelen, kijkvraag en eigen opmerkingen hergebruiken, voorbeelden voor in de les, voorbeeldmap, de klas als jury, en alles voor de les in een eigen tab "In de les". Ze staan beschreven in `CLAUDE.md`.
+Niets. Live zijn: de afspraak komt terug, een opmerking toevoegen zonder opnieuw te oordelen, kijkvraag en eigen opmerkingen hergebruiken, voorbeelden voor in de les, voorbeeldmap, de klas als jury, cijfers naast een andere klas leggen, en alles voor de les in een eigen tab "In de les". Ze staan beschreven in `CLAUDE.md`.
 
 ## Later
 

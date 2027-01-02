@@ -10,7 +10,7 @@ import { type ExportData, hasResult } from "@/lib/export";
 import type { Anchor as AnchorType } from "@/lib/db";
 import type { SplitHalfResult } from "@/lib/split-half";
 import { gradeCurve, gradeError } from "@/lib/anchor-grading";
-import type { GradingConfig } from "@/hooks/use-results-data";
+import type { GradingConfig } from "@/lib/class-results";
 import { GradeSmear } from "@/components/results/GradeSmear";
 import { gradeMeaning } from "@/lib/grade-band";
 import { gradeRange } from "@/lib/grade-line";
