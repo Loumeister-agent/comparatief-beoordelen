@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Camera, ChevronDown, ChevronRight, FileText, X } from 'lucide-react';
 import { db, type Text } from '@/lib/db';
 import { keepGrades } from '@/lib/keep-grades';
+import { keepWork } from '@/lib/keep-storage';
 import { keepReceived } from '@/lib/received';
 import { parseDocument, generateAnonymizedName, parseNames, textNumber, type ParseResult } from '@/lib/document-parser';
 import { checkTexts, isBlocking, type PreflightIssue } from '@/lib/preflight';
@@ -308,6 +309,7 @@ const Upload = () => {
         return id;
       });
 
+      void keepWork();
       navigate(`/compare/${assignmentId}`);
     } catch (error) {
       console.error('Upload error:', error);

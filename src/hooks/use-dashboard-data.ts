@@ -7,6 +7,7 @@ import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportTextsOnly } from "@/lib/exportImport";
 import { BACKUP_TOAST, countNotBackedUp, saveToFile } from "@/lib/backup";
 import { startPractice } from "@/lib/practice";
+import { keepWork } from "@/lib/keep-storage";
 import { isConnected } from "@/lib/graph";
 import { perTextOf, ratersPlanned } from "@/lib/per-text";
 import { getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
@@ -226,9 +227,11 @@ export function useDashboardData() {
 
       if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
         const result = await beforeImport(() => importResultsFromXLSX(file));
+        void keepWork();
         toast({ title: 'Excel-bestand geopend', description: `${result.assignmentTitle}: ${result.newTexts} teksten toegevoegd` });
       } else if (fileName.endsWith('.csv')) {
         const result = await beforeImport(() => importCSV(file));
+        void keepWork();
         toast({ title: 'Bestand geopend', description: importSummary(result) });
       } else if (fileName.endsWith('.json')) {
         const examples = into ? null : await openExamplesFile(await file.text());
@@ -241,6 +244,7 @@ export function useDashboardData() {
         const separate = result.sameTitle ? ' Er stond al een opdracht met deze titel, maar met andere teksten. Dit is een aparte opdracht geworden.' : '';
         const photos = result.photosMissing ? ` Let op: bij ${result.photosMissing} ${result.photosMissing === 1 ? 'tekst' : 'teksten'} ontbreken foto's, want die waren in dit bestand niet te lezen. Vraag om een nieuw bestand.` : '';
         const replaced = result.revisionsReplaced ? ` Bij ${result.revisionsReplaced} ${result.revisionsReplaced === 1 ? 'tekst' : 'teksten'} stond in het bestand een latere nieuwe versie. De keuzes bij de vorige zijn vervallen.` : '';
+        void keepWork();
         if (compareId) {
           if (separate || photos || replaced) toast({ title: photos ? "Niet alle foto's zijn geopend" : separate ? 'Aparte opdracht gemaakt' : 'Er is een latere nieuwe versie', description: (separate + photos + replaced).trim(), duration: 15000 });
           navigate(result.newRevisions ? `/oud-nieuw/${compareId}` : `/compare/${compareId}`);

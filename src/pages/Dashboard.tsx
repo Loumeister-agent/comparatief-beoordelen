@@ -15,6 +15,7 @@ import { choicesFile, codeFrom } from '@/lib/choices-link';
 import { timeFor, workload } from '@/lib/per-text';
 import { AppHeader } from '@/components/AppHeader';
 import { AssignmentCard } from '@/components/dashboard/AssignmentCard';
+import { KeepNote } from '@/components/dashboard/KeepNote';
 import { TryOut } from '@/components/dashboard/TryOut';
 import { useDashboardData, type AssignmentStats } from '@/hooks/use-dashboard-data';
 
@@ -216,6 +217,7 @@ const Dashboard = () => {
                 </div>
               </section>
             ))}
+            <KeepNote />
           </>
         )}
       </main>
