@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { unstable_usePrompt as usePrompt, useBeforeUnload, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -78,6 +78,11 @@ const Upload = () => {
   const [covers, setCovers] = useState<Covers>({ stripOn: true, everySheet: false, strip: 0.12, own: new Map() });
   const [typedNames, setTypedNames] = useState(new Map<File, string>()); // eerste bestand -> naam van de leerling
   useEffect(() => { window.scrollTo(0, 0); }, [checking, splitting]);
+
+  // Terug op een telefoon of in de browser gooit alles weg, want er is nog niets bewaard. Na het starten niet meer vragen.
+  const unsaved = !uploading && (items.length > 0 || names.length > 0);
+  usePrompt({ when: unsaved, message: 'Wil je hier weg? Wat je koos, verdeelde, afdekte en typte, gaat dan verloren.' });
+  useBeforeUnload((e) => { if (unsaved) e.preventDefault(); });
 
   useEffect(() => {
     if (!addingTo) return;
@@ -203,6 +208,8 @@ const Upload = () => {
   };
 
   const isScan = (item: File[]) => item.length === 1 && /\.pdf$/i.test(item[0].name) && pagesOf(item).length > 1;
+  /** Nog niet verdeelde pdf's met meer bladen, de dikste eerst: daar zit de klas het vaakst in */
+  const unsplit = items.filter(isScan).sort((a, b) => pagesOf(b).length - pagesOf(a).length);
   const onlyScan = items.length === 1 && !reading && isScan(items[0]) ? items[0][0] : undefined;
   /** De bladen van een verdeelde scan die er nog zijn: wat de docent weghaalde, komt niet terug */
   const sheetsOf = (scan: File) => files.filter(f => scans.get(scan)?.includes(f));
@@ -395,6 +402,7 @@ const Upload = () => {
               <SplitScan
                 fileName={splitting.name}
                 pages={scanPages(splitting)}
+                numbers={scans.has(splitting) ? sheetsOf(splitting).map(f => scans.get(splitting)!.indexOf(f) + 1) : undefined}
                 current={scans.has(splitting) ? sheetsOf(splitting).map(f => items.some(item => item.find(other => scans.get(splitting)!.includes(other)) === f)) : undefined}
                 onSplit={(starts) => splitScan(splitting, starts)}
                 onCancel={() => setSplitting(null)}
@@ -462,10 +470,17 @@ const Upload = () => {
                       {files.some(f => !isPhoto(f)) && ' Namen uit de bestandsnamen staan in getypte tekst als [naam]. De app kan er een missen.'}
                       {files.some(isPhoto) && <strong className="block font-medium text-foreground">Een naam op een foto of pdf blijft zichtbaar tijdens het vergelijken. In de volgende stap kun je namen afdekken.</strong>}
                     </p>
-                    {onlyScan && (
+                    {unsplit.length > 0 && (
                       <div className="mb-3 space-y-2 rounded-lg border p-3 text-sm">
-                        <p><strong className="font-medium">Staat hier de hele klas in?</strong> Deze pdf heeft {pagesOf(items[0]).length} bladen. Verdeel ze over de leerlingen.</p>
-                        <Button type="button" size="sm" onClick={() => setSplitting(onlyScan)}>Verdeel over leerlingen</Button>
+                        <p><strong className="font-medium">Staat hier de hele klas in?</strong> Verdeel de bladen dan over de leerlingen. Anders wordt de pdf één tekst.</p>
+                        <ul className="max-h-48 space-y-2 overflow-y-auto">
+                          {unsplit.map((item, i) => (
+                            <li key={i} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                              <span className="min-w-0 [overflow-wrap:anywhere]">{nameOf(item)}, {pagesOf(item).length} bladen</span>
+                              <Button type="button" size="sm" variant={onlyScan ? 'default' : 'outline'} onClick={() => setSplitting(item[0])} aria-label={`Verdeel over leerlingen: ${nameOf(item)}`}>Verdeel over leerlingen</Button>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
                     )}
                     {[...scans].filter(([, sheetFiles]) => files.some(f => sheetFiles.includes(f))).map(([scan], i) => (
@@ -536,11 +551,6 @@ const Upload = () => {
                               <span className="my-1 flex flex-wrap items-center gap-2">
                                 {pages.slice(0, 3).map((page, n) => <PageImage key={n} page={page} alt="" side={THUMB_SIDE} className="h-16 min-w-8 rounded-sm border" />)}
                                 {pages.length > 1 && <span className="text-muted-foreground">{pages.length} bladen</span>}
-                                {isScan(item) && !onlyScan && (
-                                  <Button type="button" variant="outline" size="sm" onClick={() => setSplitting(item[0])} aria-label={`${nameOf(item)} verdelen over leerlingen`}>
-                                    Verdeel over leerlingen
-                                  </Button>
-                                )}
                                 {index > 0 && pagesOf(items[index - 1]).length > 0 && (
                                   <Button type="button" variant="outline" size="sm" onClick={() => joinPrevious(index)}>
                                     Hoort bij {numberOf(index - 1)}

@@ -2,7 +2,7 @@
 // Een late leerling krijgt een bestand en een nummer, zodat de naam niet in beeld staat. Alles is verzonnen.
 import 'fake-indexeddb/auto';
 import { createElement } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
@@ -10,6 +10,7 @@ import { SendBackDialog } from '@/components/SendBackDialog';
 import { Toaster } from '@/components/ui/toaster';
 import Upload from '@/pages/Upload';
 import { db } from '../db';
+import { inRouter } from './in-router';
 import { toSendBack } from '../received';
 
 const date = new Date(2026, 0, 5);
@@ -17,9 +18,9 @@ const setup = async (content: (i: number) => string) => {
   await db.assignments.add({ id: 1, title: 'Verzonnen', genre: 'Betoog', createdAt: date, updatedAt: date });
   await db.texts.bulkAdd([1, 2, 4].map(id => ({ id, assignmentId: 1, content: content(id), originalFilename: `v${id}.txt`, anonymizedName: `Tekst ${id}`, createdAt: date })));
 };
-const upload = () => render(createElement(MemoryRouter, { initialEntries: ['/upload/1'] }, createElement(Routes, null,
+const upload = () => render(inRouter(createElement(Routes, null,
   createElement(Route, { path: '/upload/:assignmentId', element: createElement(Upload) }),
-  createElement(Route, { path: '/', element: createElement('p', null, 'startscherm') }))));
+  createElement(Route, { path: '/', element: createElement('p', null, 'startscherm') })), ['/upload/1']).app);
 const choose = (name: string, content: string) => {
   const file = new File([content], name, { type: 'text/plain' });
   fireEvent.change(document.querySelector('#file-upload')!, { target: { files: [file] } });

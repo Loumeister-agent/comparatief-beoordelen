@@ -1,8 +1,8 @@
 import { useDarkMode } from "@/hooks/use-dark-mode";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useLayoutEffect } from "react";
-import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
+import { useLayoutEffect, useState } from "react";
+import { createBrowserRouter, RouterProvider, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 import Upload from "./pages/Upload";
 import Compare from "./pages/Compare";
@@ -34,9 +34,8 @@ const ScrollToTop = () => {
   return null;
 };
 
-const App = () => (
-  <TooltipProvider>
-    <BrowserRouter basename={basename}>
+const Pages = () => (
+    <>
       <ScrollToTop />
       <AfterBoard>
         <Toaster />{/* hierbinnen: in een melding kan een naam staan */}
@@ -61,8 +60,17 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Routes>
       </AfterBoard>
-    </BrowserRouter>
-  </TooltipProvider>
+    </>
 );
+
+const App = () => {
+  // Deze router kan een docent vragen of die echt weg wil, ook bij terug op een telefoon (Upload)
+  const [router] = useState(() => createBrowserRouter([{ path: "*", element: <Pages /> }], { basename }));
+  return (
+    <TooltipProvider>
+      <RouterProvider router={router} />
+    </TooltipProvider>
+  );
+};
 
 export default App;

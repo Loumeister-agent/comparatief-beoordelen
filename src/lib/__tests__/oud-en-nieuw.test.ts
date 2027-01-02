@@ -15,6 +15,7 @@ import { calculateBradleyTerry } from '../bradley-terry';
 import { db, type Revision, type Text } from '../db';
 import { exportDataset, exportTextsOnly, importDataset } from '../exportImport';
 import { blindPair, mergeRevision, namesInNew, readRevision, suggestText } from '../revision';
+import { inRouter } from './in-router';
 
 const createdAt = new Date(2025, 0, 1);
 const revision = (n: number, extra: Partial<Revision> = {}): Revision => ({ content: `Herschreven ${n}`, at: 1000, choices: [], ...extra });
@@ -198,7 +199,7 @@ it('stelt de goede leerling voor op inhoud of bestandsnaam, en bij twijfel niema
 
 it('meldt een gelijk bestand en een leerling die al een nieuwe versie heeft', async () => {
   File.prototype.text ??= function (this: File) { return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result as string); f.readAsText(this); }); };
-  render(createElement(MemoryRouter, { initialEntries: ['/upload/1?nieuw'] }, createElement(Routes, null, createElement(Route, { path: '/upload/:assignmentId', element: createElement(Upload) }))));
+  render(inRouter(createElement(Routes, null, createElement(Route, { path: '/upload/:assignmentId', element: createElement(Upload) })), ['/upload/1?nieuw']).app);
   await screen.findByText('Nieuwe versies bij Verzonnen');
   const files = [['v4.txt', ' Eerste  4\n'], ['v1.txt', 'Nog een versie']].map(([name, text]) => new File([text], name, { type: 'text/plain' }));
   fireEvent.change(document.querySelector('#file-upload')!, { target: { files } });
