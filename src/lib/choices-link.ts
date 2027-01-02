@@ -70,6 +70,9 @@ export async function makeChoicesLink(assignmentId: number): Promise<{ link: str
 
 export const codeFrom = (hash: string) => hash.startsWith(PREFIX) ? hash.slice(PREFIX.length) : null;
 
+/** Buiten de router om geplakt. Niet bij #footnote-2: dat is een voetnoot in een Word-tekst, en herladen zou getypte opmerkingen wissen. */
+export const isPastedLink = () => window.history.state?.idx == null && codeFrom(window.location.hash) !== null;
+
 interface Choice { a: string; b: string; winner: Judgement["winner"]; raterId: string; raterName: string; createdAt: Date }
 
 /** De link is invoer van buiten: alles wat niet precies klopt, wordt geweigerd */

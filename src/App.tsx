@@ -19,6 +19,7 @@ import Jury from "./pages/Jury";
 import Board, { AfterBoard } from "./pages/Board";
 import ReadMe from "./pages/ReadMe";
 import NotFound from "./pages/NotFound";
+import { isPastedLink } from "./lib/choices-link";
 
 // GitHub Pages serves from /comparatief-beoordelen/; dev server uses root
 const basename = import.meta.env.PROD ? "/comparatief-beoordelen" : "";
@@ -62,6 +63,10 @@ const Pages = () => (
       </AfterBoard>
     </>
 );
+
+// Een link van een collega geplakt in een tabblad waar de app al open staat: alleen het stuk achter # verandert. De router telt
+// die stap niet mee (geen idx) en zou daarna bij terug niets vragen. Opnieuw laden zet dat recht; de link opent dan gewoon.
+window.addEventListener("hashchange", () => { if (isPastedLink()) window.location.reload(); });
 
 const App = () => {
   // Deze router kan een docent vragen of die echt weg wil, ook bij terug op een telefoon (Upload)
