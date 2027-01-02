@@ -244,13 +244,15 @@ export function useDashboardData() {
         const separate = result.sameTitle ? ' Er stond al een opdracht met deze titel, maar met andere teksten. Dit is een aparte opdracht geworden.' : '';
         const photos = result.photosMissing ? ` Let op: bij ${result.photosMissing} ${result.photosMissing === 1 ? 'tekst' : 'teksten'} ontbreken foto's, want die waren in dit bestand niet te lezen. Vraag om een nieuw bestand.` : '';
         const replaced = result.revisionsReplaced ? ` Bij ${result.revisionsReplaced} ${result.revisionsReplaced === 1 ? 'tekst' : 'teksten'} stond in het bestand een latere nieuwe versie. De keuzes bij de vorige zijn vervallen.` : '';
+        const otherNames = result.otherNames ? ` Bij ${result.otherNames} ${result.otherNames === 1 ? 'tekst' : 'teksten'} staat in het bestand een andere naam. De naam die hier staat, is gebleven.` : '';
         void keepWork();
         if (compareId) {
-          if (separate || photos || replaced) toast({ title: photos ? "Niet alle foto's zijn geopend" : separate ? 'Aparte opdracht gemaakt' : 'Er is een latere nieuwe versie', description: (separate + photos + replaced).trim(), duration: 15000 });
+          if (separate || photos || replaced || otherNames) toast({ title: photos ? "Niet alle foto's zijn geopend" : separate ? 'Aparte opdracht gemaakt' : replaced ? 'Er is een latere nieuwe versie' : 'In het bestand staan andere namen', description: (separate + photos + replaced + otherNames).trim(), duration: 15000 });
           navigate(result.newRevisions ? `/oud-nieuw/${compareId}` : `/compare/${compareId}`);
           return;
         }
-        const kept = (result.revisionsSkipped ? ` Bij ${result.revisionsSkipped} ${result.revisionsSkipped === 1 ? 'tekst' : 'teksten'} staat hier al een latere nieuwe versie. Die blijft staan.` : '')
+        const kept = otherNames
+          + (result.revisionsSkipped ? ` Bij ${result.revisionsSkipped} ${result.revisionsSkipped === 1 ? 'tekst' : 'teksten'} staat hier al een latere nieuwe versie. Die blijft staan.` : '')
           + replaced
           + (result.revisionsRemoved ? ` Bij ${result.revisionsRemoved} ${result.revisionsRemoved === 1 ? 'tekst' : 'teksten'} haalde je de nieuwe versie weg. Die is niet teruggezet.` : '')
           + (result.agreement === 'skipped' ? ' In het bestand staat een andere afspraak. Die is niet overgenomen; jouw afspraak blijft staan.' : '')
