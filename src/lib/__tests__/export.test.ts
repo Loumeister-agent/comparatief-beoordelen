@@ -215,6 +215,9 @@ it('zet de naam van de leerling voorop, ook in de volgorde, en "Tekst 2" als er 
   ];
   expect(byStudent(rows).map(studentLabel)).toEqual(['Bo (Tekst 3)', 'Tekst 2 (IMG_2031)', 'Tekst 4 (Handmatig toegevoegd)', 'Tekst 5', 'Yara Verzonnen (Tekst 1)']);
 
+  // Twee keer dezelfde naam: niet op volgorde van binnenkomst, want dat is de rang
+  expect(byStudent([10, 2].map(n => ({ anonymizedName: `Tekst ${n}`, originalFilename: 'Noor.docx' }))).map(t => t.anonymizedName)).toEqual(['Tekst 2', 'Tekst 10']);
+
   await exportFeedbackPDF(rows.slice(0, 2).map(r => ({ ...r, comments: [{ text: 'sterk slot' }] })), 'Verzonnen', false, false);
   const lines = (await pdfLines()).map(l => l.text);
   expect(lines.slice(1, 3)).toEqual(['Feedback: Yara Verzonnen', 'Tekst 1']);

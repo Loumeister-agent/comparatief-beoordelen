@@ -7,7 +7,7 @@ import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
 import { getCountedJudgements } from './reliability-status';
 import { ADDED_BY_HAND } from './constants';
-import { coverStudents, isStudentName, knownNames, mentions } from './known-names';
+import { coverStudents, isStudentName, knownNames, mentions, namesInFileName, titleWords } from './known-names';
 import { ownBrowserId, toSendBack } from './received';
 import { fromDataUrl, toDataUrl } from './photos';
 import { mergeRevision, readRevision, revisionForFile, type RevisionFile } from './revision';
@@ -457,14 +457,12 @@ export async function importDataset(file: File, into?: number): Promise<{
           const connected = isConnected(allTexts, allJudgements);
 
           // Een opmerking, nu of later, kan een naam noemen die alleen het bestand kent: die moet de app ook kunnen afdekken.
-          // De teksten gaan mee zonder naam, zodat een gewoon woord ("winter" van Bo de Winter) geen naam wordt.
           const { names: stored } = (await db.assignments.get(assignmentId))!;
           const shared = Array.isArray(stored) ? stored : [];
           const covered = knownNames(allTexts, shared);
-          const nameless = allTexts.map(t => ({ content: t.content, originalFilename: '', anonymizedName: '' }));
+          const titles = titleWords(texts);
           const fromFile = [assignment.names].flat().filter((n): n is string => !!n && typeof n === 'string');
-          const uncovered = [...new Set([...fromFile, ...namesInFile.flatMap(originalFilename =>
-            [...knownNames([{ content: '', originalFilename, anonymizedName: '' }, ...nameless])])])].filter(n => !covered.has(n));
+          const uncovered = [...new Set([...fromFile, ...namesInFile.flatMap(name => namesInFileName(name, allTexts)).filter(n => !titles.has(n))])].filter(n => !covered.has(n));
           if (uncovered.length) await db.assignments.update(assignmentId, { names: [...shared, ...uncovered] });
 
           const clashes = [...added].filter(([group]) => !sameHistory.has(group));

@@ -7,6 +7,7 @@ import { fileNameOf, isTypedName } from './utils';
 const NO_NAME = new Set(`tekst text leerling betoog essay opdracht verslag verhaal brief recensie beschouwing column samenvatting
   boekverslag schrijfopdracht toets nederlands klas groep versie definitief def concept kopie copy nieuw document doc docx word
   foto scan blad img image pdf handmatig toegevoegd inleveren ingeleverd final herschreven herschrijving verbeterd verbeterde geen naam onbekend
+  havo vwo vmbo mavo gymnasium atheneum brugklas toetsweek proefwerk schoolexamen examen nr pg blz
   van de der den het een ten ter te el al la le du von da di dos bin ibn en of in op over voor met aan bij uit mijn`.split(/\s+/));
 
 // Achternamen die ook gewone woorden zijn in een opmerking. Met een kleine letter of vooraan de zin is het het woord.
@@ -18,13 +19,16 @@ const CAMERA = new Set(`dsc dscn dcim pxl mvimg photo picture fotos whatsapp scr
   adobe lens office unknown untitled naamloos blad pagina page deel klassenset`.split(/\s+/));
 const MONTHS = new Set(`jan feb mrt maart apr april mei may jun juni jul juli aug augustus sep sept okt oct nov dec december januari februari september oktober november`.split(/\s+/));
 
+// "4H", "4 havo" en "V5b" zeggen niets over de naam ernaast, een ander getal wel: "Scan 12 dec"
+const CLASS = /(?<![\p{L}\p{N}])(?:(?:[1-6][ _-]?)?(?:havo|vwo|vmbo|mavo|gymnasium|atheneum)(?:[ _-]?[1-6])?|[1-6] ?[a-z]|[1-6][a-z]{1,2}\d?|[hvmbkgta][1-6][a-z]?)(?![\p{L}\p{N}])/giu;
+
 /** Staat er een naam in deze bestandsnaam? IMG_2031 en "Scan 12 dec" niet: dan weet de docent na het afdekken niet meer van wie de tekst is */
 export const hasName = (fileName: string) => {
-  const words = fileName.replace(/\.(docx?|txt|jpe?g|png|pdf)(?=, |$)/gi, '').split(/[^\p{L}\p{M}\p{N}]+/u).map(w => w.normalize('NFC'));
+  const words = fileName.replace(/\.(docx?|txt|jpe?g|png|pdf)(?=, |$)/gi, '').normalize('NFC').replace(CLASS, ' ').split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
   const noName = (w: string) => NO_NAME.has(fold(w)) || CAMERA.has(fold(w));
   // Bo, Li en April zijn namen, maar niet in "Nr 3", "Scan 12 dec" of "Toets mei"
   const plain = !words.some(w => /\d/.test(w) || noName(w));
-  return words.some(w => !noName(w) && (/^\p{L}{3,}$/u.test(w) && !MONTHS.has(fold(w)) || plain && (MONTHS.has(fold(w)) || /^\p{Lu}\p{Ll}$/u.test(w))));
+  return words.some(w => !noName(w) && (/^\p{L}{3,}$/u.test(w) && !MONTHS.has(fold(w)) || plain && (MONTHS.has(fold(w)) || /^\p{Lu}\p{Ll}$/u.test(w) || words.length === 1 && /^\p{L}{2}$/u.test(w))));
 };
 
 const PHOTO = new Set([...CAMERA, 'img', 'image', 'foto', 'scan']);
@@ -50,9 +54,11 @@ export const studentLabel = (text: Parameters<typeof studentLines>[0]) => {
   return extra ? `${main} (${extra})` : main;
 };
 
-/** Op de naam die voorop staat, met Tekst 2 voor Tekst 10 */
-export const byStudent = <T extends Parameters<typeof studentLines>[0]>(rows: T[]): T[] =>
-  [...rows].sort((a, b) => studentLines(a)[0].localeCompare(studentLines(b)[0], 'nl', { numeric: true }));
+/** Op de naam die voorop staat, met Tekst 2 voor Tekst 10. Bij dezelfde naam op tekstnummer, anders verraadt de volgorde de rang. */
+export const compareStudents = (a: Parameters<typeof studentLines>[0], b: typeof a) =>
+  studentLines(a)[0].localeCompare(studentLines(b)[0], 'nl', { numeric: true }) || a.anonymizedName.localeCompare(b.anonymizedName, 'nl', { numeric: true });
+
+export const byStudent = <T extends Parameters<typeof studentLines>[0]>(rows: T[]): T[] => [...rows].sort(compareStudents);
 
 /** De bekende naam in een woord, ook als Kims, Noortje of Kimmie */
 const nameIn = (w: string, names: Set<string>) => names.has(w) ? w : [
@@ -62,8 +68,10 @@ const nameIn = (w: string, names: Set<string>) => names.has(w) ? w : [
 
 const fold = (word: string) => word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-/** Losse voor- en achternamen uit de bestandsnamen en de namenlijst van de opdracht, plus die uit een deelbestand. */
-export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'anonymizedName'>[], shared?: string[]): Set<string> {
+type Named = Pick<Text, 'originalFilename' | 'anonymizedName'>;
+
+/** In hoeveel bestandsnamen of namen elk woord staat */
+function countWords(texts: Named[]): Map<string, number> {
   const count = new Map<string, number>();
   for (const t of texts) {
     const source = `${t.originalFilename ?? ''} ${t.anonymizedName}`.replace(/\.(docx?|txt|jpe?g|png|pdf)\b/gi, ' ');
@@ -73,13 +81,28 @@ export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'a
     const words = `${source} ${source.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')} ${joined}`.match(/[\p{L}\p{M}]{2,}/gu) ?? [];
     for (const w of new Set(words.map(fold))) if (!NO_NAME.has(w)) count.set(w, (count.get(w) ?? 0) + 1);
   }
+  return count;
+}
+
+/** Een woord in de meeste bestandsnamen is de titel van de opdracht, geen naam. Ook als de docent al bij een deel van de teksten een naam typte. */
+export function titleWords(texts: Named[]): Set<string> {
+  const files = texts.filter(t => t.originalFilename && !isTypedName(t.originalFilename));
+  const most = (n: number, total: number) => n > Math.max(2, total / 2);
+  return new Set([
+    ...[...countWords(texts)].filter(([, n]) => n > 1 && (n === texts.length || most(n, texts.length))),
+    ...[...countWords(files)].filter(([, n]) => most(n, files.length)),
+  ].map(([w]) => w));
+}
+
+/** Losse voor- en achternamen uit de bestandsnamen en de namenlijst van de opdracht, plus die uit een deelbestand. */
+export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'anonymizedName'>[], shared?: string[]): Set<string> {
+  const titles = titleWords(texts);
   // Een titel in een bestandsnaam bevat gewone woorden. Die staan bij meer leerlingen ook zonder hoofdletter in de tekst.
   const ordinary = new Map<string, number>();
   for (const t of texts) {
     for (const w of new Set((t.content.match(/[\p{L}\p{M}]+/gu) ?? []).filter(w => /^\p{Ll}/u.test(w)).map(fold))) ordinary.set(w, (ordinary.get(w) ?? 0) + 1);
   }
-  // Een woord in de meeste bestandsnamen is de titel van de opdracht, geen naam
-  const own = [...count].filter(([w, n]) => (n === 1 || (n < texts.length && n <= Math.max(2, texts.length / 2))) && (ordinary.get(w) ?? 0) < 2).map(([w]) => w);
+  const own = [...countWords(texts).keys()].filter(w => !titles.has(w) && (ordinary.get(w) ?? 0) < 2);
   return new Set([...own, ...(Array.isArray(shared) ? shared : []).filter((n) => n && typeof n === 'string' && !NO_NAME.has(n))]); // ook een eerder bewaard "geen" vervalt
 }
 
@@ -146,6 +169,10 @@ export function mentions(text: string, name: string, names: Set<string>, anyCase
   if (cover(new Set([name])) !== text) return true;
   return fold(text).includes(name) && cover(names) !== cover(new Set([...names].filter((n) => n !== name)));
 }
+
+/** De namen uit één bestandsnaam. De teksten gaan mee zonder naam, zodat een gewoon woord ("winter" van Bo de Winter) geen naam wordt. */
+export const namesInFileName = (originalFilename: string, texts: Pick<Text, 'content'>[]) =>
+  [...knownNames([{ content: '', originalFilename, anonymizedName: '' }, ...texts.map(t => ({ content: t.content, originalFilename: '', anonymizedName: '' }))])];
 
 /** Namen die na het verwijderen van een leerling niet meer bekend zijn, maar nog wel in een opmerking of tekst staan */
 export function namesLeftBehind(before: Text[], after: Text[], shared: string[] | undefined, remaining: (string | undefined)[]): string[] {
