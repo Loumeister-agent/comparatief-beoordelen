@@ -129,7 +129,7 @@ Niet op de tiende. In een simulatie zat bij 10 keer per tekst ongeveer 1 op de 6
 Nee, reken daar niet op. Voor het openen van de app heb je internet nodig.
 
 **Kan ik ook papieren teksten beoordelen?**
-Ja. Maak er foto's (jpg of png) of een pdf van en kies die bij het aanmaken van de opdracht. Voor het vergelijken kun je namen op de bladen afdekken. De app herkent zelf geen namen op een foto. Typ daarom in dezelfde stap van wie elke tekst is; anders staat er bij de uitslag alleen een bestandsnaam zoals IMG_2031. Het kan ook later, via "Meer" en "Leerlingbeheer" bij de opdracht. Liever zonder foto's? Bij het aanmaken van de opdracht kun je alleen namen invoeren (bijv. "Leerling 1") zonder tekst te uploaden. Tijdens het vergelijken zie je de naam als kaartje — je beoordeelt de papieren versie er naast.
+Ja. Maak er foto's (jpg of png) of een pdf van en kies die bij het aanmaken van de opdracht. Staat de hele klas in één pdf? Kies die, en wijs aan op welk blad elke leerling begint. Voor het vergelijken kun je namen op de bladen afdekken. De app herkent zelf geen namen op een foto. Typ daarom in dezelfde stap van wie elke tekst is; anders staat er bij de uitslag alleen een bestandsnaam zoals IMG_2031. Het kan ook later, via "Meer" en "Leerlingbeheer" bij de opdracht. Liever zonder foto's? Bij het aanmaken van de opdracht kun je alleen namen invoeren (bijv. "Leerling 1") zonder tekst te uploaden. Tijdens het vergelijken zie je de naam als kaartje — je beoordeelt de papieren versie er naast.
 
 ---
 

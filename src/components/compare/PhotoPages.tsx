@@ -1,14 +1,26 @@
 import { useEffect, useState } from "react";
 import { RotateCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { thumbOf } from "@/lib/photos";
 
-export function PageImage({ page, alt, className }: { page: Blob; alt: string; className?: string }) {
+/** small: een klein beeld, voor een overzicht met veel bladen */
+export function PageImage({ page, alt, className, small }: { page: Blob; alt: string; className?: string; small?: boolean }) {
   const [url, setUrl] = useState<string>();
   useEffect(() => {
-    const next = URL.createObjectURL(page);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [page]);
+    let next: string | undefined;
+    let gone = false;
+    const show = (image: Blob) => {
+      if (gone) return;
+      next = URL.createObjectURL(image);
+      setUrl(next);
+    };
+    if (small) void thumbOf(page).then(show);
+    else show(page);
+    return () => {
+      gone = true;
+      if (next) URL.revokeObjectURL(next);
+    };
+  }, [page, small]);
   return <img src={url} alt={alt} draggable={false} loading="lazy" decoding="async" className={className} />;
 }
 

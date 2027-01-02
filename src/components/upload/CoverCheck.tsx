@@ -126,7 +126,7 @@ export function CoverCheck({ sheets, covers, onChange, onRotate }: CoverCheckPro
             >
               <span className="mb-1 block font-medium">{s.name}</span>
               <span className="relative block">
-                <PageImage page={s.page} alt="" className="min-h-24 w-full" />
+                <PageImage page={s.page} alt="" small className="min-h-24 w-full" />
                 {boxesFor(covers, s.page, s.first).map((b, n) => <span key={n} className="absolute" style={place(b)} />)}
               </span>
             </button>

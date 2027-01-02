@@ -19,7 +19,7 @@ class BundledFiles {
   }
 }
 
-export async function readPdf(file: File): Promise<Blob[]> {
+export async function readPdf(file: File, onPage?: (page: number, total: number) => void): Promise<Blob[]> {
   const task = getDocument({
     data: await file.arrayBuffer(),
     WasmFactory: BundledFiles,
@@ -32,6 +32,7 @@ export async function readPdf(file: File): Promise<Blob[]> {
     const pages: Blob[] = [];
     // Eén voor één: een groot blad kost tientallen MB werkgeheugen
     for (let n = 1; n <= pdf.numPages; n++) {
+      onPage?.(n, pdf.numPages);
       const page = await pdf.getPage(n);
       const { width, height } = page.getViewport({ scale: 1 });
       const viewport = page.getViewport({ scale: MAX_SIDE / Math.max(width, height) });

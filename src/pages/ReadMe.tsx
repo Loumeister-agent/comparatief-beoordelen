@@ -111,7 +111,7 @@ const ReadMe = () => {
               <p className="text-muted-foreground mb-2">Er zijn twee manieren:</p>
               <ul className="list-disc list-inside space-y-2 text-muted-foreground">
                 <li>
-                  <strong>Foto, pdf of Word</strong> — kies of sleep foto's van handgeschreven teksten (.jpg of .png), pdf's, Word-bestanden (.docx) of tekstbestanden (.txt). Elk bestand wordt een aparte leerlingtekst, ook een pdf met meer bladen. Heb je meer foto's van één leerling, klik dan bij de volgende foto op "Hoort bij Tekst 1". Heet een foto bijvoorbeeld IMG_2031, dan typ je bij het afdekken van wie de tekst is. Die naam zie je bij de uitslag, niet bij het vergelijken.
+                  <strong>Foto, pdf of Word</strong> — kies of sleep foto's van handgeschreven teksten (.jpg of .png), pdf's, Word-bestanden (.docx) of tekstbestanden (.txt). Elk bestand wordt een aparte leerlingtekst, ook een pdf met meer bladen. Staat de hele klas in één pdf, klik dan op "Verdeel over leerlingen" en wijs aan op welk blad elke leerling begint. Heb je meer foto's van één leerling, klik dan bij de volgende foto op "Hoort bij Tekst 1". Heet een foto bijvoorbeeld IMG_2031, dan typ je bij het afdekken van wie de tekst is. Die naam zie je bij de uitslag, niet bij het vergelijken.
                 </li>
                 <li>
                   <strong>Teksten op papier</strong> — typ de namen van de leerlingen, één per regel (of anonieme codes zoals "Tekst 1", "Tekst 2"). Tijdens het vergelijken zie je dan een kaartje met de naam in plaats van de volledige tekst.
