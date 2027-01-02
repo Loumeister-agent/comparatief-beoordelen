@@ -157,8 +157,9 @@ export type ClassLink = ReturnType<typeof linkClasses>;
  */
 function convert(scale: ReturnType<typeof scaleOf>, place: number, error: number) {
   const [grade, low, high] = [place, place - error, place + error].map(scale.grade);
-  const openLow = place - error < scale.low && scale.grade(scale.low) > scale.min;
-  const openHigh = place + error > scale.high && scale.grade(scale.high) < scale.max;
+  // 0,05: wat als een 10,0 of 1,0 op het scherm staat, geldt als het uiterste
+  const openLow = place - error < scale.low && scale.grade(scale.low) > scale.min + 0.05;
+  const openHigh = place + error > scale.high && scale.grade(scale.high) < scale.max - 0.05;
   const bound = openHigh && place > scale.high ? "atLeast" as const : openLow && place < scale.low ? "atMost" as const : undefined;
   // Niets te zeggen als beide kanten open zijn, of als vaste cijfers de volgorde omdraaien
   if ((bound && openLow && openHigh) || scale.grade(scale.high) < scale.grade(scale.low)) return undefined;

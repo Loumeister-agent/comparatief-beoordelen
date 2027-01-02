@@ -384,7 +384,7 @@ function StudentGrades({ first, second, a, b, link, choice }: { first: LoadedCla
   const range = gradeRange([own, shown].flatMap((g) => g ? [g.grade, g.openLow ? Math.max(1, g.low - 1) : g.low, g.openHigh ? Math.min(10, g.high + 1) : g.high] : []));
   const note = !result ? undefined
     : converted ? `In ${first.assignment.title} ${converted.bound ? ABOUT[converted.bound] : "ongeveer"} een ${formatGrade(converted.grade)}`
-    : `Om te rekenen naar ${first.assignment.title} is dit te onzeker`;
+    : `Omrekenen naar ${first.assignment.title} lukt hier niet`;
   const better = result?.better && (result.better === "a" ? a : b);
   const against = result?.better && choice !== (result.better === "a" ? "left" : "right");
 

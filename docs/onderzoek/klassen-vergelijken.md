@@ -39,7 +39,7 @@ De docent stopt zodra er een antwoord is, na 20, 30 of 40 keuzes:
 
 Bij "ongeveer 0" zijn de klassen gemiddeld gelijk, maar per herhaling verschillen ze door toeval een paar tienden. Een gemeld verschil is dan meestal klein en echt, soms niet. Bij 1,3 punt zei de app in 2 tot 3% van alle gevallen ten onrechte dat de cijfers standhouden.
 
-**Een gemeld verschil kan heel klein zijn.** De marge zegt hoe klein het minstens lijkt. In een aparte proef met 750 herhalingen per situatie (deel `ondergrens`, vijf keer met een ander startgetal, `SEED`) was het echte verschil kleiner dan 0,3 punt in:
+**Een gemeld verschil kan heel klein zijn.** De marge zegt hoe klein het minstens lijkt. In een aparte proef met 750 herhalingen per situatie (deel `ondergrens`, vijf keer `RUNS=150` met een ander startgetal, `SEED`) was het echte verschil kleiner dan 0,3 punt in:
 
 | Ondergrens van de marge | Klassen gemiddeld gelijk | Alle vier de afstanden samen |
 |---|---|---|
@@ -48,7 +48,7 @@ Bij "ongeveer 0" zijn de klassen gemiddeld gelijk, maar per herhaling verschille
 | 0,2 tot 0,3 | 27% van 26 | 3% van 444 |
 | 0,3 of meer | 29% van 21 | 1% van 1125 |
 
-Ligt de ondergrens onder 0,3, dan zegt de app er daarom bij dat het verschil ook heel klein kan zijn. Dat vangt 246 van de 267 meldingen bij gelijke klassen. De grens is een keuze: het risico loopt geleidelijk af.
+Ligt de ondergrens onder 0,3, dan zegt de app er daarom bij dat het verschil ook heel klein kan zijn. Dat vangt 246 van de 267 meldingen bij gelijke klassen. De grens is een keuze. Over alle afstanden samen loopt het risico geleidelijk af; zijn de klassen echt gelijk, dan blijft het ook daarboven rond 3 op de 10, maar dat komt weinig voor (21 van de 1500 keer).
 
 **Een vaste kleine set of alle teksten?** Bij een verschil van een half punt:
 
@@ -78,4 +78,4 @@ Met vijf of acht ankers helpt doorgaan nauwelijks, want de plek van elk anker in
 
 ## Niet onderzocht
 
-Geen docent heeft dit geprobeerd. De simulatie rekent met een rechte cijferlijn; een bandbreedte, vaste cijfers en de regels voor een 5,5, 7 en 8 zitten er niet in. Ze neemt aan dat een docent binnen en tussen klassen dezelfde maatstaf gebruikt, niet moe wordt en geen leerling herkent. De tijd per keuze komt uit andere studies. Drie of meer klassen tegelijk koppelen is niet gebouwd en niet nagespeeld: elk tweetal klassen is een eigen vergelijking.
+Hoe vaak "waarschijnlijk minstens" of "hoogstens" bij een omgerekend cijfer klopt; het rekent met één standaardfout. Geen docent heeft dit geprobeerd. De simulatie rekent met een rechte cijferlijn; een bandbreedte, vaste cijfers en de regels voor een 5,5, 7 en 8 zitten er niet in. Ze neemt aan dat een docent binnen en tussen klassen dezelfde maatstaf gebruikt, niet moe wordt en geen leerling herkent. De tijd per keuze komt uit andere studies. Drie of meer klassen tegelijk koppelen is niet gebouwd en niet nagespeeld: elk tweetal klassen is een eigen vergelijking.

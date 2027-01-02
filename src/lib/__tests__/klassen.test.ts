@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import Classes from '@/pages/Classes';
+import { gradeCurve } from '../anchor-grading';
 import { countNotBackedUp, markBackedUp, saveToFile } from '../backup';
 import { marksOf } from '../choices-link';
 import { changeBetween, type Choice, compareStudents, fitShift, linkClasses, loadClass, mergeBetween, nextBetween, readBetween, resolveBetween, verdictOf } from '../class-link';
@@ -142,6 +143,8 @@ it('noemt voorbij de sterkste of zwakste tekst geen cijfer, maar een grens met e
   const just = at(Math.max(...first.bt.map(r => r.theta)) - second.bt[0].theta + 0.01, best)!;
   expect(just.bound).toBe('atLeast');
   expect(just.grade).toBeLessThan(top);
+  // Rekenruis net onder de grens telt niet als open
+  expect(at(8, best, { ...first, grading: { ...first.grading, max: gradeCurve(first.bt, first.anchors, first.grading)(first.bt[0].theta) + 0.01 } })!.bound).toBeUndefined();
   // Hoger dan het hoogst mogelijke cijfer bestaat niet, dus dan is het gewoon bekend
   expect(at(8, best, { ...first, grading: { ...first.grading, max: 7.5 } })).toMatchObject({ grade: 7.5, openHigh: false, bound: undefined });
 });
