@@ -33,12 +33,20 @@ export function boxesFor(covers: Covers, page: Blob, first: boolean): Box[] {
 /** Hetzelfde vak nadat het blad een kwartslag met de klok mee is gedraaid */
 export const rotateBox = ({ x, y, w, h }: Box): Box => ({ x: 1 - y - h, y: x, w: h, h: w });
 
+/** Chrome gaf op toBlob soms nooit antwoord (gezien bij het afdekken van een scan van 60 bladen, oorzaak onbekend): dan zet toDataURL het beeld om. */
+const NO_ANSWER = 5000;
+
 export function toJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => canvas.toBlob((blob) => {
-    canvas.width = canvas.height = 0; // Safari geeft het geheugen anders pas laat vrij
-    if (blob) resolve(blob);
-    else reject(new Error('Beeld omzetten mislukt'));
-  }, 'image/jpeg', QUALITY));
+  return new Promise((resolve, reject) => {
+    const done = (blob: Blob | null) => {
+      clearTimeout(timer);
+      canvas.width = canvas.height = 0; // Safari geeft het geheugen anders pas laat vrij
+      if (blob) resolve(blob);
+      else reject(new Error('Beeld omzetten mislukt'));
+    };
+    const timer = setTimeout(() => done(fromDataUrl(canvas.toDataURL('image/jpeg', QUALITY))), NO_ANSWER);
+    canvas.toBlob(done, 'image/jpeg', QUALITY);
+  });
 }
 
 async function redraw(

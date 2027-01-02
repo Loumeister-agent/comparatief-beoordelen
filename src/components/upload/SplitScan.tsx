@@ -60,7 +60,6 @@ export function SplitScan({ fileName, pages, current, onSplit, onCancel }: Split
                 type="button"
                 disabled={i === 0}
                 aria-pressed={start}
-                aria-label={`Blad ${i + 1}: ${start ? `begin van leerling ${student}` : `hoort bij leerling ${student}`}`}
                 onClick={() => setStarts(toggleStart(starts, i, perStudent))}
                 className="block w-full rounded-md text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >

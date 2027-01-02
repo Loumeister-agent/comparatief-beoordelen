@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Upload from '@/pages/Upload';
 import { db } from '../db';
+import { toJpeg } from '../photos';
 import { everyPages, groupPages, toggleStart, usualSize } from '../split-scan';
 
 const pages = vi.hoisted(() => ({ made: [] as Blob[] }));
@@ -43,13 +44,13 @@ it('verdeelt een klasscan, onthoudt een aanpassing en bewaart per leerling de go
   fireEvent.change(document.getElementById('file-upload')!, { target: { files: [new File(['x'], 'Gedichten 3B.pdf')] } });
   fireEvent.click(await screen.findByRole('button', { name: 'Verder: verdeel over leerlingen' }));
   fireEvent.click(screen.getByRole('button', { name: '2' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Blad 3: begin van leerling 2' })); // leerling 1 heeft drie bladen
+  fireEvent.click(screen.getByRole('button', { name: /^Leerling 2.*Blad 3$/ })); // leerling 1 heeft drie bladen
   fireEvent.click(screen.getByRole('button', { name: 'Verdeel over 3 leerlingen' }));
   await screen.findByText(/^3 teksten gekozen$/);
 
   fireEvent.click(screen.getByRole('button', { name: 'Verdeling aanpassen' }));
   expect(screen.getByRole('button', { name: '2' }).getAttribute('aria-pressed')).toBe('true');
-  fireEvent.click(screen.getByRole('button', { name: 'Blad 7: hoort bij leerling 3' }));
+  fireEvent.click(screen.getByRole('button', { name: /^hoort erbij.*Blad 7$/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Verdeel over 4 leerlingen' }));
 
   fireEvent.click(await screen.findByRole('button', { name: 'Verder: namen afdekken' }));
@@ -63,4 +64,14 @@ it('verdeelt een klasscan, onthoudt een aanpassing en bewaart per leerling de go
   expect(texts.map(t => t.anonymizedName)).toEqual(['Tekst 1', 'Tekst 2', 'Tekst 3', 'Tekst 4']);
   expect(texts[1].originalFilename).toBe('Noor Vink');
   expect(texts[3].originalFilename).toBe('Scan blad 7.pdf'); // later nog te benoemen in Leerlingbeheer
+});
+
+it('blijft niet hangen als de browser geen antwoord geeft bij het omzetten van een beeld', async () => {
+  vi.useFakeTimers();
+  const canvas = { width: 10, height: 10, toBlob: () => {}, toDataURL: () => 'data:image/jpeg;base64,/9j/4AAQ' } as unknown as HTMLCanvasElement;
+  const made = toJpeg(canvas);
+  vi.advanceTimersByTime(5000);
+  vi.useRealTimers();
+  expect((await made).type).toBe('image/jpeg');
+  expect(canvas.width).toBe(0);
 });
