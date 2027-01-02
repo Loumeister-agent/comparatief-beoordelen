@@ -11,6 +11,7 @@ import Dashboard from '@/pages/Dashboard';
 import Results from '@/pages/Results';
 import { db, type Assignment, type Judgement } from '../db';
 import { exportTextsOnly } from '../exportImport';
+import { messageFor } from '../shared-file';
 
 const date = (i: number) => new Date(2025, 0, 1, 0, i);
 /** Alle paren van n teksten, of de eerste count; de laagste wint */
@@ -207,10 +208,14 @@ it('spreekt bij delen de helft af, zonder de cijfers van de afzender mee te stur
   show('/', '/', Dashboard);
   fireEvent.click(await screen.findByRole('button', { name: /Deel met collega/ }));
   await screen.findByText(/5 van ca. 63/);
-  // Het bericht voor de collega noemt het adres van de app en de knop om het bestand te openen
+  // Op een ander adres dan de openbare app: de collega krijgt het openbare adres en stuurt een bestand terug
   const message = (await screen.findByLabelText<HTMLTextAreaElement>('Bericht voor je collega')).value;
-  expect(message).toContain(`${location.origin}${import.meta.env.BASE_URL}`);
-  expect(message).toContain('"Bestand openen"');
+  expect(message).toContain('https://loumeister.github.io/comparatief-beoordelen/');
+  expect(message).not.toContain(location.origin);
+  expect(message).toContain('"Maak bestand"');
+  expect(message).not.toContain('de link');
+  expect(messageFor('Betoog', 'https://loumeister.github.io')).toContain('stuur mij de link of het bestand');
+  screen.getByText(/_opdracht\.json" staat bij je downloads/);
 });
 
 it('laat opdrachten zonder eigen keuze doorgaan zoals ze deden', async () => {

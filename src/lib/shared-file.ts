@@ -58,6 +58,20 @@ export async function openDataset(file: File, into?: number) {
 /** Bewaarde waarschuwing over twee docenten met dezelfde naam. */
 export const clashKey = (assignmentId: number) => `dubbele-naam-${assignmentId}`;
 
+const APP_URL = "https://loumeister.github.io/comparatief-beoordelen/";
+
+/**
+ * Bericht bij het deelbestand: aan het bestand zelf ziet een collega niet waar het opengaat.
+ * Een kopie op een ander adres is vaak niet voor de collega te bereiken. Die werkt dan op APP_URL, en een link terug
+ * wijst daarheen en vindt de teksten niet; een bestand kan wel terug.
+ */
+export const messageFor = (title: string, origin = window.location.origin) => `Wil je meebeoordelen? Het gaat om "${title}". Je ziet steeds twee teksten en kiest de betere. Je hebt geen account nodig.
+
+1. Bewaar het bestand bij dit bericht op je telefoon of computer.
+2. Ga naar ${APP_URL}
+3. Kies "Bestand openen" en kies het bestand.
+4. Ben je klaar? Kies "Stuur terug"${origin === new URL(APP_URL).origin ? " en stuur mij de link of het bestand." : ', dan "Maak bestand", en stuur mij dat bestand.'}`;
+
 export const SEND_BACK_TOAST = {
   title: "Bestand met je oordelen staat bij je downloads",
   description: "Stuur het per mail of Teams terug naar je collega.",

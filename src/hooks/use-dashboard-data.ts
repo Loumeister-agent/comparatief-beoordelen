@@ -152,12 +152,12 @@ export function useDashboardData() {
 
   const handleShare = useCallback(async (assignmentId: number) => {
     try {
-      await exportTextsOnly(assignmentId);
+      const file = await exportTextsOnly(assignmentId);
       // In de oefening is er geen deel: de voorbeeldkeuzes gaan niet mee
       const { title, practice } = (await db.assignments.get(assignmentId))!;
       if (!practice) await db.assignments.update(assignmentId, { together: true });
       const remarks = await db.texts.where('assignmentId').equals(assignmentId).filter(t => !!t.remarks?.some(r => r.text.trim())).count();
-      setShared({ title, remarks: remarks > 0 });
+      setShared({ title, file, remarks: remarks > 0 });
       await loadAssignments();
     } catch (error) {
       console.error('Share error:', error);
