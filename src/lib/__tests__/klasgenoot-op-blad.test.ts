@@ -39,7 +39,7 @@ const download = async (tick: boolean) => {
   render(createElement(MemoryRouter, { initialEntries: ['/results/1'] }, createElement(Routes, null, createElement(Route, { path: '/results/:assignmentId', element: createElement(Results) }))));
   fireEvent.click(await screen.findByRole('button', { name: 'Leerlingfeedback' }));
   await screen.findByRole('dialog');
-  if (tick) fireEvent.click(screen.getByRole('checkbox', { name: /^Toch op het blad van Tekst 2/ }));
+  if (tick) fireEvent.click(screen.getByRole('checkbox', { name: /^Toch op het blad van Sem/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Download PDF' }));
   await vi.waitFor(() => expect(exportFeedbackPDF).toHaveBeenCalled());
   return vi.mocked(exportFeedbackPDF).mock.calls[0][0].flatMap(s => s.comments.map(c => c.text));
@@ -51,7 +51,7 @@ it('laat de opmerking van het blad, maar bewaart haar', async () => {
 });
 
 it('zet haar er wel op als de docent dat aanvinkt', async () => {
-  expect(await download(true)).toEqual(['Net als Lotte', 'sterk slot']);
+  expect(await download(true)).toEqual(['sterk slot', 'Net als Lotte']);
 });
 
 it('vervangt bij opnieuw terugsturen een aangepaste opmerking, los of bij een keuze', async () => {
@@ -71,13 +71,13 @@ it('geeft een net getypte opmerking meteen een vinkje bij het veld en noemt wie 
   fireEvent.click(await screen.findByRole('button', { name: 'Leerlingfeedback' }));
   await screen.findByRole('dialog');
   const dialog = () => screen.getByRole('dialog').textContent;
-  expect(dialog()).toContain('Door het weglaten geen blad voor: Tekst 2 Sem');
-  fireEvent.change(screen.getByLabelText(/^Opmerking bij Tekst 1/), { target: { value: 'beter dan Bilal' } });
-  expect(dialog()).toContain('Door het weglaten geen blad voor: Tekst 1 Lotte, Tekst 2 Sem');
+  expect(dialog()).toContain('Door het weglaten geen blad voor: Sem (Tekst 2)');
+  fireEvent.change(screen.getByLabelText(/^Opmerking bij Lotte/), { target: { value: 'beter dan Bilal' } });
+  expect(dialog()).toContain('Door het weglaten geen blad voor: Lotte (Tekst 1), Sem (Tekst 2)');
   expect(dialog()).toContain('dus dit gaat niet op het blad');
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Toch op het blad: opmerking bij Tekst 1' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Toch op het blad: opmerking bij Lotte (Tekst 1)' }));
   expect(dialog()).toContain('Het komt toch op het blad.');
   expect(dialog()).not.toContain('dus dit gaat niet op het blad');
-  expect(dialog()).toContain('geen blad voor: Tekst 2 Sem');
-  expect(dialog()).not.toContain('Tekst 1 Lotte, Tekst 2');
+  expect(dialog()).toContain('geen blad voor: Sem (Tekst 2)');
+  expect(dialog()).not.toContain('Lotte (Tekst 1), Sem');
 });

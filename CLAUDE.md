@@ -45,6 +45,7 @@ Routes are in `src/App.tsx`, logic in `src/lib/`, data loading per page in `src/
 - Always open the board with `openBoard` (`board.ts`); `BoardChoice` holds refs only.
 - `ReceiveChoicesDialog.tsx` adds nothing until the teacher confirms.
 - The feedback PDF has the grade off by default, its sheets in name order, and leaves out a comment that names a classmate unless the teacher ticks it.
+- On the results screen and the feedback sheets the student's name leads and "Tekst 4" follows: use `studentLines`, `studentLabel` and `byStudent` (`known-names.ts`). Not on screens that are judged on content (`Compare`, `Discuss`, `GradeLimit`).
 - `gradeClass` (`class-results.ts`) is the one calculation of place and grade, for the results screen and the class comparison. Do not add a second one.
 - Learning goal and earlier comments in `CommentField.tsx` stay open until the next pair: collapsing on blur moves the page under the click.
 - On a phone the first screen of Compare is exactly one viewport high and the sheets take what is left: keep new notices in a `PhoneLine`, secondary actions under "Meer".

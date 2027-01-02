@@ -240,7 +240,7 @@ const ReadMe = () => {
               <h4 className="font-semibold mb-2">Vanaf gemiddeld 10 keer: rangorde en cijfers</h4>
               <ul className="list-disc list-inside space-y-2 text-muted-foreground">
                 <li>
-                  <strong>Rangorde</strong> — alle teksten gesorteerd van best naar minst goed. Klik op een naam om de tekst zelf te lezen, met alle vergelijkingen en opmerkingen.
+                  <strong>Rangorde</strong> — alle teksten gesorteerd van best naar minst goed. Klik op een naam om de tekst zelf te lezen, met alle vergelijkingen en opmerkingen. Cijfers overnemen? Klik boven de namen op <strong>Leerling</strong>, dan staan ze op alfabet.
                 </li>
                 <li>
                   <strong>Cijfer</strong> — automatisch berekend. De gemiddelde leerling krijgt standaard een 7,0. Boven de cijferlijn kies je zelf het laagste en het hoogste cijfer.
@@ -279,7 +279,7 @@ const ReadMe = () => {
             <div>
               <h4 className="font-semibold mb-2">Downloaden</h4>
               <p className="text-muted-foreground">
-                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of via "Meer" als <strong>CSV</strong> (voor eigen verwerking). <strong>Leerlingfeedback</strong> geeft een PDF met per leerling een blad: de opmerkingen en schrijflijnen voor "Mijn volgende stap". Je ziet bij wie nog een opmerking ontbreekt en typt die daar meteen; met <strong>Lees tekst</strong> haal je de tekst erbij. Zo'n opmerking telt niet als keuze en gaat mee in back-ups en in bestanden voor een collega. Het cijfer staat er alleen op als je dat aanvinkt. Label, groep en plaats in de rangorde staan er nooit op: die zie alleen jij. In elk bestand staat bij "Tekst 1" ook de bestandsnaam, zodat je weet van wie de tekst is.
+                Je kunt de resultaten downloaden als <strong>Excel</strong> (handig voor in je cijferadministratie), <strong>PDF</strong> (handig om uit te printen), of via "Meer" als <strong>CSV</strong> (voor eigen verwerking). <strong>Leerlingfeedback</strong> geeft een PDF met per leerling een blad: de opmerkingen en schrijflijnen voor "Mijn volgende stap". Je ziet bij wie nog een opmerking ontbreekt en typt die daar meteen; met <strong>Lees tekst</strong> haal je de tekst erbij. Zo'n opmerking telt niet als keuze en gaat mee in back-ups en in bestanden voor een collega. Het cijfer staat er alleen op als je dat aanvinkt. Label, groep en plaats in de rangorde staan er nooit op: die zie alleen jij. Op het blad staat de naam van de leerling bovenaan, als die in de bestandsnaam staat of als je hem typte. In de andere bestanden staat bij "Tekst 1" ook de bestandsnaam, zodat je weet van wie de tekst is.
               </p>
             </div>
           </CardContent>

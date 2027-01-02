@@ -14,7 +14,8 @@ import type { GradingConfig } from "@/lib/class-results";
 import { GradeSmear } from "@/components/results/GradeSmear";
 import { gradeMeaning } from "@/lib/grade-band";
 import { gradeRange } from "@/lib/grade-line";
-import { fileNameOf, formatGrade } from "@/lib/utils";
+import { studentLabel, studentLines } from "@/lib/known-names";
+import { formatGrade } from "@/lib/utils";
 
 interface ResultsTableProps {
   results: ExportData[];
@@ -69,7 +70,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
 
   const sortedResults = [...filteredResults].sort((a, b) => {
     if (sortColumn === 'name') {
-      const comparison = a.anonymizedName.localeCompare(b.anonymizedName, 'nl');
+      const comparison = studentLines(a)[0].localeCompare(studentLines(b)[0], 'nl', { numeric: true });
       return sortDirection === 'asc' ? comparison : -comparison;
     }
     if (!hasResult(a) || !hasResult(b)) return Number(hasResult(b)) - Number(hasResult(a)); // altijd onderaan
@@ -130,7 +131,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
           <TableHeader>
             <TableRow>
               {sortHeader('rank', 'Rang', 'w-16 sm:w-20')}
-              {sortHeader('name', 'Tekst')}
+              {sortHeader('name', 'Leerling')}
               <TableHead className="hidden md:table-cell">Label</TableHead>
               {!showDetails && <TableHead className="hidden sm:table-cell w-[28%]">Plek</TableHead>}
               <TableHead className="text-right">
@@ -210,6 +211,7 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
             {sortedResults.map((r) => {
               const isAnchor = anchors.some(a => a.textId === r.textId);
               const reliable = reliableOf(r);
+              const [name, extra] = studentLines(r);
               return (
                 <TableRow key={r.textId} className="cursor-pointer hover:bg-muted/50" onClick={() => onSelectStudent(r)}>
                   <TableCell className="font-extrabold text-xl">{r.rank ?? '–'}</TableCell>
@@ -217,15 +219,15 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        className="min-w-16 sm:min-w-32 text-left underline-offset-4 hover:underline"
+                        className="min-w-16 sm:min-w-32 text-left [overflow-wrap:anywhere] underline-offset-4 hover:underline"
                         onClick={(e) => { e.stopPropagation(); onSelectStudent(r); }}
                       >
-                        {r.anonymizedName}
+                        {name}
                       </button>
                       {r.comments && <MessageSquare className="w-4 h-4 shrink-0 text-muted-foreground" aria-label="Met opmerkingen" />}
                     </div>
-                    {fileNameOf(r) && (
-                      <div className="text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">{fileNameOf(r)}</div>
+                    {extra && (
+                      <div className="text-xs font-normal text-muted-foreground [overflow-wrap:anywhere]">{extra}</div>
                     )}
                     {!allSame && <div className="sm:hidden text-xs font-normal text-muted-foreground">Genoeg vergeleken: {reliable.toLowerCase()}</div>}
                     <div className={hasResult(r) || !showDetails ? "sm:hidden mt-1" : "mt-1"}>{place(r)}</div>
@@ -243,10 +245,10 @@ export function ResultsTable({ results, anchors, splitHalf, gradingConfig, onSel
                         type="button"
                         className={`p-2 rounded hover:bg-muted transition-colors no-print ${isAnchor ? 'text-primary' : 'text-muted-foreground'}`}
                         title={isAnchor ? 'Vast cijfer aanpassen' : 'Cijfer vastzetten'}
-                        aria-label={`${isAnchor ? 'Vast cijfer aanpassen' : 'Cijfer vastzetten'} voor ${r.anonymizedName}`}
+                        aria-label={`${isAnchor ? 'Vast cijfer aanpassen' : 'Cijfer vastzetten'} voor ${studentLabel(r)}`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          if (r.textId != null) onOpenAnchorDialog(r.textId, r.anonymizedName, r.grade);
+                          if (r.textId != null) onOpenAnchorDialog(r.textId, studentLabel(r), r.grade);
                         }}
                       >
                         {isAnchor ? <Lock className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}

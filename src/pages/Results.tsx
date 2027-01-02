@@ -22,6 +22,7 @@ import { comparisonsLeft } from "@/lib/reliability-status";
 import { hasBody } from "@/components/compare/TextCard";
 import { GradeBandFields } from "@/components/results/GradeBandFields";
 import { GradeLine } from "@/components/results/GradeLine";
+import { studentLabel } from "@/lib/known-names";
 import { clashKey } from "@/lib/shared-file";
 import { gradeMeaning } from "@/lib/grade-band";
 import { canSetLimit } from "@/lib/grade-limit";
@@ -237,7 +238,7 @@ const Results = () => {
       {/* Student Details Dialog */}
       <StudentDetailsDialog
         textId={selectedStudent?.textId ?? null}
-        studentName={selectedStudent?.anonymizedName ?? ''}
+        studentName={selectedStudent ? studentLabel(selectedStudent) : ''}
         assignmentId={assignment?.id || 0}
         practice={assignment?.practice}
         mayRead={mayRead}

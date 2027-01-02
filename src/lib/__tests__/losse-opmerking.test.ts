@@ -52,10 +52,10 @@ it('bewaart een opmerking zonder oordeel, met dezelfde uitslag, en laat de rij s
   await openDialog();
   const before = await scores();
   screen.getByText('Nog geen opmerking bij 2 leerlingen.');
-  fireEvent.change(screen.getByLabelText(/^Opmerking bij Tekst 2/), { target: { value: 'beter dan Noor' } });
+  fireEvent.change(screen.getByLabelText(/^Opmerking bij Sem/), { target: { value: 'beter dan Noor' } });
   screen.getByText('Nog geen opmerking bij 1 leerling.');
   screen.getByText('Let op: hierin lijkt een klasgenoot te staan, dus dit gaat niet op het blad.');
-  fireEvent.change(screen.getByLabelText(/^Opmerking bij Tekst 2/), { target: { value: 'sterk slot' } });
+  fireEvent.change(screen.getByLabelText(/^Opmerking bij Sem/), { target: { value: 'sterk slot' } });
   cleanup(); // meteen weg: wat je typte, blijft
   await waitFor(async () => expect((await db.texts.get(2))!.remarks).toMatchObject([{ text: 'sterk slot', raterId: 'rater-sam' }]));
   expect(await db.judgements.count()).toBe(3);
@@ -64,7 +64,7 @@ it('bewaart een opmerking zonder oordeel, met dezelfde uitslag, en laat de rij s
   expect(await scores()).toEqual(before);
   screen.getByText('Nog geen opmerking bij 1 leerling.');
   fireEvent.click(screen.getByRole('button', { name: '2 leerlingen hebben al een opmerking' }));
-  expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Tekst 2/).value).toBe('sterk slot');
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Sem/).value).toBe('sterk slot');
   screen.getByText('goede opbouw');
   expect(screen.getByRole('dialog').textContent).not.toMatch(/Topgroep|emiddeld|rang|groep/i);
 });
@@ -124,7 +124,7 @@ it('laat elke losse opmerking zien die op het blad komt, ook twee onder dezelfde
   await saveRemark(3, remark('robin', 'van Robin', 1, 'rater-robin'));
   await openDialog();
   fireEvent.click(screen.getByRole('button', { name: '3 leerlingen hebben al een opmerking' }));
-  const fields = [screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Tekst 2/), screen.getByLabelText<HTMLTextAreaElement>('Opmerking 2 bij Tekst 2')];
+  const fields = [screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Sem/), screen.getByLabelText<HTMLTextAreaElement>('Opmerking 2 bij Sem (Tekst 2)')];
   expect(fields.map(f => f.value)).toEqual(['sterk slot', 'let op d/t']);
   expect(screen.getByText('van Robin').tagName).toBe('LI');
   fireEvent.change(fields[0], { target: { value: 'sterk slot!' } });
@@ -139,7 +139,7 @@ it('laat in een opdracht van een collega diens opmerking staan, ook zonder naam'
   await openDialog();
   fireEvent.click(screen.getByRole('button', { name: '2 leerlingen hebben al een opmerking' }));
   expect(screen.getByText('van de afzender').tagName).toBe('LI');
-  expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Tekst 2/).value).toBe('');
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Sem/).value).toBe('');
 });
 
 it('toont opmerkingen van een ander pas als de eigen ronde klaar is', async () => {
@@ -189,7 +189,7 @@ it('verwijst alleen bij een opmerking van tijdens het vergelijken naar Mijn oord
   await saveRemark(2, remark('a', 'beter dan Noor'));
   await openDialog();
   screen.getByText(/^In één opmerking lijkt/);
-  expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Tekst 2/).value).toBe('beter dan Noor'); // de lijst staat al open
+  expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Sem/).value).toBe('beter dan Noor'); // de lijst staat al open
   const warning = () => screen.getByLabelText('Opmerkingen met een klasgenoot').parentElement!;
   expect(within(warning()).queryByRole('button', { name: 'Mijn oordelen' })).toBeNull();
   cleanup();
@@ -210,7 +210,7 @@ it('typt verder op wat een ander tabblad intussen bewaarde', async () => {
   fireEvent.click(screen.getByRole('button', { name: '2 leerlingen hebben al een opmerking' }));
   await saveRemark(2, remark('a', 'sterk slot, maar let op d/t', 2));
   fireEvent.focus(window);
-  await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Tekst 2/).value).toBe('sterk slot, maar let op d/t'));
+  await waitFor(() => expect(screen.getByLabelText<HTMLTextAreaElement>(/^Opmerking bij Sem/).value).toBe('sterk slot, maar let op d/t'));
 });
 
 it('zet het origineel terug over de afgedekte kopie, in elke volgorde', async () => {
@@ -232,6 +232,6 @@ it('brengt je vanuit de waarschuwing bij het veld van een losse opmerking', asyn
   await saveRemark(2, remark('a', 'beter dan Noor'));
   await openDialog();
   fireEvent.click(screen.getByRole('button', { name: /^\d+ leerling(en hebben| heeft) al een opmerking$/ })); // dicht
-  fireEvent.click(screen.getByRole('button', { name: 'Pas de opmerking bij Tekst 2 aan' }));
-  expect(document.activeElement).toBe(screen.getByLabelText(/^Opmerking bij Tekst 2/));
+  fireEvent.click(screen.getByRole('button', { name: 'Pas de opmerking bij Sem (Tekst 2) aan' }));
+  expect(document.activeElement).toBe(screen.getByLabelText(/^Opmerking bij Sem/));
 });

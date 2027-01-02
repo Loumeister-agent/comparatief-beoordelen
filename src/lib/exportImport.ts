@@ -7,7 +7,7 @@ import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
 import { getCountedJudgements } from './reliability-status';
 import { ADDED_BY_HAND } from './constants';
-import { coverStudents, hasName, isPhotoName, knownNames, mentions } from './known-names';
+import { coverStudents, isStudentName, knownNames, mentions } from './known-names';
 import { ownBrowserId, toSendBack } from './received';
 import { fromDataUrl, toDataUrl } from './photos';
 import { mergeRevision, readRevision, revisionForFile, type RevisionFile } from './revision';
@@ -133,9 +133,6 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
 }
 
 type FileText = DatasetExport['texts'][number];
-
-/** Getypt is altijd een naam, hoe kort ook: Bo, Li, Jan B. Alleen wie IMG_2031 terugzet, typt geen naam. */
-const isStudentName = (fileName?: string) => !!fileName && (isTypedName(fileName) ? !isPhotoName(fileName) : hasName(fileName));
 
 /** Een andere spatie, hoofdletter of schrijfwijze van de é is geen andere naam */
 const plainName = (originalFilename = '') => fileNameOf({ originalFilename, anonymizedName: '' }).normalize('NFC').toLowerCase().trim().replace(/\s+/g, ' ');
