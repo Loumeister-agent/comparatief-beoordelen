@@ -13,6 +13,6 @@ export const askToKeep = async (): Promise<boolean | undefined> => navigator.sto
 export async function keepWork() {
   const today = new Date().toDateString();
   if (localStorage.getItem(KEY) === today || await isKept()) return;
-  localStorage.setItem(KEY, today);
+  try { localStorage.setItem(KEY, today); } catch { /* vol: dan liever vaker vragen dan nooit */ }
   await askToKeep();
 }

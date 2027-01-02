@@ -52,6 +52,6 @@ it('noemt bij toezegging en bij weigering de back-up', async () => {
   browser(false, true);
   open();
   fireEvent.click(await screen.findByRole('button', { name: 'Vraag de browser ze te bewaren' }));
-  await screen.findByText(/ruimt je opdrachten niet uit zichzelf op.*Maak dus ook een back-up/);
+  await screen.findByText(/heeft toegezegd.*Maak dus ook een back-up/);
   expect(screen.queryByRole('button')).toBeNull();
 });

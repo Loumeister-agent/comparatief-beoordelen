@@ -22,12 +22,19 @@ export function KeepNote() {
       <div className="mt-2 space-y-3" aria-live="polite">
         <p>
           {kept
-            ? "Deze browser ruimt je opdrachten niet uit zichzelf op. Ze zijn wel weg als je de browsergegevens wist of als je apparaat stukgaat. Maak dus ook een back-up."
+            ? "Deze browser heeft toegezegd je opdrachten niet zelf op te ruimen. Ze zijn wel weg als de browsergegevens worden gewist, ook als dat bij het afsluiten vanzelf gebeurt. Maak dus ook een back-up."
             : "Ze staan alleen in deze browser. Die kan ze opruimen, bijvoorbeeld als je apparaat vol raakt of als je de app lang niet opent. Maak dus een back-up."}
         </p>
         {asked && !kept && <p>De browser heeft dit niet toegezegd. Soms lukt het later wel, als je de app vaker gebruikt.</p>}
         {kept === false && !asked && (
-          <Button variant="outline" size="sm" onClick={() => void askToKeep().then((yes) => { setKept(yes); setAsked(true); })}>
+          <Button variant="outline" size="sm" onClick={(e) => {
+            const summary = e.currentTarget.closest("details")?.querySelector("summary");
+            void askToKeep().then((yes) => {
+              summary?.focus(); // de knop verdwijnt
+              setKept(yes);
+              setAsked(true);
+            });
+          }}>
             Vraag de browser ze te bewaren
           </Button>
         )}

@@ -1,6 +1,7 @@
 // Voorbeeldmap: teksten om later weer in de klas te laten zien. Elk voorbeeld is een kopie met afgedekte namen,
 // zonder bestandsnaam, cijfer of verwijzing naar de leerling, en blijft dus staan als de opdracht weg is.
 import { db, type Example } from "./db";
+import { keepWork } from "./keep-storage";
 import { fromDataUrl, toDataUrl } from "./photos";
 
 export const WHY_MAX = 200;
@@ -11,7 +12,7 @@ type FileExample = Omit<Example, "pages" | "createdAt"> & { pages?: string[]; cr
 export async function addExample(example: Omit<Example, "key" | "createdAt">) {
   await db.examples.add({ ...example, why: example.why.trim().slice(0, WHY_MAX), key: crypto.randomUUID(), createdAt: new Date() });
   // Zonder dit mag de browser bij ruimtegebrek alles weggooien. Een vraag, geen garantie; het bestand blijft de back-up.
-  void navigator.storage?.persist?.().catch(() => false);
+  void keepWork();
 }
 
 /** Nieuwste eerst */
