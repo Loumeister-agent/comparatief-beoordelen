@@ -30,7 +30,7 @@ const PHOTO = new Set([...CAMERA, 'img', 'image', 'foto', 'scan']);
 /** IMG_2031 of "Scan blad 5", ook zonder extensie: zo heet een foto, geen leerling. "Leerling 12" kan een eigen code van de docent zijn. */
 export const isPhotoName = (fileName: string) => {
   const words = (fileName.replace(/\.(docx?|txt|jpe?g|png|pdf)(?=, |$)/gi, '').match(/[\p{L}\p{M}]+/gu) ?? []).map(fold);
-  return /\d/.test(fileName) && words.some(w => PHOTO.has(w)) && words.every(w => PHOTO.has(w) || MONTHS.has(w) || w === 'at' || w === 'wa');
+  return /^(img_e\d+|\d{8}_\d{6})$/i.test(fileName.replace(/\.\w+$/, '')) || /\d/.test(fileName) && words.some(w => PHOTO.has(w)) && words.every(w => PHOTO.has(w) || MONTHS.has(w) || w === 'at' || w === 'wa');
 };
 
 /** De bekende naam in een woord, ook als Kims, Noortje of Kimmie */

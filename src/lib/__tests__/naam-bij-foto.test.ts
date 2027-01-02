@@ -122,6 +122,21 @@ it('telt alleen een echt andere naam als verschil, en IMG_2031 niet als getypte 
   expect(await importDataset(backup(i => ['', ' zoe\u0308  vink', 'IMG_2032.jpg', 'Leerling 12'][i]))).toMatchObject({ otherNames: [] });
   expect(await importDataset(backup(i => ['', 'Zoë Vink', 'Bo', 'IMG_2033'][i]))).toMatchObject({ otherNames: [] });
   expect(await fileNames()).toEqual(['Zoë Vink', 'Bo', 'Leerling 12']);
-  for (const name of ['IMG_2031', 'DSC01234', 'Scan blad 5, Scan blad 6', 'Scan 12 dec']) expect(isPhotoName(name), name).toBe(true);
+  for (const name of ['IMG_2031', 'DSC01234', 'Scan blad 5, Scan blad 6', 'Scan 12 dec', 'IMG_E2031', '20261201_101112']) expect(isPhotoName(name), name).toBe(true);
   for (const name of ['Bo', 'Jan 2', 'Leerling 12', '12', 'Scan Bo 3', 'April']) expect(isPhotoName(name), name).toBe(false);
+});
+
+it('bewaart een andere naam uit het bestand ook als nog niemand hem noemt, maar geen gewoon woord', async () => {
+  const withText = async (names: string[], own?: unknown) => {
+    const data = JSON.parse(await backup(i => names[i - 1]).text());
+    for (const t of data.texts) { delete t.pages; t.content = 'In de winter is het koud. groetjes bo'; }
+    data.assignment.names = own;
+    return new File([JSON.stringify(data)], 'b.json');
+  };
+  const { assignmentId } = await importDataset(await withText(['Noor Vink', 'Sam Bos', 'Piet Pol']));
+  const names = async () => (await db.assignments.get(assignmentId))!.names;
+  await importDataset(await withText(['Noor Vink', 'Sam Bos', 'Yara de Winter'], ['li', 3, null]));
+  expect(await names()).toEqual(['li', 'yara']);
+  await importDataset(await withText(['Piet Pol', 'Piet Pol', 'Piet Pol'], {}));
+  expect(await names()).toEqual(['li', 'yara']); // Piet Pol is hier al bekend
 });

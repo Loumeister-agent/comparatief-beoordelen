@@ -41,7 +41,7 @@ const textsForFile = async (assignmentId: number, choices: boolean): Promise<Dat
     })));
 
 /** Alleen namen die toch al in deze teksten of opmerkingen staan */
-const namesIn = (texts: (Pick<Text, 'content' | 'remarks'> & { revision?: { content?: string } })[], names: Iterable<string>, judgements: Judgement[] = [], all = new Set(names)) =>
+const namesIn = (texts: Pick<FileText, 'content' | 'remarks' | 'revision'>[], names: Iterable<string>, judgements: Judgement[] = [], all = new Set(names)) =>
   [...all].filter(n => {
     const has = (written?: string | null, anyCase = false) => !!written && mentions(written, n, all, anyCase);
     return texts.some(t => has(t.content) || has(t.revision?.content) || t.remarks?.some(r => has(r.text, true))) || judgements.some(j => [j.comment, j.commentA, j.commentB].some(c => has(c, true)));
@@ -285,8 +285,7 @@ export async function importDataset(file: File, into?: number): Promise<{
           let newRemarks = 0;
           let newRevisions = 0;
           const otherNames: string[] = [];
-          // Namen die alleen het bestand kent: een opmerking eruit kan ze noemen, dus de app moet ze kunnen afdekken
-          const onlyInFile = new Set((Array.isArray(assignment.names) ? assignment.names : []).filter(n => n && typeof n === 'string'));
+          const namesInFile: string[] = []; // de andere namen zelf, om af te dekken
           let revisionsSkipped = 0;
           let revisionsReplaced = 0;
           let revisionsRemoved = 0;
@@ -325,7 +324,7 @@ export async function importDataset(file: File, into?: number): Promise<{
               if (text.originalFilename && (!known.originalFilename || (!isStudentName(known.originalFilename) && isTypedName(text.originalFilename) && isStudentName(text.originalFilename)))) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
               else if (isStudentName(known.originalFilename) && isStudentName(text.originalFilename) && plainName(known.originalFilename) !== plainName(text.originalFilename)) {
                 otherNames.push(known.anonymizedName);
-                for (const n of knownNames([{ content: '', originalFilename: text.originalFilename, anonymizedName: '' }])) onlyInFile.add(n);
+                namesInFile.push(text.originalFilename!);
               }
               const merged = mergeRemarks(known.remarks, remarks);
               if (JSON.stringify(merged) !== JSON.stringify(known.remarks ?? [])) {
@@ -460,10 +459,16 @@ export async function importDataset(file: File, into?: number): Promise<{
           const allJudgements = await db.judgements.where('assignmentId').equals(assignmentId).toArray();
           const connected = isConnected(allTexts, allJudgements);
 
-          const { names: shared } = (await db.assignments.get(assignmentId))!;
+          // Een opmerking, nu of later, kan een naam noemen die alleen het bestand kent: die moet de app ook kunnen afdekken.
+          // De teksten gaan mee zonder naam, zodat een gewoon woord ("winter" van Bo de Winter) geen naam wordt.
+          const { names: stored } = (await db.assignments.get(assignmentId))!;
+          const shared = Array.isArray(stored) ? stored : [];
           const covered = knownNames(allTexts, shared);
-          const uncovered = namesIn(allTexts, [...covered, ...onlyInFile], allJudgements).filter(n => !covered.has(n));
-          if (uncovered.length) await db.assignments.update(assignmentId, { names: [...shared ?? [], ...uncovered] });
+          const nameless = allTexts.map(t => ({ content: t.content, originalFilename: '', anonymizedName: '' }));
+          const fromFile = [assignment.names].flat().filter((n): n is string => !!n && typeof n === 'string');
+          const uncovered = [...new Set([...fromFile, ...namesInFile.flatMap(originalFilename =>
+            [...knownNames([{ content: '', originalFilename, anonymizedName: '' }, ...nameless])])])].filter(n => !covered.has(n));
+          if (uncovered.length) await db.assignments.update(assignmentId, { names: [...shared, ...uncovered] });
 
           const clashes = [...added].filter(([group]) => !sameHistory.has(group));
 
