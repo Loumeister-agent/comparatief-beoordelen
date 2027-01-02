@@ -8,6 +8,7 @@ import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
 import { calculateBradleyTerry } from '../bradley-terry';
 import { db } from '../db';
 import { exportTextsOnly, importDataset } from '../exportImport';
+import { setReceived } from '../received';
 import { hasName, isPhotoName, knownNames } from '../known-names';
 import { classmateRemarks } from '../class-picture';
 
@@ -26,8 +27,8 @@ beforeEach(async () => { localStorage.clear(); await db.delete(); await db.open(
 afterEach(cleanup);
 
 it('ziet of er een naam in een bestandsnaam staat', () => {
-  for (const name of ['IMG_2031.jpg', 'IMG_2038.jpg, IMG_2039.jpg', 'IMG-20261212-WA0003.jpg', 'PXL_20261212_101112.jpg', 'scan 3.pdf', 'Adobe Scan 12 dec 2026.pdf', 'WhatsApp Image 2026-12-12 at 10.11.12.jpeg', 'Nr 3.jpg', 'Pg 1.jpg', 'Scan april.pdf', 'Toets mei.pdf']) expect(hasName(name), name).toBe(false);
-  for (const name of ['Bo.jpg', 'Li.png', 'Jan B..jpg', 'April.jpg', 'Noor Vink.jpg', 'betoog_noor.pdf', "Sam O'Neil.png", 'IMG_2031 Yara.jpg']) expect(hasName(name), name).toBe(true);
+  for (const name of ['IMG_2031.jpg', 'IMG_2038.jpg, IMG_2039.jpg', 'IMG-20261212-WA0003.jpg', 'PXL_20261212_101112.jpg', 'scan 3.pdf', 'Adobe Scan 12 dec 2026.pdf', 'WhatsApp Image 2026-12-12 at 10.11.12.jpeg', 'Nr 3.jpg', 'Pg 1.jpg', 'Scan april.pdf', 'Toets mei.pdf', 'havo 4 toetsweek 2.docx', '4H.docx', 'Pg 1a.jpg', 'mei 2026 4H.pdf']) expect(hasName(name), name).toBe(false);
+  for (const name of ['Bo.jpg', 'Li.png', 'Jan B..jpg', 'April.jpg', 'Noor Vink.jpg', 'betoog_noor.pdf', "Sam O'Neil.png", 'IMG_2031 Yara.jpg', 'bo.docx', 'Li 4H.docx', 'li_4h.docx', 'Jan 4H.docx', 'Mei 4 havo.docx', 'V5b Bo.docx']) expect(hasName(name), name).toBe(true);
 });
 
 it('bewaart een getypte naam, ook bij sluiten met Escape, en een oude back-up geeft geen dubbele teksten of andere cijfers', async () => {
@@ -63,8 +64,9 @@ it('vervangt een naam die er al staat nooit door een getypte uit een bestand', a
   expect(await fileNames()).toEqual(['Noor Vink.jpg', 'Sam Bos.jpg', 'Yara Pol']);
 });
 
-it('geeft in Leerlingbeheer geen naamveld bij een echte naam of bij een tekst van een collega', async () => {
+it('geeft in Leerlingbeheer geen naamveld bij een tekst van een collega, ook niet uit een ouder deelbestand met namen', async () => {
   const { assignmentId } = await importDataset(backup(i => ['', 'Noor Vink.jpg', '', 'IMG_2033.jpg'][i]));
+  setReceived(assignmentId, { times: [+createdAt + 1] });
   render(createElement(ManageStudentsDialog, { assignmentId, assignmentTitle: 'Handschrift', open: true, onOpenChange: () => {}, onUpdate: () => {}, onAddFiles: () => {} }));
   const field = await screen.findByLabelText('Naam bij Tekst 3') as HTMLInputElement;
   expect(screen.queryByLabelText('Naam bij Tekst 1')).toBeNull();
@@ -147,4 +149,35 @@ it('dekt na "geen naam" of "onbekend" die gewone woorden niet af', async () => {
   const { names } = (await db.assignments.get(assignmentId))!;
   expect(names).toEqual(['bo']);
   expect([...knownNames(await db.texts.toArray(), ['geen', ...names!])].sort()).toEqual(['bo', 'bos', 'noor', 'pol', 'sam', 'vink', 'yara']);
+});
+
+it('laat een naam uit een bestandsnaam verbeteren, dekt de oude naam dan af en de woorden uit de titel niet', async () => {
+  const files = ['', 'Betoog havo zeeslag Noor def.docx', 'Betoog havo zeeslag Sam.docx', 'Betoog havo zeeslag Yara p1.jpg, Betoog havo zeeslag Yara p2.jpg'];
+  const data = JSON.parse(await backup(i => files[i]).text());
+  for (const t of data.texts) t.content = 'De Zeeslag was op de Havo. Dit Betoog is van Noor en Sam.';
+  const old = () => new File([JSON.stringify(data)], 'oud.json');
+  const { assignmentId } = await importDataset(old());
+  const before = await grades();
+  const dialog = (open: boolean) => createElement(ManageStudentsDialog, { assignmentId, assignmentTitle: 'Handschrift', open, onOpenChange: () => {}, onUpdate: () => {}, onAddFiles: () => {} });
+  const view = render(dialog(true));
+  const typed = ['N. Vink', 'S. Bos', 'Y. Pol'];
+  for (const [i, value] of typed.entries()) {
+    const field = await screen.findByLabelText(`Naam bij Tekst ${i + 1}`);
+    fireEvent.change(field, { target: { value } });
+    if (i < 2) fireEvent.blur(field);
+    else { fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' }); view.rerender(dialog(false)); } // sluiten terwijl de laatste naam nog niet bewaard is
+    await waitFor(async () => expect((await fileNames())[i]).toBe(value));
+  }
+  const names = async () => (await db.assignments.get(assignmentId))!.names;
+  expect(await names()).toEqual(['noor', 'sam', 'yara']); // yara staat nog nergens, maar kan later in een opmerking komen
+  expect(await importDataset(old())).toMatchObject({ assignmentId, newTexts: 0, newJudgements: 0 });
+  expect(await fileNames()).toEqual(typed);
+  expect(await names()).toEqual(['noor', 'sam', 'yara']);
+  expect(await grades()).toEqual(before);
+});
+
+it('herkent de titel ook als de docent al bij de meeste teksten een naam typte', () => {
+  const texts = [...Array.from({ length: 9 }, (_, i) => `Leerling ${i}`), ...['Noor', 'Sam', 'Yara'].map(n => `Zeeslag ${n}.docx`)]
+    .map((originalFilename, i) => ({ content: '', originalFilename, anonymizedName: `Tekst ${i + 1}` }));
+  expect([...knownNames(texts)].sort()).toEqual(['noor', 'sam', 'yara']);
 });
