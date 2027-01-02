@@ -25,6 +25,14 @@ export const hasName = (fileName: string) => {
   return words.some(w => !noName(w) && (/^\p{L}{3,}$/u.test(w) && !MONTHS.has(fold(w)) || plain && (MONTHS.has(fold(w)) || /^\p{Lu}\p{Ll}$/u.test(w))));
 };
 
+const PHOTO = new Set([...CAMERA, 'img', 'image', 'foto', 'scan']);
+
+/** IMG_2031 of "Scan blad 5", ook zonder extensie: zo heet een foto, geen leerling. "Leerling 12" kan een eigen code van de docent zijn. */
+export const isPhotoName = (fileName: string) => {
+  const words = (fileName.replace(/\.(docx?|txt|jpe?g|png|pdf)(?=, |$)/gi, '').match(/[\p{L}\p{M}]+/gu) ?? []).map(fold);
+  return /\d/.test(fileName) && words.some(w => PHOTO.has(w)) && words.every(w => PHOTO.has(w) || MONTHS.has(w) || w === 'at' || w === 'wa');
+};
+
 /** De bekende naam in een woord, ook als Kims, Noortje of Kimmie */
 const nameIn = (w: string, names: Set<string>) => names.has(w) ? w : [
   w.replace(/s$/, ''),
