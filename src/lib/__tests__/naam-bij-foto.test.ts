@@ -2,13 +2,14 @@
 // Foto's heten IMG_2031: de docent typt de naam, en een oudere back-up blijft daarna bij dezelfde teksten horen. Alles is verzonnen.
 import 'fake-indexeddb/auto';
 import { createElement } from 'react';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ManageStudentsDialog } from '@/components/ManageStudentsDialog';
 import { calculateBradleyTerry } from '../bradley-terry';
 import { db } from '../db';
-import { importDataset } from '../exportImport';
-import { hasName } from '../known-names';
+import { exportTextsOnly, importDataset } from '../exportImport';
+import { hasName, isPhotoName, knownNames } from '../known-names';
+import { classmateRemarks } from '../class-picture';
 
 const createdAt = new Date(2026, 11, 1);
 const PAGE = 'data:image/jpeg;base64,/9j/4AAQ';
@@ -58,7 +59,7 @@ it('neemt op een ander apparaat de getypte namen uit een nieuwere back-up over',
 
 it('vervangt een naam die er al staat nooit door een getypte uit een bestand', async () => {
   await importDataset(backup(i => ['', 'Noor Vink.jpg', 'Sam Bos.jpg', 'IMG_2033.jpg'][i]));
-  expect(await importDataset(backup(i => ['', 'Jan?', 'sterk begin', 'Yara Pol'][i]))).toMatchObject({ otherNames: 2 });
+  expect(await importDataset(backup(i => ['', 'Jan?', 'sterk begin', 'Yara Pol'][i]))).toMatchObject({ otherNames: ['Tekst 1', 'Tekst 2'] });
   expect(await fileNames()).toEqual(['Noor Vink.jpg', 'Sam Bos.jpg', 'Yara Pol']);
 });
 
@@ -77,11 +78,65 @@ it('laat een verbeterde naam staan bij een oudere back-up, hoe kort die naam ook
   const names = ['', 'Jan B.', 'Bo', 'April'];
   await importDataset(backup(i => names[i]));
   const before = await grades();
-  expect(await importDataset(backup(() => 'Piet Pol'))).toMatchObject({ otherNames: 3, newTexts: 0, newJudgements: 0 });
+  expect(await importDataset(backup(() => 'Piet Pol'))).toMatchObject({ otherNames: ['Tekst 1', 'Tekst 2', 'Tekst 3'], newTexts: 0, newJudgements: 0 });
   expect(await fileNames()).toEqual(names.slice(1));
   expect(await grades()).toEqual(before);
   // Geen melding als er niets verschilt, of als in het bestand alleen nog de naam van de foto staat
-  expect(await importDataset(backup(i => names[i]))).toMatchObject({ otherNames: 0 });
-  expect(await importDataset(backup())).toMatchObject({ otherNames: 0 });
+  expect(await importDataset(backup(i => names[i]))).toMatchObject({ otherNames: [] });
+  expect(await importDataset(backup())).toMatchObject({ otherNames: [] });
   expect(await fileNames()).toEqual(names.slice(1));
+});
+
+it('dekt een naam af die alleen in het geopende bestand staat, in een deelbestand en op het leerlingblad', async () => {
+  const { assignmentId } = await importDataset(backup(i => ['', 'Noor Vink', 'Sam Bos', 'Piet Pol'][i]));
+  const before = await grades();
+  const fixed = JSON.parse(await backup(i => ['', 'Noor Vink', 'Sam Bos', 'Bo Smit'][i]).text());
+  fixed.texts[0].remarks = [{ id: 'r1', raterId: 'kim', raterName: 'Kim', text: 'Beter dan Bo', at: +createdAt + 500 }];
+  fixed.judgements[0].comment = 'Smit schrijft vlotter';
+  fixed.judgements[0].createdAt = new Date(+createdAt + 900);
+  fixed.judgements[0].raterId = 'kim';
+  expect(await importDataset(new File([JSON.stringify(fixed)], 'b.json'))).toMatchObject({ otherNames: ['Tekst 3'], newRemarks: 1, newJudgements: 1 });
+  expect((await db.assignments.get(assignmentId))!.names).toEqual(['bo', 'smit']);
+  expect(await fileNames()).toEqual(['Noor Vink', 'Sam Bos', 'Piet Pol']);
+  expect((await grades()).length).toBe(before.length);
+
+  const texts = await db.texts.toArray();
+  const names = knownNames(texts, (await db.assignments.get(assignmentId))!.names);
+  const result = { ...texts[0], textId: texts[0].id! } as unknown as Parameters<typeof classmateRemarks>[0][number];
+  expect(classmateRemarks([result], new Map([[texts[0].id!, [{ text: 'Beter dan Bo' }]]]), names)).toHaveLength(1);
+
+  await db.texts.toCollection().modify(t => { delete t.pages; }); // de nagebootste opslag bewaart geen Blob
+  let shared: Blob | undefined;
+  URL.createObjectURL = (b) => { shared = b as Blob; return 'blob:x'; };
+  URL.revokeObjectURL = () => {};
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  await exportTextsOnly(assignmentId);
+  click.mockRestore();
+  const file = await new Promise<string>(r => { const f = new FileReader(); f.onload = () => r(f.result as string); f.readAsText(shared!); });
+  expect(file).toContain('Beter dan [naam]');
+  expect(file).not.toMatch(/\b(Bo|Smit|Piet|Pol)\b/i);
+});
+
+it('telt alleen een echt andere naam als verschil, en IMG_2031 niet als getypte naam', async () => {
+  await importDataset(backup(i => ['', 'Zoë Vink', 'IMG_2032', 'Leerling 12'][i]));
+  expect(await importDataset(backup(i => ['', ' zoe\u0308  vink', 'IMG_2032.jpg', 'Leerling 12'][i]))).toMatchObject({ otherNames: [] });
+  expect(await importDataset(backup(i => ['', 'Zoë Vink', 'Bo', 'IMG_2033'][i]))).toMatchObject({ otherNames: [] });
+  expect(await fileNames()).toEqual(['Zoë Vink', 'Bo', 'Leerling 12']);
+  for (const name of ['IMG_2031', 'DSC01234', 'Scan blad 5, Scan blad 6', 'Scan 12 dec', 'IMG_E2031', '20261201_101112']) expect(isPhotoName(name), name).toBe(true);
+  for (const name of ['Bo', 'Jan 2', 'Leerling 12', '12', 'Scan Bo 3', 'April']) expect(isPhotoName(name), name).toBe(false);
+});
+
+it('bewaart een andere naam uit het bestand ook als nog niemand hem noemt, maar geen gewoon woord', async () => {
+  const withText = async (names: string[], own?: unknown) => {
+    const data = JSON.parse(await backup(i => names[i - 1]).text());
+    for (const t of data.texts) { delete t.pages; t.content = 'In de winter is het koud. groetjes bo'; }
+    data.assignment.names = own;
+    return new File([JSON.stringify(data)], 'b.json');
+  };
+  const { assignmentId } = await importDataset(await withText(['Noor Vink', 'Sam Bos', 'Piet Pol']));
+  const names = async () => (await db.assignments.get(assignmentId))!.names;
+  await importDataset(await withText(['Noor Vink', 'Sam Bos', 'Yara de Winter'], ['li', 3, null]));
+  expect(await names()).toEqual(['li', 'yara']);
+  await importDataset(await withText(['Piet Pol', 'Piet Pol', 'Piet Pol'], {}));
+  expect(await names()).toEqual(['li', 'yara']); // Piet Pol is hier al bekend
 });

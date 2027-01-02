@@ -7,7 +7,7 @@ import { currentName, slug } from './rater-id';
 import { getEffectiveJudgements } from './effective-judgements';
 import { getCountedJudgements } from './reliability-status';
 import { ADDED_BY_HAND } from './constants';
-import { coverStudents, hasName, knownNames, mentions } from './known-names';
+import { coverStudents, hasName, isPhotoName, knownNames, mentions } from './known-names';
 import { ownBrowserId, toSendBack } from './received';
 import { fromDataUrl, toDataUrl } from './photos';
 import { mergeRevision, readRevision, revisionForFile, type RevisionFile } from './revision';
@@ -134,8 +134,11 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
 
 type FileText = DatasetExport['texts'][number];
 
-/** Getypt is altijd een naam, hoe kort ook: Bo, Li, Jan B. */
-const isStudentName = (fileName?: string) => !!fileName && (isTypedName(fileName) || hasName(fileName));
+/** Getypt is altijd een naam, hoe kort ook: Bo, Li, Jan B. Alleen wie IMG_2031 terugzet, typt geen naam. */
+const isStudentName = (fileName?: string) => !!fileName && (isTypedName(fileName) ? !isPhotoName(fileName) : hasName(fileName));
+
+/** Een andere spatie, hoofdletter of schrijfwijze van de é is geen andere naam */
+const plainName = (originalFilename = '') => fileNameOf({ originalFilename, anonymizedName: '' }).normalize('NFC').toLowerCase().trim().replace(/\s+/g, ' ');
 
 /**
  * Zeker dezelfde tekst: zelfde naam, inhoud en uploadmoment. Een deelbestand heeft geen bestandsnamen, en de opdracht
@@ -195,7 +198,7 @@ export async function importDataset(file: File, into?: number): Promise<{
   /** Teksten waar de versie uit het bestand hier is weggehaald; die komt niet terug. */
   revisionsRemoved: number;
   /** Teksten waar in het bestand een andere leerlingnaam staat; die hier blijft. */
-  otherNames: number;
+  otherNames: string[];
   /** Teksten waar al een latere nieuwe versie stond; die blijft. */
   revisionsSkipped: number;
   assignmentTitle: string;
@@ -281,7 +284,8 @@ export async function importDataset(file: File, into?: number): Promise<{
           let photosMissing = 0;
           let newRemarks = 0;
           let newRevisions = 0;
-          let otherNames = 0;
+          const otherNames: string[] = [];
+          const namesInFile: string[] = []; // de andere namen zelf, om af te dekken
           let revisionsSkipped = 0;
           let revisionsReplaced = 0;
           let revisionsRemoved = 0;
@@ -317,8 +321,11 @@ export async function importDataset(file: File, into?: number): Promise<{
               if (photos && photos.length > (known.pages?.length ?? 0) && !known.content) await db.texts.update(known.id!, { pages: photos });
               // Eerst een deelbestand geopend en nu de eigen back-up: dan weet je weer welke tekst van wie is
               // Ook als hier nog IMG_2031 staat en in het bestand al een naam. Een naam die hier al staat, blijft altijd staan; otherNames meldt het verschil.
-              if (text.originalFilename && (!known.originalFilename || (!isStudentName(known.originalFilename) && isTypedName(text.originalFilename)))) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
-              else if (isStudentName(known.originalFilename) && isStudentName(text.originalFilename) && fileNameOf({ ...known, anonymizedName: '' }) !== fileNameOf({ ...text, anonymizedName: '' })) otherNames++;
+              if (text.originalFilename && (!known.originalFilename || (!isStudentName(known.originalFilename) && isTypedName(text.originalFilename) && isStudentName(text.originalFilename)))) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
+              else if (isStudentName(known.originalFilename) && isStudentName(text.originalFilename) && plainName(known.originalFilename) !== plainName(text.originalFilename)) {
+                otherNames.push(known.anonymizedName);
+                namesInFile.push(text.originalFilename!);
+              }
               const merged = mergeRemarks(known.remarks, remarks);
               if (JSON.stringify(merged) !== JSON.stringify(known.remarks ?? [])) {
                 await db.texts.update(known.id!, { remarks: merged });
@@ -451,6 +458,17 @@ export async function importDataset(file: File, into?: number): Promise<{
           const allTexts = await db.texts.where('assignmentId').equals(assignmentId).toArray();
           const allJudgements = await db.judgements.where('assignmentId').equals(assignmentId).toArray();
           const connected = isConnected(allTexts, allJudgements);
+
+          // Een opmerking, nu of later, kan een naam noemen die alleen het bestand kent: die moet de app ook kunnen afdekken.
+          // De teksten gaan mee zonder naam, zodat een gewoon woord ("winter" van Bo de Winter) geen naam wordt.
+          const { names: stored } = (await db.assignments.get(assignmentId))!;
+          const shared = Array.isArray(stored) ? stored : [];
+          const covered = knownNames(allTexts, shared);
+          const nameless = allTexts.map(t => ({ content: t.content, originalFilename: '', anonymizedName: '' }));
+          const fromFile = [assignment.names].flat().filter((n): n is string => !!n && typeof n === 'string');
+          const uncovered = [...new Set([...fromFile, ...namesInFile.flatMap(originalFilename =>
+            [...knownNames([{ content: '', originalFilename, anonymizedName: '' }, ...nameless])])])].filter(n => !covered.has(n));
+          if (uncovered.length) await db.assignments.update(assignmentId, { names: [...shared, ...uncovered] });
 
           const clashes = [...added].filter(([group]) => !sameHistory.has(group));
 
