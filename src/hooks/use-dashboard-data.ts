@@ -7,6 +7,7 @@ import { db, Assignment } from "@/lib/db";
 import { importCSV, importResultsFromXLSX, exportTextsOnly } from "@/lib/exportImport";
 import { BACKUP_TOAST, countNotBackedUp, saveToFile } from "@/lib/backup";
 import { startPractice } from "@/lib/practice";
+import { keepWork } from "@/lib/keep-storage";
 import { isConnected } from "@/lib/graph";
 import { perTextOf, ratersPlanned } from "@/lib/per-text";
 import { getProgress, getReliabilityStatus, whatHelps } from "@/lib/reliability-status";
@@ -275,6 +276,7 @@ export function useDashboardData() {
         throw new Error('Ongeldig bestandsformaat. Gebruik .xlsx, .csv of .json');
       }
 
+      void keepWork();
       await loadAssignments();
     } catch (error) {
       console.error('Import error:', error);

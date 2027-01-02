@@ -63,6 +63,7 @@ npm run preview      # preview production build
 | `constants.ts` | Thresholds for pair choice and labels |
 | `per-text.ts` | The teacher's choice per assignment (`comparisonsPerText`): default, workload, time and what to expect, and from which average grades are shown (`GRADES_FROM`) |
 | `backup.ts` | Which judgements and separate comments are in no file yet (last judgement id and comment versions per assignment in localStorage); every back-up and "Stuur terug" goes through `saveToFile` |
+| `keep-storage.ts` | Asks the browser not to evict the data (`navigator.storage.persist`), at most once a day and only when the teacher saves work (new assignment, opened file, judgement outside the practice), because Firefox shows a question. `KeepNote.tsx` shows the state on the start screen; never word it as a guarantee |
 | `choices-link.ts` | "Stuur terug" as a link: choices only, behind `#keuzes=`; strict reading of untrusted links, and finding the assignment they belong to |
 | `received.ts` | Which assignments and texts came from a colleague (localStorage); "Stuur terug" sends only those texts, so it never lapses and never leaks another teacher's students |
 | `practice.ts` | Practice assignment (`Assignment.practice`): twelve invented texts and 36 example judgements by "Voorbeeld"; `PracticeNote.tsx` explains the normal screens |
