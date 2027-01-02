@@ -26,7 +26,7 @@ afterEach(cleanup);
 
 it('ziet of er een naam in een bestandsnaam staat', () => {
   for (const name of ['IMG_2031.jpg', 'IMG_2038.jpg, IMG_2039.jpg', 'IMG-20261212-WA0003.jpg', 'PXL_20261212_101112.jpg', 'scan 3.pdf', 'Adobe Scan 12 dec 2026.pdf', 'WhatsApp Image 2026-12-12 at 10.11.12.jpeg']) expect(hasName(name), name).toBe(false);
-  for (const name of ['Noor Vink.jpg', 'betoog_noor.pdf', "Sam O'Neil.png", 'IMG_2031 Yara.jpg']) expect(hasName(name), name).toBe(true);
+  for (const name of ['Bo.jpg', 'Li.png', 'Jan B..jpg', 'April.jpg', 'Noor Vink.jpg', 'betoog_noor.pdf', "Sam O'Neil.png", 'IMG_2031 Yara.jpg']) expect(hasName(name), name).toBe(true);
 });
 
 it('bewaart een getypte naam, ook bij sluiten met Escape, en een oude back-up geeft geen dubbele teksten of andere cijfers', async () => {
@@ -58,7 +58,7 @@ it('neemt op een ander apparaat de getypte namen uit een nieuwere back-up over',
 
 it('vervangt een naam die er al staat nooit door een getypte uit een bestand', async () => {
   await importDataset(backup(i => ['', 'Noor Vink.jpg', 'Sam Bos.jpg', 'IMG_2033.jpg'][i]));
-  await importDataset(backup(i => ['', 'Jan?', 'sterk begin', 'Yara Pol'][i]));
+  expect(await importDataset(backup(i => ['', 'Jan?', 'sterk begin', 'Yara Pol'][i]))).toMatchObject({ otherNames: 2 });
   expect(await fileNames()).toEqual(['Noor Vink.jpg', 'Sam Bos.jpg', 'Yara Pol']);
 });
 
@@ -71,4 +71,17 @@ it('geeft in Leerlingbeheer geen naamveld bij een echte naam of bij een tekst va
   fireEvent.change(field, { target: { value: '' } });
   fireEvent.blur(field);
   await waitFor(() => expect(field.value).toBe('IMG_2033'));
+});
+
+it('laat een verbeterde naam staan bij een oudere back-up, hoe kort die naam ook is, en zegt dat', async () => {
+  const names = ['', 'Jan B.', 'Bo', 'April'];
+  await importDataset(backup(i => names[i]));
+  const before = await grades();
+  expect(await importDataset(backup(() => 'Piet Pol'))).toMatchObject({ otherNames: 3, newTexts: 0, newJudgements: 0 });
+  expect(await fileNames()).toEqual(names.slice(1));
+  expect(await grades()).toEqual(before);
+  // Geen melding als er niets verschilt, of als in het bestand alleen nog de naam van de foto staat
+  expect(await importDataset(backup(i => names[i]))).toMatchObject({ otherNames: 0 });
+  expect(await importDataset(backup())).toMatchObject({ otherNames: 0 });
+  expect(await fileNames()).toEqual(names.slice(1));
 });

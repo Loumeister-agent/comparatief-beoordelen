@@ -1,6 +1,6 @@
 import { db, Assignment, AssignmentMeta, Text, Judgement } from './db';
 import { isConnected } from './graph';
-import { isTypedName, pairKey } from './utils';
+import { fileNameOf, isTypedName, pairKey } from './utils';
 import { saveAssignmentMeta } from './assignment-meta';
 import { mergeBetween, readBetween } from './class-link';
 import { currentName, slug } from './rater-id';
@@ -134,6 +134,9 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
 
 type FileText = DatasetExport['texts'][number];
 
+/** Getypt is altijd een naam, hoe kort ook: Bo, Li, Jan B. */
+const isStudentName = (fileName?: string) => !!fileName && (isTypedName(fileName) || hasName(fileName));
+
 /**
  * Zeker dezelfde tekst: zelfde naam, inhoud en uploadmoment. Een deelbestand heeft geen bestandsnamen, en de opdracht
  * die een collega daaruit opent dus ook niet; dan is dit de enige manier om te koppelen. "Tekst 3" kan ook een ander zijn.
@@ -191,6 +194,8 @@ export async function importDataset(file: File, into?: number): Promise<{
   revisionsReplaced: number;
   /** Teksten waar de versie uit het bestand hier is weggehaald; die komt niet terug. */
   revisionsRemoved: number;
+  /** Teksten waar in het bestand een andere leerlingnaam staat; die hier blijft. */
+  otherNames: number;
   /** Teksten waar al een latere nieuwe versie stond; die blijft. */
   revisionsSkipped: number;
   assignmentTitle: string;
@@ -276,6 +281,7 @@ export async function importDataset(file: File, into?: number): Promise<{
           let photosMissing = 0;
           let newRemarks = 0;
           let newRevisions = 0;
+          let otherNames = 0;
           let revisionsSkipped = 0;
           let revisionsReplaced = 0;
           let revisionsRemoved = 0;
@@ -310,8 +316,9 @@ export async function importDataset(file: File, into?: number): Promise<{
               // Foto's die eerder ontbraken, komen er alsnog bij
               if (photos && photos.length > (known.pages?.length ?? 0) && !known.content) await db.texts.update(known.id!, { pages: photos });
               // Eerst een deelbestand geopend en nu de eigen back-up: dan weet je weer welke tekst van wie is
-              // Ook als hier nog IMG_2031 staat en in het bestand al een naam. Een naam die hier al staat, blijft altijd staan.
-              if (text.originalFilename && (!known.originalFilename || (!hasName(known.originalFilename) && isTypedName(text.originalFilename)))) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
+              // Ook als hier nog IMG_2031 staat en in het bestand al een naam. Een naam die hier al staat, blijft altijd staan; otherNames meldt het verschil.
+              if (text.originalFilename && (!known.originalFilename || (!isStudentName(known.originalFilename) && isTypedName(text.originalFilename)))) await db.texts.update(known.id!, { originalFilename: text.originalFilename });
+              else if (isStudentName(known.originalFilename) && isStudentName(text.originalFilename) && fileNameOf({ ...known, anonymizedName: '' }) !== fileNameOf({ ...text, anonymizedName: '' })) otherNames++;
               const merged = mergeRemarks(known.remarks, remarks);
               if (JSON.stringify(merged) !== JSON.stringify(known.remarks ?? [])) {
                 await db.texts.update(known.id!, { remarks: merged });
@@ -463,6 +470,7 @@ export async function importDataset(file: File, into?: number): Promise<{
             newRemarks,
             newRevisions,
             newBetween,
+            otherNames,
             revisionsSkipped,
             revisionsReplaced,
             revisionsRemoved,

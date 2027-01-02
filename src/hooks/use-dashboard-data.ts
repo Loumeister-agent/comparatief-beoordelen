@@ -250,7 +250,8 @@ export function useDashboardData() {
           navigate(result.newRevisions ? `/oud-nieuw/${compareId}` : `/compare/${compareId}`);
           return;
         }
-        const kept = (result.revisionsSkipped ? ` Bij ${result.revisionsSkipped} ${result.revisionsSkipped === 1 ? 'tekst' : 'teksten'} staat hier al een latere nieuwe versie. Die blijft staan.` : '')
+        const kept = (result.otherNames ? ` Bij ${result.otherNames} ${result.otherNames === 1 ? 'tekst' : 'teksten'} staat in het bestand een andere naam. De naam die hier staat, is gebleven.` : '')
+          + (result.revisionsSkipped ? ` Bij ${result.revisionsSkipped} ${result.revisionsSkipped === 1 ? 'tekst' : 'teksten'} staat hier al een latere nieuwe versie. Die blijft staan.` : '')
           + replaced
           + (result.revisionsRemoved ? ` Bij ${result.revisionsRemoved} ${result.revisionsRemoved === 1 ? 'tekst' : 'teksten'} haalde je de nieuwe versie weg. Die is niet teruggezet.` : '')
           + (result.agreement === 'skipped' ? ' In het bestand staat een andere afspraak. Die is niet overgenomen; jouw afspraak blijft staan.' : '')
