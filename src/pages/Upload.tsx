@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { namesInNew, suggestText } from '@/lib/revision';
 import { hasName } from '@/lib/known-names';
 import { SplitScan } from '@/components/upload/SplitScan';
-import { groupPages } from '@/lib/split-scan';
+import { regroup } from '@/lib/split-scan';
 import { NameSheets } from '@/components/upload/NameSheets';
 import { CoverCheck, type Sheet } from '@/components/upload/CoverCheck';
 import { useToast } from '@/hooks/use-toast';
@@ -97,7 +97,9 @@ const Upload = () => {
   }, [addingTo]);
 
   const open = useMemo(() => byName(stored.filter(t => hasBody(t) && !t.revision)), [stored]);
-  const suggested = useMemo(() => new Map(revising ? items.map(([file]) => [file, suggestText(file.name, parsed.get(file)?.text ?? '', stored)]) : []), [revising, items, parsed, stored]);
+  const suggested = useMemo(() => new Map(revising ? items.map(([file]) => [file,
+    // Het nummer van een blad zegt niet van wie het is: de stapel kan anders liggen dan de vorige keer
+    [...scans.values()].some(sheetFiles => sheetFiles.includes(file)) ? undefined : suggestText(file.name, parsed.get(file)?.text ?? '', stored)]) : []), [revising, items, parsed, stored, scans]);
   const linkOf = (index: number) => {
     const id = linked.get(items[index][0]) ?? suggested.get(items[index][0]);
     return open.find(t => t.id === id);
@@ -201,27 +203,25 @@ const Upload = () => {
 
   const isScan = (item: File[]) => item.length === 1 && /\.pdf$/i.test(item[0].name) && pagesOf(item).length > 1;
   const onlyScan = items.length === 1 && !reading && isScan(items[0]) ? items[0][0] : undefined;
-  const scanPages = (scan: File) => scans.get(scan)?.flatMap(f => parsed.get(f)?.pages ?? []) ?? parsed.get(scan)?.pages ?? [];
+  /** De bladen van een verdeelde scan die er nog zijn: wat de docent weghaalde, komt niet terug */
+  const sheetsOf = (scan: File) => files.filter(f => scans.get(scan)?.includes(f));
+  const scanPages = (scan: File) => (scans.has(scan) ? sheetsOf(scan) : [scan]).flatMap(f => parsed.get(f)?.pages ?? []);
   const splitScan = (scan: File, starts: boolean[]) => {
     let sheetFiles = scans.get(scan);
     if (!sheetFiles) {
       // Een naam in de bestandsnaam is hier de naam van de klas of de opdracht: de bladen heten "Scan", zodat de docent de leerling kan typen
       const stem = hasName(scan.name) ? 'Scan' : scan.name.replace(/\.pdf$/i, '');
-      const number = [...scans.values()].filter(([first]) => first.name.startsWith(`${stem} `)).length + 1;
-      sheetFiles = scanPages(scan).map((_, i) => new File([], `${stem}${number > 1 ? ` ${number}` : ''} blad ${i + 1}.pdf`));
+      const used = [...files.map(f => f.name), ...stored.map(t => t.originalFilename ?? '')];
+      let sheetName = `${stem} blad`;
+      for (let n = 2; used.some(name => name.startsWith(`${sheetName} `)); n++) sheetName = `${stem} ${n} blad`;
       const pages = scanPages(scan);
-      setParsed(prev => new Map([...prev, ...sheetFiles!.map((f, i): [File, ParseResult] => [f, { text: '', pages: [pages[i]] }])]));
-      setScans(prev => new Map(prev).set(scan, sheetFiles!));
+      const made = pages.map((_, i) => new File([], `${sheetName} ${i + 1}.pdf`));
+      sheetFiles = made;
+      setParsed(prev => new Map([...prev, ...made.map((f, i): [File, ParseResult] => [f, { text: '', pages: [pages[i]] }])]));
+      setScans(prev => new Map(prev).set(scan, made));
     }
-    const own = new Set([scan, ...sheetFiles]);
-    const groups = groupPages(sheetFiles, starts);
-    setItems(prev => {
-      const at = prev.findIndex(item => item.some(f => own.has(f)));
-      const before = prev.slice(0, at);
-      // Was een blad van de scan bij een andere foto gevoegd, dan blijft die foto staan
-      const rest = prev.slice(at).map(item => item.filter(f => !own.has(f))).filter(item => item.length > 0);
-      return [...before, ...groups, ...rest];
-    });
+    const own = new Set(sheetFiles);
+    setItems(prev => regroup(prev.map(item => item.flatMap(f => f === scan ? [...own] : [f])), own, starts));
     setSplitting(null);
   };
 
@@ -393,7 +393,7 @@ const Upload = () => {
               <SplitScan
                 fileName={splitting.name}
                 pages={scanPages(splitting)}
-                current={scans.get(splitting)?.map(f => !items.some(item => item.indexOf(f) > 0))}
+                current={scans.has(splitting) ? sheetsOf(splitting).map(f => items.some(item => item.find(other => scans.get(splitting)!.includes(other)) === f)) : undefined}
                 onSplit={(starts) => splitScan(splitting, starts)}
                 onCancel={() => setSplitting(null)}
               />
@@ -644,7 +644,7 @@ const Upload = () => {
             </>}
 
             {!splitting && <Button type="submit" size="lg" className="w-full" disabled={uploading || (mode === 'upload' && reading)}>
-              {uploading ? 'Bezig...' : onlyScan && !addingTo ? 'Verder: verdeel over leerlingen' : mode === 'upload' && sheets.length > 0 && !checking ? 'Verder: namen afdekken' : addingTo && !revising ? 'Voeg toe' : 'Start met vergelijken'}
+              {uploading ? 'Bezig...' : onlyScan && mode === 'upload' && !addingTo ? 'Verder: verdeel over leerlingen' : mode === 'upload' && sheets.length > 0 && !checking ? 'Verder: namen afdekken' : addingTo && !revising ? 'Voeg toe' : 'Start met vergelijken'}
             </Button>}
           </CardContent>
         </Card>

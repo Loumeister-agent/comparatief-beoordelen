@@ -8,7 +8,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import Upload from '@/pages/Upload';
 import { db } from '../db';
 import { toJpeg } from '../photos';
-import { everyPages, groupPages, toggleStart, usualSize } from '../split-scan';
+import { everyPages, groupPages, regroup, toggleStart, usualSize } from '../split-scan';
 
 const pages = vi.hoisted(() => ({ made: [] as Blob[] }));
 vi.mock('../pdf', () => ({ readPdf: async () => pages.made }));
@@ -74,4 +74,27 @@ it('blijft niet hangen als de browser geen antwoord geeft bij het omzetten van e
   vi.useRealTimers();
   expect((await made).type).toBe('image/jpeg');
   expect(canvas.width).toBe(0);
+});
+
+it('haalt bij opnieuw verdelen geen weggehaald blad terug en laat een foto bij haar blad', () => {
+  const own = new Set(['1', '2', '3', '4', '5', '6']);
+  const startsOf = (rows: string[][]) => rows.flatMap(row => row.filter(f => own.has(f)).map((_, i) => i === 0));
+  for (const rows of [[['1', '3'], ['4'], ['5', '6']], [['foto', '1', '2'], ['3', 'foto 2', '4']]]) {
+    expect(regroup(rows, own, startsOf(rows))).toEqual(rows); // niets veranderd is niets veranderd
+  }
+  expect(regroup([['a'], ['foto', '1', '2'], ['b'], ['3']], own, [true, true, false])).toEqual([['a'], ['foto', '1'], ['2', '3'], ['b']]);
+});
+
+it('koppelt een blad uit een scan bij nieuwe versies niet op nummer aan een leerling', async () => {
+  const id = await db.assignments.add({ title: 'Ronde 1', genre: 'Betoog', numComparisons: 10, createdAt: new Date(), updatedAt: new Date() });
+  for (const n of [1, 2, 3]) await db.texts.add({ assignmentId: id, content: `Verzonnen tekst ${n}`, originalFilename: `Scan blad ${n}.pdf`, anonymizedName: `Tekst ${n}`, createdAt: new Date() });
+  pages.made = pages.made.slice(0, 3);
+  render(createElement(MemoryRouter, { initialEntries: [`/upload/${id}?nieuw`] }, createElement(Routes, null,
+    createElement(Route, { path: '/upload/:assignmentId', element: createElement(Upload) }))));
+  await screen.findByText(/Nieuwe versies bij Ronde 1/);
+  fireEvent.change(document.getElementById('file-upload')!, { target: { files: [new File(['x'], 'scan.pdf')] } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Verdeel over leerlingen' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Verdeel over 3 leerlingen' }));
+  await screen.findByText(/^3 teksten gekozen/);
+  expect(screen.getAllByText('Kies de leerling')).toHaveLength(3);
 });

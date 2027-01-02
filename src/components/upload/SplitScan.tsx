@@ -28,7 +28,7 @@ export function SplitScan({ fileName, pages, current, onSplit, onCancel }: Split
     <div className="space-y-5">
       <div className="max-w-prose space-y-2">
         <h2 ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold leading-tight outline-none">Waar begint elke leerling?</h2>
-        <p className="[overflow-wrap:anywhere]">{fileName} heeft {pages.length} bladen. Kies hoeveel bladen de meeste leerlingen hebben.</p>
+        <p className="[overflow-wrap:anywhere]">{fileName}: {pages.length} bladen. Kies hoeveel bladen de meeste leerlingen hebben.</p>
       </div>
 
       <div role="group" aria-label="Bladen per leerling" className="flex flex-wrap items-center gap-2">
