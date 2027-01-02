@@ -183,6 +183,7 @@ export function useDashboardData() {
             contentHtml: text.contentHtml,
             pages: text.pages,
             originalFilename: text.originalFilename,
+            earlierNames: text.earlierNames,
             anonymizedName: text.anonymizedName,
             createdAt: new Date(),
           });

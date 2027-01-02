@@ -68,13 +68,22 @@ const nameIn = (w: string, names: Set<string>) => names.has(w) ? w : [
 
 const fold = (word: string) => word.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-type Named = Pick<Text, 'originalFilename' | 'anonymizedName'>;
+type Named = Pick<Text, 'originalFilename' | 'anonymizedName' | 'earlierNames'>;
+
+/** Alle bestandsnamen en getypte namen die een tekst ooit had: zo blijft een vervangen naam bekend en de titel te herkennen */
+const allNames = (t: Named) => [t.originalFilename ?? '', ...t.earlierNames ?? []];
+
+/** Een andere naam, met de vorige erbij. Ook uit een bestand, dus streng gelezen. De naam van een foto zegt niets en hoeft niet mee. */
+export function withEarlier(originalFilename: string, ...earlier: unknown[]): Pick<Text, 'originalFilename' | 'earlierNames'> {
+  const names = earlier.flat().filter((n): n is string => typeof n === 'string' && !!n && n !== originalFilename && !isPhotoName(n));
+  return { originalFilename, earlierNames: names.length > 0 ? [...new Set(names)] : undefined };
+}
 
 /** In hoeveel bestandsnamen of namen elk woord staat */
 function countWords(texts: Named[]): Map<string, number> {
   const count = new Map<string, number>();
   for (const t of texts) {
-    const source = `${t.originalFilename ?? ''} ${t.anonymizedName}`.replace(/\.(docx?|txt|jpe?g|png|pdf)\b/gi, ' ');
+    const source = `${allNames(t).join(' ')} ${t.anonymizedName}`.replace(/\.(docx?|txt|jpe?g|png|pdf)\b/gi, ' ');
     // Ook SamVoorbeeld, zonder spatie
     // en Annemarie naast Anne-Marie
     const joined = (source.match(/[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)+/gu) ?? []).map(w => w.replaceAll('-', '')).join(' ');
@@ -84,9 +93,10 @@ function countWords(texts: Named[]): Map<string, number> {
   return count;
 }
 
-/** Een woord in de meeste bestandsnamen is de titel van de opdracht, geen naam. Ook als de docent al bij een deel van de teksten een naam typte. */
+/** Een woord in de meeste bestandsnamen is de titel van de opdracht, geen naam. Ook als de docent al namen typte. */
 export function titleWords(texts: Named[]): Set<string> {
-  const files = texts.filter(t => t.originalFilename && !isTypedName(t.originalFilename));
+  const files = texts.map(t => allNames(t).filter(n => n && !isTypedName(n))).filter(names => names.length > 0)
+    .map(names => ({ originalFilename: names.join(' '), anonymizedName: '' }));
   const most = (n: number, total: number) => n > Math.max(2, total / 2);
   return new Set([
     ...[...countWords(texts)].filter(([, n]) => n > 1 && (n === texts.length || most(n, texts.length))),
@@ -95,7 +105,7 @@ export function titleWords(texts: Named[]): Set<string> {
 }
 
 /** Losse voor- en achternamen uit de bestandsnamen en de namenlijst van de opdracht, plus die uit een deelbestand. */
-export function knownNames(texts: Pick<Text, 'content' | 'originalFilename' | 'anonymizedName'>[], shared?: string[]): Set<string> {
+export function knownNames(texts: (Named & Pick<Text, 'content'>)[], shared?: string[]): Set<string> {
   const titles = titleWords(texts);
   // Een titel in een bestandsnaam bevat gewone woorden. Die staan bij meer leerlingen ook zonder hoofdletter in de tekst.
   const ordinary = new Map<string, number>();
@@ -169,10 +179,6 @@ export function mentions(text: string, name: string, names: Set<string>, anyCase
   if (cover(new Set([name])) !== text) return true;
   return fold(text).includes(name) && cover(names) !== cover(new Set([...names].filter((n) => n !== name)));
 }
-
-/** De namen uit één bestandsnaam. De teksten gaan mee zonder naam, zodat een gewoon woord ("winter" van Bo de Winter) geen naam wordt. */
-export const namesInFileName = (originalFilename: string, texts: Pick<Text, 'content'>[]) =>
-  [...knownNames([{ content: '', originalFilename, anonymizedName: '' }, ...texts.map(t => ({ content: t.content, originalFilename: '', anonymizedName: '' }))])];
 
 /** Namen die na het verwijderen van een leerling niet meer bekend zijn, maar nog wel in een opmerking of tekst staan */
 export function namesLeftBehind(before: Text[], after: Text[], shared: string[] | undefined, remaining: (string | undefined)[]): string[] {

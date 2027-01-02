@@ -28,6 +28,7 @@ export interface Text {
   pages?: Blob[];
   originalFilename: string;
   anonymizedName: string;
+  earlierNames?: string[]; // vervangen bestandsnamen en getypte namen (withEarlier in known-names.ts); gaan nooit naar een collega
   remarks?: TextRemark[]; // getypt in Leerlingfeedback (text-remarks.ts); ook zonder nieuwe schemaversie
   revision?: Revision; // herschreven versie, om oud en nieuw te vergelijken (revision.ts); ook zonder nieuwe schemaversie
   revisionRemoved?: number; // Revision.at van een weggehaalde versie: een ouder bestand zet die niet terug
