@@ -4,19 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { messageFor } from "@/lib/shared-file";
 
 export interface Shared {
   title: string;
+  file: string;
   remarks: boolean; // er gaan losse opmerkingen mee
 }
-
-/** Je collega kent de app misschien niet: aan het bestand zelf zie je niet waar het opengaat */
-const messageFor = (title: string) => `Wil je meebeoordelen? Het gaat om "${title}". Je ziet steeds twee teksten en kiest de betere. Je hebt geen account nodig.
-
-1. Bewaar het bestand bij dit bericht op je telefoon of computer.
-2. Ga naar ${window.location.origin}${import.meta.env.BASE_URL}
-3. Kies "Bestand openen" en kies het bestand.
-4. Ben je klaar? Kies "Stuur terug" en stuur mij de link of het bestand.`;
 
 /** Na "Deel met collega": het bestand is gedownload, hier staat het bericht dat erbij hoort */
 export function ShareDialog({ shared, onClose }: { shared: Shared | null; onClose: () => void }) {
@@ -45,8 +39,8 @@ export function ShareDialog({ shared, onClose }: { shared: Shared | null; onClos
         >
           <DialogHeader>
             <DialogTitle>Stuur het bestand naar je collega</DialogTitle>
-            <DialogDescription>
-              Het staat bij je downloads. Stuur dit bericht mee, dan weet je collega wat te doen.
+            <DialogDescription className="[overflow-wrap:anywhere]">
+              "{shared.file}" staat bij je downloads. Stuur dit bericht mee, dan weet je collega wat te doen.
             </DialogDescription>
           </DialogHeader>
           <Textarea ref={field} defaultValue={messageFor(shared.title)} aria-label="Bericht voor je collega" className="h-[25rem] text-base sm:h-52" />

@@ -88,7 +88,7 @@ export async function exportDataset(assignmentId: number, { settings = true } = 
  * Exporteer alleen teksten (zonder oordelen) zodat collega's schoon kunnen starten.
  * Gebruik: "Deel opdracht" — collega importeert het JSON-bestand en beoordeelt zelf.
  */
-export async function exportTextsOnly(assignmentId: number): Promise<void> {
+export async function exportTextsOnly(assignmentId: number): Promise<string> {
   const assignment = await db.assignments.get(assignmentId);
   if (!assignment) {
     throw new Error('Opdracht niet gevonden');
@@ -130,6 +130,7 @@ export async function exportTextsOnly(assignmentId: number): Promise<void> {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+  return link.download;
 }
 
 type FileText = DatasetExport['texts'][number];
