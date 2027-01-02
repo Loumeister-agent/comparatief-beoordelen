@@ -129,9 +129,9 @@ export const countRaters = (counted: Judgement[]) => Math.max(1, countUniqueRate
 export const needsMoreRaters = (texts: number, raters: number, perText: number) => raters * (texts - 1) < perText;
 
 /** Wat nog helpt als deze beoordelaar geen paren meer heeft, en met welke knop op het startscherm */
-export function whatHelps(texts: Text[], all: Judgement[], raterId: string, received: boolean, perText: number, together = false): { text: string; button?: string } {
+export function whatHelps(texts: Text[], all: Judgement[], raterId: string, received: boolean, perText: number, together = false, viaLink = false): { text: string; button?: string } {
   const raters = new Set(getOwnJudgements(all).map((j) => j.raterId ?? "unknown"));
-  if (received && raters.has(raterId)) return { text: "Stuur je oordelen terug naar je collega.", button: "Stuur terug" };
+  if (received && raters.has(raterId)) return viaLink ? { text: "Je oordelen gaan vanzelf naar je collega." } : { text: "Stuur je oordelen terug naar je collega.", button: "Stuur terug" };
   const others = [...raters].filter((id) => id !== raterId);
   if (!needsMoreRaters(texts.length, raters.size, perText) && others.some((id) => getProgress(texts, all, id, perText).open.length > 0)) {
     return {
@@ -140,7 +140,7 @@ export function whatHelps(texts: Text[], all: Judgement[], raterId: string, rece
         : "Vraag je collega's om verder te vergelijken: zij hebben nog paren over.",
     };
   }
-  if (together && others.length === 0) return { text: "Open de link of het bestand van je collega zodra je die terug hebt." };
+  if (together && others.length === 0) return viaLink ? { text: "De oordelen van je collega verschijnen vanzelf op het startscherm." } : { text: "Open de link of het bestand van je collega zodra je die terug hebt." };
   return { text: `Laat ${others.length > 0 ? "nog" : "ook"} een collega meebeoordelen.`, button: "Deel met collega" };
 }
 

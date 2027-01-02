@@ -85,10 +85,10 @@ export async function exportDataset(assignmentId: number, { settings = true } = 
 }
 
 /**
- * Exporteer alleen teksten (zonder oordelen) zodat collega's schoon kunnen starten.
+ * De inhoud om te delen, als bestand of link: alleen teksten (zonder oordelen) zodat collega's schoon kunnen starten.
  * Gebruik: "Deel opdracht" — collega importeert het JSON-bestand en beoordeelt zelf.
  */
-export async function exportTextsOnly(assignmentId: number): Promise<string> {
+export async function datasetToShare(assignmentId: number): Promise<DatasetExport> {
   const assignment = await db.assignments.get(assignmentId);
   if (!assignment) {
     throw new Error('Opdracht niet gevonden');
@@ -120,12 +120,18 @@ export async function exportTextsOnly(assignmentId: number): Promise<string> {
   if (name && slug(name) !== 'docent') data.sharedBy = name;
   data.sharedFrom = ownBrowserId();
 
+  return data;
+}
+
+/** "Deel met collega" als bestand. Geeft de bestandsnaam terug. */
+export async function exportTextsOnly(assignmentId: number): Promise<string> {
+  const data = await datasetToShare(assignmentId);
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `${assignment.title}_opdracht.json`;
+  link.download = `${data.assignment.title}_opdracht.json`;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -177,8 +183,9 @@ const CHANGED_MEANWHILE = 'De opdracht is intussen gewijzigd of verwijderd. Open
  * Importeer beoordelingsdata uit een JSON-bestand
  * Retourneert stats over toegevoegde data
  * into: alleen in deze opdracht samenvoegen (oordelen uit een link), nooit een opdracht of tekst toevoegen
+ * mayMerge: mag de inhoud bij deze bestaande opdracht? Zo niet, dan wordt het een aparte
  */
-export async function importDataset(file: File, into?: number): Promise<{
+export async function importDataset(file: File, into?: number, mayMerge: (assignmentId: number) => boolean = () => true): Promise<{
   newTexts: number;
   newJudgements: number;
   /** Alle vergelijkingen die de opdracht nu heeft, geteld zoals op het startscherm. */
@@ -244,7 +251,7 @@ export async function importDataset(file: File, into?: number): Promise<{
           const sameTitled = await db.assignments
             .where('title')
             .equals(assignment.title)
-            .filter(a => into ? a.id === into : a.genre === assignment.genre)
+            .filter(a => into ? a.id === into : a.genre === assignment.genre && mayMerge(a.id!))
             .toArray();
           let existing: Assignment | undefined;
           for (const candidate of sameTitled) {

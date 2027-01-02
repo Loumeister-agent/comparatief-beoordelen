@@ -18,7 +18,11 @@ import { AssignmentCard } from '@/components/dashboard/AssignmentCard';
 import { KeepNote } from '@/components/dashboard/KeepNote';
 import { ShareDialog } from '@/components/dashboard/ShareDialog';
 import { TryOut } from '@/components/dashboard/TryOut';
-import { useDashboardData, type AssignmentStats } from '@/hooks/use-dashboard-data';
+import { useAnswers } from '@/hooks/use-share-link';
+import { canShareLink, isShareHash, secretFrom } from '@/lib/share-link';
+import { ShareLinkDialog } from '@/components/dashboard/ShareLinkDialog';
+import { OpenShared } from '@/components/dashboard/OpenShared';
+import { hasRemarks, useDashboardData, type AssignmentStats } from '@/hooks/use-dashboard-data';
 
 // Voorbeeld op het lege startscherm: een klas van 28 in een eerste ronde van 7 keer
 const EXAMPLE = workload(28, 7).total;
@@ -46,7 +50,15 @@ const Dashboard = () => {
     handleDuplicate,
     handleImport,
     openFile,
+    markTogether,
+    handleAddAnswer,
   } = useDashboardData();
+  const answers = useAnswers(assignments);
+  const [sharing, setSharing] = useState<{ id: number; title: string; remarks: boolean } | null>(null);
+  const share = async (id: number) => {
+    if (canShareLink()) setSharing({ id, title: assignments!.find(a => a.id === id)!.title, remarks: await hasRemarks(id) });
+    else await handleShare(id);
+  };
 
   // Assignment filter state
   const [assignmentFilter, setAssignmentFilter] = useState('');
@@ -60,7 +72,8 @@ const Dashboard = () => {
 
   const [perTextFor, setPerTextFor] = useState<number | null>(null);
   const [sendingBack, setSendingBack] = useState<number | null>(null);
-  const receivedCode = codeFrom(useLocation().hash); // geopend met een link van een collega
+  const { hash } = useLocation(); // geopend met een link van een collega
+  const receivedCode = codeFrom(hash);
 
   const handleEditClick = (assignment: Assignment) => {
     setEditingAssignment(assignment);
@@ -109,6 +122,8 @@ const Dashboard = () => {
   const linkStyle = "mt-3 min-h-8 rounded-md text-left text-sm font-semibold underline underline-offset-4 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   const offerPractice = assignments && !assignments.some(a => a.practice);
   const links = offerPractice && <button type="button" onClick={handlePractice} className={linkStyle}>Probeer het met 12 verzonnen teksten</button>;
+
+  if (isShareHash(hash)) return <OpenShared key={hash} secret={secretFrom(hash)} />;
 
   return (
     <div className="min-h-screen">
@@ -211,7 +226,9 @@ const Dashboard = () => {
                       onDelete={handleDelete}
                       onDuplicate={handleDuplicate}
                       onExport={handleExport}
-                      onShare={handleShare}
+                      onShare={share}
+                      answers={answers.get(assignment.id!)}
+                      onAddAnswer={handleAddAnswer}
                       onSendBack={setSendingBack}
                       onManageStudents={(id, title) => setManagingStudents({ id, title })}
                       onPerText={setPerTextFor}
@@ -274,6 +291,7 @@ const Dashboard = () => {
 
       <SendBackDialog assignmentId={sendingBack} onClose={() => setSendingBack(null)} onFile={handleSendBack} />
 
+      <ShareLinkDialog assignment={sharing} onClose={() => setSharing(null)} onShared={markTogether} onFile={handleShare} />
       <ShareDialog shared={shared} onClose={closeShared} />
 
       {receivedCode !== null && assignments && (
@@ -281,7 +299,7 @@ const Dashboard = () => {
           key={receivedCode}
           code={receivedCode}
           onClose={() => navigate('/', { replace: true })}
-          onAdd={(target) => openFile(choicesFile(target), target.assignment.id)}
+          onAdd={async (target) => { await openFile(choicesFile(target), target.assignment.id); }}
         />
       )}
     </div>

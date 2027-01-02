@@ -71,9 +71,14 @@ export async function makeChoicesLink(assignmentId: number): Promise<{ link: str
 export const codeFrom = (hash: string) => hash.startsWith(PREFIX) ? hash.slice(PREFIX.length) : null;
 
 /** Buiten de router om geplakt. Niet bij #footnote-2: dat is een voetnoot in een Word-tekst, en herladen zou getypte opmerkingen wissen. */
-export const isPastedLink = () => window.history.state?.idx == null && codeFrom(window.location.hash) !== null;
+export const isPastedLink = () => window.history.state?.idx == null && (codeFrom(window.location.hash) !== null || window.location.hash.startsWith("#deel="));
 
-interface Choice { a: string; b: string; winner: Judgement["winner"]; raterId: string; raterName: string; createdAt: Date }
+export interface Choice extends Pick<Judgement, "winner" | "raterId" | "raterName" | "createdAt" | "comment" | "commentA" | "commentB"> { a: string; b: string }
+
+export const isLabel = (s: unknown): s is string => typeof s === "string" && !!s.trim() && s.length <= 100 && !/\p{C}/u.test(s);
+export const isRaterId = (s: unknown): s is string => isLabel(s) && s.startsWith("rater-");
+/** Een oordeel uit de toekomst zou altijd het nieuwste blijven; een dag speling voor een klok die voorloopt */
+export const isPast = (time: number) => time <= Date.now() + 86_400_000;
 
 /** De link is invoer van buiten: alles wat niet precies klopt, wordt geweigerd */
 export async function readChoices(code: string): Promise<Choice[] | "broken" | "version"> {
@@ -84,7 +89,7 @@ export async function readChoices(code: string): Promise<Choice[] | "broken" | "
     const marks = parts[3].match(/.{8}/g)!;
     const raters: unknown = JSON.parse(fromBase64(parts[4]));
     const valid = Array.isArray(raters) && raters.length > 0 && raters.every((r) => Array.isArray(r) && r.length === 2 &&
-      r.every((s) => typeof s === "string" && s.trim() && s.length <= 100 && !/\p{C}/u.test(s)) && r[0].startsWith("rater-"));
+      isRaterId(r[0]) && isLabel(r[1]));
     if (!valid || new Set(marks).size < marks.length) return "broken";
 
     const n = marks.length;
@@ -96,8 +101,7 @@ export async function readChoices(code: string): Promise<Choice[] | "broken" | "
       const rest = Math.floor(code / WINNERS.length);
       const pair = Math.floor(rest / raters.length);
       const [a, b] = [Math.floor(pair / n), pair % n];
-      // Een oordeel uit de toekomst zou altijd het nieuwste blijven; een dag speling voor een klok die voorloopt
-      if (!(a < n) || a === b || !(time <= Date.now() + 86_400_000)) throw new Error("Ongeldig oordeel");
+      if (!(a < n) || a === b || !isPast(time)) throw new Error("Ongeldig oordeel");
       const [raterId, raterName] = raters[rest % raters.length];
       return { a: marks[a], b: marks[b], winner: WINNERS[code % WINNERS.length], raterId, raterName, createdAt: new Date(time) };
     });
@@ -117,9 +121,9 @@ export interface ChoicesTarget {
 }
 
 /** De opdrachten met deze teksten, de best passende eerst; meer dan een als dezelfde teksten er vaker staan */
-export async function findTargets(choices: Choice[]): Promise<ChoicesTarget[]> {
+export async function findTargets(choices: Choice[], assignments?: Assignment[]): Promise<ChoicesTarget[]> {
   const targets: ChoicesTarget[] = [];
-  for (const assignment of await db.assignments.toArray()) {
+  for (const assignment of assignments ?? await db.assignments.toArray()) {
     const texts = await db.texts.where("assignmentId").equals(assignment.id!).toArray();
     const marks = await marksOf(texts, assignment.linkKey);
     const idOf = (mark: string) => marks.indexOf(mark) === marks.lastIndexOf(mark) ? texts[marks.indexOf(mark)]?.id : undefined;

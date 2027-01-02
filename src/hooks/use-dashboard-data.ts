@@ -16,6 +16,7 @@ import { countUniqueRaters } from "@/lib/rater-analysis";
 import { clashKey, isReceived, openDataset, SEND_BACK_TOAST, beforeImport } from "@/lib/shared-file";
 import { isStorageFull, STORAGE_FULL_TOAST } from "@/lib/photos";
 import { forgetReceived } from '@/lib/received';
+import { addAnswer, forgetReply, hasLink, revokeLinks, sendsItself, type Answer } from '@/lib/share-link';
 import { examplesOpenedToast, openExamplesFile } from "@/lib/examples";
 import { useToast } from "@/hooks/use-toast";
 import type { Shared } from "@/components/dashboard/ShareDialog";
@@ -53,6 +54,10 @@ function importSummary(result: { assignmentTitle: string; newTexts: number; newJ
   return result.isConnected ? summary : `${summary} Vergelijk nog een paar teksten voor een volledige rangorde.`;
 }
 
+/** Losse opmerkingen uit Leerlingfeedback gaan mee met delen; dat zeggen we vooraf */
+export const hasRemarks = async (assignmentId: number) =>
+  await db.texts.where('assignmentId').equals(assignmentId).filter(t => !!t.remarks?.some(r => r.text.trim())).count() > 0;
+
 export function useDashboardData() {
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -83,7 +88,7 @@ export function useDashboardData() {
           shareDone,
           hasOwn: allJudgements.some(j => j.raterId === raterId && !j.isFinal),
           choseRevision: textsData.some(t => t.revision?.choices.some(c => c.raterId === raterId)),
-          help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!), perText, assign.together).text,
+          help: whatHelps(textsData, allJudgements, raterId, isReceived(assign.id!), perText, assign.together, sendsItself(assign.id!) || hasLink(assign.id!)).text,
           reliableTexts: isDone ? counts.length : counts.filter(c => c >= perText).length,
           isDone,
           notBackedUp: assign.practice ? 0 : await countNotBackedUp(assign.id!),
@@ -150,20 +155,23 @@ export function useDashboardData() {
     }
   }, [toast, loadAssignments]);
 
+  /** In de oefening is er geen deel: de voorbeeldkeuzes gaan niet mee */
+  const markTogether = useCallback(async (assignmentId: number) => {
+    if (!(await db.assignments.get(assignmentId))?.practice) await db.assignments.update(assignmentId, { together: true });
+    await loadAssignments();
+  }, [loadAssignments]);
+
   const handleShare = useCallback(async (assignmentId: number) => {
     try {
       const file = await exportTextsOnly(assignmentId);
-      // In de oefening is er geen deel: de voorbeeldkeuzes gaan niet mee
-      const { title, practice } = (await db.assignments.get(assignmentId))!;
-      if (!practice) await db.assignments.update(assignmentId, { together: true });
-      const remarks = await db.texts.where('assignmentId').equals(assignmentId).filter(t => !!t.remarks?.some(r => r.text.trim())).count();
-      setShared({ title, file, remarks: remarks > 0 });
-      await loadAssignments();
+      const { title } = (await db.assignments.get(assignmentId))!;
+      setShared({ title, file, remarks: await hasRemarks(assignmentId) });
+      await markTogether(assignmentId);
     } catch (error) {
       console.error('Share error:', error);
       toast({ title: 'Bestand maken mislukt', variant: 'destructive' });
     }
-  }, [toast, loadAssignments]);
+  }, [toast, markTogether]);
 
   const handleDuplicate = useCallback(async (id: number, title: string) => {
     try {
@@ -213,6 +221,8 @@ export function useDashboardData() {
       await db.assignmentMeta.where('assignmentId').noneOf(await db.assignments.toCollection().primaryKeys()).delete();
       for (const key of [clashKey(id), senderKey(id), assignmentNameKey(id)]) localStorage.removeItem(key); // hier staan namen in
       forgetReceived(id);
+      forgetReply(id);
+      void revokeLinks(id); // de teksten hoeven dan ook niet meer online te staan
       toast({ title: 'Opdracht verwijderd', description: `"${title}" is verwijderd` });
       await loadAssignments();
     } catch (error) {
@@ -224,7 +234,7 @@ export function useDashboardData() {
   // ─── Import ───
 
   /** into: oordelen uit een link, voor een opdracht die hier al staat */
-  const openFile = useCallback(async (file: File, into?: number) => {
+  const openFile = useCallback(async (file: File, into?: number): Promise<boolean | void> => {
     setImporting(true);
     try {
       const fileName = file.name.toLowerCase();
@@ -297,6 +307,7 @@ export function useDashboardData() {
       }
 
       await loadAssignments();
+      return true;
     } catch (error) {
       console.error('Import error:', error);
       toast(isStorageFull(error) ? STORAGE_FULL_TOAST : { title: into ? 'Toevoegen mislukt' : 'Bestand openen mislukt', description: file.size === 0 || error instanceof SyntaxError ? 'Dit bestand is leeg of beschadigd. Vraag om een nieuw bestand of kies een ander.' : error instanceof Error ? error.message : 'Ongeldig bestandsformaat', variant: 'destructive' });
@@ -305,6 +316,17 @@ export function useDashboardData() {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   }, [toast, loadAssignments, navigate]);
+
+  const handleAddAnswer = useCallback(async (assignmentId: number, answer: Answer) => {
+    try {
+      await addAnswer(assignmentId, answer, file => openFile(file, assignmentId));
+      if (!answer.fresh.length) toast({ title: 'Opmerkingen toegevoegd', description: `Van ${answer.names}.` });
+      await loadAssignments();
+    } catch (error) {
+      console.error('Add answer error:', error);
+      toast({ title: 'Toevoegen mislukt', description: 'Er is niets kwijt. Laad de pagina opnieuw en probeer het nog eens.', variant: 'destructive' });
+    }
+  }, [openFile, loadAssignments, toast]);
 
   const handleImport = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -328,5 +350,7 @@ export function useDashboardData() {
     handleDuplicate,
     handleImport,
     openFile,
+    markTogether,
+    handleAddAnswer,
   };
 }

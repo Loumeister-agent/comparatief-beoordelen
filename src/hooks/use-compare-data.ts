@@ -16,6 +16,7 @@ import { pairKey } from "@/lib/utils";
 import { assignmentNameKey, currentName, legacySlug, ownIdKey, raterIdFor, senderKey, slug } from "@/lib/rater-id";
 import { isConnected } from "@/lib/graph";
 import { isReceived } from "@/lib/shared-file";
+import { hasLink, sendsItself } from "@/lib/share-link";
 import { countNotBackedUp } from "@/lib/backup";
 import { leastPerText, perTextOf, ratersPlanned } from "@/lib/per-text";
 import { comparisonAdvice, countRaters, freeChoices, getProgress, helpfulPairs, whatHelps } from "@/lib/reliability-status";
@@ -210,7 +211,7 @@ export function useCompareData(raterId: string, raterName: string) {
     setRaterCount(countRaters(counted));
     setGuideline(comparisonAdvice(exposures, countRaters(counted), perText));
     setNotBackedUp(await countNotBackedUp(id));
-    setHelp(whatHelps(texts, all, raterId, isReceived(id), perText, assign?.together));
+    setHelp(whatHelps(texts, all, raterId, isReceived(id), perText, assign?.together, sendsItself(id) || hasLink(id)));
 
     const batch = calculateDynamicBatchSize(goal.counts, goal.perText);
     setReliabilityAdvice(assessReliability(finalFit, texts, counted, perText));

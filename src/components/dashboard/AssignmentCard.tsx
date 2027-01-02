@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Trash2, Pencil, Download, Users, SlidersHorizontal, ClipboardList, Copy, Send, Share2, ChevronDown, ChevronUp } from "lucide-react";
 import { Krul } from "@/components/Krul";
 import { isReceived } from "@/lib/shared-file";
+import { sendsItself, type Answer } from "@/lib/share-link";
 import { BackupNote } from "@/components/BackupNote";
 import { timeFor } from "@/lib/per-text";
 import { comparisonCount } from "@/lib/utils";
@@ -29,6 +30,8 @@ interface AssignmentCardProps {
   onSendBack: (id: number) => void;
   onManageStudents: (id: number, title: string) => void;
   onPerText: (id: number) => void;
+  answers?: Answer[]; // van collega's, nog niet toegevoegd
+  onAddAnswer: (id: number, answer: Answer) => Promise<void>;
 }
 
 export function AssignmentCard({
@@ -42,14 +45,22 @@ export function AssignmentCard({
   onSendBack,
   onManageStudents,
   onPerText,
+  answers = [],
+  onAddAnswer,
 }: AssignmentCardProps) {
   const navigate = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const add = async (answer: Answer) => {
+    setAdding(true);
+    await onAddAnswer(assignment.id!, answer);
+    setAdding(false);
+  };
   const { isDone } = stats;
   const started = stats.judgements > 0;
   const canCompare = stats.canContinue || !started;
   const left = stats.canContinue ? stats.expected - stats.judgements : 0;
-  const sendBack = (started || stats.choseRevision) && isReceived(assignment.id!);
+  const sendBack = (started || stats.choseRevision) && isReceived(assignment.id!) && !sendsItself(assignment.id!);
 
   // Is de opdracht klaar, dan staan deze twee onder Meer: de kaart blijft kort en Resultaten springt eruit
   const small = isDone ? { variant: 'ghost', size: 'sm' } as const : { variant: 'outline' } as const;
@@ -88,6 +99,18 @@ export function AssignmentCard({
           <div className="h-full rounded-full bg-primary" style={{ width: `${stats.expected ? Math.min((stats.judgements / stats.expected) * 100, 100) : 0}%` }} />
         </div>}
 
+        {answers.map((answer) => (
+          <div key={`${answer.slot}/${answer.version}`} role="status" className="mt-4 rounded-md border p-3 space-y-2">
+            <p className="[overflow-wrap:anywhere]">
+              <strong>{answer.names} {answer.done ? 'is klaar' : 'is nog bezig'}.</strong>{' '}
+              {answer.fresh.length > 0 ? `${answer.fresh.length} ${answer.fresh.length === 1 ? 'oordeel staat' : 'oordelen staan'} klaar.` : 'Er staan opmerkingen klaar.'}
+              {answer.missing > 0 && ` ${answer.missing} ${answer.missing === 1 ? 'oordeel hoort' : 'oordelen horen'} bij een tekst die hier niet meer staat.`}
+            </p>
+            {answer.sameRater && <p className="text-sm font-medium">Let op: onder deze naam staan hier al oordelen. Over hetzelfde paar telt per naam alleen het nieuwste.</p>}
+            <Button size="sm" variant={answer.done ? 'default' : 'outline'} disabled={adding} onClick={() => void add(answer)}>{answer.done ? 'Voeg toe' : 'Voeg nu al toe'}</Button>
+          </div>
+        ))}
+
         <div className="flex flex-wrap gap-2 mt-4">
           {canCompare && (
             <Button onClick={() => navigate(`/compare/${assignment.id}`)}>
@@ -105,7 +128,7 @@ export function AssignmentCard({
               <Send className="w-4 h-4" />
               Stuur terug
             </Button>
-          ) : !isDone && share}
+          ) : !isDone && !sendsItself(assignment.id!) && share}
           <Button variant="ghost" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>
             Meer
             {moreOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -117,7 +140,7 @@ export function AssignmentCard({
         {moreOpen && (
           <div className="flex flex-wrap gap-2 mt-3 pt-3 border-t">
             {isDone && ownJudgements}
-            {isDone && !sendBack && share}
+            {(isDone || sendsItself(assignment.id!)) && !sendBack && share}
             <Button variant="ghost" size="sm" onClick={() => onEdit(assignment)}>
               <Pencil className="w-4 h-4" />
               Titel aanpassen

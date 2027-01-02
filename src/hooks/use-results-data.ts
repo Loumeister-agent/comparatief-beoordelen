@@ -28,6 +28,7 @@ import { currentName, raterIdFor } from "@/lib/rater-id";
 import { byStudent, knownNames } from "@/lib/known-names";
 import { commentsOf, mayReadOf, ownRoundDone } from "@/lib/remarks";
 import { isReceived } from "@/lib/shared-file";
+import { hasLink, sendsItself } from "@/lib/share-link";
 import { mergeRemarks, saveRemark } from "@/lib/text-remarks";
 import { useToast } from "@/hooks/use-toast";
 
@@ -198,7 +199,7 @@ export function useResultsData() {
         shareDone,
         left: expected - counted.length,
         judged: allJudgements.some(j => j.raterId === raterId && !j.isFinal),
-        help: whatHelps(texts, allJudgements, raterId, isReceived(id), perText, assign.together),
+        help: whatHelps(texts, allJudgements, raterId, isReceived(id), perText, assign.together, sendsItself(id) || hasLink(id)),
       });
       const groupDone = getReliabilityStatus(counts, graphConnected, perText) === "reliable";
       const judgementCounts = new Map(texts.map((t, i) => [t.id!, counts[i]]));

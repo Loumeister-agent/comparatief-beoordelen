@@ -21,9 +21,9 @@ export async function beforeImport<T>(runImport: () => Promise<T>): Promise<T> {
 }
 
 /** Opent een JSON-bestand; compareId is gevuld als het een ontvangen opdracht is om te vergelijken. */
-export async function openDataset(file: File, into?: number) {
+export async function openDataset(file: File, into?: number, mayMerge?: (assignmentId: number) => boolean) {
   const { assignment, assignmentMeta, texts: fileTexts, judgements, sharedBy, sharedFrom } = JSON.parse(await file.text()) as Partial<DatasetExport>;
-  const result = await beforeImport(() => importDataset(file, into));
+  const result = await beforeImport(() => importDataset(file, into, mayMerge));
   const id = result.assignmentId;
   // Een teruggezette back-up of een nieuw deelbestand is zelf al het bestand
   if (result.isNew && (assignmentMeta || judgements?.length === 0)) await markBackedUp(id);
@@ -58,7 +58,7 @@ export async function openDataset(file: File, into?: number) {
 /** Bewaarde waarschuwing over twee docenten met dezelfde naam. */
 export const clashKey = (assignmentId: number) => `dubbele-naam-${assignmentId}`;
 
-const APP_URL = "https://loumeister.github.io/comparatief-beoordelen/";
+export const APP_URL = "https://loumeister.github.io/comparatief-beoordelen/";
 
 /**
  * Bericht bij het deelbestand: aan het bestand zelf ziet een collega niet waar het opengaat.

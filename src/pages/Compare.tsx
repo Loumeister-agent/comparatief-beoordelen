@@ -28,6 +28,8 @@ import { BackupNote } from "@/components/BackupNote";
 import { SendBackDialog } from "@/components/SendBackDialog";
 import { BACKUP_TOAST, countNotBackedUp, saveToFile } from "@/lib/backup";
 import { isReceived, SEND_BACK_TOAST } from "@/lib/shared-file";
+import { sendsItself, viaLink } from "@/lib/share-link";
+import { useSendAnswer } from "@/hooks/use-share-link";
 import { knownNames } from "@/lib/known-names";
 import { commentsOf, reusableRemarks } from "@/lib/remarks";
 import { displayOrder, winnerForSide, type Side } from "@/lib/display-order";
@@ -82,6 +84,8 @@ const Compare = () => {
 
   // Je collega moet kunnen zien van wie een teruggestuurd bestand is, ook als je eerder geen naam invulde
   const received = !!assignment && isReceived(assignment.id!);
+  const linked = !!assignment && viaLink(assignment.id!);
+  const { state: sent, retry } = useSendAnswer(linked ? assignment.id : undefined, `${lastJudgementId}/${myJudgements.length}`, !loading && pairs.length === 0);
   const showRaterPrompt = promptOpen || (received && isAnonymous && !loading && myJudgements.length === 0);
 
   const names = useMemo(() => knownNames(allTexts, assignment?.names), [allTexts, assignment]);
@@ -333,7 +337,8 @@ const Compare = () => {
     }
   };
   const sendBackDialog = <SendBackDialog assignmentId={sendBackOpen ? assignment!.id! : null} onClose={() => setSendBackOpen(false)} onFile={() => saveFile(true)} />;
-  const sendBackButton = received && myJudgements.length > 0 && (
+  const byHand = received && !sendsItself(assignment!.id!);
+  const sendBackButton = byHand && myJudgements.length > 0 && (
     <Button variant="outline" onClick={() => setSendBackOpen(true)} title="Stuur je oordelen naar je collega">
       <Send className="w-4 h-4" />
       <span className="sr-only sm:not-sr-only">Stuur terug</span>
@@ -423,7 +428,7 @@ const Compare = () => {
           <div className="sm:hidden flex flex-wrap border-t mt-1 pt-1">
             {totalJudgements > 0 && moreItem(BarChart3, "Resultaten", () => navigate(`/results/${assignment?.id}`))}
             {myJudgements.length > 0 && moreItem(ClipboardList, `Mijn oordelen (${myJudgements.length})`, () => setMyJudgementsOpen(true))}
-            {received && myJudgements.length > 0 && moreItem(Send, "Stuur terug", () => setSendBackOpen(true))}
+            {byHand && myJudgements.length > 0 && moreItem(Send, "Stuur terug", () => setSendBackOpen(true))}
             {order && !showManual && moreItem(Shuffle, "Kies zelf een paar", () => { setManualOpen(true); requestAnimationFrame(() => manualRef.current?.focus()); })}
             {moreItem(CircleHelp, "Uitleg", () => setHelpOpen(true))}
             {moreItem(Pencil, raterName ? `Naam wijzigen (${raterName})` : "Naam wijzigen", resetRaterPrompt)}
@@ -465,9 +470,13 @@ const Compare = () => {
               <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight text-balance">
                 {reliabilityAdvice?.isReliable ? firstRound ? "Klaar: de eerste ronde zit erop" : "Klaar met vergelijken" : shareDone ? "Klaar: jouw deel zit erop" : "Klaar: er zijn geen paren meer voor jou"}
               </h2>
-              <p className="text-muted-foreground">
-                {received
-                  ? "Stuur nu je oordelen terug naar je collega."
+              <p className="text-muted-foreground" aria-live="polite">
+                {linked && sent !== "gone"
+                  ? sent === "sent" ? "Je oordelen zijn verstuurd naar je collega. Je hoeft niets meer te doen."
+                    : sent === "waiting" ? "Versturen lukt nu niet. Je oordelen staan veilig in deze browser. Probeer het opnieuw, of stuur ze zelf terug."
+                    : "Je oordelen worden verstuurd…"
+                  : received
+                  ? `${linked ? "De link van je collega werkt niet meer. " : ""}Stuur nu je oordelen terug naar je collega.`
                   : reliabilityAdvice?.isReliable
                     ? `De teksten zijn gemiddeld ${perText} keer of vaker vergeleken. Je krijgt: ${expected.result.charAt(0).toLowerCase()}${expected.result.slice(1)}${firstRound && !canReachGrades(allTexts.length, raterCount) ? ` Met ${allTexts.length} teksten krijg je cijfers alleen als er een collega bij komt.` : ""}`
                     : `${shareDone ? "Bij samen beoordelen doet ieder een deel." : "Er is nog niet genoeg vergeleken."} ${help.text}${help.button ? ` Klik daarvoor op het startscherm op "${help.button}".` : ""}`}
@@ -475,8 +484,9 @@ const Compare = () => {
               {!received && !reliabilityAdvice?.isReliable && <p className="text-sm text-muted-foreground">{guideline}</p>}
               {assignment?.practice && <p>Zo eindigt een ronde ook met je eigen teksten. Bekijk nu de uitslag van de oefening.</p>}
               <div className="flex flex-wrap gap-2">
-                {received && (
-                  <Button onClick={() => setSendBackOpen(true)}>
+                {linked && sent === "waiting" && <Button onClick={() => void retry()}>Probeer opnieuw</Button>}
+                {received && (!linked || sent === "gone" || sent === "waiting") && (
+                  <Button variant={sent === "waiting" ? "outline" : "default"} onClick={() => setSendBackOpen(true)}>
                     <Send className="w-4 h-4" />
                     Stuur terug
                   </Button>
