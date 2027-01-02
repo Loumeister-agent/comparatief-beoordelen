@@ -63,6 +63,10 @@ const Pages = () => (
     </>
 );
 
+// Een link van een collega geplakt in een tabblad waar de app al open staat: alleen het stuk achter # verandert. De router telt
+// die stap niet mee (geen idx) en zou daarna bij terug niets vragen. Opnieuw laden zet dat recht; de link opent dan gewoon.
+window.addEventListener("hashchange", () => { if (window.history.state?.idx == null) window.location.reload(); });
+
 const App = () => {
   // Deze router kan een docent vragen of die echt weg wil, ook bij terug op een telefoon (Upload)
   const [router] = useState(() => createBrowserRouter([{ path: "*", element: <Pages />, errorElement: <p className="p-6">Er ging iets mis. Ververs de pagina.</p> }], { basename }));

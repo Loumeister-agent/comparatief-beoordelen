@@ -281,7 +281,11 @@ export function useDashboardData() {
           toast({ title: into ? 'Oordelen toegevoegd' : 'Bestand geopend', description: importSummary(result) + photos + merged + separate + kept, duration: replacedFinals || photos ? Infinity : merged || separate || kept ? 15000 : undefined });
         }
       } else {
-        if (/\.(jpe?g|png|heic|heif|pdf|docx?|txt)$/.test(fileName)) {
+        if (/\.hei[cf]$/.test(fileName)) {
+          toast({ title: 'Deze foto is HEIC', description: 'Sla hem op als jpg en kies hem bij Nieuwe opdracht.', variant: 'destructive', duration: 15000 });
+          return;
+        }
+        if (/\.(jpe?g|png|pdf|docx?|txt)$/.test(fileName)) {
           toast({ title: 'Dit bestand hoort bij Nieuwe opdracht', description: "Klik op 'Nieuwe opdracht' en kies daar je foto's, pdf's of Word-bestanden. 'Bestand openen' is voor een back-up of een bestand van een collega.", variant: 'destructive', duration: 15000 });
           return;
         }
