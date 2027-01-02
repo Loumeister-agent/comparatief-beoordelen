@@ -249,16 +249,16 @@ it('zet een tekst zonder vergelijkingen in geen groep', async () => {
   results();
   await screen.findByText('Onderste groep');
   screen.getByText('Nog geen groep');
-  expect(screen.getByRole('button', { name: /Tekst 13/ }).textContent).toBe('Tekst 13: nog 3 vergelijkingen nodig voor een groep');
+  expect(screen.getByRole('button', { name: /Tekst 13/ }).textContent).toBe('Tekst 13 (v13): nog 3 vergelijkingen nodig voor een groep');
 });
 
 it('laat een vast cijfer op een tekst zonder vergelijkingen niet meetellen, maar wel weghalen', async () => {
   await setup(13, { comparisonsPerText: 10, gradesShown: true }, votes(12, 60));
   await db.assignmentMeta.add({ assignmentId: 1, anchors: [{ textId: 13, grade: 9 }] } as never);
   results();
-  await screen.findByText(/Het vaste cijfer van Tekst 13 telt pas mee als die tekst vaker is vergeleken/);
+  await screen.findByText(/Het vaste cijfer van Tekst 13 \(v13\) telt pas mee als die tekst vaker is vergeleken/);
   expect(screen.queryByText('Geijkt cijfer')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Vast cijfer aanpassen voor Tekst 13' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Vast cijfer aanpassen voor Tekst 13 (v13)' }));
   await screen.findByText('(nog geen cijfer berekend)');
   fireEvent.click(screen.getByRole('button', { name: 'Niet meer vastzetten' }));
   await waitFor(async () => expect((await db.assignmentMeta.get(1))!.anchors).toEqual([]));

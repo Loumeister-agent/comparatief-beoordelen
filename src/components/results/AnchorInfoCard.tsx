@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { Anchor as AnchorType, GradeBand } from "@/lib/db";
 import { hasResult, type ExportData } from "@/lib/export";
 import { findAnchorConflict, findFlatAnchors } from "@/lib/anchor-grading";
+import { studentLabel } from "@/lib/known-names";
 
 interface AnchorInfoCardProps {
   anchors: AnchorType[];
@@ -39,14 +40,14 @@ export function AnchorInfoCard({ anchors, results: all, band, onClearAll }: Anch
                   : `${active} teksten hebben een vast cijfer (ijkpunt). De app zoekt cijfers die daar samen zo goed mogelijk bij passen. Ook een vastgezet cijfer kan daardoor iets anders uitvallen.`}{" "}
                 {samePlace && "Vastgezette teksten op dezelfde plek in de rangorde krijgen samen het midden van hun cijfers. "}
                 {active > 0 && <>Gebruik de kolom <strong>Geijkt cijfer</strong>.</>}
-                {waiting.length > 0 && ` Het vaste cijfer van ${waiting.map(r => r.anonymizedName).join(", ")} telt pas mee als die tekst vaker is vergeleken.`}
+                {waiting.length > 0 && ` Het vaste cijfer van ${waiting.map(studentLabel).join(", ")} telt pas mee als die tekst vaker is vergeleken.`}
               </p>
               {(conflict || flat) && (
                 <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-destructive p-3 text-sm">
                   <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
                   {conflict ? <span>
                     <strong>{conflict.reversed ? "De geijkte cijfers staan omgekeerd." : "Vaste cijfers gaan tegen de rangorde in."}</strong>{" "}
-                    {conflict.worse.anonymizedName} staat lager in de rangorde dan {conflict.better.anonymizedName}, maar kreeg een hoger vast cijfer.
+                    {studentLabel(conflict.worse)} staat lager in de rangorde dan {studentLabel(conflict.better)}, maar kreeg een hoger vast cijfer.
                     {conflict.reversed && " Daardoor krijgen de zwakste teksten nu de hoogste cijfers."}
                     {band && " De app houdt nu het midden van die cijfers aan."}{" "}
                     Pas een van de vaste cijfers aan of vergelijk deze teksten nog eens.

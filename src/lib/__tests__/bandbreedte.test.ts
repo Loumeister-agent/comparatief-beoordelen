@@ -163,8 +163,8 @@ it('rekt de veeg niet op als een vast cijfer vlak naast de zwakste tekst ligt', 
 
 it('zet een onvoldoende vast onder het gekozen laagste cijfer en zegt vooraf wat er gebeurt', async () => {
   await setup({ gradeBand: { low: 6, high: 9 } });
-  fireEvent.click(screen.getByRole('button', { name: 'Cijfer vastzetten voor Tekst 9' }));
-  fireEvent.change(await screen.findByLabelText('Cijfer voor Tekst 9'), { target: { value: '5,2' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Cijfer vastzetten voor Tekst 9 (v9)' }));
+  fireEvent.change(await screen.findByLabelText('Cijfer voor Tekst 9 (v9)'), { target: { value: '5,2' } });
   screen.getByText(/lopen dan van 5,2 tot 9,0\. Je koos zelf 6,0 tot 9,0, maar een vast cijfer gaat voor\./);
   screen.getByText(/^\d teksten krijgen een 5,2\. Kies bij de resultaten een lager laagste cijfer/);
   fireEvent.click(screen.getByText('Opslaan'));
